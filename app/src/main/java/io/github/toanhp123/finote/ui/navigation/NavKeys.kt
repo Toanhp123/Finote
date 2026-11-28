@@ -94,6 +94,10 @@ data class EditBudget(
     val id: String? = null,
 ) : NavKey
 
+/** The net worth screen: total, chart and month list. Pushed on top of [Overview]. */
+@Serializable
+data object NetWorth : NavKey
+
 /** What a [ReportList] shows; [ReportList.key] is the category id or the merchant name for two of them. */
 @Serializable
 enum class ReportListKind { CATEGORY, UNCATEGORIZED, TRANSFER_FEES, MERCHANT, ALL_SPENDING }

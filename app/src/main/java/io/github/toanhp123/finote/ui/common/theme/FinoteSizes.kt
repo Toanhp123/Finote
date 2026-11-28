@@ -28,6 +28,8 @@ data class FinoteSizes(
     val switchThumb: Dp = 24.dp,
     val chartHeight: Dp = 160.dp,
     val chartStroke: Dp = 2.dp,
+    /** Width of a column in a column chart, before the chart scales its columns to fit. */
+    val chartColumn: Dp = 16.dp,
     /** Length of the line sample in a chart legend. */
     val legendSwatch: Dp = 16.dp,
     /** Height of a share bar under a list row. */

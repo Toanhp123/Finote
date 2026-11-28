@@ -5,17 +5,22 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
+import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
+import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -24,12 +29,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class OverviewViewModel
+    @Suppress("LongParameterList") // why: Hilt injects one collaborator per use case; grouping them would hide the deps
     @Inject
     constructor(
         private val savedStateHandle: SavedStateHandle,
         observeMonthReport: ObserveMonthReportUseCase,
         observeHasTransactions: ObserveHasTransactionsUseCase,
         observeCategories: ObserveCategoriesUseCase,
+        observeNetWorth: ObserveNetWorthUseCase,
         private val clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<OverviewState, OverviewIntent, OverviewEffect>(
@@ -51,14 +58,27 @@ class OverviewViewModel
                         .map<MonthReport, Shown> { Shown(month, it) }
                         .catchStorage { emit(Shown(month, null)) }
                 }
+
+            // Apart from the report: a storage error here hides the card only, and a report error leaves it.
+            @OptIn(ExperimentalCoroutinesApi::class)
+            val netWorth =
+                today.map(YearMonth::from).distinctUntilChanged().flatMapLatest { observeNetWorth(it) }
+            // One collector for both: a storage failure ends it with a null, which stays as the last value.
+            val hasTransactionsOrNull: Flow<Boolean?> =
+                observeHasTransactions()
+                    .catchStorage<Boolean?> { emit(null) }
+                    .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
             viewModelScope.launch {
-                combine(reports, observeHasTransactions(), observeCategories()) { shown, hasRows, categoryList ->
+                combine(netWorth, hasTransactionsOrNull) { series, hasRows ->
+                    hasRows?.let { cardOf(series, it) } ?: NetWorthCardUi.Hidden
+                }.catchStorage { emit(NetWorthCardUi.Hidden) }
+                    .collect { card -> setState { copy(netWorth = card) } }
+            }
+            viewModelScope.launch {
+                combine(reports, hasTransactionsOrNull, observeCategories()) { shown, hasRows, categoryList ->
                     Triple(shown, hasRows, categoryList)
-                }.catchStorage {
-                    // Not retried: a DB-level failure, and the report flow shares the same DB.
-                    // No message or cause is logged: the content is financial data.
-                    setState { copy(isLoading = false, hasError = true, report = null) }
-                }.collect { (shown, hasRows, categoryList) ->
+                }.catchStorage { showReportError() }.collect { (shown, hasRows, categoryList) ->
+                    if (hasRows == null) return@collect showReportError()
                     // A report of the month the user just left can still arrive once; the new one follows.
                     if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
                     setState {
@@ -97,6 +117,10 @@ class OverviewViewModel
                     setState { copy(isBucketListExpanded = !isBucketListExpanded) }
                 }
 
+                OverviewIntent.NetWorthClicked -> {
+                    sendEffect(OverviewEffect.OpenNetWorth)
+                }
+
                 is OverviewIntent.BucketClicked -> {
                     sendEffect(OverviewEffect.OpenReport(state.value.month, intent.filter))
                 }
@@ -106,6 +130,10 @@ class OverviewViewModel
                 }
             }
         }
+
+        // Not retried: a DB-level failure, and the report flow shares the same DB.
+        // No message or cause is logged: the content is financial data.
+        private fun showReportError() = setState { copy(isLoading = false, hasError = true, report = null) }
 
         // The header moves at once and the body loads, so it never names the old month over the new one's wait.
         private fun moveTo(month: YearMonth) {
@@ -121,6 +149,19 @@ class OverviewViewModel
     }
 
 private const val MONTH_KEY = "month"
+
+// A fresh install (no row, total 0) shows nothing, as before; any other counted total is worth a card.
+private fun cardOf(
+    series: List<NetWorthMonth>,
+    hasTransactions: Boolean,
+): NetWorthCardUi {
+    val latest = series.lastOrNull()
+    return if (latest == null || (!hasTransactions && latest.total == 0L)) {
+        NetWorthCardUi.Hidden
+    } else {
+        NetWorthCardUi.Shown(latest.total, latest.change)
+    }
+}
 
 // Written as "yyyy-MM" by moveTo; a missing key means the first start.
 private fun savedMonth(

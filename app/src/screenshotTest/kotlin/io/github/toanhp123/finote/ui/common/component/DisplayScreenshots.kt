@@ -9,9 +9,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
+import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
+import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteLineChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
@@ -19,6 +21,7 @@ import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.finance.NetWorthChangeLine
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -35,6 +38,12 @@ private const val CHART_THIS_DAYS = 30
 private const val CHART_LAST_DAYS = 18
 private const val CHART_DAY_COUNT = 31
 private const val CHART_STEP = 50_000L
+
+private const val COLUMN_STEP = 1_000_000L
+private const val COLUMN_MONTHS = 12
+private const val COLUMN_LONG_MONTHS = 60
+private const val COLUMN_NEGATIVE_MONTHS = 3
+private const val COLUMN_FEW_MONTHS = 3
 
 @PreviewTest
 @FinotePreviews
@@ -246,6 +255,32 @@ private fun BalanceHeroCardHugePreview() {
 @PreviewTest
 @FinotePreviews
 @Composable
+private fun NetWorthChangeLineScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            NetWorthChangeLine(change = 4_200_000)
+            NetWorthChangeLine(change = -4_200_000)
+            NetWorthChangeLine(change = 0)
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun NetWorthChangeLineCompactScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            NetWorthChangeLine(change = 4_200_000, isCompact = true)
+            NetWorthChangeLine(change = -4_200_000, isCompact = true)
+            NetWorthChangeLine(change = 0, isCompact = true)
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
 private fun FinoteLineChartScreenshot() {
     FinotePreviewSurface {
         FinoteLineChart(
@@ -256,6 +291,71 @@ private fun FinoteLineChartScreenshot() {
                 ),
             dayCount = CHART_DAY_COUNT,
             contentDescription = "Spending chart",
+        )
+    }
+}
+
+private fun columns(
+    count: Int,
+    valueOf: (Int) -> Long,
+) = List(count) { ChartColumn(value = valueOf(it), label = "T${it % COLUMN_MONTHS + 1}") }
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartRisingScreenshot() {
+    FinotePreviewSurface {
+        FinoteColumnChart(
+            columns = columns(COLUMN_MONTHS) { (it + 1) * COLUMN_STEP },
+            contentDescription = "Rising columns",
+        )
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartMixedScreenshot() {
+    FinotePreviewSurface {
+        FinoteColumnChart(
+            columns = columns(COLUMN_MONTHS) { (it - COLUMN_NEGATIVE_MONTHS) * COLUMN_STEP },
+            contentDescription = "Columns above and below zero",
+        )
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartZeroScreenshot() {
+    FinotePreviewSurface {
+        FinoteColumnChart(columns = columns(COLUMN_MONTHS) { 0L }, contentDescription = "All zero")
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartFewScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            FinoteColumnChart(
+                columns = columns(COLUMN_FEW_MONTHS) { (it + 1) * COLUMN_STEP },
+                contentDescription = "Three columns",
+            )
+            FinoteColumnChart(columns = columns(1) { COLUMN_STEP }, contentDescription = "One column")
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartLongScreenshot() {
+    FinotePreviewSurface {
+        FinoteColumnChart(
+            columns = columns(COLUMN_LONG_MONTHS) { (it + 1) * COLUMN_STEP },
+            contentDescription = "Sixty months",
         )
     }
 }

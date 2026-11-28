@@ -2,13 +2,17 @@ package io.github.toanhp123.finote.ui.overview
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.sqlite.SQLiteException
+import app.cash.turbine.Event
 import app.cash.turbine.test
+import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
+import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
@@ -50,6 +54,7 @@ class OverviewViewModelTest {
     private fun viewModel(
         handle: SavedStateHandle = SavedStateHandle(),
         listedCategories: FakeCategoryRepository = categories,
+        netWorthAccounts: FakeAccountRepository = accounts,
     ) = OverviewViewModel(
         savedStateHandle = handle,
         observeMonthReport =
@@ -59,6 +64,7 @@ class OverviewViewModelTest {
             ),
         observeHasTransactions = ObserveHasTransactionsUseCase(transactions),
         observeCategories = ObserveCategoriesUseCase(listedCategories),
+        observeNetWorth = ObserveNetWorthUseCase(netWorthAccounts),
         clock = clock,
         isDebuggable = true,
     )
@@ -66,7 +72,8 @@ class OverviewViewModelTest {
     private fun TestScope.open(
         handle: SavedStateHandle = SavedStateHandle(),
         listedCategories: FakeCategoryRepository = categories,
-    ) = viewModel(handle, listedCategories).also { advanceUntilIdle() }
+        netWorthAccounts: FakeAccountRepository = accounts,
+    ) = viewModel(handle, listedCategories, netWorthAccounts).also { advanceUntilIdle() }
 
     private fun expense(
         id: String,
@@ -76,6 +83,28 @@ class OverviewViewModelTest {
     ): Transaction =
         tx(TransactionType.EXPENSE, amount, at = Instant.parse(at).toEpochMilli())
             .copy(id = id, categoryId = category)
+
+    private fun closing(
+        month: YearMonth,
+        value: Long,
+    ) = MonthlyBalance(
+        accountId = "a",
+        monthYear = month.toString(),
+        openingBalance = 0,
+        closingBalance = value,
+        totalIncome = 0,
+        totalExpense = 0,
+        totalTransferIn = 0,
+        totalTransferOut = 0,
+    )
+
+    /** One counted account with a closing row for October and November 2026. */
+    private fun seedNetWorth(repository: FakeAccountRepository = accounts) {
+        repository.stored["a"] = testAccount(id = "a", initialBalance = 0)
+        repository.setBalanceSnapshots(
+            listOf(closing(november.minusMonths(1), 1_000_000), closing(november, 1_500_000)),
+        )
+    }
 
     @Test
     fun `starts at the current month and shows its report`() =
@@ -308,6 +337,117 @@ class OverviewViewModelTest {
         assertFalse(text.contains(merchant))
         assertFalse(text.contains("123456789"))
         assertFalse(text.contains("135792468"))
+    }
+
+    @Test
+    fun `fresh install hides the card`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["sys_cash"] = testAccount(id = "sys_cash", initialBalance = 0)
+
+            val state = open().state.value
+
+            assertFalse(state.hasTransactions)
+            assertEquals(NetWorthCardUi.Hidden, state.netWorth)
+        }
+
+    @Test
+    fun `no counted account hides the card`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
+
+            assertEquals(NetWorthCardUi.Hidden, open().state.value.netWorth)
+        }
+
+    @Test
+    fun `card shows total and change`() =
+        runTest(mainRule.dispatcher) {
+            seedNetWorth()
+            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
+
+            assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000), open().state.value.netWorth)
+        }
+
+    @Test
+    fun `a zero total with transactions still shows the card`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["a"] = testAccount(id = "a", initialBalance = 0)
+            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
+
+            assertEquals(NetWorthCardUi.Shown(0, null), open().state.value.netWorth)
+        }
+
+    @Test
+    fun `net worth storage error hides the card and keeps the report`() =
+        runTest(mainRule.dispatcher) {
+            val broken = FakeAccountRepository()
+            seedNetWorth(broken)
+            broken.observeFailure = StorageException(SQLiteException("disk"))
+            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
+
+            val state = open(netWorthAccounts = broken).state.value
+
+            assertEquals(NetWorthCardUi.Hidden, state.netWorth)
+            assertFalse(state.hasError)
+            assertEquals(10_000L, state.report?.expense)
+        }
+
+    @Test
+    fun `a report error leaves the card`() =
+        runTest(mainRule.dispatcher) {
+            seedNetWorth()
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+
+            val state = open().state.value
+
+            assertTrue(state.hasError)
+            assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000), state.netWorth)
+        }
+
+    @Test
+    fun `NetWorthClicked sends OpenNetWorth`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+
+            vm.effects.test {
+                vm.onIntent(OverviewIntent.NetWorthClicked)
+                assertEquals(OverviewEffect.OpenNetWorth, awaitItem())
+            }
+        }
+
+    @Test
+    fun `resume in a new month updates the card`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["a"] = testAccount(id = "a", initialBalance = 0)
+            accounts.setBalanceSnapshots(listOf(closing(november, 2_000_000)))
+            val vm = open()
+            assertEquals(NetWorthCardUi.Shown(2_000_000, null), vm.state.value.netWorth)
+
+            clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
+            vm.onIntent(OverviewIntent.Resumed)
+            advanceUntilIdle()
+
+            assertEquals(NetWorthCardUi.Shown(2_000_000, 0), vm.state.value.netWorth)
+        }
+
+    @Test
+    fun `fresh install never shows a skeleton card`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["sys_cash"] = testAccount(id = "sys_cash", initialBalance = 0)
+            val vm = viewModel()
+
+            vm.state.test {
+                advanceUntilIdle()
+                val seen = cancelAndConsumeRemainingEvents().mapNotNull { (it as? Event.Item)?.value }
+                // Once the empty state shows, the card is never visible; the screen draws no skeleton there.
+                assertTrue(seen.none { !it.isLoading && !it.hasTransactions && it.netWorth is NetWorthCardUi.Shown })
+                assertEquals(NetWorthCardUi.Hidden, seen.last().netWorth)
+            }
+        }
+
+    @Test
+    fun `card state strings carry no total`() {
+        assertFalse(NetWorthCardUi.Shown(123_456_789, 987_654_321).toString().contains("123456789"))
+        assertFalse(OverviewState(month = november, currentMonth = november).toString().contains("Shown"))
     }
 
     @Test

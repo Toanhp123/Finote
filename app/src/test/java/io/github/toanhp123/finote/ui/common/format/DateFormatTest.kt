@@ -20,4 +20,19 @@ class DateFormatTest {
         val vi = formatMonthYear(november, Locale.forLanguageTag("vi"))
         assertTrue(vi, vi.contains("2026") && vi.contains("11"))
     }
+
+    @Test
+    fun `formatShortMonth gives T11 in Vietnamese`() {
+        assertEquals("T11", formatShortMonth(november, Locale.forLanguageTag("vi")))
+        assertEquals("T11", formatShortMonth(november, Locale.forLanguageTag("vi-VN")))
+    }
+
+    @Test
+    fun `formatShortMonth uses the locale pattern elsewhere`() {
+        assertEquals("Nov", formatShortMonth(november, Locale.US))
+        listOf(Locale.JAPANESE, Locale.SIMPLIFIED_CHINESE).forEach {
+            val short = formatShortMonth(november, it)
+            assertTrue(short, short.isNotBlank() && short != formatMonthYear(november, it))
+        }
+    }
 }

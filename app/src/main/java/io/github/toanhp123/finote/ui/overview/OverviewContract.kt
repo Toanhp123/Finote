@@ -19,7 +19,24 @@ data class OverviewState(
     val report: MonthReport? = null,
     val categoriesById: Map<String, Category> = emptyMap(),
     val isBucketListExpanded: Boolean = false,
+    val netWorth: NetWorthCardUi = NetWorthCardUi.Loading,
 )
+
+/** The net worth card on top of Overview. It always follows today, never the month the user browses. */
+sealed interface NetWorthCardUi {
+    data object Loading : NetWorthCardUi
+
+    /** No counted account, or a fresh install with nothing to show yet, or a storage error. */
+    data object Hidden : NetWorthCardUi
+
+    data class Shown(
+        val total: Long,
+        val change: Long?,
+    ) : NetWorthCardUi {
+        // The total must never reach a log or crash report.
+        override fun toString() = "Shown"
+    }
+}
 
 sealed interface OverviewIntent {
     /** The screen came to the front; the month may have changed while it was away. */
@@ -30,6 +47,8 @@ sealed interface OverviewIntent {
     data object NextMonth : OverviewIntent
 
     data object ToggleBuckets : OverviewIntent
+
+    data object NetWorthClicked : OverviewIntent
 
     data class BucketClicked(
         val filter: ReportFilter,
@@ -44,6 +63,8 @@ sealed interface OverviewIntent {
 }
 
 sealed interface OverviewEffect {
+    data object OpenNetWorth : OverviewEffect
+
     data class OpenReport(
         val month: YearMonth,
         val filter: ReportFilter,

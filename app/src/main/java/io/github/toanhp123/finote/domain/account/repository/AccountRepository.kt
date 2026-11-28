@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.domain.account.repository
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
+import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -16,6 +17,9 @@ interface AccountRepository {
 
     /** Accounts that are not soft-deleted, archived ones included; ordered by `sortOrder`, then `createdAt`. */
     fun observeAccounts(): Flow<List<Account>>
+
+    /** Monthly snapshots of accounts that are not soft-deleted, ordered by account id, then month. */
+    fun observeBalanceSnapshots(): Flow<List<MonthlyBalance>>
 
     /** Stores the account with `currentBalance = initialBalance`. */
     suspend fun add(account: Account)

@@ -103,7 +103,7 @@ fun FinoteNavHost(
             entryProvider =
                 entryProvider<NavKey> {
                     overviewEntry(backStack, padding)
-                    reportListEntry(backStack, padding)
+                    overviewPushedEntries(backStack, padding)
                     entry<Transactions> {
                         TransactionListRoute(
                             viewModel = hiltViewModel(),

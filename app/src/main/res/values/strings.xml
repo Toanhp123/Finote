@@ -460,4 +460,13 @@
     <string name="budget_error_duplicate">Danh mục này đã có ngân sách</string>
     <string name="budget_error_invalid_category">Danh mục này không dùng được cho ngân sách</string>
     <string name="budget_error_failed">Không thực hiện được. Thử lại sau.</string>
+    <string name="net_worth_title">Tài sản ròng</string>
+    <string name="net_worth_vs_last_month">so với tháng trước</string>
+    <string name="net_worth_unchanged">Không đổi so với tháng trước</string>
+    <string name="net_worth_unchanged_short">Không đổi</string>
+    <string name="net_worth_range_12">12 tháng</string>
+    <string name="net_worth_range_all">Tất cả</string>
+    <string name="net_worth_chart_cd">Tài sản ròng từ %1$s đến %2$s</string>
+    <string name="net_worth_error">Không tải được tài sản ròng</string>
+    <string name="net_worth_empty">Chưa có tài khoản nào được tính vào tài sản ròng</string>
 </resources>

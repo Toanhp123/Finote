@@ -437,4 +437,13 @@
     <string name="budget_error_duplicate">このカテゴリにはすでに予算があります</string>
     <string name="budget_error_invalid_category">このカテゴリには予算を設定できません</string>
     <string name="budget_error_failed">実行できませんでした。後でもう一度お試しください。</string>
+    <string name="net_worth_title">純資産</string>
+    <string name="net_worth_vs_last_month">先月比</string>
+    <string name="net_worth_unchanged">先月から変化なし</string>
+    <string name="net_worth_unchanged_short">変化なし</string>
+    <string name="net_worth_range_12">12か月</string>
+    <string name="net_worth_range_all">すべて</string>
+    <string name="net_worth_chart_cd">純資産(%1$s〜%2$s)</string>
+    <string name="net_worth_error">純資産を読み込めませんでした</string>
+    <string name="net_worth_empty">純資産に含まれる口座がありません</string>
 </resources>

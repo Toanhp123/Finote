@@ -7,7 +7,7 @@ Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9;
 ## 1. Hiện trạng (2026-11-23)
 
 - Đã xong và nằm trên `dev`: P0 (nền tảng), P1 (lõi dữ liệu, nhập tay), P2a–P2d (bắt thông báo, parser, OTA, đối ánh tài khoản, khử trùng, số dư đầu tự động, gộp và bỏ qua tài khoản, ghép chuyển khoản), nâng cấp clean architecture R1–R6, dọn dẹp nhánh 1–6. Chi tiết ở mục 8.
-- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) xong. Tiếp theo: bước 19 (giá trị ròng) và 13b.
+- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Tiếp theo: 13b và bước 20.
 - Dogfood đóng 2026-11-23 (chỉ Techcombank): APK dogfood (R8) chạy ổn trên máy thật; `EncryptedDatabaseTest` qua trên máy thật; chưa gặp báo lệch số dư; luồng bình thường của bản sửa N-03 đã thử trên máy Vivo.
 - Mẫu thật chỉ gom được của Techcombank (2026-11-22): user không có tài khoản VCB, MB, MoMo. Rule VCB, MB, MoMo chỉ kiểm trên mẫu tổng hợp (D4).
 - DB version 14 (migration 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
@@ -152,7 +152,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 16 | `feature/merchant-normalize` | Should-Have | N1 | ✅ [spec](superpowers/specs/2026-11-25-merchant-normalize-design.md) |
 | 17 | `feature/dashboard` | **Must-Have** (bản cũ ghi nhầm Should-Have) | N6 | ✅ [spec](superpowers/specs/2026-11-25-dashboard-design.md) |
 | 18 | `feature/budget` | Should-Have | N6, N7 | ✅ [spec](superpowers/specs/2026-11-27-budget-design.md) |
-| 19 | `feature/net-worth` | Should-Have | | ⬜ |
+| 19 | `feature/net-worth` | Should-Have | | ✅ [spec](superpowers/specs/2026-11-28-net-worth-design.md) |
 | 20 | `feature/tags`, `feature/fts-search` | Should-Have | N2 | ⬜ |
 | 21 | `release/0.3.0` | | | ⬜ |
 
@@ -163,7 +163,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 - **16. `merchant-normalize`**: bảng `CategoryKeywordRule`; tự gán danh mục và chuẩn hóa tên cửa hàng ngay trên đường ghi sổ (N1). Đặt trước dashboard, vì giao dịch từ thông báo hiện không có danh mục thì biểu đồ theo danh mục vô nghĩa.
 - **17. `dashboard`**: dựng `domain/report` (N6) rồi mới vẽ. Luật thu chi: bỏ `TRANSFER`, `ADJUSTMENT`, dòng `excludeFromAnalytics`; phí tính là chi; để sẵn chỗ cho hoàn tiền giảm chi. Biểu đồ: Vico + Compose Canvas.
 - **18. `budget`**: bảng `Budget`; chi theo danh mục lấy từ N6; kết chuyển `carryOverAmount`; cảnh báo tại ngưỡng và 100%, dùng `lastAlertSentThreshold`. Dựng N7 ở đây.
-- **19. `net-worth`**: đọc `AccountBalanceSnapshot`, tự kéo số dư cho tháng thiếu dòng; loại `excludeFromNetWorth`, tài khoản bỏ qua.
+- **19. `net-worth`**: đọc `AccountBalanceSnapshot`, tự kéo số dư cho tháng thiếu dòng; loại `excludeFromNetWorth`, tài khoản bỏ qua. Mã xong: thẻ trên Tổng quan và màn hình riêng có biểu đồ cột. Chưa thử trên máy thật; đo 16 ms do user (D7).
 - **20. `tags`, `fts-search`**: gắn nhãn trong form (N2); `TransactionFts` trên `merchantName`, `note` (D1).
 
 DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng dưới 16 ms với 50.000 giao dịch, đo trên máy thật (D7).
@@ -244,6 +244,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-32 | Cỡ chữ 200%: `FinoteListRow` giữ `titleMinWidth` 96dp nên tiêu đề dài gãy giữa từ ("Shoppin/g") ở danh sách danh mục của Tổng quan | Khi chạm lại `FinoteListRow` |
 | N-33 | Dòng phí trên `TransactionRow` là hai nút TalkBack ("Phí", số tiền); nên gộp ngữ nghĩa | Bước 29 hoặc khi chạm lại |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
+| N-35 | Màn tài sản ròng, Tổng quan và Ngân sách không thử lại sau lỗi `StorageException`: luồng dừng, màn hiện lỗi tới khi mở lại. Cần một cách thử lại chung (nút hoặc thử lại khi resume) cho cả ba màn | Nhánh `chore` riêng, sau bước 19 |
 
 ## 7. Quyết định
 

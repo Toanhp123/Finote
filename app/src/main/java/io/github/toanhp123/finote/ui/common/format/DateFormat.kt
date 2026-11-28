@@ -12,6 +12,8 @@ import java.util.Locale
 private const val DAY_SKELETON = "MMddEEE"
 private const val DAY_YEAR_SKELETON = "yMMddEEE"
 private const val MONTH_YEAR_SKELETON = "yMMMM"
+private const val SHORT_MONTH_SKELETON = "MMM"
+private const val VIETNAMESE = "vi"
 
 /** Weekday and day for [locale], with the year unless [date] is in the year of [today]. The locale sets the order. */
 fun formatDayDate(
@@ -30,6 +32,17 @@ fun formatMonthYear(
     locale: Locale,
 ): String {
     val pattern = DateTimePatternGenerator.getInstance(locale).getBestPattern(MONTH_YEAR_SKELETON)
+    return DateTimeFormatter.ofPattern(pattern, locale).format(month)
+}
+
+/** Month alone, short, for a chart axis: `T11` in Vietnamese, the locale's abbreviation elsewhere (`Nov`). */
+fun formatShortMonth(
+    month: YearMonth,
+    locale: Locale,
+): String {
+    // Vietnamese has no CLDR abbreviation shorter than "tháng 11".
+    if (locale.language == VIETNAMESE) return "T${month.monthValue}"
+    val pattern = DateTimePatternGenerator.getInstance(locale).getBestPattern(SHORT_MONTH_SKELETON)
     return DateTimeFormatter.ofPattern(pattern, locale).format(month)
 }
 

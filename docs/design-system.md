@@ -44,8 +44,8 @@ All are in `ui/common/component/<group>/`, one main component per file; a small 
 | `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
 | `overlay/` | Layers and messages: `FinoteBottomSheet`, `FinoteDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helper `DatePickerDates` |
 | `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteNavBar` (`FinoteNavItem` is in the same file) |
-| `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteSection`, `FinoteListRow`, `FinoteEmptyState`, `FinoteSkeleton`, `FinoteLineChart`, `FinoteProgressBar` (`ProgressTone` is in the same file), helper `ListRowLayout` |
-| `finance/` | Finance widgets: `BalanceHeroCard`, `TransactionRow`, `MoneyText`, `CategoryIcon` |
+| `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteSection`, `FinoteListRow`, `FinoteEmptyState`, `FinoteSkeleton`, `FinoteLineChart`, `FinoteColumnChart` (`ChartColumn` is in the same file), `FinoteProgressBar` (`ProgressTone` is in the same file), helper `ListRowLayout` |
+| `finance/` | Finance widgets: `BalanceHeroCard`, `NetWorthChangeLine`, `TransactionRow`, `MoneyText`, `CategoryIcon` |
 | `glass/` | Glass effect infrastructure: `HazeLocals` (holds `LocalBlurEnabled`) |
 | `preview/` | Preview infrastructure: `FinotePreviews` (holds `FinotePreviewSurface`) |
 
@@ -68,6 +68,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteChip` | `(text, selected, onClick, modifier, iconRes?)` | Filter or single choice in a row |
 | `FinoteSegmented` | `<T>(options, selected, onSelect, label, modifier)` | Pick one of 2-3 modes (expense, income, transfer) |
 | `BalanceHeroCard` | `(label, amount, income, net, modifier)` | One big amount under a label, with income and net chips. Every amount is neutral; the words carry the meaning. See the gradient rule below |
+| `NetWorthChangeLine` | `(change: Long, modifier, isCompact: Boolean = false)` | How net worth moved against last month: arrow, signed amount, "vs last month". A rise is income-green, a fall expense-red, zero reads "no change". `isCompact` drops the words, for a list row. The line wraps at a large font scale |
 | `FinoteCard` | `(modifier, onClick?, content)` | Group content on a separate surface |
 | `FinoteSection` | `(title, modifier, content)` | A settings group: a heading label above a `FinoteCard` that holds the rows |
 | `FinoteListRow` | `(title, modifier, subtitle?, leading?, trailing?, onClick?)` | One list line. Trailing content drops below the title when the title gets too narrow |

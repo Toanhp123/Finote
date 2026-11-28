@@ -5,11 +5,13 @@ import app.cash.turbine.test
 import io.github.toanhp123.finote.data.account.mapper.toDomain
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
+import io.github.toanhp123.finote.data.database.snapshot
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
+import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -625,6 +627,29 @@ class AccountRepositoryImplTest {
                 assertEquals(setOf("acc-1", "acc-2"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `observeBalanceSnapshots maps every field`() =
+        runTest {
+            repo.add(domainAccount("acc-1"))
+            dbRule.db.accountBalanceSnapshotDao().insert(snapshot(id = "snap-1", accountId = "acc-1"))
+
+            assertEquals(
+                listOf(
+                    MonthlyBalance(
+                        accountId = "acc-1",
+                        monthYear = "2026-11",
+                        openingBalance = 1_000_000L,
+                        closingBalance = 1_150_000L,
+                        totalIncome = 500_000L,
+                        totalExpense = 300_000L,
+                        totalTransferIn = 100_000L,
+                        totalTransferOut = 150_000L,
+                    ),
+                ),
+                repo.observeBalanceSnapshots().first(),
+            )
         }
 
     @Test

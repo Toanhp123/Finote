@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.networth.NetWorthRoute
 import io.github.toanhp123.finote.ui.overview.OverviewRoute
 import io.github.toanhp123.finote.ui.report.ReportListRoute
 import io.github.toanhp123.finote.ui.report.ReportListViewModel
@@ -24,13 +25,24 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             onOpenReport = { month, filter ->
                 if (backStack.lastOrNull() !is ReportList) backStack.add(filter.toNavKey(month))
             },
+            // A second tap while the net worth screen is on top does nothing.
+            onOpenNetWorth = { if (backStack.lastOrNull() != NetWorth) backStack.add(NetWorth) },
             contentPadding = padding,
         )
     }
 }
 
+/** The screens pushed on top of Overview. One call keeps `FinoteNavHost` inside its line limit. */
+internal fun EntryProviderScope<NavKey>.overviewPushedEntries(
+    backStack: MutableList<NavKey>,
+    padding: PaddingValues,
+) {
+    reportListEntry(backStack, padding)
+    netWorthEntry(backStack, padding)
+}
+
 /** The rows behind one Overview amount, pushed on top of Overview; a row opens the edit sheet. */
-internal fun EntryProviderScope<NavKey>.reportListEntry(
+private fun EntryProviderScope<NavKey>.reportListEntry(
     backStack: MutableList<NavKey>,
     padding: PaddingValues,
 ) {
@@ -42,6 +54,20 @@ internal fun EntryProviderScope<NavKey>.reportListEntry(
                 ),
             onOpenEditor = { id -> openEditor(backStack, id) },
             onClose = { backStack.remove(key) },
+            modifier = Modifier.padding(padding),
+        )
+    }
+}
+
+/** The net worth screen, pushed on top of Overview. */
+private fun EntryProviderScope<NavKey>.netWorthEntry(
+    backStack: MutableList<NavKey>,
+    padding: PaddingValues,
+) {
+    entry<NetWorth> {
+        NetWorthRoute(
+            viewModel = hiltViewModel(),
+            onClose = { backStack.remove(NetWorth) },
             modifier = Modifier.padding(padding),
         )
     }

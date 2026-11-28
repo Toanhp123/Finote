@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.data.database.storageWrite
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
+import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,12 +26,16 @@ class AccountRepositoryImpl
         private val accounts = db.accountDao()
         private val transactions = db.transactionDao()
         private val identifiers = db.accountIdentifierDao()
-        private val rebuilder = AccountBalanceRebuilder(accounts, transactions, db.accountBalanceSnapshotDao(), clock)
+        private val snapshots = db.accountBalanceSnapshotDao()
+        private val rebuilder = AccountBalanceRebuilder(accounts, transactions, snapshots, clock)
 
         override suspend fun getAccount(id: String): Account? = storage { accounts.getById(id)?.toDomain() }
 
         override fun observeAccounts(): Flow<List<Account>> =
             accounts.observeAccounts().map { list -> list.map { it.toDomain() } }.mapStorageErrors()
+
+        override fun observeBalanceSnapshots(): Flow<List<MonthlyBalance>> =
+            snapshots.observeOfLiveAccounts().map { list -> list.map { it.toDomain() } }.mapStorageErrors()
 
         override suspend fun add(account: Account) {
             storage {

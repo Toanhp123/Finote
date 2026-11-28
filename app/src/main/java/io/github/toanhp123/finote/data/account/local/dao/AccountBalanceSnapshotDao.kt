@@ -26,4 +26,10 @@ interface AccountBalanceSnapshotDao {
 
     @Query("SELECT * FROM account_balance_snapshots WHERE accountId = :accountId ORDER BY monthYear ASC")
     fun observeByAccount(accountId: String): Flow<List<AccountBalanceSnapshotEntity>>
+
+    @Query(
+        "SELECT s.* FROM account_balance_snapshots s JOIN accounts a ON a.id = s.accountId " +
+            "WHERE a.deletedAt IS NULL ORDER BY s.accountId, s.monthYear",
+    )
+    fun observeOfLiveAccounts(): Flow<List<AccountBalanceSnapshotEntity>>
 }

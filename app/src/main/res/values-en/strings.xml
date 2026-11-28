@@ -451,4 +451,13 @@
     <string name="budget_error_duplicate">This category already has a budget</string>
     <string name="budget_error_invalid_category">This category can\'t have a budget</string>
     <string name="budget_error_failed">Couldn\'t do that. Try again later.</string>
+    <string name="net_worth_title">Net worth</string>
+    <string name="net_worth_vs_last_month">vs last month</string>
+    <string name="net_worth_unchanged">No change vs last month</string>
+    <string name="net_worth_unchanged_short">No change</string>
+    <string name="net_worth_range_12">12 months</string>
+    <string name="net_worth_range_all">All</string>
+    <string name="net_worth_chart_cd">Net worth from %1$s to %2$s</string>
+    <string name="net_worth_error">Couldn\'t load net worth</string>
+    <string name="net_worth_empty">No account counts toward net worth</string>
 </resources>

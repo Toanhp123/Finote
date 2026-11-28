@@ -75,7 +75,38 @@ private fun OverviewNoBasisPreview() =
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
-private fun OverviewNoDataPreview() = Frame(populated().copy(hasTransactions = false, report = null))
+private fun OverviewNoDataPreview() =
+    Frame(populated().copy(hasTransactions = false, report = null, netWorth = NetWorthCardUi.Hidden))
+
+// No row yet but accounts hold money: the card shows above the empty state.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNoDataWithCardPreview() = Frame(populated().copy(hasTransactions = false, report = null))
+
+// The card in each shape: a fall, a total with no change line (first month), a negative total, the skeleton.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNetWorthFallPreview() =
+    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = -3_200_000)))
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNetWorthNoChangePreview() =
+    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = null)))
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNetWorthNegativePreview() =
+    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = -2_400_000, change = -1_100_000)))
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNetWorthLoadingPreview() = Frame(populated().copy(netWorth = NetWorthCardUi.Loading))
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -145,6 +176,7 @@ private fun populated(report: MonthReport = report()): OverviewState =
         currentMonth = NOVEMBER,
         report = report,
         categoriesById = categories.associateBy { it.id },
+        netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = 850_000),
     )
 
 private fun cumulative(

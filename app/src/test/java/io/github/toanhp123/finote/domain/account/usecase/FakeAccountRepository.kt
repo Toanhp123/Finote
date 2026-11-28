@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.domain.account.usecase
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
+import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import io.github.toanhp123.finote.domain.common.StorageException
 import kotlinx.coroutines.flow.Flow
@@ -28,12 +29,26 @@ class FakeAccountRepository : AccountRepository {
 
     override suspend fun getAccount(id: String): Account? = stored[id]
 
+    /** When set, collecting [observeAccounts] or [observeBalanceSnapshots] throws it. */
+    var observeFailure: StorageException? = null
+
+    private val snapshots = MutableStateFlow<List<MonthlyBalance>>(emptyList())
+
+    /** What [observeBalanceSnapshots] emits; the fake does not filter by account. */
+    fun setBalanceSnapshots(value: List<MonthlyBalance>) {
+        snapshots.value = value
+    }
+
     override fun observeAccounts(): Flow<List<Account>> =
         version.map { _ ->
+            observeFailure?.let { throw it }
             stored.values
                 .filter { account -> account.deletedAt == null }
                 .sortedWith(compareBy<Account> { it.sortOrder }.thenBy { it.createdAt }.thenBy { it.id })
         }
+
+    override fun observeBalanceSnapshots(): Flow<List<MonthlyBalance>> =
+        snapshots.map { value -> observeFailure?.let { throw it } ?: value }
 
     override suspend fun add(account: Account) {
         writes++

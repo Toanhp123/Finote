@@ -437,4 +437,13 @@
     <string name="budget_error_duplicate">该分类已有预算</string>
     <string name="budget_error_invalid_category">该分类不能设置预算</string>
     <string name="budget_error_failed">操作失败，请稍后重试。</string>
+    <string name="net_worth_title">净资产</string>
+    <string name="net_worth_vs_last_month">较上月</string>
+    <string name="net_worth_unchanged">与上月相比无变化</string>
+    <string name="net_worth_unchanged_short">无变化</string>
+    <string name="net_worth_range_12">12 个月</string>
+    <string name="net_worth_range_all">全部</string>
+    <string name="net_worth_chart_cd">净资产(%1$s至%2$s)</string>
+    <string name="net_worth_error">无法加载净资产</string>
+    <string name="net_worth_empty">没有计入净资产的账户</string>
 </resources>
