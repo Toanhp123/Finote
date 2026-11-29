@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.data.transaction.local.dao
+package io.github.toanhp123.finote.data.tag.local.dao
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
@@ -41,12 +41,13 @@ class TagDaoTest {
         }
 
     @Test
-    fun `observeTags hides soft-deleted rows and orders by name`() =
+    fun `observeLive hides soft-deleted rows and orders by name`() =
         runTest {
             dao.insert(tag(id = "tag-b", name = "Beta"))
             dao.insert(tag(id = "tag-a", name = "Alpha"))
             dao.insert(tag(id = "tag-gone", name = "Aardvark", deletedAt = 9_000L))
-            assertEquals(listOf("tag-a", "tag-b"), dao.observeTags().first().map { it.id })
+            assertEquals(listOf("tag-a", "tag-b"), dao.observeLive().first().map { it.id })
+            assertEquals(listOf("tag-a", "tag-b"), dao.getLive().map { it.id })
             assertNotNull(dao.getById("tag-gone"))
         }
 

@@ -7,7 +7,7 @@ Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9;
 ## 1. Hiện trạng (2026-11-23)
 
 - Đã xong và nằm trên `dev`: P0 (nền tảng), P1 (lõi dữ liệu, nhập tay), P2a–P2d (bắt thông báo, parser, OTA, đối ánh tài khoản, khử trùng, số dư đầu tự động, gộp và bỏ qua tài khoản, ghép chuyển khoản), nâng cấp clean architecture R1–R6, dọn dẹp nhánh 1–6. Chi tiết ở mục 8.
-- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Tiếp theo: 13b và bước 20.
+- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20: `feature/tags` xong, `feature/fts-search` chưa làm. Tiếp theo: `feature/fts-search` rồi 13b.
 - Dogfood đóng 2026-11-23 (chỉ Techcombank): APK dogfood (R8) chạy ổn trên máy thật; `EncryptedDatabaseTest` qua trên máy thật; chưa gặp báo lệch số dư; luồng bình thường của bản sửa N-03 đã thử trên máy Vivo.
 - Mẫu thật chỉ gom được của Techcombank (2026-11-22): user không có tài khoản VCB, MB, MoMo. Rule VCB, MB, MoMo chỉ kiểm trên mẫu tổng hợp (D4).
 - DB version 14 (migration 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
@@ -153,7 +153,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 17 | `feature/dashboard` | **Must-Have** (bản cũ ghi nhầm Should-Have) | N6 | ✅ [spec](superpowers/specs/2026-11-25-dashboard-design.md) |
 | 18 | `feature/budget` | Should-Have | N6, N7 | ✅ [spec](superpowers/specs/2026-11-27-budget-design.md) |
 | 19 | `feature/net-worth` | Should-Have | | ✅ [spec](superpowers/specs/2026-11-28-net-worth-design.md) |
-| 20 | `feature/tags`, `feature/fts-search` | Should-Have | N2 | ⬜ |
+| 20 | `feature/tags` ✅, `feature/fts-search` ⬜ | Should-Have | N2 | 🔧 [spec](superpowers/specs/2026-11-29-tags-search-design.md) |
 | 21 | `release/0.3.0` | | | ⬜ |
 
 - **13. `failed-inbox`**: hộp thư thông báo lỗi trong Cài đặt: liệt kê log `FAILED` có dấu hiệu tiền (lọc quảng cáo), bấm để mở form điền sẵn (N2) thành giao dịch tay; từ khóa quảng cáo của user (ẩn, khôi phục); chấm đỏ trên tab Cài đặt và banner "N giao dịch chưa ghi được · Xem" ở danh sách giao dịch. Không có bộ dạy mẫu (đã tách sang 13b). Spec `2026-11-23-failed-inbox-design.md`. Mã xong, chờ user dogfood.
@@ -239,12 +239,13 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-26 | Mốc "đã xác nhận" (`drift_ack.xml`) lưu SHA-256 của `accountId:T:L`, không phải số dư rõ, nhưng số dư ít entropy nên đọc được file prefs (máy root) thì dò ngược được. Hướng sửa: HMAC bằng khóa Keystore, hoặc thay `L` bằng dấu vết không chứa tiền (số dòng, `updatedAt` lớn nhất) | Bước 32 |
 | N-27 | Cặp ví + ngân hàng lỗi trước khi có `partner_failed` hiện thành hai mục trong hộp thư lỗi (không gộp được) | Khi có mẫu MoMo |
 | N-29 | Tạo danh mục ngay từ bộ chọn trong sheet nhập tiền mặt (kiểu Money Lover), hoãn từ bước 15 | Sau bước 15 |
-| N-30 | Màn danh mục chép `ColorPicker`, `Swatch`, `DragHandle`/`moveAction` và dòng chọn có dấu tích từ màn tài khoản; sửa một chỗ phải sửa chỗ kia. Mô tả biểu tượng trong bộ chọn là "Biểu tượng n", lặp lại mỗi nhóm (TalkBack) | Khi chạm lại hai màn |
+| N-30 | Màn danh mục chép `DragHandle`/`moveAction` và dòng chọn có dấu tích từ màn tài khoản (phần `ColorPicker`/`Swatch` đã trả: chuyển sang `ui/common/component/control/ColorPicker.kt`); sửa một chỗ phải sửa chỗ kia. Mô tả biểu tượng trong bộ chọn là "Biểu tượng n", lặp lại mỗi nhóm (TalkBack) | Khi chạm lại hai màn |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
 | N-32 | Cỡ chữ 200%: `FinoteListRow` giữ `titleMinWidth` 96dp nên tiêu đề dài gãy giữa từ ("Shoppin/g") ở danh sách danh mục của Tổng quan | Khi chạm lại `FinoteListRow` |
 | N-33 | Dòng phí trên `TransactionRow` là hai nút TalkBack ("Phí", số tiền); nên gộp ngữ nghĩa | Bước 29 hoặc khi chạm lại |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
 | N-35 | Màn tài sản ròng, Tổng quan và Ngân sách không thử lại sau lỗi `StorageException`: luồng dừng, màn hiện lỗi tới khi mở lại. Cần một cách thử lại chung (nút hoặc thử lại khi resume) cho cả ba màn | Nhánh `chore` riêng, sau bước 19 |
+| N-36 | Ảnh chụp Cài đặt cỡ chữ lớn (AccessOff, AccessOn, InboxUnseen) giống hệt nhau từ khi có dòng Nhãn: các dòng khác nhau bị đẩy ra ngoài khung. Cần preview cao (`TallScreenPreviews`) | Khi chạm lại màn Cài đặt |
 
 ## 7. Quyết định
 
@@ -263,13 +264,13 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | D13 | Định danh tài khoản: bảng riêng `account_identifiers` `(packageName, kind, mask)`, kind `ACCOUNT`/`CARD`/`WALLET`; rule khai `maskKind`, null thì suy từ `accountType`. Chốt 2026-11-22, spec `2026-11-22-account-identity-design.md` |
 | D15 | App không đẩy thông báo hệ thống (chỉ báo trong app, như MoMo theo quan sát của user 2026-11-22) thì user nhập tay. Không tìm cách bắt khác. Rule MoMo giữ nguyên, chưa kiểm trên mẫu thật |
 | D14 | Failed-inbox ở v0.3 (bước 13), để v0.2 chỉ gồm Must-Have. Chốt 2026-11-23 |
+| D1 | FTS4 (chốt 2026-11-29): test Room chạy trên Robolectric, SQLite ở đó không chắc có FTS5; FTS4 chạy giống nhau ở test và trên máy. Bộ tách từ `unicode61` với `remove_diacritics=2`; chữ "đ" tự gấp bằng trigger (spec `2026-11-29-tags-search-design.md`) |
 | D16 | App không tự tính số tiền điều chỉnh; banner lệch số dư hỏi số dư thật (spec `2026-11-23-ledger-order-design.md`) |
 
 ### Còn mở
 
 | Mã | Câu hỏi | Đề xuất | Chốt trước |
 |---|---|---|---|
-| D1 | FTS4 hay FTS5? | FTS4, đủ cho 50 ms | Bước 20 |
 | D5 | XLSX cùng lúc với CSV? | CSV trước | Bước 25 |
 | D7 | Ai chạy benchmark trên máy thật? | User, khi tới bước 20 và 30 | Bước 20 |
 | D11 | Giao dịch ngày tương lai có tính vào số dư hiện tại không? | Không: số dư hiện tại chỉ tính tới bây giờ | Bước 24 |

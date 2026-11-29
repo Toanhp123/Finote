@@ -7,6 +7,7 @@
     <string name="action_ok">OK</string>
     <string name="action_cancel">キャンセル</string>
     <string name="action_delete">削除</string>
+    <string name="action_save">保存</string>
     <string name="sys_food">飲食</string>
     <string name="sys_food_groceries">食料品</string>
     <string name="sys_food_restaurants">外食</string>
@@ -95,6 +96,27 @@
     <string name="cash_entry_tile_label">現金記録</string>
     <string name="cash_entry_shortcut_short">現金記録</string>
     <string name="cash_entry_shortcut_long">現金の取引を記録</string>
+    <string name="tag_label">タグ</string>
+    <string name="tag_add">タグを追加</string>
+    <string name="tag_name">タグ名</string>
+    <string name="tag_empty">タグはまだありません</string>
+    <string name="tag_archived_row">%1$s · アーカイブ済み</string>
+    <plurals name="tag_count">
+        <item quantity="other">%d 件のタグ</item>
+    </plurals>
+    <string name="tag_error_name_blank">タグ名を入力してください</string>
+    <string name="tag_error_name_too_long">タグ名は40文字までです</string>
+    <string name="tag_error_name_taken">同じ名前のタグがあります</string>
+    <string name="tag_error_save">保存できません。もう一度お試しください</string>
+    <string name="settings_tags_subtitle">タグの作成・名前変更・アーカイブ・削除</string>
+    <string name="tag_edit_title">タグを編集</string>
+    <string name="tag_archived_section">アーカイブ済み</string>
+    <string name="tag_action_archive">アーカイブ</string>
+    <string name="tag_action_unarchive">アーカイブを解除</string>
+    <string name="tag_action_delete">タグを削除</string>
+    <string name="tag_delete_confirm">タグを削除しますか？取引はそのまま残ります。</string>
+    <string name="tag_more_cd">%1$sのオプション</string>
+    <string name="tag_load_failed">タグを読み込めません</string>
     <string name="tab_overview">概要</string>
     <string name="tab_transactions">取引</string>
     <string name="tab_budget">予算</string>
@@ -226,7 +248,7 @@
     <string name="account_edit_icon">アイコン</string>
     <string name="account_edit_icon_cd">アイコン %1$d</string>
     <string name="account_edit_color">色</string>
-    <string name="account_edit_color_cd">色 %1$d</string>
+    <string name="color_swatch_cd">色 %1$d</string>
     <string name="account_edit_bank_app">銀行アプリ</string>
     <string name="account_edit_bank_none">選択しない</string>
     <string name="account_edit_bank_locked">一度選ぶと変更できません</string>

@@ -7,6 +7,7 @@ import io.github.toanhp123.finote.domain.account.adjustment
 import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
@@ -28,7 +29,8 @@ class UpdateTransactionUseCaseTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-15T07:00:00Z"), zone)
     private val repo = FakeTransactionRepository(activeAccounts = setOf(A, B))
     private val runner = FakeTransactionRunner()
-    private val update = UpdateTransactionUseCase(repo, runner, clock)
+    private val tags = FakeTagRepository()
+    private val update = UpdateTransactionUseCase(repo, tags, runner, clock)
 
     // 23:30 local on 14/11.
     private val stored =
@@ -190,7 +192,7 @@ class UpdateTransactionUseCaseTest {
         runTest {
             val abc = FakeTransactionRepository(activeAccounts = setOf(A, B, C))
             abc.stored["tx"] = storedTransfer
-            val result = UpdateTransactionUseCase(abc, runner, clock)("tx", editOf(transferEdit(to = C)))
+            val result = UpdateTransactionUseCase(abc, tags, runner, clock)("tx", editOf(transferEdit(to = C)))
             assertEquals(Outcome.Ok(Unit), result)
             assertNull(abc.stored.getValue("tx").toPostBalance)
             assertNull(abc.stored.getValue("tx").toTimestamp)
@@ -258,7 +260,7 @@ class UpdateTransactionUseCaseTest {
         runTest {
             val onlyB = FakeTransactionRepository(activeAccounts = setOf(B))
             onlyB.stored["tx"] = stored
-            val result = UpdateTransactionUseCase(onlyB, runner, clock)("tx", editOf(fieldsOf(account = B)))
+            val result = UpdateTransactionUseCase(onlyB, tags, runner, clock)("tx", editOf(fieldsOf(account = B)))
             assertEquals(Outcome.Err(TransactionError.AccountUnusable), result)
             assertEquals(0, onlyB.writes)
         }
@@ -268,7 +270,7 @@ class UpdateTransactionUseCaseTest {
         runTest {
             val onlyA = FakeTransactionRepository(activeAccounts = setOf(A))
             onlyA.stored["tx"] = stored
-            val result = UpdateTransactionUseCase(onlyA, runner, clock)("tx", editOf(fieldsOf(account = B)))
+            val result = UpdateTransactionUseCase(onlyA, tags, runner, clock)("tx", editOf(fieldsOf(account = B)))
             assertEquals(Outcome.Err(TransactionError.AccountUnusable), result)
             assertEquals(0, onlyA.writes)
         }
@@ -291,7 +293,7 @@ class UpdateTransactionUseCaseTest {
             val at = Instant.parse("2026-03-28T01:30:00Z").toEpochMilli() // 02:30 CET
             repo.stored["tx"] = stored.copy(timestamp = at)
             val date = LocalDate.of(2026, 3, 29) // 02:30 is skipped by the clock change
-            val result = UpdateTransactionUseCase(repo, runner, berlinClock)("tx", editOf(date = date))
+            val result = UpdateTransactionUseCase(repo, tags, runner, berlinClock)("tx", editOf(date = date))
             assertEquals(Outcome.Ok(Unit), result)
             assertEquals(date, Instant.ofEpochMilli(saved().timestamp).atZone(berlin).toLocalDate())
         }

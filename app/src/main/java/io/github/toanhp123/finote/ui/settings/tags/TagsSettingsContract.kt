@@ -1,0 +1,87 @@
+package io.github.toanhp123.finote.ui.settings.tags
+
+import io.github.toanhp123.finote.domain.tag.error.TagError
+import io.github.toanhp123.finote.domain.tag.model.Tag
+
+/**
+ * [tags] holds every live tag, archived ones included, in display order. [dialog] is the open dialog, if any.
+ * [isLoadFailed] means the last read of the list failed in storage.
+ */
+data class TagsSettingsState(
+    val tags: List<Tag> = emptyList(),
+    val dialog: TagsDialog? = null,
+    val isLoadFailed: Boolean = false,
+) {
+    val live get() = tags.filterNot { it.isArchived }
+    val archived get() = tags.filter { it.isArchived }
+}
+
+sealed interface TagsDialog {
+    /** Names and colors a tag: a new one when [id] is null, else the tag [id]. */
+    data class Edit(
+        val id: String?,
+        val draft: TagEditDraft,
+    ) : TagsDialog
+
+    data class Delete(
+        val id: String,
+    ) : TagsDialog
+}
+
+/**
+ * The edit dialog's fields. [error] is the domain's reason for the last refusal; [hasSaveFailed] means the last write
+ * failed in storage. [isSaving] ignores a second Save while the write runs.
+ */
+data class TagEditDraft(
+    val name: String,
+    val color: Int,
+    val error: TagError? = null,
+    val isSaving: Boolean = false,
+    val hasSaveFailed: Boolean = false,
+) {
+    // The name is the user's own text; it must not reach a log.
+    override fun toString() = "TagEditDraft"
+}
+
+sealed interface TagsSettingsIntent {
+    data object AddClicked : TagsSettingsIntent
+
+    /** A row was tapped. For now it opens the edit dialog. */
+    data class TagClicked(
+        val id: String,
+    ) : TagsSettingsIntent
+
+    data class EditClicked(
+        val id: String,
+    ) : TagsSettingsIntent
+
+    /** Archives the tag, or restores it when it is archived. */
+    data class ArchiveClicked(
+        val id: String,
+    ) : TagsSettingsIntent
+
+    data class DeleteClicked(
+        val id: String,
+    ) : TagsSettingsIntent
+
+    data object DeleteConfirmed : TagsSettingsIntent
+
+    data object DeleteDismissed : TagsSettingsIntent
+
+    data class TagDraftNameChanged(
+        val name: String,
+    ) : TagsSettingsIntent
+
+    data class TagDraftColorPicked(
+        val color: Int,
+    ) : TagsSettingsIntent
+
+    data object TagDraftSaved : TagsSettingsIntent
+
+    data object TagDraftDismissed : TagsSettingsIntent
+}
+
+sealed interface TagsSettingsEffect {
+    /** A write failed; the route shows a snackbar. */
+    data object ActionFailed : TagsSettingsEffect
+}

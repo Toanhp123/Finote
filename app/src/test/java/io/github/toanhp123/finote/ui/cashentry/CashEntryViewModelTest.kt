@@ -6,6 +6,11 @@ import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.tag.error.TagError
+import io.github.toanhp123.finote.domain.tag.model.Tag
+import io.github.toanhp123.finote.domain.tag.repository.TagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -14,6 +19,7 @@ import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepo
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CalcKey
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
+import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -43,6 +49,16 @@ class CashEntryViewModelTest {
             categories = mapOf("c1" to CategoryType.EXPENSE, "c2" to CategoryType.EXPENSE, "i1" to CategoryType.INCOME),
         )
 
+    private val tags =
+        FakeTagRepository(
+            listOf(
+                testTag("t1", "Tết"),
+                testTag("t2", "Du lịch"),
+                testTag("old", "Cũ", isArchived = true),
+                testTag("gone", "Xóa", deletedAt = 5L),
+            ),
+        )
+
     private fun seed() {
         accounts.stored[CASH] = testAccount(CASH)
         accounts.stored[BANK] = testAccount(BANK).copy(sortOrder = 1)
@@ -53,8 +69,11 @@ class CashEntryViewModelTest {
         ).forEach { categories.stored[it.id] = it }
     }
 
-    private fun TestScope.open(repo: TransactionRepository = transactions): CashEntryViewModel =
-        cashEntryViewModel(null, accounts, categories, repo, clock).also { runCurrent() }
+    private fun TestScope.open(
+        repo: TransactionRepository = transactions,
+        tagRepo: TagRepository = tags,
+    ): CashEntryViewModel =
+        cashEntryViewModel(null, accounts, categories, repo, clock, tags = tagRepo).also { runCurrent() }
 
     private fun CashEntryViewModel.press(vararg keys: CalcKey) =
         keys.forEach { onIntent(CashEntryIntent.KeyPressed(it)) }
@@ -561,6 +580,150 @@ class CashEntryViewModelTest {
             assertFalse(s.isLoading)
             assertEquals(BANK, s.selectedAccountId)
             assertEquals("c1", s.selectedCategoryIds[TransactionType.EXPENSE])
+        }
+
+    @Test
+    fun `tags page lists live unarchived tags`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+
+            val s = open().current
+
+            assertEquals(listOf("Du lịch", "Tết"), s.tags.map { it.name })
+            assertTrue(s.selectedTagIds.isEmpty())
+            assertTrue(s.keptTagIds.isEmpty())
+        }
+
+    @Test
+    fun `toggling a tag twice unselects it`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+
+            viewModel.onIntent(CashEntryIntent.TagToggled("t1"))
+            assertEquals(setOf("t1"), viewModel.current.selectedTagIds)
+            viewModel.onIntent(CashEntryIntent.TagToggled("t1"))
+
+            assertTrue(viewModel.current.selectedTagIds.isEmpty())
+        }
+
+    @Test
+    fun `create mode saves selected tags`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+            viewModel.press(CalcKey.D5)
+            viewModel.onIntent(CashEntryIntent.TagToggled("t1"))
+            viewModel.onIntent(CashEntryIntent.TagToggled("t2"))
+
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertEquals(setOf("t1", "t2"), tags.refsOf(transactions.stored.keys.single()))
+        }
+
+    @Test
+    fun `tags survive a type change`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+            viewModel.onIntent(CashEntryIntent.TagToggled("t1"))
+
+            viewModel.onIntent(CashEntryIntent.TypeChanged(TransactionType.INCOME))
+            viewModel.onIntent(CashEntryIntent.TypeChanged(TransactionType.TRANSFER))
+
+            assertEquals(setOf("t1"), viewModel.current.selectedTagIds)
+        }
+
+    @Test
+    fun `new tag from the sheet is saved and selected`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+
+            viewModel.onIntent(CashEntryIntent.NewTagOpened)
+            assertEquals(TagDraft("", CategoryPaletteArgb.first(), null, false), viewModel.current.tagDraft)
+            viewModel.onIntent(CashEntryIntent.TagDraftNameChanged("Cà phê"))
+            viewModel.onIntent(CashEntryIntent.TagDraftColorPicked(CategoryPaletteArgb[2]))
+            viewModel.onIntent(CashEntryIntent.TagDraftSaved)
+            // A second tap while the first write runs must not write again.
+            viewModel.onIntent(CashEntryIntent.TagDraftSaved)
+            runCurrent()
+
+            val saved = tags.stored.values.single { it.name == "Cà phê" }
+            assertEquals(CategoryPaletteArgb[2], saved.color)
+            assertEquals(1, tags.writes)
+            assertNull(viewModel.current.tagDraft)
+            assertEquals(setOf(saved.id), viewModel.current.selectedTagIds)
+            assertTrue(viewModel.current.tags.any { it.id == saved.id })
+        }
+
+    @Test
+    fun `taken name keeps the dialog open with NameTaken`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+            viewModel.onIntent(CashEntryIntent.NewTagOpened)
+            viewModel.onIntent(CashEntryIntent.TagDraftNameChanged("tết"))
+
+            viewModel.onIntent(CashEntryIntent.TagDraftSaved)
+            runCurrent()
+
+            assertEquals(TagError.NameTaken, viewModel.current.tagDraft?.error)
+            assertFalse(viewModel.current.tagDraft?.isSaving ?: true)
+            assertTrue(viewModel.current.selectedTagIds.isEmpty())
+            viewModel.onIntent(CashEntryIntent.TagDraftNameChanged("tết 2"))
+            assertNull(viewModel.current.tagDraft?.error)
+        }
+
+    @Test
+    fun `a failed tag write keeps the dialog open with the generic error`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val failing =
+                object : TagRepository by tags {
+                    override suspend fun insert(tag: Tag): Unit = throw StorageException(RuntimeException("disk"))
+                }
+            val viewModel = open(tagRepo = failing)
+            viewModel.onIntent(CashEntryIntent.NewTagOpened)
+            viewModel.onIntent(CashEntryIntent.TagDraftNameChanged("Mới"))
+
+            viewModel.onIntent(CashEntryIntent.TagDraftSaved)
+            runCurrent()
+
+            val draft = checkNotNull(viewModel.current.tagDraft)
+            assertTrue(draft.hasSaveFailed)
+            assertFalse(draft.isSaving)
+            assertNull(draft.error)
+        }
+
+    @Test
+    fun `dismissing the draft closes the dialog`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+            viewModel.onIntent(CashEntryIntent.NewTagOpened)
+
+            viewModel.onIntent(CashEntryIntent.TagDraftDismissed)
+
+            assertNull(viewModel.current.tagDraft)
+        }
+
+    @Test
+    fun `dismissing the draft while it saves leaves the dialog open`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val viewModel = open()
+            viewModel.onIntent(CashEntryIntent.NewTagOpened)
+            viewModel.onIntent(CashEntryIntent.TagDraftNameChanged("Mới"))
+            viewModel.onIntent(CashEntryIntent.TagDraftSaved)
+
+            viewModel.onIntent(CashEntryIntent.TagDraftDismissed)
+
+            assertTrue(viewModel.current.tagDraft?.isSaving == true)
+            runCurrent()
+            assertNull(viewModel.current.tagDraft)
+            assertEquals(1, viewModel.current.selectedTagIds.size)
         }
 
     private companion object {

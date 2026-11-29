@@ -14,7 +14,7 @@ import io.github.toanhp123.finote.data.category.local.dao.CategoryDao
 import io.github.toanhp123.finote.data.category.local.dao.CategoryKeywordRuleDao
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.createFinoteDatabase
-import io.github.toanhp123.finote.data.transaction.local.dao.TagDao
+import io.github.toanhp123.finote.data.tag.local.dao.TagDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransactionDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
 import io.github.toanhp123.finote.work.BudgetAlertWatcher

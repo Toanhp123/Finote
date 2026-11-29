@@ -7,6 +7,7 @@
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
     <string name="action_delete">删除</string>
+    <string name="action_save">保存</string>
     <string name="sys_food">餐饮</string>
     <string name="sys_food_groceries">买菜</string>
     <string name="sys_food_restaurants">餐厅</string>
@@ -95,6 +96,27 @@
     <string name="cash_entry_tile_label">记现金</string>
     <string name="cash_entry_shortcut_short">记现金</string>
     <string name="cash_entry_shortcut_long">记录现金交易</string>
+    <string name="tag_label">标签</string>
+    <string name="tag_add">添加标签</string>
+    <string name="tag_name">标签名称</string>
+    <string name="tag_empty">还没有标签</string>
+    <string name="tag_archived_row">%1$s · 已归档</string>
+    <plurals name="tag_count">
+        <item quantity="other">%d 个标签</item>
+    </plurals>
+    <string name="tag_error_name_blank">请输入标签名称</string>
+    <string name="tag_error_name_too_long">标签名称最多 40 个字符</string>
+    <string name="tag_error_name_taken">已有同名标签</string>
+    <string name="tag_error_save">无法保存，请重试</string>
+    <string name="settings_tags_subtitle">创建、重命名、归档和删除标签</string>
+    <string name="tag_edit_title">编辑标签</string>
+    <string name="tag_archived_section">已归档</string>
+    <string name="tag_action_archive">归档</string>
+    <string name="tag_action_unarchive">取消归档</string>
+    <string name="tag_action_delete">删除标签</string>
+    <string name="tag_delete_confirm">删除标签？交易将保持不变。</string>
+    <string name="tag_more_cd">%1$s的选项</string>
+    <string name="tag_load_failed">无法加载标签</string>
     <string name="tab_overview">概览</string>
     <string name="tab_transactions">交易</string>
     <string name="tab_budget">预算</string>
@@ -226,7 +248,7 @@
     <string name="account_edit_icon">图标</string>
     <string name="account_edit_icon_cd">图标 %1$d</string>
     <string name="account_edit_color">颜色</string>
-    <string name="account_edit_color_cd">颜色 %1$d</string>
+    <string name="color_swatch_cd">颜色 %1$d</string>
     <string name="account_edit_bank_app">银行应用</string>
     <string name="account_edit_bank_none">不选择</string>
     <string name="account_edit_bank_locked">选定后无法更改</string>

@@ -32,13 +32,15 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.cashentry.component.AccountList
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
+import io.github.toanhp123.finote.ui.cashentry.component.DestinationPage
 import io.github.toanhp123.finote.ui.cashentry.component.KeypadPage
 import io.github.toanhp123.finote.ui.cashentry.component.PickerPage
 import io.github.toanhp123.finote.ui.cashentry.component.RuleOfferPage
+import io.github.toanhp123.finote.ui.cashentry.component.TagDraftDialog
+import io.github.toanhp123.finote.ui.cashentry.component.TagsPage
 import io.github.toanhp123.finote.ui.cashentry.component.TextPage
 import io.github.toanhp123.finote.ui.cashentry.component.UnpairConfirmDialog
 import io.github.toanhp123.finote.ui.common.ObserveEffects
-import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryList
 import io.github.toanhp123.finote.ui.common.component.overlay.BulkApplyDialog
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
@@ -88,6 +90,7 @@ fun CashEntryRoute(
         onConfirm = { viewModel.onIntent(CashEntryIntent.BulkApplyConfirmed) },
         onDismiss = { viewModel.onIntent(CashEntryIntent.BulkApplyDismissed) },
     )
+    TagDraftDialog(draft = state.tagDraft, onIntent = viewModel::onIntent)
 }
 
 /**
@@ -166,21 +169,11 @@ private fun PageContent(
         }
 
         CashEntryPage.DESTINATION -> {
-            if (state.destinationChoices.isEmpty()) {
-                // Fewer than two usable accounts: say why, and Save stays disabled.
-                FinoteEmptyState(
-                    iconRes = R.drawable.ic_swap_horiz,
-                    title = stringResource(R.string.cash_entry_no_destination),
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                AccountList(
-                    accounts = state.destinationChoices,
-                    selectedId = state.destinationId,
-                    onPick = { onIntent(CashEntryIntent.DestinationPicked(it)) },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            DestinationPage(
+                accounts = state.destinationChoices,
+                selectedId = state.destinationId,
+                onPick = { onIntent(CashEntryIntent.DestinationPicked(it)) },
+            )
         }
 
         CashEntryPage.FEE -> {
@@ -222,6 +215,15 @@ private fun PageContent(
             )
         }
 
+        CashEntryPage.TAGS -> {
+            TagsPage(
+                tags = state.tags,
+                selectedIds = state.selectedTagIds,
+                onToggle = { onIntent(CashEntryIntent.TagToggled(it)) },
+                onAdd = { onIntent(CashEntryIntent.NewTagOpened) },
+            )
+        }
+
         CashEntryPage.KEYPAD -> {
             error("The keypad page is not a picker page")
         }
@@ -247,6 +249,7 @@ private fun pageTitle(page: CashEntryPage): String =
             CashEntryPage.FEE -> R.string.cash_entry_fee
             CashEntryPage.DATE -> R.string.cash_entry_date
             CashEntryPage.NOTE -> R.string.cash_entry_note
+            CashEntryPage.TAGS -> R.string.tag_label
             CashEntryPage.KEYPAD -> error("The keypad page has no title")
         },
     )

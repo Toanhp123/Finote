@@ -41,8 +41,8 @@ All are in `ui/common/component/<group>/`, one main component per file; a small 
 
 | Group | What goes there |
 |---|---|
-| `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
-| `overlay/` | Layers and messages: `FinoteBottomSheet`, `FinoteDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helper `DatePickerDates` |
+| `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `ColorPicker`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
+| `overlay/` | Layers and messages: `FinoteBottomSheet`, `FinoteDialog`, `TagEditDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helper `DatePickerDates` |
 | `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteNavBar` (`FinoteNavItem` is in the same file) |
 | `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteSection`, `FinoteListRow`, `FinoteEmptyState`, `FinoteSkeleton`, `FinoteLineChart`, `FinoteColumnChart` (`ChartColumn` is in the same file), `FinoteProgressBar` (`ProgressTone` is in the same file), helper `ListRowLayout` |
 | `finance/` | Finance widgets: `BalanceHeroCard`, `NetWorthChangeLine`, `TransactionRow`, `MoneyText`, `CategoryIcon` |
@@ -58,6 +58,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteNavBar` | `(items: List<FinoteNavItem>, selectedIndex, onSelect, modifier)` | Floating bottom navigation. Pass it as `bottomBar`. `FinoteNavItem(iconRes, label, hasBadge = false)`: `hasBadge` draws a small dot (`scheme.error`, `sizes.badgeDot`) at the icon's top-end and the content description becomes "label, new" (`nav_item_new_cd`). See the badge rule below |
 | `FinoteBottomSheet` | `(isVisible, onDismiss, modifier, onDismissComplete, content)` | Pick or edit something without leaving the screen. `onDismissComplete` runs each time the sheet has settled hidden while `isVisible` is false (also on a hidden first composition), never in previews |
 | `FinoteDialog` | `(isVisible, title, confirmText, onConfirm, onDismiss, modifier, text?, isDestructive, dismissText, content?)` | Confirm a destructive or irreversible action. It draws the Cancel and confirm buttons; `isDestructive` makes the confirm button red. `content` is one extra control between the text and the buttons, such as a checkbox row |
+| `TagEditDialog` | `(isVisible, title, name, color, errorText?, onNameChange, onColorPick, onSave, onDismiss, modifier)` | Name and color a tag. Stateless and free of `domain/tag`: the caller keeps the draft and maps a refusal or a storage failure to `errorText`. Built on `FinoteDialog`; the content scrolls so the field and every swatch stay reachable at a large font |
 | `FinoteDatePicker` | `(isVisible, selected: LocalDate, onConfirm: (LocalDate), onDismiss, modifier, onDismissComplete)` | Date input. Never expose `DatePickerState` |
 | `FinoteCalendar` | `(selected: LocalDate, onPick: (LocalDate), modifier)` | Bare calendar page without chrome |
 | `FinoteButton` | `(text, onClick, modifier, style, enabled, isLoading, leadingIcon?)` | Every button. `style`: `Primary`, `Secondary`, `Ghost`, `Danger` |
@@ -66,6 +67,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteSwitch` | `(checked, onCheckedChange, modifier, enabled)` | On/off setting. `onCheckedChange = null` draws it only; a `toggleable` parent owns the tap and the label |
 | `FinoteSwitchRow` | `(title, checked, onCheckedChange, modifier)` | A settings row with a title and a switch. The whole row is one `toggleable` target with `Role.Switch` |
 | `FinoteChip` | `(text, selected, onClick, modifier, iconRes?)` | Filter or single choice in a row |
+| `ColorPicker` | `(selected, onPick, modifier)` | Pick one color of `CategoryPalette`; `selected` and `onPick` carry the ARGB int |
 | `FinoteSegmented` | `<T>(options, selected, onSelect, label, modifier)` | Pick one of 2-3 modes (expense, income, transfer) |
 | `BalanceHeroCard` | `(label, amount, income, net, modifier)` | One big amount under a label, with income and net chips. Every amount is neutral; the words carry the meaning. See the gradient rule below |
 | `NetWorthChangeLine` | `(change: Long, modifier, isCompact: Boolean = false)` | How net worth moved against last month: arrow, signed amount, "vs last month". A rise is income-green, a fall expense-red, zero reads "no change". `isCompact` drops the words, for a list row. The line wraps at a large font scale |

@@ -7,6 +7,7 @@
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
     <string name="sys_food">Food &amp; Drinks</string>
     <string name="sys_food_groceries">Groceries</string>
     <string name="sys_food_restaurants">Restaurants</string>
@@ -95,6 +96,28 @@
     <string name="cash_entry_tile_label">Cash entry</string>
     <string name="cash_entry_shortcut_short">Cash entry</string>
     <string name="cash_entry_shortcut_long">Record a cash transaction</string>
+    <string name="tag_label">Tags</string>
+    <string name="tag_add">Add tag</string>
+    <string name="tag_name">Tag name</string>
+    <string name="tag_empty">No tags yet</string>
+    <string name="tag_archived_row">%1$s · Archived</string>
+    <plurals name="tag_count">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <string name="tag_error_name_blank">Enter a tag name</string>
+    <string name="tag_error_name_too_long">A tag name has at most 40 characters</string>
+    <string name="tag_error_name_taken">A tag with this name already exists</string>
+    <string name="tag_error_save">Could not save, try again</string>
+    <string name="settings_tags_subtitle">Create, rename, archive and delete tags</string>
+    <string name="tag_edit_title">Edit tag</string>
+    <string name="tag_archived_section">Archived</string>
+    <string name="tag_action_archive">Archive</string>
+    <string name="tag_action_unarchive">Unarchive</string>
+    <string name="tag_action_delete">Delete tag</string>
+    <string name="tag_delete_confirm">Delete tag? Transactions stay as they are.</string>
+    <string name="tag_more_cd">Options for %1$s</string>
+    <string name="tag_load_failed">Could not load tags</string>
     <string name="tab_overview">Overview</string>
     <string name="tab_transactions">Transactions</string>
     <string name="tab_budget">Budget</string>
@@ -234,7 +257,7 @@
     <string name="account_edit_icon">Icon</string>
     <string name="account_edit_icon_cd">Icon %1$d</string>
     <string name="account_edit_color">Color</string>
-    <string name="account_edit_color_cd">Color %1$d</string>
+    <string name="color_swatch_cd">Color %1$d</string>
     <string name="account_edit_bank_app">Bank app</string>
     <string name="account_edit_bank_none">None</string>
     <string name="account_edit_bank_locked">Cannot be changed once set</string>

@@ -146,6 +146,20 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `tags row opens the tags screen`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel(isToolsEnabled = false)
+
+            vm.effects.test {
+                vm.onIntent(SettingsIntent.TagsClicked)
+                runCurrent()
+
+                assertEquals(SettingsEffect.OpenTagsSettings, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `logs row hidden when tools are off`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel(isToolsEnabled = false)

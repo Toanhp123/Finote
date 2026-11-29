@@ -54,6 +54,10 @@ data class EditCategory(
     val parentId: String? = null,
 ) : NavKey
 
+/** The tag management page, pushed on top of [Settings]. */
+@Serializable
+data object TagsSettings : NavKey
+
 /** The auto category rules page (keyword rules), pushed on top of [Settings]. */
 @Serializable
 data object KeywordRulesSettings : NavKey

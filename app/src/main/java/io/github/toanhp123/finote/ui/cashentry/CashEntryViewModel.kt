@@ -15,8 +15,10 @@ import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.notification.model.BookInboxResult
 import io.github.toanhp123.finote.domain.notification.usecase.BookInboxItemUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxItemUseCase
+import io.github.toanhp123.finote.domain.tag.model.Tag
+import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
+import io.github.toanhp123.finote.domain.tag.usecase.SaveTagUseCase
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
-import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.AddManualTransactionUseCase
@@ -25,16 +27,19 @@ import io.github.toanhp123.finote.domain.transaction.usecase.UnpairTransferUseCa
 import io.github.toanhp123.finote.domain.transaction.usecase.UpdateTransactionUseCase
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryDefaults
+import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryLists
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryStart
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryStartReader
 import io.github.toanhp123.finote.ui.cashentry.logic.InboxSource
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferActions
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferState
 import io.github.toanhp123.finote.ui.cashentry.logic.afterBooking
-import io.github.toanhp123.finote.ui.cashentry.logic.afterKey
-import io.github.toanhp123.finote.ui.cashentry.logic.backToKeypad
+import io.github.toanhp123.finote.ui.cashentry.logic.afterForm
+import io.github.toanhp123.finote.ui.cashentry.logic.afterTag
+import io.github.toanhp123.finote.ui.cashentry.logic.afterTagSaved
 import io.github.toanhp123.finote.ui.cashentry.logic.busy
-import io.github.toanhp123.finote.ui.cashentry.logic.feeOf
+import io.github.toanhp123.finote.ui.cashentry.logic.draftSaving
+import io.github.toanhp123.finote.ui.cashentry.logic.draftWriteFailed
 import io.github.toanhp123.finote.ui.cashentry.logic.filledFrom
 import io.github.toanhp123.finote.ui.cashentry.logic.filledFromInbox
 import io.github.toanhp123.finote.ui.cashentry.logic.offeredFor
@@ -43,14 +48,14 @@ import io.github.toanhp123.finote.ui.cashentry.logic.ruleWriteFailed
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleWriting
 import io.github.toanhp123.finote.ui.cashentry.logic.saveErrorOf
 import io.github.toanhp123.finote.ui.cashentry.logic.toCategoryType
+import io.github.toanhp123.finote.ui.cashentry.logic.toEdit
 import io.github.toanhp123.finote.ui.cashentry.logic.toInboxBooking
-import io.github.toanhp123.finote.ui.cashentry.logic.withAccount
-import io.github.toanhp123.finote.ui.cashentry.logic.withCategory
 import io.github.toanhp123.finote.ui.cashentry.logic.withCreateLists
-import io.github.toanhp123.finote.ui.cashentry.logic.withDestination
 import io.github.toanhp123.finote.ui.cashentry.logic.withEditLists
 import io.github.toanhp123.finote.ui.cashentry.logic.withInboxLists
 import io.github.toanhp123.finote.ui.cashentry.logic.withKeyword
+import io.github.toanhp123.finote.ui.cashentry.logic.withLiveTags
+import io.github.toanhp123.finote.ui.cashentry.logic.withRowTags
 import io.github.toanhp123.finote.ui.cashentry.logic.withRuleName
 import io.github.toanhp123.finote.ui.cashentry.logic.withoutConfirms
 import io.github.toanhp123.finote.ui.common.BaseViewModel
@@ -71,6 +76,8 @@ class CashEntryViewModel
         @Assisted("inbox") private val inboxItemId: String?,
         private val observeUsableAccounts: ObserveUsableAccountsUseCase,
         private val observeCategories: ObserveCategoriesUseCase,
+        private val observeTags: ObserveTagsUseCase,
+        private val saveTag: SaveTagUseCase,
         private val startReader: CashEntryStartReader,
         private val addManualTransaction: AddManualTransactionUseCase,
         private val updateTransaction: UpdateTransactionUseCase,
@@ -98,6 +105,7 @@ class CashEntryViewModel
         }
 
         private var allCategories: List<Category> = emptyList()
+        private var allTags: List<Tag> = emptyList()
 
         // The first read; the combine gives the same one with every list. Null until the first lists came.
         private var start: CashEntryStart? = null
@@ -109,55 +117,24 @@ class CashEntryViewModel
                     flow { emit(startReader.read(transactionId, inboxItemId)) },
                     observeUsableAccounts(),
                     observeCategories(),
-                ) { start, a, c -> Triple(start, a, c) }
+                    observeTags(),
+                ) { start, a, c, t -> CashEntryLists(start, a, c, t) }
                     .catchStorage {
                         // Save stays disabled with no accounts. Nothing is logged: accounts and notes are private.
                         if (state.value.isLoading) sendEffect(CashEntryEffect.Close)
-                    }.collect { (start, a, c) -> onLists(start, a, c) }
+                    }.collect { onLists(it.start, it.accounts, it.categories, it.tags) }
             }
         }
 
         @Suppress("CyclomaticComplexMethod") // why: a flat table of intents; each branch calls one reducer or helper
         override fun onIntent(intent: CashEntryIntent) {
             when (intent) {
-                is CashEntryIntent.KeyPressed -> {
-                    setState { afterKey(intent.key) }
-                }
-
-                is CashEntryIntent.TypeChanged -> {
-                    setState { copy(type = intent.type, categories = visible(intent.type)) }
-                }
-
-                is CashEntryIntent.AccountPicked -> {
-                    setState { withAccount(intent.id) }
-                }
-
-                is CashEntryIntent.DestinationPicked -> {
-                    setState { withDestination(intent.id) }
-                }
-
-                is CashEntryIntent.FeeChanged -> {
-                    setState { copy(fee = feeOf(intent.text), saveError = null) }
-                }
-
-                is CashEntryIntent.CategoryPicked -> {
-                    setState { withCategory(intent.id) }
-                }
-
-                is CashEntryIntent.DatePicked -> {
-                    setState {
-                        copy(date = intent.date, isToday = intent.date == LocalDate.now(clock), isDateMissing = false)
-                            .backToKeypad()
-                    }
+                is CashEntryIntent.FormStep -> {
+                    setState { afterForm(intent, allCategories, LocalDate.now(clock)) }
                 }
 
                 is CashEntryIntent.NoteChanged -> {
                     setState { copy(note = intent.note.take(MAX_NOTE_LENGTH)) }
-                }
-
-                // Any intent but PageOpened counts as a close.
-                is CashEntryIntent.PageOpened, CashEntryIntent.PageClosed -> {
-                    setState { if (intent is CashEntryIntent.PageOpened) copy(page = intent.page) else backToKeypad() }
                 }
 
                 CashEntryIntent.SaveClicked -> {
@@ -166,10 +143,6 @@ class CashEntryViewModel
 
                 CashEntryIntent.Dismissed -> {
                     setState { copy(isVisible = false) }
-                }
-
-                is CashEntryIntent.ReimbursementPicked -> {
-                    setState { copy(reimbursement = intent.choice).backToKeypad() }
                 }
 
                 // Delete and unpair act in edit mode only, the adjustment and dismiss intents in from-log mode only.
@@ -190,6 +163,10 @@ class CashEntryViewModel
                 is CashEntryIntent.RuleStep -> {
                     onRule(intent)
                 }
+
+                is CashEntryIntent.TagStep -> {
+                    if (intent == CashEntryIntent.TagDraftSaved) saveTagDraft() else setState { afterTag(intent) }
+                }
             }
         }
 
@@ -197,8 +174,10 @@ class CashEntryViewModel
             start: CashEntryStart,
             accountList: List<Account>,
             categoryList: List<Category>,
+            tagList: List<Tag>,
         ) {
             allCategories = categoryList
+            allTags = tagList
             // Create mode: the last choices seed the categories on the first lists only.
             val isFirst = this.start == null
             this.start = start
@@ -208,6 +187,7 @@ class CashEntryViewModel
                 state.value.isLoading -> onFirstEditLists(start, accountList, categoryList)
                 else -> onLaterEditLists(accountList, categoryList)
             }
+            setState { withLiveTags(tagList) }
         }
 
         // The row fills the form once. A row that cannot be edited, or whose account is gone, closes the screen.
@@ -226,6 +206,7 @@ class CashEntryViewModel
             setState {
                 filledFrom(row, accountList, categoryList.offeredFor(row.type, row.categoryId), category, clock)
                     .copy(isAutoPaired = start.isAutoPaired, keptCategoryId = row.categoryId)
+                    .withRowTags(start.tagIds, allTags)
             }
         }
 
@@ -278,24 +259,27 @@ class CashEntryViewModel
             // Destination and fee belong to a transfer only; a transfer has no category.
             val isTransfer = s.type == TransactionType.TRANSFER
             val categoryId = if (isTransfer) null else s.selectedCategoryIds[s.type]
-            val toAccountId = if (isTransfer) s.destinationId else null
-            val feeAmount = if (isTransfer) s.fee else 0L
+            val toId = if (isTransfer) s.destinationId else null
+            val fee = if (isTransfer) s.fee else 0L
             val offer = start?.row?.ruleOffer(s.type, s.note, categoryId)
             leaveAfter(offer) {
                 if (transactionId == null) {
-                    addManualTransaction(amount, s.type, accountId, categoryId, s.date, s.note, toAccountId, feeAmount)
+                    val tags = s.selectedTagIds
+                    addManualTransaction(amount, s.type, accountId, categoryId, s.date, s.note, toId, fee, tags)
                 } else {
-                    val fields = TransactionFields(amount, feeAmount, s.type, accountId, toAccountId, categoryId)
-                    val edit =
-                        TransactionEdit(
-                            fields,
-                            s.date,
-                            s.note,
-                            s.reimbursement.isExcludedFromAnalytics,
-                            s.reimbursement.status,
-                        )
-                    updateTransaction(transactionId, edit)
+                    val fields = TransactionFields(amount, fee, s.type, accountId, toId, categoryId)
+                    updateTransaction(transactionId, s.toEdit(fields))
                 }
+            }
+        }
+
+        // The name is saved as typed; a refusal or a storage failure keeps the dialog open. A second tap does nothing.
+        private fun saveTagDraft() {
+            val draft = state.value.tagDraft?.takeUnless { it.isSaving } ?: return
+            setState { draftSaving() }
+            launchCatching(onStorageError = { setState { draftWriteFailed() } }) {
+                val outcome = saveTag(null, draft.name, draft.color)
+                setState { afterTagSaved(outcome) }
             }
         }
 

@@ -178,6 +178,8 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree("src/main")).withPathSensitivity(PathSensitivity.RELATIVE)
     // Robolectric on SDK 37 reaches FileDescriptor internals through SharedSecrets, which Java 21 does not export.
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+    // The screenshot suite renders every preview in one JVM and runs out of the 512 MB default heap.
+    maxHeapSize = "2g"
     providers.gradleProperty("signRuleFeed").orNull?.let { systemProperty("finote.signRuleFeed", it) }
 }
 

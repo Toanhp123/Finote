@@ -56,6 +56,10 @@ class SettingsViewModel
                     sendEffect(SettingsEffect.OpenKeywordRulesSettings)
                 }
 
+                SettingsIntent.TagsClicked -> {
+                    sendEffect(SettingsEffect.OpenTagsSettings)
+                }
+
                 SettingsIntent.InboxClicked -> {
                     sendEffect(SettingsEffect.OpenFailedInbox)
                 }

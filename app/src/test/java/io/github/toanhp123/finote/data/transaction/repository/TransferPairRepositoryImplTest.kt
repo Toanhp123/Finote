@@ -9,6 +9,8 @@ import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.notification.mapper.toEntity
 import io.github.toanhp123.finote.data.notification.repository.NotificationSettlementRepositoryImpl
+import io.github.toanhp123.finote.data.tag.local.entity.TagEntity
+import io.github.toanhp123.finote.data.tag.local.entity.TransactionTagCrossRef
 import io.github.toanhp123.finote.data.transaction.mapper.toDomain
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
@@ -139,6 +141,51 @@ class TransferPairRepositoryImplTest {
                 .map { it.toDomain() }
         assertNull(balanceDriftKey(stored, rows))
     }
+
+    private suspend fun tagRow(
+        txId: String,
+        vararg tagIds: String,
+    ) = tagIds.forEach {
+        val tags = dbRule.db.tagDao()
+        if (tags.getById(it) == null) tags.insert(TagEntity(it, it, 0, false, 1L, 1L, null))
+        tags.insertTagRef(TransactionTagCrossRef(txId, it))
+    }
+
+    private suspend fun tagsOf(txId: String) =
+        dbRule.db
+            .tagDao()
+            .getTagRefs(txId)
+            .map { it.tagId }
+            .toSet()
+
+    @Test
+    fun `pairing copies tags of both originals onto the transfer`() =
+        runTest {
+            seed(debit(), credit())
+            book(debit(), "tx-1")
+            tagRow("tx-1", "a", "b")
+
+            book(credit(), "tx-2")
+
+            // The new original is inserted by the pairing itself, so only the partner can hold tags beforehand.
+            assertEquals(setOf("a", "b"), tagsOf(liveRows().single().id))
+        }
+
+    @Test
+    fun `unpair copies the transfer's tags onto both originals`() =
+        runTest {
+            seed(debit(), credit())
+            book(debit(), "tx-1")
+            tagRow("tx-1", "a")
+            book(credit(), "tx-2")
+            val transferId = liveRows().single().id
+            tagRow(transferId, "b")
+
+            pairs.unpair(transferId, UNPAIR_NOW)
+
+            assertEquals(setOf("a", "b"), tagsOf("tx-1"))
+            assertEquals(setOf("a", "b"), tagsOf("tx-2"))
+        }
 
     @Test
     fun `unpair restores both rows exactly`() =

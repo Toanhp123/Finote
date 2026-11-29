@@ -21,6 +21,8 @@ sealed interface SettingsIntent {
 
     data object KeywordRulesClicked : SettingsIntent
 
+    data object TagsClicked : SettingsIntent
+
     data object InboxClicked : SettingsIntent
 
     data object LogsClicked : SettingsIntent
@@ -34,6 +36,8 @@ sealed interface SettingsEffect {
     data object OpenCategoriesSettings : SettingsEffect
 
     data object OpenKeywordRulesSettings : SettingsEffect
+
+    data object OpenTagsSettings : SettingsEffect
 
     data object OpenFailedInbox : SettingsEffect
 

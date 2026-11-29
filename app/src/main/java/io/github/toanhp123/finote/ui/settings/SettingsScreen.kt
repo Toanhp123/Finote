@@ -40,6 +40,7 @@ fun SettingsRoute(
     onOpenAccounts: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenKeywordRules: () -> Unit,
+    onOpenTags: () -> Unit,
     onOpenInbox: () -> Unit,
     onOpenLogs: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,6 +52,7 @@ fun SettingsRoute(
             SettingsEffect.OpenAccountsSettings -> onOpenAccounts()
             SettingsEffect.OpenCategoriesSettings -> onOpenCategories()
             SettingsEffect.OpenKeywordRulesSettings -> onOpenKeywordRules()
+            SettingsEffect.OpenTagsSettings -> onOpenTags()
             SettingsEffect.OpenFailedInbox -> onOpenInbox()
             SettingsEffect.OpenNotificationLogs -> onOpenLogs()
         }
@@ -92,6 +94,13 @@ fun SettingsScreen(
                     leading = { RowIcon(R.drawable.ic_category, FinoteTheme.scheme.primary) },
                     trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
                     onClick = { onIntent(SettingsIntent.CategoriesClicked) },
+                )
+                FinoteListRow(
+                    title = stringResource(R.string.tag_label),
+                    subtitle = stringResource(R.string.settings_tags_subtitle),
+                    leading = { RowIcon(R.drawable.ic_label, FinoteTheme.scheme.primary) },
+                    trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
+                    onClick = { onIntent(SettingsIntent.TagsClicked) },
                 )
                 FinoteListRow(
                     title = stringResource(R.string.settings_keyword_rules_title),

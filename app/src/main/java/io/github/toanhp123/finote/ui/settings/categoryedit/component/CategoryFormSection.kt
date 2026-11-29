@@ -1,16 +1,10 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,18 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.ui.common.component.control.ColorPicker
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
@@ -38,7 +26,6 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.common.theme.color.CategoryPalette
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.CategoryDraft
 
 private const val NAME_MAX_LENGTH = 40
@@ -71,7 +58,9 @@ fun CategoryFormSection(
         Labeled(R.string.account_edit_icon) {
             CategoryIconPicker(draft.icon, onPick = { onDraftChange(draft.copy(icon = it)) })
         }
-        Labeled(R.string.account_edit_color) { ColorPicker(draft.color) { onDraftChange(draft.copy(color = it)) } }
+        Labeled(R.string.account_edit_color) {
+            ColorPicker(draft.color, onPick = { onDraftChange(draft.copy(color = it)) })
+        }
     }
 }
 
@@ -137,58 +126,6 @@ private fun Labeled(
             style = FinoteTheme.typography.material.labelMedium,
         )
         content()
-    }
-}
-
-@Composable
-private fun ColorPicker(
-    selected: Int,
-    onPick: (Int) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
-        CategoryPalette.forEachIndexed { index, color ->
-            val argb = color.toArgb()
-            val isSelected = argb == selected
-            val description = stringResource(R.string.account_edit_color_cd, index + 1)
-            Box(
-                modifier =
-                    Modifier
-                        .size(FinoteTheme.sizes.touchTarget)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onPick(argb) })
-                        .semantics { contentDescription = description },
-                contentAlignment = Alignment.Center,
-            ) {
-                Swatch(color = color, isSelected = isSelected)
-            }
-        }
-    }
-}
-
-/** The check and the ring tell the picked color apart without relying on color alone. */
-@Composable
-private fun Swatch(
-    color: Color,
-    isSelected: Boolean,
-) {
-    val ring = if (isSelected) FinoteTheme.scheme.onSurface else color
-    Box(
-        modifier =
-            Modifier
-                .size(FinoteTheme.sizes.avatar)
-                .clip(FinoteTheme.shapes.full)
-                .background(color)
-                .border(FinoteTheme.sizes.border * 2, ring, FinoteTheme.shapes.full)
-                .padding(FinoteTheme.spacing.xs),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isSelected) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                modifier = Modifier.size(FinoteTheme.sizes.iconSm),
-                tint = FinoteTheme.colors.hero.onHero,
-            )
-        }
     }
 }
 

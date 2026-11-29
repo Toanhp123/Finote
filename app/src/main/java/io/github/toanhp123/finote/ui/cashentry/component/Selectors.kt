@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,7 +41,7 @@ import java.time.LocalDate
 private const val NOTE_MAX_LINES = 2
 
 /**
- * Two rows of two cells: account and category (a transfer: destination), then date and note.
+ * Two rows: account and category (a transfer: destination), then date, note and tags.
  * A transfer adds a third row with the fee. Each cell opens its page or picker.
  */
 @Composable
@@ -80,6 +81,7 @@ fun Selectors(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 maxLines = NOTE_MAX_LINES,
             )
+            TagSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
         }
         if (isTransfer) FeeSelector(state.fee, onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.FEE)) })
     }
@@ -139,6 +141,31 @@ private fun DestinationSelector(
         icon = destination?.let { iconRes(it.icon) },
         colorArgb = destination?.color ?: 0,
         description = "$label, ${name ?: empty}",
+    )
+}
+
+/** Shows the name of the one picked tag, "n tags" for more, or the label while none is picked. */
+@Composable
+private fun TagSelector(
+    state: CashEntryState,
+    onIntent: (CashEntryIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.tag_label)
+    // Count the selection, not the list: a selected tag may be missing from the list.
+    val count = state.selectedTagIds.size
+    val only = if (count == 1) state.tags.firstOrNull { it.id in state.selectedTagIds } else null
+    SelectorRow(
+        label = label,
+        text =
+            when {
+                count == 0 -> label
+                only != null -> only.name
+                else -> pluralStringResource(R.plurals.tag_count, count, count)
+            },
+        onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.TAGS)) },
+        modifier = modifier,
+        maxLines = NOTE_MAX_LINES,
     )
 }
 

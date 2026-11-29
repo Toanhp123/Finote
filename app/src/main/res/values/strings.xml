@@ -7,6 +7,7 @@
     <string name="action_ok">OK</string>
     <string name="action_cancel">Hủy</string>
     <string name="action_delete">Xóa</string>
+    <string name="action_save">Lưu</string>
     <string name="sys_food">Ăn uống</string>
     <string name="sys_food_groceries">Đi chợ</string>
     <string name="sys_food_restaurants">Nhà hàng</string>
@@ -95,6 +96,27 @@
     <string name="cash_entry_tile_label">Ghi tiền mặt</string>
     <string name="cash_entry_shortcut_short">Ghi tiền mặt</string>
     <string name="cash_entry_shortcut_long">Ghi khoản tiền mặt</string>
+    <string name="tag_label">Nhãn</string>
+    <string name="tag_add">Thêm nhãn</string>
+    <string name="tag_name">Tên nhãn</string>
+    <string name="tag_empty">Chưa có nhãn</string>
+    <string name="tag_archived_row">%1$s · Đã lưu trữ</string>
+    <plurals name="tag_count">
+        <item quantity="other">%d nhãn</item>
+    </plurals>
+    <string name="tag_error_name_blank">Nhập tên nhãn</string>
+    <string name="tag_error_name_too_long">Tên nhãn tối đa 40 ký tự</string>
+    <string name="tag_error_name_taken">Tên nhãn đã có</string>
+    <string name="tag_error_save">Không lưu được, thử lại</string>
+    <string name="settings_tags_subtitle">Tạo, sửa, lưu trữ và xóa nhãn</string>
+    <string name="tag_edit_title">Sửa nhãn</string>
+    <string name="tag_archived_section">Đã lưu trữ</string>
+    <string name="tag_action_archive">Lưu trữ</string>
+    <string name="tag_action_unarchive">Bỏ lưu trữ</string>
+    <string name="tag_action_delete">Xóa nhãn</string>
+    <string name="tag_delete_confirm">Xóa nhãn? Giao dịch vẫn giữ nguyên.</string>
+    <string name="tag_more_cd">Tùy chọn cho %1$s</string>
+    <string name="tag_load_failed">Không tải được nhãn</string>
     <string name="tab_overview">Tổng quan</string>
     <string name="tab_transactions">Giao dịch</string>
     <string name="tab_budget">Ngân sách</string>
@@ -226,7 +248,7 @@
     <string name="account_edit_icon">Biểu tượng</string>
     <string name="account_edit_icon_cd">Biểu tượng %1$d</string>
     <string name="account_edit_color">Màu</string>
-    <string name="account_edit_color_cd">Màu %1$d</string>
+    <string name="color_swatch_cd">Màu %1$d</string>
     <string name="account_edit_bank_app">Ứng dụng ngân hàng</string>
     <string name="account_edit_bank_none">Không chọn</string>
     <string name="account_edit_bank_locked">Không đổi được sau khi đã chọn</string>

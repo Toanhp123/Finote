@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.component.control.ColorPicker
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
@@ -18,6 +19,7 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 
 @PreviewTest
 @FinotePreviews
@@ -104,5 +106,17 @@ private fun FinoteSegmentedPreview() {
             label = { it },
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun ColorPickerPreview() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            ColorPicker(selected = 0, onPick = {})
+            ColorPicker(selected = CategoryPaletteArgb[2], onPick = {})
+        }
     }
 }

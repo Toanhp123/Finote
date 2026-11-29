@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.notification.model.BookInboxResult
 import io.github.toanhp123.finote.domain.notification.model.InboxBooking
 import io.github.toanhp123.finote.domain.notification.repository.FailedInboxRepository
+import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
@@ -14,6 +15,7 @@ class BookInboxItemUseCase
     @Inject
     constructor(
         private val repository: FailedInboxRepository,
+        private val tags: TagRepository,
         private val tx: TransactionRunner,
         private val clock: Clock,
     ) {
@@ -27,8 +29,14 @@ class BookInboxItemUseCase
         ): BookInboxResult {
             val outcome =
                 tx.write<BookInboxResult, BookInboxResult> {
-                    val result = repository.book(booking, confirmation, UUID.randomUUID().toString(), clock.millis())
-                    if (result == BookInboxResult.Booked) Outcome.Ok(result) else Outcome.Err(result)
+                    val transactionId = UUID.randomUUID().toString()
+                    val result = repository.book(booking, confirmation, transactionId, clock.millis())
+                    if (result == BookInboxResult.Booked) {
+                        tags.replaceTransactionTags(transactionId, booking.tagIds)
+                        Outcome.Ok(result)
+                    } else {
+                        Outcome.Err(result)
+                    }
                 }
             return when (outcome) {
                 is Outcome.Ok -> outcome.value

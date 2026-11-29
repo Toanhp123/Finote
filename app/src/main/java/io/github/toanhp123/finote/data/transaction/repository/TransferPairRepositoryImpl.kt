@@ -38,6 +38,7 @@ class TransferPairRepositoryImpl
                 val originals = pairs.getPairedOriginals(transferId)
                 transactions.update(transfer.copy(deletedAt = now, updatedAt = now))
                 originals.forEach {
+                    db.tagDao().copyRefs(transferId, it.id)
                     // One past createdAt: pair candidates need updatedAt = createdAt, so these never pair again.
                     transactions.update(
                         it.copy(deletedAt = null, pairedIntoId = null, updatedAt = maxOf(now, it.createdAt + 1)),

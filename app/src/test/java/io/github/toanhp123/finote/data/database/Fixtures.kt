@@ -4,9 +4,9 @@ import io.github.toanhp123.finote.data.account.local.entity.AccountBalanceSnapsh
 import io.github.toanhp123.finote.data.account.local.entity.AccountEntity
 import io.github.toanhp123.finote.data.category.local.entity.CategoryEntity
 import io.github.toanhp123.finote.data.category.local.entity.CategoryKeywordRuleEntity
-import io.github.toanhp123.finote.data.transaction.local.entity.TagEntity
+import io.github.toanhp123.finote.data.tag.local.entity.TagEntity
+import io.github.toanhp123.finote.data.tag.local.entity.TransactionTagCrossRef
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
-import io.github.toanhp123.finote.data.transaction.local.entity.TransactionTagCrossRef
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.model.KeywordMatchType

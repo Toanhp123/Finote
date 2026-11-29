@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
@@ -19,10 +20,12 @@ import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDatePicker
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
+import io.github.toanhp123.finote.ui.common.component.overlay.TagEditDialog
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 import java.time.LocalDate
 
 @PreviewTest
@@ -74,6 +77,37 @@ private fun FinoteDialogWithContentOpenPreview() {
             isDestructive = true,
             dismissText = "Cancel",
             content = { Text(text = "Extra control goes here", color = FinoteTheme.scheme.onSurface) },
+        )
+    }
+}
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun TagEditDialogEmptyPreview() = TagDialogOver(name = "", errorText = null)
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun TagEditDialogNameTakenPreview() =
+    TagDialogOver(name = "Tet", errorText = stringResource(R.string.tag_error_name_taken))
+
+@Composable
+private fun TagDialogOver(
+    name: String,
+    errorText: String?,
+) {
+    ScreenBehind {
+        TagEditDialog(
+            isVisible = true,
+            title = stringResource(R.string.tag_add),
+            name = name,
+            color = CategoryPaletteArgb[2],
+            errorText = errorText,
+            onNameChange = {},
+            onColorPick = {},
+            onSave = {},
+            onDismiss = {},
         )
     }
 }

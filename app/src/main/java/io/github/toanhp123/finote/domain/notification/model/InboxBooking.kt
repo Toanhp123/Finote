@@ -7,6 +7,7 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
  * user saw in the item (`FailedInboxItem.logIds`); the booking is refused when any of them was handled meanwhile.
  * [amount] is VND and [timestamp] epoch ms. [resolvedAccountId] is the account the prefill found for the item; the
  * proven-covered check runs only when [accountId] is that account. [merchantName] is the shop name the row keeps.
+ * [tagIds] are the tags the booked row gets.
  */
 data class InboxBooking(
     val itemId: String,
@@ -19,6 +20,7 @@ data class InboxBooking(
     val merchantName: String?,
     val timestamp: Long,
     val resolvedAccountId: String?,
+    val tagIds: Set<String> = emptySet(),
 ) {
     init {
         require(itemId in logIds) { "the item's own log is one of its logs" }

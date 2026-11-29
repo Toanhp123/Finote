@@ -22,12 +22,12 @@ import io.github.toanhp123.finote.data.notification.local.dao.UserIgnoreKeywordD
 import io.github.toanhp123.finote.data.notification.local.entity.NotificationLogEntity
 import io.github.toanhp123.finote.data.notification.local.entity.ParserRuleEntity
 import io.github.toanhp123.finote.data.notification.local.entity.UserIgnoreKeywordEntity
-import io.github.toanhp123.finote.data.transaction.local.dao.TagDao
+import io.github.toanhp123.finote.data.tag.local.dao.TagDao
+import io.github.toanhp123.finote.data.tag.local.entity.TagEntity
+import io.github.toanhp123.finote.data.tag.local.entity.TransactionTagCrossRef
 import io.github.toanhp123.finote.data.transaction.local.dao.TransactionDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
-import io.github.toanhp123.finote.data.transaction.local.entity.TagEntity
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
-import io.github.toanhp123.finote.data.transaction.local.entity.TransactionTagCrossRef
 
 /** Schema version. Raising it needs a new `app/schemas/.../N.json` and a migration; see `MigrationPolicy.kt`. */
 const val DATABASE_VERSION = 14

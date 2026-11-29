@@ -19,6 +19,11 @@ import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxItemUs
 import io.github.toanhp123.finote.domain.notification.usecase.FakeFailedInboxRepository
 import io.github.toanhp123.finote.domain.notification.usecase.GetInboxItemUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.GetInboxPrefillUseCase
+import io.github.toanhp123.finote.domain.tag.repository.TagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.GetTransactionTagIdsUseCase
+import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
+import io.github.toanhp123.finote.domain.tag.usecase.SaveTagUseCase
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransferPairRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.AddManualTransactionUseCase
@@ -45,8 +50,9 @@ internal fun cashEntryViewModel(
     clock: Clock,
     pairs: TransferPairRepository = FakeTransferPairRepository(FakeTransactionRepository()),
     rules: KeywordRuleRepository = FakeKeywordRuleRepository(),
+    tags: TagRepository = FakeTagRepository(),
 ): CashEntryViewModel =
-    CashEntryFakes(accounts, categories, transactions, pairs, FakeFailedInboxRepository(), rules)
+    CashEntryFakes(accounts, categories, transactions, pairs, FakeFailedInboxRepository(), rules, tags)
         .viewModel(transactionId, null, clock)
 
 /** A [CashEntryViewModel] in from-log mode: it books inbox item [inboxItemId] of [inbox]. */
@@ -59,6 +65,7 @@ internal fun fromLogViewModel(
     transactions: TransactionRepository,
     clock: Clock,
     rules: KeywordRuleRepository = FakeKeywordRuleRepository(),
+    tags: TagRepository = FakeTagRepository(),
 ): CashEntryViewModel =
     CashEntryFakes(
         accounts,
@@ -67,8 +74,10 @@ internal fun fromLogViewModel(
         FakeTransferPairRepository(FakeTransactionRepository()),
         inbox,
         rules,
+        tags,
     ).viewModel(null, inboxItemId, clock)
 
+@Suppress("LongParameterList") // why: one fake per repository the view model reads, as in the builders above
 private class CashEntryFakes(
     private val accounts: FakeAccountRepository,
     private val categories: FakeCategoryRepository,
@@ -76,6 +85,7 @@ private class CashEntryFakes(
     private val pairs: TransferPairRepository,
     private val inbox: FailedInboxRepository,
     private val rules: KeywordRuleRepository = FakeKeywordRuleRepository(),
+    private val tags: TagRepository = FakeTagRepository(),
 ) {
     fun viewModel(
         transactionId: String?,
@@ -83,24 +93,27 @@ private class CashEntryFakes(
         clock: Clock,
     ): CashEntryViewModel {
         val runner = FakeTransactionRunner()
-        val add = AddTransactionUseCase(transactions, runner, clock)
+        val add = AddTransactionUseCase(transactions, tags, runner, clock)
         return CashEntryViewModel(
             transactionId,
             inboxItemId,
             ObserveUsableAccountsUseCase(ObserveAccountsUseCase(accounts)),
             ObserveCategoriesUseCase(categories),
+            ObserveTagsUseCase(tags),
+            SaveTagUseCase(tags, runner, clock),
             CashEntryStartReader(
                 GetLastManualChoicesUseCase(transactions),
                 GetTransactionUseCase(transactions),
                 IsAutoPairedUseCase(pairs),
                 GetInboxItemUseCase(inbox),
                 GetInboxPrefillUseCase(inbox, accounts, rules, categories),
+                GetTransactionTagIdsUseCase(tags),
             ),
             AddManualTransactionUseCase(add, clock),
-            UpdateTransactionUseCase(transactions, runner, clock),
+            UpdateTransactionUseCase(transactions, tags, runner, clock),
             DeleteTransactionUseCase(transactions, runner, clock),
             UnpairTransferUseCase(transactions, pairs, runner, clock),
-            BookInboxItemUseCase(inbox, runner, clock),
+            BookInboxItemUseCase(inbox, tags, runner, clock),
             DismissInboxItemUseCase(inbox),
             RuleOfferActions(
                 SaveKeywordRuleUseCase(rules, categories, runner, clock),

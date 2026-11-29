@@ -1,7 +1,12 @@
 package io.github.toanhp123.finote.ui.cashentry.logic
 
+import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
+import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
+import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
+import java.time.LocalDate
 
 internal fun CashEntryState.backToKeypad() = copy(page = CashEntryPage.KEYPAD)
 
@@ -38,3 +43,62 @@ internal fun feeOf(text: String): Long =
         .filter { it in '0'..'9' }
         .take(AmountExpression.MAX_DIGITS)
         .toLongOrNull() ?: 0L
+
+/** What an edit saves: [fields] with the form's date, note, reimbursement and tags. The tags replace the row's. */
+internal fun CashEntryState.toEdit(fields: TransactionFields): TransactionEdit =
+    TransactionEdit(
+        fields,
+        date,
+        note,
+        reimbursement.isExcludedFromAnalytics,
+        reimbursement.status,
+        selectedTagIds,
+    )
+
+/** The intents that only set a field or turn the page. [allCategories] is every category; [today] the clock's date. */
+internal fun CashEntryState.afterForm(
+    intent: CashEntryIntent.FormStep,
+    allCategories: List<Category>,
+    today: LocalDate,
+): CashEntryState =
+    when (intent) {
+        is CashEntryIntent.KeyPressed -> {
+            afterKey(intent.key)
+        }
+
+        is CashEntryIntent.TypeChanged -> {
+            copy(type = intent.type, categories = allCategories.offeredFor(intent.type, keptCategoryId))
+        }
+
+        is CashEntryIntent.AccountPicked -> {
+            withAccount(intent.id)
+        }
+
+        is CashEntryIntent.DestinationPicked -> {
+            withDestination(intent.id)
+        }
+
+        is CashEntryIntent.FeeChanged -> {
+            copy(fee = feeOf(intent.text), saveError = null)
+        }
+
+        is CashEntryIntent.CategoryPicked -> {
+            withCategory(intent.id)
+        }
+
+        is CashEntryIntent.DatePicked -> {
+            copy(date = intent.date, isToday = intent.date == today, isDateMissing = false).backToKeypad()
+        }
+
+        is CashEntryIntent.PageOpened -> {
+            copy(page = intent.page)
+        }
+
+        CashEntryIntent.PageClosed -> {
+            backToKeypad()
+        }
+
+        is CashEntryIntent.ReimbursementPicked -> {
+            copy(reimbursement = intent.choice).backToKeypad()
+        }
+    }

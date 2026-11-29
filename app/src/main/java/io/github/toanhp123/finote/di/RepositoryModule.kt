@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.data.category.repository.CategoryRepositoryImp
 import io.github.toanhp123.finote.data.category.repository.KeywordRuleRepositoryImpl
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.setup.repository.SetupRepositoryImpl
+import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransferPairRepositoryImpl
 import io.github.toanhp123.finote.domain.account.repository.AccountMergeRepository
@@ -26,6 +27,7 @@ import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.repository.KeywordRuleRepository
 import io.github.toanhp123.finote.domain.common.TransactionRunner
 import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
+import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransferPairRepository
 
@@ -55,6 +57,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindKeywordRuleRepository(impl: KeywordRuleRepositoryImpl): KeywordRuleRepository
+
+    @Binds
+    fun bindTagRepository(impl: TagRepositoryImpl): TagRepository
 
     @Binds
     fun bindTransactionRepository(impl: TransactionRepositoryImpl): TransactionRepository

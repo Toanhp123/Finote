@@ -130,5 +130,6 @@ internal fun CashEntryState.toInboxBooking(
         merchantName = source.prefill.merchantName,
         timestamp = inboxTimestamp(source.prefill.timestamp, date, zone),
         resolvedAccountId = source.prefill.accountId,
+        tagIds = selectedTagIds,
     )
 }

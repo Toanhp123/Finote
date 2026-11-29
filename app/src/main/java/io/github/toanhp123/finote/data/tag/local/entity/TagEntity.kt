@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.data.transaction.local.entity
+package io.github.toanhp123.finote.data.tag.local.entity
 
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
@@ -12,4 +12,7 @@ data class TagEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
-)
+) {
+    // The name must never reach a log or crash report.
+    override fun toString() = "TagEntity(id=$id)"
+}

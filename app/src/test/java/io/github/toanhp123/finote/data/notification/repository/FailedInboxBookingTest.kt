@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.data.database.transaction
 import io.github.toanhp123.finote.data.notification.local.entity.NotificationLogEntity
 import io.github.toanhp123.finote.data.notification.notificationLogEntity
 import io.github.toanhp123.finote.data.notification.parserRuleEntity
+import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
 import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.notification.model.BookInboxResult
@@ -21,6 +22,7 @@ import io.github.toanhp123.finote.domain.notification.service.FAIL_USER_DISMISSE
 import io.github.toanhp123.finote.domain.notification.service.INBOX_REASONS
 import io.github.toanhp123.finote.domain.notification.usecase.BookInboxItemUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxItemUseCase
+import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
@@ -98,7 +100,7 @@ class FailedInboxBookingTest {
     @Before
     fun setUp() {
         repo = FailedInboxRepositoryImpl(dbRule.db, clock, Dispatchers.Unconfined)
-        book = BookInboxItemUseCase(repo, RoomTransactionRunner(dbRule.db), clock)
+        book = BookInboxItemUseCase(repo, TagRepositoryImpl(dbRule.db), RoomTransactionRunner(dbRule.db), clock)
         dismiss = DismissInboxItemUseCase(repo)
     }
 
@@ -120,6 +122,7 @@ class FailedInboxBookingTest {
         resolvedAccountId: String? = null,
         categoryId: String? = null,
         merchantName: String? = null,
+        tagIds: Set<String> = emptySet(),
     ) = InboxBooking(
         itemId,
         logIds,
@@ -131,6 +134,7 @@ class FailedInboxBookingTest {
         merchantName,
         timestamp,
         resolvedAccountId,
+        tagIds,
     )
 
     private suspend fun balanceOf(accountId: String) =
@@ -165,6 +169,44 @@ class FailedInboxBookingTest {
             assertEquals(BookInboxResult.Booked, book(booking(merchantName = "Cong Ca Phe")))
 
             assertEquals("Cong Ca Phe", txDao.getActiveByAccount(ACC).single().merchantName)
+        }
+
+    @Test
+    fun `booking an inbox item writes its tags`() =
+        runTest {
+            seed(failedLog("log-1"))
+            TagRepositoryImpl(dbRule.db).insert(testTag(id = "a", name = "A"))
+
+            assertEquals(BookInboxResult.Booked, book(booking(tagIds = setOf("a"))))
+
+            val id = txDao.getActiveByAccount(ACC).single().id
+            assertEquals(
+                listOf("a"),
+                dbRule.db
+                    .tagDao()
+                    .getTagRefs(id)
+                    .map { it.tagId },
+            )
+        }
+
+    @Test
+    fun `a booking that needs confirmation writes no tags`() =
+        runTest {
+            seed(failedLog("log-1"))
+            txDao.insert(adjustment("adj", ACC, POST + HOUR))
+            TagRepositoryImpl(dbRule.db).insert(testTag(id = "a", name = "A"))
+
+            val result = book(booking(tagIds = setOf("a")))
+
+            assertTrue(result is BookInboxResult.NeedsAdjustmentConfirmation)
+            // Only the adjustment row exists, so no cross-ref can exist either (foreign key).
+            assertEquals(listOf("adj"), txDao.getActiveByAccount(ACC).map { it.id })
+            assertTrue(
+                dbRule.db
+                    .tagDao()
+                    .getTagRefs("adj")
+                    .isEmpty(),
+            )
         }
 
     @Test

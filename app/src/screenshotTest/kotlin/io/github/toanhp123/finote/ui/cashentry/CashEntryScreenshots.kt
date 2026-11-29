@@ -12,7 +12,9 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
+import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
@@ -103,6 +105,45 @@ private fun CashEntryEditTransferPreview() =
         ),
     )
 
+// The tallest form: a transfer edited from an auto-paired row, with a note, a fee and two tags. It is taller than
+// a CashEntryPreviews window, so it gets a window that shows all of it.
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun CashEntryEditTransferTagsPreview() =
+    SheetOverScrim(
+        keypadState().copy(
+            isEditing = true,
+            isAutoPaired = true,
+            type = TransactionType.TRANSFER,
+            accounts = listOf(cash, bank),
+            destinationId = bank.id,
+            fee = 1_100,
+            note = "Rent for March",
+            tags = tags,
+            selectedTagIds = setOf("tag0", "tag1"),
+        ),
+    )
+
+@PreviewTest
+@CashEntryPreviews
+@Composable
+private fun CashEntryTagsEmptyPreview() = SheetOverScrim(keypadState().copy(page = CashEntryPage.TAGS))
+
+// Twelve tags: the list scrolls and the add button stays under it. One is archived and kept by the row.
+@PreviewTest
+@CashEntryPreviews
+@Composable
+private fun CashEntryTagsPreview() =
+    SheetOverScrim(
+        keypadState().copy(
+            page = CashEntryPage.TAGS,
+            tags = tags,
+            selectedTagIds = setOf("tag1", "tag4"),
+            keptTagIds = setOf("tag4"),
+        ),
+    )
+
 @PreviewTest
 @CashEntryPreviews
 @Composable
@@ -175,6 +216,14 @@ private fun fromLogState() =
         sourceText = SourceText("Card spend", "Payment at Cafe on 03/03/2025 at 08:30:00"),
         archivedAccountName = "Old card",
     )
+
+private val tagNames =
+    listOf("Tet", "Travel", "Work", "Family", "Old project", "Gift", "Health", "Car", "Home", "School", "Pets", "Fun")
+
+private val tags =
+    tagNames.mapIndexed { index, name ->
+        Tag("tag$index", name, PreviewRedArgb, isArchived = index == 4, createdAt = 0, updatedAt = 0, deletedAt = null)
+    }
 
 private val cash =
     Account(

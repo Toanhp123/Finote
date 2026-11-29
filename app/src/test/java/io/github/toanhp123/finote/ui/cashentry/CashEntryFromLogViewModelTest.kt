@@ -17,6 +17,8 @@ import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 import io.github.toanhp123.finote.domain.notification.model.InboxBooking
 import io.github.toanhp123.finote.domain.notification.model.ParsedFields
 import io.github.toanhp123.finote.domain.notification.repository.FailedInboxRepository
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
@@ -106,6 +108,7 @@ class CashEntryFromLogViewModelTest {
     private val accounts = FakeAccountRepository()
     private val transactions = FakeTransactionRepository(activeAccounts = setOf(CASH_ID, BANK_ID))
     private val inbox = InboxFake()
+    private val tags = FakeTagRepository(listOf(testTag("tag1"), testTag("tag2", "Other")))
     private val tokenA = AdjustmentToken(CASH_ID, 1L, 2L)
     private val tokenB = AdjustmentToken(BANK_ID, 1L, 2L)
 
@@ -118,7 +121,7 @@ class CashEntryFromLogViewModelTest {
         accounts.stored[BANK_ID] = testAccount(BANK_ID).copy(sortOrder = 1)
         inbox.identifiers += AccountIdentifier(PKG, IdentifierKind.ACCOUNT, "1234", CASH_ID)
         inbox.item = item
-        return fromLogViewModel(ITEM_ID, inbox, accounts, categories, transactions, clock, rules)
+        return fromLogViewModel(ITEM_ID, inbox, accounts, categories, transactions, clock, rules, tags)
             .also { runCurrent() }
     }
 
@@ -163,6 +166,25 @@ class CashEntryFromLogViewModelTest {
             createdAt = 0,
             updatedAt = 0,
         )
+
+    @Test
+    fun `inbox mode books with selected tags`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+            inbox.bookAnswers += BookInboxResult.Booked
+            vm.send(CashEntryIntent.TagToggled("tag1"))
+            vm.send(CashEntryIntent.TagToggled("tag2"))
+            vm.send(CashEntryIntent.TagToggled("tag2"))
+
+            vm.save()
+
+            assertEquals(
+                setOf("tag1"),
+                inbox.bookCalls
+                    .single()
+                    .first.tagIds,
+            )
+        }
 
     @Test
     fun `from-log sheet preselects the suggested category and books it with the merchant`() =

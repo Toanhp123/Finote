@@ -7,6 +7,8 @@ import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
@@ -61,12 +63,20 @@ class CashEntryEditViewModelTest {
     }
 
     private val pairs = FakeTransferPairRepository(transactions)
+    private val tags =
+        FakeTagRepository(
+            listOf(
+                testTag("tag1", "Trip"),
+                testTag("old", "Old", isArchived = true),
+                testTag("other-old", "Other old", isArchived = true),
+            ),
+        )
 
     private fun TestScope.open(
         repo: TransactionRepository = transactions,
         transactionId: String? = ROW_ID,
     ): CashEntryViewModel =
-        cashEntryViewModel(transactionId, accounts, categories, repo, clock, pairs).also { runCurrent() }
+        cashEntryViewModel(transactionId, accounts, categories, repo, clock, pairs, tags = tags).also { runCurrent() }
 
     private fun CashEntryViewModel.press(vararg keys: CalcKey) =
         keys.forEach { onIntent(CashEntryIntent.KeyPressed(it)) }
@@ -631,6 +641,62 @@ class CashEntryEditViewModelTest {
             // The note proves the save went through; an unchanged amount alone would also pass on a refused save.
             assertEquals("n", transactions.stored.getValue(ROW_ID).note)
             assertEquals(99_999_999_999_999L, transactions.stored.getValue(ROW_ID).amount)
+        }
+
+    @Test
+    fun `edit mode loads the row's tags and keeps an archived one ticked`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row()
+            tags.replaceTransactionTags(ROW_ID, setOf("tag1", "old"))
+            val viewModel = openEdit()
+
+            val s = viewModel.current
+            assertEquals(setOf("tag1", "old"), s.selectedTagIds)
+            assertEquals(setOf("old"), s.keptTagIds)
+            // The archived tag the row has is offered; the archived one it does not have is not.
+            assertEquals(setOf("tag1", "old"), s.tags.mapTo(mutableSetOf()) { it.id })
+
+            viewModel.onIntent(CashEntryIntent.NoteChanged("n"))
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertEquals(setOf("tag1", "old"), tags.refsOf(ROW_ID))
+        }
+
+    @Test
+    fun `unticking an archived tag drops it from the list after save`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row()
+            tags.replaceTransactionTags(ROW_ID, setOf("tag1", "old"))
+            val viewModel = openEdit()
+
+            viewModel.onIntent(CashEntryIntent.TagToggled("old"))
+            // Unticked, it stays offered until the sheet closes, so a slip can be undone.
+            assertTrue(viewModel.current.tags.any { it.id == "old" })
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertEquals(setOf("tag1"), tags.refsOf(ROW_ID))
+            val reopened = openEdit()
+            assertEquals(setOf("tag1"), reopened.current.selectedTagIds)
+            assertEquals(listOf("tag1"), reopened.current.tags.map { it.id })
+        }
+
+    @Test
+    fun `unticking every tag saves an empty set`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row()
+            tags.replaceTransactionTags(ROW_ID, setOf("tag1"))
+            val viewModel = openEdit()
+
+            viewModel.onIntent(CashEntryIntent.TagToggled("tag1"))
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertTrue(tags.refsOf(ROW_ID).isEmpty())
         }
 
     private companion object {
