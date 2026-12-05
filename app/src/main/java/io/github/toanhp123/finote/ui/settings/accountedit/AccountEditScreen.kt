@@ -32,6 +32,8 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -162,35 +164,51 @@ private fun BalanceAndStar(
     // A provisional start is edited in the form; an archived or ignored account must be restored first.
     val canCorrect = stored.isInitialized && stored.isUsable
     if (!stored.isPrimary && !stored.isUsable) return
-    FinoteCard(modifier = Modifier.fillMaxWidth()) {
-        if (canCorrect) {
-            FinoteListRow(
-                title = stringResource(R.string.account_edit_correct_balance),
-                trailing = { MoneyText(amount = stored.currentBalance, kind = MoneyKind.Neutral) },
-                onClick = { onIntent(AccountEditIntent.ReconcileClicked) },
-            )
+    // Only a usable account can take the star, and no use case removes it: it moves when another account takes it.
+    val rows =
+        buildList {
+            if (canCorrect) add(BalanceRow.Correct)
+            if (stored.isPrimary) {
+                add(BalanceRow.Primary)
+            } else if (stored.isUsable) {
+                add(BalanceRow.Star)
+            }
         }
-        // Only a usable account can take the star, and no use case removes it: it moves when another account takes it.
-        if (stored.isPrimary) {
-            FinoteListRow(title = stringResource(R.string.account_edit_primary), leading = { StarIcon() })
-        } else if (stored.isUsable) {
-            FinoteListRow(
-                title = stringResource(R.string.account_edit_star),
-                leading = { StarIcon() },
-                onClick = { onIntent(AccountEditIntent.StarToggled) },
-            )
+    FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
+        FinoteRowList(rows) { row ->
+            when (row) {
+                BalanceRow.Correct -> {
+                    FinoteListRow(
+                        title = stringResource(R.string.account_edit_correct_balance),
+                        leading = {
+                            FinoteRowIcon(R.drawable.ic_account_balance_wallet, FinoteTheme.scheme.onSurfaceVariant)
+                        },
+                        trailing = { MoneyText(amount = stored.currentBalance, kind = MoneyKind.Neutral) },
+                        onClick = { onIntent(AccountEditIntent.ReconcileClicked) },
+                    )
+                }
+
+                BalanceRow.Primary -> {
+                    FinoteListRow(title = stringResource(R.string.account_edit_primary), leading = { StarIcon() })
+                }
+
+                BalanceRow.Star -> {
+                    FinoteListRow(
+                        title = stringResource(R.string.account_edit_star),
+                        leading = { StarIcon() },
+                        onClick = { onIntent(AccountEditIntent.StarToggled) },
+                    )
+                }
+            }
         }
     }
 }
 
+private enum class BalanceRow { Correct, Primary, Star }
+
 @Composable
 private fun StarIcon() {
-    Icon(
-        painter = painterResource(R.drawable.ic_stars),
-        contentDescription = null,
-        modifier = Modifier.size(FinoteTheme.sizes.iconMd),
-        tint = FinoteTheme.scheme.primary,
-    )
+    FinoteRowIcon(R.drawable.ic_stars, FinoteTheme.scheme.primary)
 }
 
 @Composable
@@ -198,35 +216,18 @@ private fun AccountActions(
     stored: Account,
     onIntent: (AccountEditIntent) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
-        FinoteCard(modifier = Modifier.fillMaxWidth()) {
-            // Only an account with a bank key can have a twin to merge with or notifications to ignore.
-            if (stored.bankPackageName != null) {
-                FinoteListRow(
-                    title = stringResource(R.string.accounts_merge_into),
-                    onClick = { onIntent(AccountEditIntent.MergeClicked) },
-                )
-                if (stored.isIgnored) {
-                    FinoteListRow(
-                        title = stringResource(R.string.accounts_follow_again),
-                        subtitle = stringResource(R.string.accounts_ignored_label),
-                        onClick = { onIntent(AccountEditIntent.FollowAgainClicked) },
-                    )
-                } else {
-                    FinoteListRow(
-                        title = stringResource(R.string.accounts_ignore_action),
-                        onClick = { onIntent(AccountEditIntent.IgnoreClicked) },
-                    )
+    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+        // Only an account with a bank key can have a twin to merge with or notifications to ignore.
+        val rows =
+            buildList {
+                if (stored.bankPackageName != null) {
+                    add(ActionRow.Merge)
+                    add(if (stored.isIgnored) ActionRow.FollowAgain else ActionRow.Ignore)
                 }
+                add(ActionRow.Archive)
             }
-            FinoteListRow(
-                title =
-                    stringResource(
-                        if (stored.isArchived) R.string.account_edit_unarchive else R.string.account_edit_archive,
-                    ),
-                subtitle = if (stored.isArchived) stringResource(R.string.account_edit_archived_hint) else null,
-                onClick = { onIntent(AccountEditIntent.ArchiveToggled) },
-            )
+        FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
+            FinoteRowList(rows, hasLeading = false) { row -> ActionRowItem(row, stored, onIntent) }
         }
         if (stored.id != SYSTEM_CASH_ACCOUNT_ID) {
             FinoteButton(
@@ -234,6 +235,50 @@ private fun AccountActions(
                 onClick = { onIntent(AccountEditIntent.DeleteClicked) },
                 modifier = Modifier.fillMaxWidth(),
                 style = FinoteButtonStyle.Danger,
+            )
+        }
+    }
+}
+
+private enum class ActionRow { Merge, FollowAgain, Ignore, Archive }
+
+@Composable
+private fun ActionRowItem(
+    row: ActionRow,
+    stored: Account,
+    onIntent: (AccountEditIntent) -> Unit,
+) {
+    when (row) {
+        ActionRow.Merge -> {
+            FinoteListRow(
+                title = stringResource(R.string.accounts_merge_into),
+                onClick = { onIntent(AccountEditIntent.MergeClicked) },
+            )
+        }
+
+        ActionRow.FollowAgain -> {
+            FinoteListRow(
+                title = stringResource(R.string.accounts_follow_again),
+                subtitle = stringResource(R.string.accounts_ignored_label),
+                onClick = { onIntent(AccountEditIntent.FollowAgainClicked) },
+            )
+        }
+
+        ActionRow.Ignore -> {
+            FinoteListRow(
+                title = stringResource(R.string.accounts_ignore_action),
+                onClick = { onIntent(AccountEditIntent.IgnoreClicked) },
+            )
+        }
+
+        ActionRow.Archive -> {
+            FinoteListRow(
+                title =
+                    stringResource(
+                        if (stored.isArchived) R.string.account_edit_unarchive else R.string.account_edit_archive,
+                    ),
+                subtitle = if (stored.isArchived) stringResource(R.string.account_edit_archived_hint) else null,
+                onClick = { onIntent(AccountEditIntent.ArchiveToggled) },
             )
         }
     }

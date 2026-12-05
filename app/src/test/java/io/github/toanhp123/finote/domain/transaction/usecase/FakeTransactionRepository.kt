@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /**
  * Copies from the real repository: `observeTransactions` hides deleted rows, filters by `touches`, sorts newest first.
@@ -38,6 +39,8 @@ class FakeTransactionRepository(
     val transactionsFlow = MutableStateFlow<List<Transaction>>(emptyList())
     val observedAccountIds = mutableListOf<String?>()
     var failObserve: Throwable? = null
+    var failHasTransactions: Throwable? = null
+    var hasTransactionsSubscriptions = 0
     var failLastChoice: Throwable? = null
     var failUpdate: Throwable? = null
     var failWrite: Throwable? = null
@@ -85,7 +88,12 @@ class FakeTransactionRepository(
         observeTransactions(null).map { rows -> rows.filter { it.timestamp in startInclusive until endExclusive } }
 
     override fun observeHasTransactions(): Flow<Boolean> =
-        transactionsFlow.map { rows -> rows.any { it.deletedAt == null } }
+        transactionsFlow
+            .map { rows -> rows.any { it.deletedAt == null } }
+            .onStart {
+                hasTransactionsSubscriptions++
+                failHasTransactions?.let { throw it }
+            }
 
     override suspend fun add(transaction: Transaction) {
         failWrite?.let { throw it }

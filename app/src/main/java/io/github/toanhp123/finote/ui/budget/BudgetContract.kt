@@ -57,6 +57,9 @@ sealed interface BudgetIntent {
     ) : BudgetIntent
 
     data object AddClicked : BudgetIntent
+
+    /** The user asked to load the screen again after a storage error. */
+    data object RetryClicked : BudgetIntent
 }
 
 sealed interface BudgetEffect {

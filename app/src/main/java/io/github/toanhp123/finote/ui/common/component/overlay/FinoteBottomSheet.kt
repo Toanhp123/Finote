@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,7 +47,8 @@ import kotlinx.coroutines.flow.first
  * calls [onDismiss]; the caller then sets [isVisible] to false. A hide the caller starts does not call [onDismiss].
  * [onDismissComplete] runs each time the sheet has settled hidden while [isVisible] is false, whoever started the hide,
  * including the first composition with [isVisible] false. It never runs in previews.
- * [content] scrolls when it is taller than the screen.
+ * [content] scrolls when it is taller than the screen. [footer] (a Save button) is pinned under it: it stays visible
+ * and rises with the keyboard.
  */
 @Composable
 fun FinoteBottomSheet(
@@ -54,6 +56,7 @@ fun FinoteBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onDismissComplete: () -> Unit = {},
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = FinoteTheme.spacing
@@ -63,6 +66,7 @@ fun FinoteBottomSheet(
         onDismissComplete = onDismissComplete,
         modifier = modifier,
         contentPadding = PaddingValues(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
+        footer = footer,
         content = content,
     )
 }
@@ -75,6 +79,7 @@ internal fun ModalSheet(
     modifier: Modifier = Modifier,
     onDismissComplete: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalInspectionMode.current) {
@@ -84,6 +89,7 @@ internal fun ModalSheet(
                     SheetSurface(
                         modifier = modifier.statusBarsPadding().padding(top = FinoteTheme.sizes.touchTarget),
                         contentPadding = contentPadding,
+                        footer = footer,
                         content = content,
                     )
                 }
@@ -135,7 +141,7 @@ internal fun ModalSheet(
             // The gap that keeps the panel off the status bar goes on the Sheet's own modifier: the library puts its
             // tap handler after it, so a tap in the gap falls through to the scrim and dismisses.
             Sheet(modifier = modifier.statusBarsPadding().padding(top = FinoteTheme.sizes.touchTarget)) {
-                SheetSurface(contentPadding = contentPadding, content = content)
+                SheetSurface(contentPadding = contentPadding, footer = footer, content = content)
             }
         }
     }
@@ -145,6 +151,7 @@ internal fun ModalSheet(
 internal fun SheetSurface(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -162,13 +169,21 @@ internal fun SheetSurface(
                 .clip(FinoteTheme.shapes.full)
                 .background(FinoteTheme.scheme.outlineVariant),
         )
-        Column(
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(contentPadding),
-            content = content,
-        )
+        // The outer navigationBarsPadding consumed the bar inset, so the keyboard adds only what is above it.
+        // The footer sits in the same imePadding column, so it rises with the keyboard; the scroll takes what is left.
+        Column(modifier = Modifier.imePadding()) {
+            Column(
+                modifier =
+                    Modifier
+                        .weight(
+                            1f,
+                            fill = false,
+                        ).verticalScroll(rememberScrollState())
+                        .padding(contentPadding),
+                content = content,
+            )
+            footer?.let { Box(Modifier.padding(contentPadding)) { it() } }
+        }
     }
 }
 

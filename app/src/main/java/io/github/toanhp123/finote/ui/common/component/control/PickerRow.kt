@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.common.component.control
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
@@ -16,7 +18,11 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** A list row for a pick: the chosen one shows a check, which also marks it for a screen reader. */
+/**
+ * A list row for a pick: the chosen one shows a check, which also marks it for a screen reader.
+ * [indent] moves the content, not the click area, as in [FinoteListRow]. A row without an [icon] (a "none" pick in a
+ * list whose other rows have one) sets [reserveLeading] so its title starts where the others do.
+ */
 @Composable
 fun PickerRow(
     title: String,
@@ -25,11 +31,18 @@ fun PickerRow(
     modifier: Modifier = Modifier,
     icon: Int? = null,
     colorArgb: Int = 0,
+    indent: Dp = FinoteTheme.spacing.none,
+    reserveLeading: Boolean = false,
 ) {
     FinoteListRow(
         title = title,
         modifier = modifier.semantics { selected = isSelected },
-        leading = icon?.let { { CategoryIcon(iconRes = it, colorArgb = colorArgb, contentDescription = null) } },
+        leading =
+            when {
+                icon != null -> ({ CategoryIcon(iconRes = icon, colorArgb = colorArgb, contentDescription = null) })
+                reserveLeading -> ({ Spacer(Modifier.size(FinoteTheme.sizes.avatar)) })
+                else -> null
+            },
         // The check is an icon, so the selection does not rely on color alone.
         trailing =
             if (isSelected) {
@@ -45,6 +58,7 @@ fun PickerRow(
                 null
             },
         onClick = onClick,
+        indent = indent,
     )
 }
 

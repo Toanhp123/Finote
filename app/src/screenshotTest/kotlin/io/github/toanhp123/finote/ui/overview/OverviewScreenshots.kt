@@ -111,7 +111,9 @@ private fun OverviewNetWorthLoadingPreview() = Frame(populated().copy(netWorth =
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
-private fun OverviewLoadingPreview() = Frame(OverviewState(month = NOVEMBER, currentMonth = NOVEMBER))
+// A user with rows moving to another month: the header stays and the body loads.
+private fun OverviewLoadingPreview() =
+    Frame(OverviewState(month = NOVEMBER, currentMonth = NOVEMBER, hasTransactions = true))
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -173,6 +175,7 @@ private fun populated(report: MonthReport = report()): OverviewState =
     OverviewState(
         isLoading = false,
         month = report.month,
+        hasTransactions = true,
         currentMonth = NOVEMBER,
         report = report,
         categoriesById = categories.associateBy { it.id },

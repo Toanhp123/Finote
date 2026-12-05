@@ -8,6 +8,7 @@
     <string name="action_cancel">Hủy</string>
     <string name="action_delete">Xóa</string>
     <string name="action_save">Lưu</string>
+    <string name="action_retry">Thử lại</string>
     <string name="sys_food">Ăn uống</string>
     <string name="sys_food_groceries">Đi chợ</string>
     <string name="sys_food_restaurants">Nhà hàng</string>
@@ -207,9 +208,9 @@
     <string name="accounts_reorder">Sắp xếp</string>
     <string name="accounts_reorder_done">Xong</string>
     <string name="accounts_reorder_cancel">Hủy sắp xếp</string>
-    <string name="accounts_drag_handle">Kéo để di chuyển %1$s</string>
-    <string name="accounts_move_up">Chuyển lên</string>
-    <string name="accounts_move_down">Chuyển xuống</string>
+    <string name="reorder_drag_handle">Kéo để di chuyển %1$s</string>
+    <string name="reorder_move_up">Chuyển lên</string>
+    <string name="reorder_move_down">Chuyển xuống</string>
     <string name="action_expand">Mở rộng</string>
     <string name="action_collapse">Thu gọn</string>
     <plurals name="accounts_group_count">
@@ -365,6 +366,7 @@
     <string name="category_icon_group_family">Gia đình</string>
     <string name="category_icon_group_money">Tiền bạc</string>
     <string name="category_icon_group_other">Khác</string>
+    <string name="category_icon_cd">%1$s, biểu tượng %2$d</string>
     <string name="category_edit_hide">Ẩn danh mục</string>
     <string name="category_edit_show">Hiện danh mục</string>
     <string name="category_edit_hidden_by_parent">Đang ẩn vì danh mục cha đang ẩn</string>
@@ -385,9 +387,6 @@
     <string name="category_delete_branch_note">Danh mục con cũng bị xóa.</string>
     <string name="category_delete_none_option">Không danh mục</string>
     <string name="category_delete_no_transactions">Chưa có giao dịch nào dùng danh mục này.</string>
-    <string name="category_drag_handle">Kéo để di chuyển %1$s</string>
-    <string name="category_move_up">Chuyển lên</string>
-    <string name="category_move_down">Chuyển xuống</string>
     <string name="category_snack_failed">Không thực hiện được. Thử lại sau.</string>
     <string name="category_error_not_found">Danh mục không còn nữa</string>
     <string name="category_error_blank_name">Nhập tên danh mục</string>
@@ -465,6 +464,7 @@
     <string name="budget_word_used_up">Hết</string>
     <string name="budget_word_near">Sắp hết</string>
     <string name="budget_per_day">/ngày</string>
+    <string name="budget_separator">·</string>
     <string name="budget_carry">Gồm kết chuyển</string>
     <string name="budget_empty">Chưa có ngân sách tháng này</string>
     <string name="budget_add">Thêm ngân sách</string>

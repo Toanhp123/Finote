@@ -12,7 +12,10 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** A heading with a [FinoteCard] under it. The title is announced as a heading. */
+/**
+ * A heading with a [FinoteCard] under it. The title is announced as a heading.
+ * The card has no padding so rows span it; put non-row content in [FinoteCardInset].
+ */
 @Composable
 fun FinoteSection(
     title: String,
@@ -26,7 +29,7 @@ fun FinoteSection(
             color = FinoteTheme.scheme.onSurfaceVariant,
             style = FinoteTheme.typography.material.labelMedium,
         )
-        FinoteCard(modifier = Modifier.fillMaxWidth()) { content() }
+        FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) { content() }
     }
 }
 

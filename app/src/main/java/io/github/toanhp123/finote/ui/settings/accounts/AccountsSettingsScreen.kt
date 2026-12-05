@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.settings.accounts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -38,6 +40,7 @@ fun AccountsSettingsRoute(
     onOpenAccount: (EditAccount) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -50,7 +53,7 @@ fun AccountsSettingsRoute(
     }
     // Back leaves the reorder mode first, without saving.
     BackHandler(enabled = state.reorder != null) { viewModel.onIntent(AccountsSettingsIntent.ReorderCancelled) }
-    AccountsSettingsScreen(state, viewModel::onIntent, onClose, modifier)
+    AccountsSettingsScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
 }
 
 @Composable
@@ -59,14 +62,15 @@ fun AccountsSettingsScreen(
     onIntent: (AccountsSettingsIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val draft = state.reorder
     Column(modifier = modifier.fillMaxSize()) {
         AccountsTopBar(isReorder = draft != null, canReorder = state.items.size > 1, onIntent, onBack)
         if (draft != null) {
-            ReorderList(draft, onIntent, Modifier.weight(1f))
+            ReorderList(draft, onIntent, Modifier.weight(1f), contentPadding)
         } else {
-            AccountList(state, onIntent, Modifier.weight(1f))
+            AccountList(state, onIntent, contentPadding, Modifier.weight(1f))
         }
     }
 }
@@ -120,28 +124,49 @@ private fun AccountsTopBar(
 private fun AccountList(
     state: AccountsSettingsState,
     onIntent: (AccountsSettingsIntent) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val spacing = FinoteTheme.spacing
     val byId = remember(state.items) { state.items.flatMap { it.accounts }.associateBy { it.id } }
+    val rows = remember(state.items, state.expanded) { state.accountRows() }
     // The partner of an account that carries a merge suggestion, or null.
     val partnerOf = { account: Account -> state.suggestions[account.id]?.let(byId::get) }
     Column(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                .padding(
+                    start = spacing.lg,
+                    end = spacing.lg,
+                    bottom = spacing.lg + contentPadding.calculateBottomPadding(),
+                ),
+        verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
-        FinoteCard(modifier = Modifier.fillMaxWidth()) {
-            state.items.forEach { item ->
-                when (item) {
-                    is AccountListItem.Single -> {
-                        AccountRow(item.account, onIntent, partner = partnerOf(item.account))
+        FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = spacing.none) {
+            val memberIndent = { row: AccountsRow -> if (row is AccountsRow.Member) spacing.lg else spacing.none }
+            FinoteRowList(
+                rows,
+                hasLeading = false,
+                indent = memberIndent,
+                isShown = { it !is AccountsRow.Member || it.isOpen },
+            ) { row ->
+                when (row) {
+                    is AccountsRow.Single -> {
+                        AccountRow(row.account, onIntent, partner = partnerOf(row.account))
                     }
 
-                    is AccountListItem.Group -> {
-                        GroupRows(item, state, onIntent, partnerOf)
+                    is AccountsRow.Member -> {
+                        AccountRow(row.account, onIntent, indent = spacing.lg, partner = partnerOf(row.account))
+                    }
+
+                    is AccountsRow.Header -> {
+                        AccountGroupRow(
+                            group = row.group,
+                            isExpanded = row.group.packageName in state.expanded,
+                            hasSuggestion = row.group.members.any { it.id in state.suggestions },
+                            onIntent = onIntent,
+                        )
                     }
                 }
             }
@@ -152,26 +177,33 @@ private fun AccountList(
     }
 }
 
-/** The group row and, while the group is open, its members indented under it. */
-@Composable
-private fun GroupRows(
-    group: AccountListItem.Group,
-    state: AccountsSettingsState,
-    onIntent: (AccountsSettingsIntent) -> Unit,
-    partnerOf: (Account) -> Account?,
-) {
-    val isExpanded = group.packageName in state.expanded
-    Column {
-        AccountGroupRow(
-            group = group,
-            isExpanded = isExpanded,
-            hasSuggestion = group.members.any { it.id in state.suggestions },
-            onIntent = onIntent,
-        )
-        if (isExpanded) {
-            group.members.forEach { member ->
-                AccountRow(member, onIntent, Modifier.padding(start = FinoteTheme.spacing.lg), partnerOf(member))
+/** One row of the accounts card: an account, a bank group, or a member that shows under its open group. */
+private sealed interface AccountsRow {
+    data class Single(
+        val account: Account,
+    ) : AccountsRow
+
+    data class Header(
+        val group: AccountListItem.Group,
+    ) : AccountsRow
+
+    data class Member(
+        val account: Account,
+        val isOpen: Boolean,
+    ) : AccountsRow
+}
+
+/** Flattens the items so the dividers fall between every row, also between a group and its members. */
+private fun AccountsSettingsState.accountRows(): List<AccountsRow> =
+    items.flatMap { item ->
+        when (item) {
+            is AccountListItem.Single -> {
+                listOf(AccountsRow.Single(item.account))
+            }
+
+            is AccountListItem.Group -> {
+                val isOpen = item.packageName in expanded
+                listOf(AccountsRow.Header(item)) + item.members.map { AccountsRow.Member(it, isOpen) }
             }
         }
     }
-}

@@ -52,7 +52,9 @@ fun BalanceHeroCard(
             style = FinoteTheme.typography.amountLarge.copy(color = hero.onHero),
             shrinkToFit = true,
         )
+        // The column gap (xs) plus this makes `sm` between the amount and the chips.
         FlowRow(
+            modifier = Modifier.padding(top = FinoteTheme.spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
         ) {

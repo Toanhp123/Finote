@@ -1,26 +1,21 @@
 package io.github.toanhp123.finote.ui.settings.accounts.component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.component.control.ReorderHandle
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
@@ -42,6 +37,7 @@ fun ReorderList(
     items: List<AccountListItem>,
     onIntent: (AccountsSettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val listState = rememberLazyListState()
     val reorderState =
@@ -55,9 +51,9 @@ fun ReorderList(
             PaddingValues(
                 start = FinoteTheme.spacing.lg,
                 end = FinoteTheme.spacing.lg,
-                bottom = FinoteTheme.spacing.lg,
+                bottom = FinoteTheme.spacing.lg + contentPadding.calculateBottomPadding(),
             ),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             ReorderableItem(reorderState, key = item.key) { isDragging ->
@@ -76,22 +72,14 @@ private fun ReorderableCollectionItemScope.ReorderRow(
     onIntent: (AccountsSettingsIntent) -> Unit,
 ) {
     val title = item.title()
-    val moveUp = stringResource(R.string.accounts_move_up)
-    val moveDown = stringResource(R.string.accounts_move_down)
     val count = (item as? AccountListItem.Group)?.members?.size
     FinoteCard(
+        contentPadding = FinoteTheme.spacing.none,
         modifier =
             Modifier
                 .fillMaxWidth()
                 .alpha(if (isDragging) FinoteTheme.colors.mutedAlpha else 1f)
-                .semantics(mergeDescendants = true) {
-                    customActions =
-                        buildList {
-                            val move = { to: Int -> onIntent(AccountsSettingsIntent.ReorderMoved(index, to)) }
-                            if (index > 0) add(moveAction(moveUp) { move(index - 1) })
-                            if (!isLast) add(moveAction(moveDown) { move(index + 1) })
-                        }
-                },
+                .semantics(mergeDescendants = true) {},
     ) {
         FinoteListRow(
             title = title,
@@ -99,34 +87,16 @@ private fun ReorderableCollectionItemScope.ReorderRow(
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MoneyText(amount = item.balance(), kind = MoneyKind.Neutral)
-                    DragHandle(title)
+                    val move = { to: Int -> onIntent(AccountsSettingsIntent.ReorderMoved(index, to)) }
+                    ReorderHandle(
+                        title = title,
+                        onMoveUp = if (index > 0) ({ move(index - 1) }) else null,
+                        onMoveDown = if (!isLast) ({ move(index + 1) }) else null,
+                    )
                 }
             },
         )
     }
-}
-
-@Composable
-private fun ReorderableCollectionItemScope.DragHandle(title: String) {
-    Box(
-        modifier = Modifier.size(FinoteTheme.sizes.touchTarget).draggableHandle(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_drag_handle),
-            contentDescription = stringResource(R.string.accounts_drag_handle, title),
-            modifier = Modifier.size(FinoteTheme.sizes.iconMd),
-            tint = FinoteTheme.scheme.onSurfaceVariant,
-        )
-    }
-}
-
-private fun moveAction(
-    label: String,
-    move: () -> Unit,
-) = CustomAccessibilityAction(label) {
-    move()
-    true
 }
 
 private fun AccountListItem.balance(): Long =

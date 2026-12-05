@@ -12,7 +12,10 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
@@ -35,53 +38,66 @@ fun IdentifierSection(
             return@FinoteSection
         }
         if (identifiers.isEmpty()) Hint(R.string.account_edit_identifiers_empty)
-        identifiers.forEach { identifier ->
-            val title =
-                stringResource(
-                    R.string.account_edit_identifier_row,
-                    stringResource(identifier.kind.labelRes()),
-                    identifier.mask,
-                )
-            FinoteListRow(
-                title = title,
-                trailing =
-                    if (stored.isArchived) {
-                        null
-                    } else {
-                        {
-                            FinoteIconButton(
-                                iconRes = R.drawable.ic_close,
-                                contentDescription = stringResource(R.string.account_edit_identifier_remove_cd, title),
-                                onClick = { onIntent(AccountEditIntent.RemoveIdentifierClicked(identifier)) },
-                            )
-                        }
-                    },
-            )
-        }
-        if (!stored.isArchived) {
-            FinoteListRow(
-                title = stringResource(R.string.account_edit_identifier_add),
-                leading = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(FinoteTheme.sizes.iconMd),
-                        tint = FinoteTheme.scheme.primary,
-                    )
-                },
-                onClick = { onIntent(AccountEditIntent.AddIdentifierClicked) },
-            )
+        // The null entry is the add row, last in the list; an archived account has none.
+        val rows: List<AccountIdentifier?> = if (stored.isArchived) identifiers else identifiers + null
+        FinoteRowList(rows) { identifier ->
+            if (identifier == null) {
+                AddIdentifierRow(onClick = { onIntent(AccountEditIntent.AddIdentifierClicked) })
+            } else {
+                IdentifierRow(identifier, stored.isArchived, onIntent)
+            }
         }
     }
+}
+
+@Composable
+private fun IdentifierRow(
+    identifier: AccountIdentifier,
+    isArchived: Boolean,
+    onIntent: (AccountEditIntent) -> Unit,
+) {
+    val title =
+        stringResource(
+            R.string.account_edit_identifier_row,
+            stringResource(identifier.kind.labelRes()),
+            identifier.mask,
+        )
+    FinoteListRow(
+        title = title,
+        leading = { FinoteRowIcon(R.drawable.ic_credit_card, FinoteTheme.scheme.onSurfaceVariant) },
+        trailing =
+            if (isArchived) {
+                null
+            } else {
+                {
+                    FinoteIconButton(
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = stringResource(R.string.account_edit_identifier_remove_cd, title),
+                        onClick = { onIntent(AccountEditIntent.RemoveIdentifierClicked(identifier)) },
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+private fun AddIdentifierRow(onClick: () -> Unit) {
+    FinoteListRow(
+        title = stringResource(R.string.account_edit_identifier_add),
+        leading = { FinoteRowIcon(R.drawable.ic_add, FinoteTheme.scheme.primary) },
+        onClick = onClick,
+    )
 }
 
 @Composable
 private fun Hint(
     @StringRes textRes: Int,
 ) {
-    Text(
-        text = stringResource(textRes),
-        color = FinoteTheme.scheme.onSurfaceVariant,
-        style = FinoteTheme.typography.material.bodyMedium,
-    )
+    FinoteCardInset {
+        Text(
+            text = stringResource(textRes),
+            color = FinoteTheme.scheme.onSurfaceVariant,
+            style = FinoteTheme.typography.material.bodyMedium,
+        )
+    }
 }

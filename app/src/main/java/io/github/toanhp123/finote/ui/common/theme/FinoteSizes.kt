@@ -16,6 +16,8 @@ data class FinoteSizes(
     val navItemHeight: Dp = 40.dp,
     /** Diameter of the dot that flags something new on an icon. */
     val badgeDot: Dp = 8.dp,
+    /** Width of the ring around a badge dot. It adds to [badgeDot] on every side. */
+    val badgeRing: Dp = 2.dp,
     /** Blur radius of a glass surface over the content behind it. */
     val glassBlur: Dp = 20.dp,
     val emptyIcon: Dp = 72.dp,

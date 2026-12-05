@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,7 +36,10 @@ fun ColorPicker(
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+    FlowRow(
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+    ) {
         CategoryPalette.forEachIndexed { index, color ->
             val argb = color.toArgb()
             val isSelected = argb == selected
@@ -44,6 +48,7 @@ fun ColorPicker(
                 modifier =
                     Modifier
                         .size(FinoteTheme.sizes.touchTarget)
+                        .clip(FinoteTheme.shapes.full)
                         .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onPick(argb) })
                         .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,

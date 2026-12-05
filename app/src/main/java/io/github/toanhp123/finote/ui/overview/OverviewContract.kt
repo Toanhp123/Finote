@@ -8,14 +8,15 @@ import java.time.YearMonth
 /**
  * [month] is the month shown; [report] belongs to it (null while loading or after an error). [currentMonth] is the
  * ViewModel clock's month: the screen never reads a clock, and the next-month button stops there.
- * [hasTransactions] is false only when the user has no live row at all.
+ * [hasTransactions] is false only when the user has no live row at all, and null until the first read answers: the
+ * screen must not guess a layout it may have to swap.
  */
 data class OverviewState(
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
     val month: YearMonth,
     val currentMonth: YearMonth,
-    val hasTransactions: Boolean = true,
+    val hasTransactions: Boolean? = null,
     val report: MonthReport? = null,
     val categoriesById: Map<String, Category> = emptyMap(),
     val isBucketListExpanded: Boolean = false,
@@ -47,6 +48,9 @@ sealed interface OverviewIntent {
     data object NextMonth : OverviewIntent
 
     data object ToggleBuckets : OverviewIntent
+
+    /** The user asked to load the screen again after a storage error. */
+    data object RetryClicked : OverviewIntent
 
     data object NetWorthClicked : OverviewIntent
 

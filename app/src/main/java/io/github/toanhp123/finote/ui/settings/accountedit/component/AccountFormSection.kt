@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -28,11 +31,11 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.BankApp
 import io.github.toanhp123.finote.ui.common.component.control.ColorPicker
 import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
-import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitchRow
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.format.GroupedDigitsTransformation
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -72,15 +75,20 @@ fun AccountFormSection(
             maxLength = NAME_MAX_LENGTH,
         )
         if (stored == null) {
-            val typeLabels = CreatableTypes.associateWith { stringResource(it.labelRes()) }
+            // Four labels do not fit one row at a large font: chips wrap whole instead of breaking mid-word.
             Labeled(R.string.account_edit_type) {
-                FinoteSegmented(
-                    options = CreatableTypes,
-                    selected = draft.type,
-                    onSelect = { onDraftChange(draft.copy(type = it)) },
-                    label = { typeLabels.getValue(it) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                FlowRow(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+                ) {
+                    CreatableTypes.forEach { type ->
+                        FinoteChip(
+                            text = stringResource(type.labelRes()),
+                            selected = draft.type == type,
+                            onClick = { onDraftChange(draft.copy(type = type)) },
+                        )
+                    }
+                }
             }
         }
         Labeled(R.string.account_edit_icon) { IconPicker(draft.icon) { onDraftChange(draft.copy(icon = it)) } }
@@ -89,7 +97,7 @@ fun AccountFormSection(
         }
         if (draft.type != AccountType.CASH) BankAppPicker(draft, stored, bankApps, onDraftChange)
         if (stored == null || !stored.isInitialized) StartBalanceField(draft, onDraftChange)
-        FinoteCard(modifier = Modifier.fillMaxWidth()) {
+        FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
             FinoteSwitchRow(
                 title = stringResource(R.string.account_edit_exclude),
                 checked = draft.isExcludedFromNetWorth,
@@ -119,6 +127,7 @@ private fun StartBalanceField(
     draft: AccountDraft,
     onDraftChange: (AccountDraft) -> Unit,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     FinoteTextField(
         value = draft.startBalance?.toString().orEmpty(),
         onValueChange = { onDraftChange(draft.copy(startBalance = parseStartBalance(it))) },
@@ -127,6 +136,7 @@ private fun StartBalanceField(
         // Empty means unknown only for a bank app account; elsewhere it means 0, so no hint.
         placeholder = if (draft.bankPackageName != null) stringResource(R.string.account_edit_start_hint) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        visualTransformation = remember(locale) { GroupedDigitsTransformation(locale) },
     )
 }
 
@@ -140,7 +150,7 @@ private fun BankAppPicker(
     val lockedPackage = stored?.bankPackageName
     Labeled(R.string.account_edit_bank_app) {
         if (lockedPackage != null) {
-            FinoteCard(modifier = Modifier.fillMaxWidth()) {
+            FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
                 FinoteListRow(
                     title = bankApps.firstOrNull { it.packageName == lockedPackage }?.bankName ?: lockedPackage,
                     subtitle = stringResource(R.string.account_edit_bank_locked),
@@ -171,6 +181,7 @@ private fun IconPicker(
     onPick: (String) -> Unit,
 ) {
     FlowRow(
+        modifier = Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {

@@ -8,6 +8,7 @@
     <string name="action_cancel">取消</string>
     <string name="action_delete">删除</string>
     <string name="action_save">保存</string>
+    <string name="action_retry">重试</string>
     <string name="sys_food">餐饮</string>
     <string name="sys_food_groceries">买菜</string>
     <string name="sys_food_restaurants">餐厅</string>
@@ -207,9 +208,9 @@
     <string name="accounts_reorder">排序</string>
     <string name="accounts_reorder_done">完成</string>
     <string name="accounts_reorder_cancel">取消排序</string>
-    <string name="accounts_drag_handle">拖动以移动%1$s</string>
-    <string name="accounts_move_up">上移</string>
-    <string name="accounts_move_down">下移</string>
+    <string name="reorder_drag_handle">拖动以移动%1$s</string>
+    <string name="reorder_move_up">上移</string>
+    <string name="reorder_move_down">下移</string>
     <string name="action_expand">展开</string>
     <string name="action_collapse">收起</string>
     <plurals name="accounts_group_count">
@@ -342,6 +343,7 @@
     <string name="category_icon_group_family">家庭</string>
     <string name="category_icon_group_money">财务</string>
     <string name="category_icon_group_other">其他</string>
+    <string name="category_icon_cd">%1$s图标 %2$d</string>
     <string name="category_edit_hide">隐藏分类</string>
     <string name="category_edit_show">显示分类</string>
     <string name="category_edit_hidden_by_parent">因父分类已隐藏而隐藏</string>
@@ -362,9 +364,6 @@
     <string name="category_delete_branch_note">其子分类也会被删除。</string>
     <string name="category_delete_none_option">无分类</string>
     <string name="category_delete_no_transactions">没有交易使用此分类。</string>
-    <string name="category_drag_handle">拖动以移动%1$s</string>
-    <string name="category_move_up">上移</string>
-    <string name="category_move_down">下移</string>
     <string name="category_snack_failed">操作失败，请稍后再试。</string>
     <string name="category_error_not_found">分类已不存在</string>
     <string name="category_error_blank_name">请输入分类名称</string>
@@ -442,6 +441,7 @@
     <string name="budget_word_used_up">已用完</string>
     <string name="budget_word_near">即将用完</string>
     <string name="budget_per_day">/天</string>
+    <string name="budget_separator">·</string>
     <string name="budget_carry">含结转</string>
     <string name="budget_empty">本月暂无预算</string>
     <string name="budget_add">添加预算</string>

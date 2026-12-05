@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.category.error.KeywordRuleError
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.model.KeywordMatchType
 import io.github.toanhp123.finote.domain.category.model.KeywordRule
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.keywordruleedit.logic.KeywordRuleDraft
@@ -91,6 +93,12 @@ private fun KeywordRuleErrorPreview() =
             error = KeywordRuleError.TooShort,
         ),
     )
+
+// A 640dp window at font scale 2: Save must stay visible.
+@PreviewTest
+@Preview(name = "Large font short", device = PHONE, fontScale = 2f)
+@Composable
+private fun KeywordRuleEditLargeFontShortPreview() = Screen(editing)
 
 @PreviewTest
 @ScreenPreviews

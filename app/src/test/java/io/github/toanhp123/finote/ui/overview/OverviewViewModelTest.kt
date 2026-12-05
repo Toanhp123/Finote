@@ -118,7 +118,7 @@ class OverviewViewModelTest {
             assertEquals(november, state.currentMonth)
             assertFalse(state.isLoading)
             assertFalse(state.hasError)
-            assertTrue(state.hasTransactions)
+            assertEquals(true, state.hasTransactions)
             assertEquals(10_000L, state.report?.expense)
             assertEquals(setOf("cat-1"), state.categoriesById.keys)
         }
@@ -128,7 +128,7 @@ class OverviewViewModelTest {
         runTest(mainRule.dispatcher) {
             val state = open().state.value
 
-            assertFalse(state.hasTransactions)
+            assertEquals(false, state.hasTransactions)
             assertNotNull(state.report)
         }
 
@@ -254,6 +254,65 @@ class OverviewViewModelTest {
         }
 
     @Test
+    fun `retry after a storage error shows the data`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            transactions.failObserve = null
+            vm.onIntent(OverviewIntent.RetryClicked)
+            advanceUntilIdle()
+
+            val state = vm.state.value
+            assertFalse(state.hasError)
+            assertFalse(state.isLoading)
+            assertEquals(10_000L, state.report?.expense)
+        }
+
+    @Test
+    fun `retry while storage still fails keeps the error state`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+
+            vm.onIntent(OverviewIntent.RetryClicked)
+            advanceUntilIdle()
+            assertTrue(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+            assertNull(vm.state.value.report)
+
+            transactions.failObserve = null
+            vm.onIntent(OverviewIntent.RetryClicked)
+            advanceUntilIdle()
+            assertFalse(vm.state.value.hasError)
+            assertEquals(
+                10_000L,
+                vm.state.value.report
+                    ?.expense,
+            )
+        }
+
+    @Test
+    fun `retry restarts the has-transactions source`() =
+        runTest(mainRule.dispatcher) {
+            transactions.failHasTransactions = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+            assertEquals(1, transactions.hasTransactionsSubscriptions)
+
+            transactions.failHasTransactions = null
+            vm.onIntent(OverviewIntent.RetryClicked)
+            advanceUntilIdle()
+
+            assertEquals(2, transactions.hasTransactionsSubscriptions)
+            assertFalse(vm.state.value.hasError)
+            assertNotNull(vm.state.value.report)
+        }
+
+    @Test
     fun `a storage error after a good report clears the stale report`() =
         runTest(mainRule.dispatcher) {
             // The category list is a side flow of the combine, apart from the one the report reads.
@@ -346,7 +405,7 @@ class OverviewViewModelTest {
 
             val state = open().state.value
 
-            assertFalse(state.hasTransactions)
+            assertEquals(false, state.hasTransactions)
             assertEquals(NetWorthCardUi.Hidden, state.netWorth)
         }
 
@@ -439,7 +498,12 @@ class OverviewViewModelTest {
                 advanceUntilIdle()
                 val seen = cancelAndConsumeRemainingEvents().mapNotNull { (it as? Event.Item)?.value }
                 // Once the empty state shows, the card is never visible; the screen draws no skeleton there.
-                assertTrue(seen.none { !it.isLoading && !it.hasTransactions && it.netWorth is NetWorthCardUi.Shown })
+                assertTrue(
+                    seen.none {
+                        !it.isLoading && it.hasTransactions == false &&
+                            it.netWorth is NetWorthCardUi.Shown
+                    },
+                )
                 assertEquals(NetWorthCardUi.Hidden, seen.last().netWorth)
             }
         }

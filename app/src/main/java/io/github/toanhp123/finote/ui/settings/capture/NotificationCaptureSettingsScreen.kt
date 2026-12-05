@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.settings.capture
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,9 @@ import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitchRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.format.formatShortDateTime
@@ -45,6 +48,7 @@ fun NotificationCaptureSettingsRoute(
     viewModel: NotificationCaptureSettingsViewModel,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -59,7 +63,13 @@ fun NotificationCaptureSettingsRoute(
             }
         }
     }
-    NotificationCaptureSettingsScreen(state, rememberNotificationListenerEnabled(), viewModel::onIntent, modifier)
+    NotificationCaptureSettingsScreen(
+        state,
+        rememberNotificationListenerEnabled(),
+        viewModel::onIntent,
+        modifier,
+        contentPadding,
+    )
 }
 
 /** [isAccessEnabled] is read in composition, not in the ViewModel, so the first frame already shows the real value. */
@@ -69,6 +79,7 @@ fun NotificationCaptureSettingsScreen(
     isAccessEnabled: Boolean,
     onIntent: (NotificationCaptureSettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -82,8 +93,8 @@ fun NotificationCaptureSettingsScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = FinoteTheme.spacing.lg)
-                    .padding(top = FinoteTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
+                    .padding(top = FinoteTheme.spacing.sm, bottom = contentPadding.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
         ) {
             AccessSection(isAccessEnabled, onIntent)
             PatternsSection(state, onIntent, zone)
@@ -135,26 +146,28 @@ private fun PatternsSection(
     zone: ZoneId,
 ) {
     FinoteSection(stringResource(R.string.capture_group_patterns)) {
-        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
-            FinoteSwitchRow(
-                title = stringResource(R.string.capture_auto_update),
-                checked = state.isAutoUpdateEnabled,
-                onCheckedChange = { onIntent(NotificationCaptureSettingsIntent.AutoUpdateToggled(it)) },
-            )
-            Text(
-                text = stringResource(R.string.capture_privacy),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
-            )
-            // The button gives the spinner and the disabled look while checking; the design system has no bare spinner.
-            FinoteButton(
-                text = stringResource(R.string.capture_check_now),
-                onClick = { onIntent(NotificationCaptureSettingsIntent.CheckNowClicked) },
-                modifier = Modifier.fillMaxWidth(),
-                style = FinoteButtonStyle.Ghost,
-                isLoading = state.isChecking,
-            )
-            state.lastCheck?.let { LastCheckLine(it, zone) }
+        FinoteSwitchRow(
+            title = stringResource(R.string.capture_auto_update),
+            checked = state.isAutoUpdateEnabled,
+            onCheckedChange = { onIntent(NotificationCaptureSettingsIntent.AutoUpdateToggled(it)) },
+        )
+        FinoteCardInset {
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+                Text(
+                    text = stringResource(R.string.capture_privacy),
+                    color = FinoteTheme.scheme.onSurfaceVariant,
+                    style = FinoteTheme.typography.material.bodySmall,
+                )
+                // The button gives the spinner and the disabled look while checking; there is no bare spinner.
+                FinoteButton(
+                    text = stringResource(R.string.capture_check_now),
+                    onClick = { onIntent(NotificationCaptureSettingsIntent.CheckNowClicked) },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = FinoteButtonStyle.Ghost,
+                    isLoading = state.isChecking,
+                )
+                state.lastCheck?.let { LastCheckLine(it, zone) }
+            }
         }
     }
 }
@@ -176,10 +189,8 @@ private fun LastCheckLine(
 @Composable
 private fun BanksSection(banks: List<BankSummary>) {
     FinoteSection(stringResource(R.string.capture_group_banks)) {
-        Column {
-            banks.forEach { bank ->
-                FinoteListRow(title = bank.bankName, subtitle = bankSubtitle(bank))
-            }
+        FinoteRowList(banks, hasLeading = false) { bank ->
+            FinoteListRow(title = bank.bankName, subtitle = bankSubtitle(bank))
         }
     }
 }

@@ -1,11 +1,11 @@
 package io.github.toanhp123.finote.ui.settings.categories.component
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
@@ -21,25 +21,22 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.categories.CategoriesSettingsIntent
 
 /**
- * A subcategory, indented under its parent. It is dimmed when it is hidden or when its parent is ([isParentHidden]);
- * its eye icon follows its own flag only.
+ * A subcategory, indented by [indent] under its parent. It is dimmed when it is hidden or when its parent is
+ * ([isParentHidden]); its eye icon follows its own flag only.
  */
 @Composable
 fun CategoryChildRow(
     category: Category,
     isParentHidden: Boolean,
     onIntent: (CategoriesSettingsIntent) -> Unit,
+    indent: Dp,
     modifier: Modifier = Modifier,
 ) {
     val name = displayName(category.name, category.nameKey)
     val isDimmed = category.isHidden || isParentHidden
     FinoteListRow(
         title = name,
-        modifier =
-            modifier
-                .padding(
-                    start = FinoteTheme.spacing.lg,
-                ).alpha(if (isDimmed) FinoteTheme.colors.mutedAlpha else 1f),
+        modifier = modifier.alpha(if (isDimmed) FinoteTheme.colors.mutedAlpha else 1f),
         leading = { CategoryIcon(iconRes(category.icon), category.color, contentDescription = null) },
         trailing = {
             FinoteIconButton(
@@ -53,17 +50,23 @@ fun CategoryChildRow(
             )
         },
         onClick = { onIntent(CategoriesSettingsIntent.CategoryClicked(category.id)) },
+        indent = indent,
     )
 }
 
 @FinotePreviews
 @Composable
 private fun CategoryChildRowPreview() {
+    val indent = FinoteTheme.spacing.lg
     FinotePreviewSurface {
         Column {
-            CategoryChildRow(previewChild("a", "Breakfast", isHidden = false), isParentHidden = false, onIntent = {})
-            CategoryChildRow(previewChild("b", "Coffee", isHidden = true), isParentHidden = false, onIntent = {})
-            CategoryChildRow(previewChild("c", "Lunch", isHidden = false), isParentHidden = true, onIntent = {})
+            listOf(
+                previewChild("a", "Breakfast", isHidden = false) to false,
+                previewChild("b", "Coffee", isHidden = true) to false,
+                previewChild("c", "Lunch", isHidden = false) to true,
+            ).forEach { (child, isParentHidden) ->
+                CategoryChildRow(child, isParentHidden = isParentHidden, onIntent = {}, indent = indent)
+            }
         }
     }
 }

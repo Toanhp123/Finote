@@ -63,13 +63,6 @@ fun KeypadPage(
         if (state.isCoveredNotice) {
             CoveredNotice(onDismiss = { onIntent(CashEntryIntent.DismissFromCovered) }, enabled = !state.isSaving)
         }
-        FinoteButton(
-            text = stringResource(R.string.cash_entry_save),
-            onClick = { onIntent(CashEntryIntent.SaveClicked) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.isSaveEnabled,
-            isLoading = state.isSaving,
-        )
     }
 }
 

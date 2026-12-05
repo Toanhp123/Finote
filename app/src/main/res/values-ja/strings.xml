@@ -8,6 +8,7 @@
     <string name="action_cancel">キャンセル</string>
     <string name="action_delete">削除</string>
     <string name="action_save">保存</string>
+    <string name="action_retry">再試行</string>
     <string name="sys_food">飲食</string>
     <string name="sys_food_groceries">食料品</string>
     <string name="sys_food_restaurants">外食</string>
@@ -207,9 +208,9 @@
     <string name="accounts_reorder">並べ替え</string>
     <string name="accounts_reorder_done">完了</string>
     <string name="accounts_reorder_cancel">並べ替えをキャンセル</string>
-    <string name="accounts_drag_handle">%1$sをドラッグして移動</string>
-    <string name="accounts_move_up">上へ移動</string>
-    <string name="accounts_move_down">下へ移動</string>
+    <string name="reorder_drag_handle">%1$sをドラッグして移動</string>
+    <string name="reorder_move_up">上へ移動</string>
+    <string name="reorder_move_down">下へ移動</string>
     <string name="action_expand">展開</string>
     <string name="action_collapse">折りたたむ</string>
     <plurals name="accounts_group_count">
@@ -342,6 +343,7 @@
     <string name="category_icon_group_family">家族</string>
     <string name="category_icon_group_money">お金</string>
     <string name="category_icon_group_other">その他</string>
+    <string name="category_icon_cd">%1$sのアイコン %2$d</string>
     <string name="category_edit_hide">カテゴリを非表示</string>
     <string name="category_edit_show">カテゴリを表示</string>
     <string name="category_edit_hidden_by_parent">親カテゴリが非表示のため非表示です</string>
@@ -362,9 +364,6 @@
     <string name="category_delete_branch_note">サブカテゴリも削除されます。</string>
     <string name="category_delete_none_option">カテゴリなし</string>
     <string name="category_delete_no_transactions">このカテゴリを使う取引はありません。</string>
-    <string name="category_drag_handle">%1$sをドラッグして移動</string>
-    <string name="category_move_up">上へ移動</string>
-    <string name="category_move_down">下へ移動</string>
     <string name="category_snack_failed">実行できませんでした。後でもう一度お試しください。</string>
     <string name="category_error_not_found">カテゴリは存在しません</string>
     <string name="category_error_blank_name">カテゴリ名を入力してください</string>
@@ -442,6 +441,7 @@
     <string name="budget_word_used_up">使い切り</string>
     <string name="budget_word_near">まもなく上限</string>
     <string name="budget_per_day">/日</string>
+    <string name="budget_separator">·</string>
     <string name="budget_carry">繰越を含む</string>
     <string name="budget_empty">今月の予算はありません</string>
     <string name="budget_add">予算を追加</string>

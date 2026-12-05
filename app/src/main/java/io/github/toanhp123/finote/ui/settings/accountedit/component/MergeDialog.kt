@@ -1,18 +1,21 @@
 package io.github.toanhp123.finote.ui.settings.accountedit.component
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMoney
+import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditDialog
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
 
@@ -61,12 +64,18 @@ private fun MergeBalances(
     source: Account,
     target: Account,
 ) {
-    Column {
-        listOf(source, target).forEach { account ->
-            FinoteListRow(
-                title = displayName(account.name, account.nameKey),
-                trailing = { MoneyText(amount = account.currentBalance, kind = MoneyKind.Neutral) },
-            )
-        }
+    // The rows escape the dialog padding, then indent so their titles line up with the dialog text.
+    val rowIndent = FinoteTheme.spacing.xl - FinoteTheme.spacing.md
+    FinoteRowList(
+        items = listOf(source, target),
+        modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.xl),
+        hasLeading = false,
+        indent = { rowIndent },
+    ) { account ->
+        FinoteListRow(
+            title = displayName(account.name, account.nameKey),
+            trailing = { MoneyText(amount = account.currentBalance, kind = MoneyKind.Neutral) },
+            indent = rowIndent,
+        )
     }
 }

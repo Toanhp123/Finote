@@ -1,8 +1,6 @@
 package io.github.toanhp123.finote.ui.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -54,7 +52,7 @@ private fun EntryProviderScope<NavKey>.reportListEntry(
                 ),
             onOpenEditor = { id -> openEditor(backStack, id) },
             onClose = { backStack.remove(key) },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
 }
@@ -68,7 +66,7 @@ private fun EntryProviderScope<NavKey>.netWorthEntry(
         NetWorthRoute(
             viewModel = hiltViewModel(),
             onClose = { backStack.remove(NetWorth) },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
 }

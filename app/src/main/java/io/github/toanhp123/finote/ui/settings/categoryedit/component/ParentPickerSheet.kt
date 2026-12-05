@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -11,11 +12,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
+import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -44,19 +48,32 @@ fun ParentPickerSheet(
             color = FinoteTheme.scheme.onSurface,
             style = FinoteTheme.typography.material.titleLarge,
         )
-        ParentRow(
-            title = stringResource(R.string.category_edit_parent_none),
-            isSelected = selectedId == null,
-            onClick = { onPick(null) },
-        )
-        parents.forEach { parent ->
-            ParentRow(
-                title = displayName(parent.name, parent.nameKey),
-                isSelected = parent.id == selectedId,
-                onClick = { onPick(parent.id) },
-                subtitle = if (parent.isHidden) stringResource(R.string.category_hidden_label) else null,
-                leading = { CategoryIcon(iconRes(parent.icon), parent.color, contentDescription = null) },
-            )
+        // The null entry is the "None" row, first in the list. The rows escape the sheet padding, then indent so their
+        // titles sit at the sheet content edge.
+        val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
+        FinoteRowList(
+            items = listOf(null) + parents,
+            modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
+            indent = { rowIndent },
+        ) { parent ->
+            if (parent == null) {
+                ParentRow(
+                    title = stringResource(R.string.category_edit_parent_none),
+                    isSelected = selectedId == null,
+                    onClick = { onPick(null) },
+                    leading = { Spacer(Modifier.size(FinoteTheme.sizes.avatar)) },
+                    indent = rowIndent,
+                )
+            } else {
+                ParentRow(
+                    title = displayName(parent.name, parent.nameKey),
+                    isSelected = parent.id == selectedId,
+                    onClick = { onPick(parent.id) },
+                    subtitle = if (parent.isHidden) stringResource(R.string.category_hidden_label) else null,
+                    leading = { CategoryIcon(iconRes(parent.icon), parent.color, contentDescription = null) },
+                    indent = rowIndent,
+                )
+            }
         }
     }
 }
@@ -68,6 +85,7 @@ private fun ParentRow(
     onClick: () -> Unit,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    indent: Dp = FinoteTheme.spacing.none,
 ) {
     FinoteListRow(
         title = title,
@@ -88,6 +106,7 @@ private fun ParentRow(
                 null
             },
         onClick = onClick,
+        indent = indent,
     )
 }
 

@@ -261,6 +261,9 @@ Machines cannot enforce these. `reviewer` checks them on every branch.
 - The hero gradient (`brushes.hero`) is used only by `BalanceHeroCard`, at most once per screen.
 - Glass (`finoteGlass`) is only for floating chrome: nav bar, snackbar, and the sheet surface. It blurs only in the scaffold; a modal sheet always takes the opaque `solidFill`. Never for content cards.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
+- D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface.
+- D2, lists of rows: rows in a list card fill the card edge to edge and pad themselves. Dividers come from `FinoteRowList` or `finoteRowItems`, never by hand.
+- D3, spacing tiers: spacing follows the tier table in `docs/design-system.md`.
 - A page of a multi-page screen lives in `component/`.
 - A feature `*Activity` exists only for entry from outside the app.
 - A test sits in the package of its subject.

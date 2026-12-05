@@ -55,14 +55,56 @@ class ContrastTest {
         assertTrue(CategoryPalette.distinct().size == CategoryPalette.size)
     }
 
+    @Test
+    fun `glass stroke reads against cards`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertContrast(
+                GRAPHIC,
+                colors.glass.stroke.compositeOver(colors.glass.solidFill),
+                colors.card,
+                "glass stroke dark=$isDark",
+            )
+        }
+
+    @Test
+    fun `glass fill differs from cards`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertTrue("glass solidFill equals card dark=$isDark", colors.glass.solidFill != colors.card)
+        }
+
+    @Test
+    fun `badge dot reads on every background`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertContrast(GRAPHIC, colors.badge, colors.badgeRing, "badge vs ring dark=$isDark")
+            mapOf("primary" to scheme.primary, "glass" to colors.glass.solidFill, "card" to colors.card)
+                .forEach { (name, bg) ->
+                    val ring = ratio(colors.badgeRing, bg)
+                    val dot = ratio(colors.badge, bg)
+                    assertTrue(
+                        "badge on $name dark=$isDark: ring $ring and dot $dot both < $GRAPHIC",
+                        ring >= GRAPHIC || dot >= GRAPHIC,
+                    )
+                }
+        }
+
+    private fun ratio(
+        fg: Color,
+        bg: Color,
+    ): Float {
+        val (hi, lo) = listOf(fg.luminance() + 0.05f, bg.luminance() + 0.05f).sortedDescending()
+        return hi / lo
+    }
+
     private fun assertContrast(
         min: Float,
         fg: Color,
         bg: Color,
         label: String,
     ) {
-        val (hi, lo) = listOf(fg.luminance() + 0.05f, bg.luminance() + 0.05f).sortedDescending()
-        val ratio = hi / lo
+        val ratio = ratio(fg, bg)
         assertTrue("$label contrast $ratio < $min", ratio >= min)
     }
 

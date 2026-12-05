@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /** The accounts a transfer can go to. With none, the page says why: fewer than two usable accounts. */
 @Composable
@@ -15,6 +17,7 @@ fun DestinationPage(
     selectedId: String?,
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    indent: Dp = FinoteTheme.spacing.none,
 ) {
     if (accounts.isEmpty()) {
         FinoteEmptyState(
@@ -23,6 +26,12 @@ fun DestinationPage(
             modifier = modifier.fillMaxSize(),
         )
     } else {
-        AccountList(accounts = accounts, selectedId = selectedId, onPick = onPick, modifier = modifier.fillMaxSize())
+        AccountList(
+            accounts = accounts,
+            selectedId = selectedId,
+            onPick = onPick,
+            modifier = modifier.fillMaxSize(),
+            indent = indent,
+        )
     }
 }

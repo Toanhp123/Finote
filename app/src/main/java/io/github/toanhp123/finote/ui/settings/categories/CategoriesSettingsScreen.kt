@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.settings.categories
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
@@ -22,6 +24,7 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryReorderList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -44,6 +47,7 @@ fun CategoriesSettingsRoute(
     onOpenCategory: (EditCategory) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -56,7 +60,7 @@ fun CategoriesSettingsRoute(
     }
     // Back leaves the reorder mode first, without saving.
     BackHandler(enabled = state.reorder != null) { viewModel.onIntent(CategoriesSettingsIntent.ReorderCancelled) }
-    CategoriesSettingsScreen(state, viewModel::onIntent, onClose, modifier)
+    CategoriesSettingsScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
 }
 
 @Composable
@@ -65,6 +69,7 @@ fun CategoriesSettingsScreen(
     onIntent: (CategoriesSettingsIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val draft = state.reorder
     Column(modifier = modifier.fillMaxSize()) {
@@ -74,9 +79,10 @@ fun CategoriesSettingsScreen(
                 rows = draft,
                 onMove = { from, to -> onIntent(CategoriesSettingsIntent.ReorderMoved(from, to)) },
                 modifier = Modifier.weight(1f).padding(horizontal = FinoteTheme.spacing.lg),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
             )
         } else {
-            CategoryList(state, onIntent, Modifier.weight(1f))
+            CategoryList(state, onIntent, contentPadding, Modifier.weight(1f))
         }
     }
 }
@@ -130,9 +136,12 @@ private fun CategoriesTopBar(
 private fun CategoryList(
     state: CategoriesSettingsState,
     onIntent: (CategoriesSettingsIntent) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val spacing = FinoteTheme.spacing
+    // A child row and the divider above it start at the same indent.
+    val childIndent = { row: CategoryRow -> if (row is CategoryRow.Child) spacing.lg else spacing.none }
     val tabLabels =
         mapOf(
             CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
@@ -142,8 +151,12 @@ private fun CategoryList(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                .padding(
+                    start = spacing.lg,
+                    end = spacing.lg,
+                    bottom = spacing.lg + contentPadding.calculateBottomPadding(),
+                ),
+        verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
         FinoteSegmented(
             options = CategoryType.entries,
@@ -159,8 +172,10 @@ private fun CategoryList(
                 message = stringResource(R.string.categories_empty_message),
             )
         } else {
-            FinoteCard(modifier = Modifier.fillMaxWidth()) {
-                state.tree.shown.forEach { NodeRows(it, state, onIntent) }
+            FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = spacing.none) {
+                FinoteRowList(state.tree.shown.categoryRows(state.expanded), indent = childIndent) { row ->
+                    CategoryRowItem(row, state, onIntent, spacing.lg)
+                }
             }
         }
         // Shown even when every category of the tab is hidden, or the user could never get one back.
@@ -169,30 +184,56 @@ private fun CategoryList(
                 count = state.tree.hidden.size,
                 isExpanded = state.isHiddenExpanded,
                 onToggle = { onIntent(CategoriesSettingsIntent.HiddenSectionToggled) },
-            ) {
-                state.tree.hidden.forEach { NodeRows(it, state, onIntent) }
-            }
+                rows = state.tree.hidden.categoryRows(state.expanded),
+                indent = childIndent,
+            ) { row -> CategoryRowItem(row, state, onIntent, spacing.lg) }
         }
     }
 }
 
-/** The row of a top-level category and, while it is open, its children indented under it. */
+/** One row of a category list: a top-level category, or a child shown under its open parent. */
+private sealed interface CategoryRow {
+    data class Parent(
+        val node: CategoryNode,
+    ) : CategoryRow
+
+    data class Child(
+        val category: Category,
+        val isParentHidden: Boolean,
+    ) : CategoryRow
+}
+
+/** Flattens the tree so the dividers fall between every row, also between a parent and its children. */
+private fun List<CategoryNode>.categoryRows(expanded: Set<String>): List<CategoryRow> =
+    flatMap { node ->
+        val children =
+            if (node.category.id in expanded) {
+                node.children.map { CategoryRow.Child(it, node.category.isHidden) }
+            } else {
+                emptyList()
+            }
+        listOf(CategoryRow.Parent(node)) + children
+    }
+
 @Composable
-private fun NodeRows(
-    node: CategoryNode,
+private fun CategoryRowItem(
+    row: CategoryRow,
     state: CategoriesSettingsState,
     onIntent: (CategoriesSettingsIntent) -> Unit,
+    childIndent: Dp,
 ) {
-    val parent = node.category
-    Column {
-        CategoryParentRow(
-            category = parent,
-            childCount = node.children.size,
-            isExpanded = parent.id in state.expanded,
-            onIntent = onIntent,
-        )
-        if (parent.id in state.expanded) {
-            node.children.forEach { CategoryChildRow(it, parent.isHidden, onIntent) }
+    when (row) {
+        is CategoryRow.Parent -> {
+            CategoryParentRow(
+                category = row.node.category,
+                childCount = row.node.children.size,
+                isExpanded = row.node.category.id in state.expanded,
+                onIntent = onIntent,
+            )
+        }
+
+        is CategoryRow.Child -> {
+            CategoryChildRow(row.category, row.isParentHidden, onIntent, childIndent)
         }
     }
 }

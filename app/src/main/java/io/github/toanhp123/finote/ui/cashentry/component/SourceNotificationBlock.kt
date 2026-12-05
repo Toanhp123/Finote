@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +32,10 @@ fun SourceNotificationBlock(
     val lines = if (isExpanded) EXPANDED_LINES else COLLAPSED_LINES
     val toggle = if (isExpanded) R.string.cash_entry_source_collapse else R.string.cash_entry_source_expand
     val muted = FinoteTheme.scheme.onSurfaceVariant
-    FinoteCard(modifier = modifier.fillMaxWidth(), onClick = { isExpanded = !isExpanded }) {
+    FinoteCard(
+        modifier = modifier.fillMaxWidth().animateContentSize(FinoteTheme.motion.standardSize),
+        onClick = { isExpanded = !isExpanded },
+    ) {
         Text(
             text = stringResource(R.string.cash_entry_source_title),
             color = muted,

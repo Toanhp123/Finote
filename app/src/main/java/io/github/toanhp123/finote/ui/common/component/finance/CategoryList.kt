@@ -1,16 +1,16 @@
 package io.github.toanhp123.finote.ui.common.component.finance
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.common.component.control.PickerRow
+import io.github.toanhp123.finote.ui.common.component.display.finoteRowItems
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
@@ -21,9 +21,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 private const val CHILD_DEPTH = 1
 private const val NO_CATEGORY_KEY = "no_category"
 
-/**
- * An optional flat "no category" row ([isNoneShown]), then each top-level category with its children indented below it.
- */
+/** [categoryItems] in a [LazyColumn] of its own. */
 @Composable
 fun CategoryList(
     categories: List<Category>,
@@ -31,26 +29,49 @@ fun CategoryList(
     onPick: (String?) -> Unit,
     modifier: Modifier = Modifier,
     isNoneShown: Boolean = true,
+    indent: Dp = FinoteTheme.spacing.none,
 ) {
-    val rows = remember(categories) { categories.asTree() }
-    LazyColumn(modifier = modifier) {
-        if (isNoneShown) {
-            item(key = NO_CATEGORY_KEY) {
-                PickerRow(
-                    title = stringResource(R.string.cash_entry_no_category),
-                    isSelected = selectedId == null,
-                    onClick = { onPick(null) },
-                )
-            }
-        }
-        items(rows, key = { (category, _) -> category.id }) { (category, depth) ->
+    val step = FinoteTheme.spacing.xl
+    LazyColumn(modifier = modifier) { categoryItems(categories, selectedId, onPick, isNoneShown, indent, step) }
+}
+
+/**
+ * An optional flat "no category" row ([isNoneShown]), then each top-level category with its children indented below it.
+ * [indent] moves every row, for a list that escapes the side padding of its parent; [step] moves a child in. For a
+ * screen that puts the list in a [LazyColumn] with other content (the theme is read by the caller, not here).
+ */
+fun LazyListScope.categoryItems(
+    categories: List<Category>,
+    selectedId: String?,
+    onPick: (String?) -> Unit,
+    isNoneShown: Boolean,
+    indent: Dp,
+    step: Dp,
+) {
+    // The "none" row is the first entry, a null category; it takes part in the list so a divider falls under it.
+    val tree: List<Pair<Category?, Int>> = categories.asTree()
+    val rows = if (isNoneShown) listOf<Pair<Category?, Int>>(null to 0) + tree else tree
+    finoteRowItems(
+        rows,
+        key = { (category, _) -> category?.id ?: NO_CATEGORY_KEY },
+        indent = { (_, depth) -> indent + step * depth },
+    ) { (category, depth) ->
+        if (category == null) {
+            PickerRow(
+                title = stringResource(R.string.cash_entry_no_category),
+                isSelected = selectedId == null,
+                onClick = { onPick(null) },
+                indent = indent,
+                reserveLeading = true,
+            )
+        } else {
             PickerRow(
                 title = displayName(category.name, category.nameKey),
                 isSelected = category.id == selectedId,
                 onClick = { onPick(category.id) },
                 icon = iconRes(category.icon),
                 colorArgb = category.color,
-                modifier = Modifier.padding(start = FinoteTheme.spacing.xl * depth),
+                indent = indent + step * depth,
             )
         }
     }

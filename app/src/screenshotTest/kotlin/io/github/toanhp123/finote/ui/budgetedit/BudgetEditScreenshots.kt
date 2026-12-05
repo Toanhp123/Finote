@@ -59,6 +59,12 @@ private fun BudgetEditDarkPreview() = Sheet(editState())
 @Composable
 private fun BudgetEditLargeFontPreview() = Sheet(editState().copy(isRollover = true, threshold = 90))
 
+// A 640dp window at font scale 2: Save must stay visible.
+@PreviewTest
+@Preview(name = "Large font short", device = PHONE, fontScale = 2f)
+@Composable
+private fun BudgetEditLargeFontShortPreview() = Sheet(editState())
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable

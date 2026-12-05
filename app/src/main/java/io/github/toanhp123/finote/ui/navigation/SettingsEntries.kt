@@ -41,7 +41,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenTags = { openPage(backStack, TagsSettings) },
             onOpenInbox = { openFailedInbox(backStack) },
             onOpenLogs = { openPage(backStack, NotificationLogs) },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
     entry<AccountsSettings> {
@@ -50,7 +50,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             snackbarState = snackbarState,
             onOpenAccount = { key -> openPage(backStack, key) },
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
     entry<CategoriesSettings> {
@@ -59,7 +59,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             snackbarState = snackbarState,
             onOpenCategory = { key -> openPage(backStack, key) },
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
     entry<TagsSettings> {
@@ -67,14 +67,14 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
     entry<NotificationCaptureSettings> {
         NotificationCaptureSettingsRoute(
             viewModel = hiltViewModel(),
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
 }
@@ -139,7 +139,7 @@ internal fun EntryProviderScope<NavKey>.keywordRuleEntries(
             snackbarState = snackbarState,
             onOpenRule = { key -> openPage(backStack, key) },
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
     entry<EditKeywordRule> { key ->
@@ -168,7 +168,7 @@ internal fun EntryProviderScope<NavKey>.inboxEntry(
             snackbarState = snackbarState,
             onOpenBooking = { itemId -> openBooking(backStack, itemId) },
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
 }
@@ -184,7 +184,7 @@ internal fun EntryProviderScope<NavKey>.logsEntry(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
         )
     }
 }

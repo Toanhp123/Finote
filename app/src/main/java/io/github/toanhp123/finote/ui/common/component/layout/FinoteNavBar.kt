@@ -1,7 +1,10 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,8 +75,17 @@ private fun NavTab(
     modifier: Modifier = Modifier,
 ) {
     val scheme = FinoteTheme.scheme
+    val source = remember { MutableInteractionSource() }
     Box(
-        modifier = modifier.fillMaxHeight().selectable(selected = selected, role = Role.Tab, onClick = onClick),
+        // The tab keeps the full-height touch target; the pill below draws the ripple so it matches what is seen.
+        modifier =
+            modifier.fillMaxHeight().selectable(
+                selected = selected,
+                interactionSource = source,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -80,7 +93,8 @@ private fun NavTab(
                 Modifier
                     .size(width = FinoteTheme.sizes.navItemWidth, height = FinoteTheme.sizes.navItemHeight)
                     .clip(FinoteTheme.shapes.sm)
-                    .background(if (selected) scheme.primary else Color.Transparent),
+                    .background(if (selected) scheme.primary else Color.Transparent)
+                    .indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Box {
@@ -95,8 +109,10 @@ private fun NavTab(
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .size(FinoteTheme.sizes.badgeDot)
-                            .background(scheme.error, FinoteTheme.shapes.full),
+                            .size(FinoteTheme.sizes.badgeDot + FinoteTheme.sizes.badgeRing * 2)
+                            .background(FinoteTheme.colors.badgeRing, FinoteTheme.shapes.full)
+                            .padding(FinoteTheme.sizes.badgeRing)
+                            .background(FinoteTheme.colors.badge, FinoteTheme.shapes.full),
                     )
                 }
             }

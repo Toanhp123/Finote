@@ -137,11 +137,25 @@ fun BudgetScreen(
         )
         when {
             state.isLoading -> LoadingBlocks()
-            state.hasError -> FinoteEmptyState(R.drawable.ic_pie_chart, stringResource(R.string.transactions_error))
+            state.hasError -> BudgetError(onIntent)
             state.total == null && state.rows.isEmpty() -> EmptyMonth(state, onIntent)
             else -> BudgetList(state, onIntent, contentPadding)
         }
     }
+}
+
+@Composable
+private fun BudgetError(onIntent: (BudgetIntent) -> Unit) {
+    FinoteEmptyState(
+        iconRes = R.drawable.ic_pie_chart,
+        title = stringResource(R.string.transactions_error),
+        action = {
+            FinoteButton(
+                text = stringResource(R.string.action_retry),
+                onClick = { onIntent(BudgetIntent.RetryClicked) },
+            )
+        },
+    )
 }
 
 @Composable

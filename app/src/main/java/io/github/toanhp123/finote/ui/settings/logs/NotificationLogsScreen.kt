@@ -51,6 +51,7 @@ fun NotificationLogsRoute(
     snackbarState: FinoteSnackbarState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -70,7 +71,7 @@ fun NotificationLogsRoute(
             }
         }
     }
-    NotificationLogsScreen(state, viewModel::onIntent, modifier)
+    NotificationLogsScreen(state, viewModel::onIntent, modifier, contentPadding)
 }
 
 @Composable
@@ -78,6 +79,7 @@ fun NotificationLogsScreen(
     state: NotificationLogsState,
     onIntent: (NotificationLogsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -88,7 +90,7 @@ fun NotificationLogsScreen(
             if (state.logs.isEmpty()) {
                 FinoteEmptyState(iconRes = R.drawable.ic_notifications, title = stringResource(R.string.logs_empty))
             } else {
-                LogList(state, onIntent)
+                LogList(state, onIntent, contentPadding)
             }
         }
         LogDetailSheet(state, onIntent)
@@ -99,8 +101,9 @@ fun NotificationLogsScreen(
 private fun LogList(
     state: NotificationLogsState,
     onIntent: (NotificationLogsIntent) -> Unit,
+    contentPadding: PaddingValues,
 ) {
-    LazyColumn(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg)) {
+    LazyColumn(contentPadding = contentPadding) {
         items(state.logs, key = { it.id }) { log ->
             LogRow(log, state.bankNames[log.packageName] ?: log.packageName) {
                 onIntent(NotificationLogsIntent.LogClicked(log.id))
@@ -125,7 +128,7 @@ private fun LogRow(
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = FinoteTheme.spacing.sm),
+                .padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
         Row(

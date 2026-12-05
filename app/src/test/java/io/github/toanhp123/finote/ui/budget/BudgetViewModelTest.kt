@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.budget
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
@@ -12,6 +13,7 @@ import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
@@ -43,10 +45,11 @@ class BudgetViewModelTest {
     private val clock = MutableClock(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     private val budgets = FakeBudgetRepository()
     private val categories = FakeCategoryRepository()
+    private val transactions = FakeTransactionRepository()
 
     private fun TestScope.open(handle: SavedStateHandle = SavedStateHandle()): BudgetViewModel {
         val reportInput =
-            ObserveReportInputUseCase(FakeTransactionRepository(), FakeAccountRepository(), categories, clock)
+            ObserveReportInputUseCase(transactions, FakeAccountRepository(), categories, clock)
         return BudgetViewModel(
             savedStateHandle = handle,
             observeBudgetMonth =
@@ -179,6 +182,61 @@ class BudgetViewModelTest {
             advanceUntilIdle()
 
             assertEquals(october, open(handle).state.value.month)
+        }
+
+    @Test
+    fun `retry after a storage error shows the data`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            transactions.failObserve = null
+            vm.onIntent(BudgetIntent.RetryClicked)
+            advanceUntilIdle()
+
+            assertFalse(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+            assertEquals(1, vm.state.value.rows.size)
+        }
+
+    @Test
+    fun `retry while storage still fails keeps the error state`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+
+            vm.onIntent(BudgetIntent.RetryClicked)
+            advanceUntilIdle()
+            assertTrue(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+
+            transactions.failObserve = null
+            vm.onIntent(BudgetIntent.RetryClicked)
+            advanceUntilIdle()
+            assertFalse(vm.state.value.hasError)
+            assertEquals(1, vm.state.value.rows.size)
+        }
+
+    @Test
+    fun `retry after the category list fails restarts the whole chain`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            categories.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            categories.failObserve = null
+            vm.onIntent(BudgetIntent.RetryClicked)
+            advanceUntilIdle()
+
+            assertFalse(vm.state.value.hasError)
+            assertEquals(1, vm.state.value.rows.size)
         }
 
     @Test

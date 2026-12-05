@@ -129,6 +129,45 @@ class NetWorthViewModelTest {
         }
 
     @Test
+    fun `retry after a storage error shows the data`() =
+        runTest(mainRule.dispatcher) {
+            seed(3)
+            accounts.observeFailure = StorageException(IllegalStateException("disk"))
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertTrue(vm.state.value.hasError)
+
+            accounts.observeFailure = null
+            vm.onIntent(NetWorthIntent.RetryClicked)
+            advanceUntilIdle()
+
+            val state = vm.state.value
+            assertFalse(state.hasError)
+            assertFalse(state.isLoading)
+            assertEquals(3, state.months.size)
+        }
+
+    @Test
+    fun `retry while storage still fails keeps the error state`() =
+        runTest(mainRule.dispatcher) {
+            seed(3)
+            accounts.observeFailure = StorageException(IllegalStateException("disk"))
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.onIntent(NetWorthIntent.RetryClicked)
+            advanceUntilIdle()
+            assertTrue(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+
+            accounts.observeFailure = null
+            vm.onIntent(NetWorthIntent.RetryClicked)
+            advanceUntilIdle()
+            assertFalse(vm.state.value.hasError)
+            assertEquals(3, vm.state.value.months.size)
+        }
+
+    @Test
     fun `Back closes the screen`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel()

@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.settings.keywordrules
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import io.github.toanhp123.finote.domain.category.model.KeywordRule
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -40,6 +42,7 @@ fun KeywordRulesRoute(
     onOpenRule: (EditKeywordRule) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -50,7 +53,7 @@ fun KeywordRulesRoute(
             KeywordRulesEffect.ActionFailed -> scope.launch { snackbarState.show(failed) }
         }
     }
-    KeywordRulesScreen(state, viewModel::onIntent, onClose, modifier)
+    KeywordRulesScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
 }
 
 @Composable
@@ -59,6 +62,7 @@ fun KeywordRulesScreen(
     onIntent: (KeywordRulesIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val spacing = FinoteTheme.spacing
     Column(modifier = modifier.fillMaxSize()) {
@@ -78,8 +82,12 @@ fun KeywordRulesScreen(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                    .padding(
+                        start = spacing.lg,
+                        end = spacing.lg,
+                        bottom = spacing.lg + contentPadding.calculateBottomPadding(),
+                    ),
+            verticalArrangement = Arrangement.spacedBy(spacing.xl),
         ) {
             if (state.user.isEmpty()) {
                 FinoteEmptyState(
@@ -102,9 +110,7 @@ private fun RuleSection(
     onIntent: (KeywordRulesIntent) -> Unit,
 ) {
     FinoteSection(title = stringResource(titleRes)) {
-        Column {
-            items.forEach { KeywordRuleRow(it, onIntent) }
-        }
+        FinoteRowList(items) { KeywordRuleRow(it, onIntent) }
     }
 }
 

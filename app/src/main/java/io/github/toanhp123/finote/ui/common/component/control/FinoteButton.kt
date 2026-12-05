@@ -1,13 +1,14 @@
 package io.github.toanhp123.finote.ui.common.component.control
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,31 +56,19 @@ fun FinoteButton(
     isLoading: Boolean = false,
     @DrawableRes leadingIcon: Int? = null,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) FinoteTheme.motion.pressedScale else 1f,
-        animationSpec = FinoteTheme.motion.standard,
-        label = "buttonPressedScale",
-    )
     val fade = if (enabled) 1f else FinoteTheme.colors.disabledAlpha
     val palette = style.palette()
     val loadingDescription = stringResource(R.string.cd_loading)
     Box(
         modifier =
             modifier
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = fade
-                }.heightIn(min = FinoteTheme.sizes.touchTarget)
+                .alpha(fade)
+                .heightIn(min = FinoteTheme.sizes.touchTarget)
                 .clip(FinoteTheme.shapes.md)
                 .background(palette.container)
                 .border(FinoteTheme.sizes.border, palette.border, FinoteTheme.shapes.md)
                 .clickable(
                     enabled = enabled && !isLoading,
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
                     role = Role.Button,
                     onClick = onClick,
                 ).semantics { if (isLoading) contentDescription = loadingDescription }
@@ -94,13 +82,35 @@ fun FinoteButton(
             modifier = if (isLoading) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
         )
         if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(FinoteTheme.sizes.iconSm),
-                color = palette.content,
-                strokeWidth = FinoteTheme.sizes.progressStroke,
-            )
+            LoadingArc(color = palette.content)
         }
     }
+}
+
+/** A spinning three-quarter arc. Unlike the indeterminate indicator, it shows an arc on its first frame. */
+@Composable
+private fun LoadingArc(color: Color) {
+    val turn by rememberInfiniteTransition(label = "loadingArc").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec =
+            infiniteRepeatable(
+                tween(durationMillis = FinoteTheme.motion.loadingSpinMillis, easing = LinearEasing),
+            ),
+        label = "loadingArcTurn",
+    )
+    CircularProgressIndicator(
+        progress = { 0.75f },
+        modifier =
+            Modifier
+                .size(FinoteTheme.sizes.iconSm)
+                .graphicsLayer { rotationZ = turn }
+                // The button already says "loading"; a bare 75% would be read next to it.
+                .clearAndSetSemantics {},
+        color = color,
+        strokeWidth = FinoteTheme.sizes.progressStroke,
+        trackColor = Color.Transparent,
+    )
 }
 
 /** Look of a [FinoteButton]: one filled main action, a bordered one, a plain one and a destructive one. */

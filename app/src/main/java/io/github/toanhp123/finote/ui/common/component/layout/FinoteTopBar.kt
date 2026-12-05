@@ -52,7 +52,7 @@ fun FinoteTopBar(
                     .semantics { heading() },
             color = FinoteTheme.scheme.onSurface,
             style = FinoteTheme.typography.material.titleLarge,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         actions()

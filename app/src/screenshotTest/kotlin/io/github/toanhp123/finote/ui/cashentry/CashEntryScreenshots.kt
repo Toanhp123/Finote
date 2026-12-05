@@ -16,7 +16,9 @@ import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
+import io.github.toanhp123.finote.ui.cashentry.component.CashEntrySaveButton
 import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
+import io.github.toanhp123.finote.ui.cashentry.component.isSavePinned
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.InvalidReason
 import io.github.toanhp123.finote.ui.cashentry.logic.ReimbursementChoice
@@ -30,6 +32,18 @@ import java.time.LocalDate
 @CashEntryPreviews
 @Composable
 private fun CashEntryKeypadPreview() = SheetOverScrim(keypadState())
+
+// A 640dp window at font scale 2: Save must stay visible under the keypad.
+@PreviewTest
+@Preview(name = "Large font short", device = "spec:width=360dp,height=640dp", fontScale = 2f)
+@Composable
+private fun CashEntryKeypadLargeFontShortPreview() = SheetOverScrim(keypadState())
+
+// The same window for a row from a log: the source text makes the keypad page the tallest.
+@PreviewTest
+@Preview(name = "Large font short from log", device = "spec:width=360dp,height=640dp", fontScale = 2f)
+@Composable
+private fun CashEntryFromLogLargeFontShortPreview() = SheetOverScrim(fromLogState())
 
 @PreviewTest
 @CashEntryPreviews
@@ -183,7 +197,11 @@ private fun CashEntryAdjustConfirmPreview() =
 private fun SheetOverScrim(state: CashEntryState) {
     FinoteTheme(dynamicColor = false) {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            FinoteBottomSheet(isVisible = true, onDismiss = {}) {
+            FinoteBottomSheet(
+                isVisible = true,
+                onDismiss = {},
+                footer = if (state.isSavePinned) ({ CashEntrySaveButton(state, onIntent = {}) }) else null,
+            ) {
                 CashEntryScreen(state = state, onIntent = {}, onPageClose = {})
             }
             // Called last, as the route does, so its inline scrim covers the sheet.

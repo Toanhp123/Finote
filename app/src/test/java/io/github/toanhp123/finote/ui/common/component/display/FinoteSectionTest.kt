@@ -1,14 +1,24 @@
 package io.github.toanhp123.finote.ui.common.component.display
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,5 +50,21 @@ class FinoteSectionTest {
         showSection()
 
         rule.onNodeWithText("Body").assertIsDisplayed()
+    }
+
+    @Test
+    fun `section card has no content padding`() {
+        rule.setContent {
+            FinoteTheme(dynamicColor = false) {
+                Box(Modifier.width(300.dp).testTag("box")) {
+                    FinoteSection(title = "Accounts") { Box(Modifier.fillMaxWidth().testTag("child")) }
+                }
+            }
+        }
+
+        val box = rule.onNodeWithTag("box").getUnclippedBoundsInRoot()
+        val child = rule.onNodeWithTag("child").getUnclippedBoundsInRoot()
+        assertEquals(box.left, child.left)
+        assertEquals(box.width, child.width)
     }
 }

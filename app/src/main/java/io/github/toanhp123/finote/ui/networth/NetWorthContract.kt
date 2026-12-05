@@ -39,6 +39,9 @@ sealed interface NetWorthIntent {
     ) : NetWorthIntent
 
     data object Back : NetWorthIntent
+
+    /** The user asked to load the screen again after a storage error. */
+    data object RetryClicked : NetWorthIntent
 }
 
 sealed interface NetWorthEffect {

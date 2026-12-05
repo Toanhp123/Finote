@@ -15,8 +15,10 @@ import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteLineChart
+import io.github.toanhp123.finote.ui.common.component.display.FinoteListDivider
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
@@ -103,6 +105,49 @@ private fun FinoteCardPreview() {
     FinotePreviewSurface {
         Column {
             FinoteCard { Text(text = "Card") }
+            FinoteCard(onClick = {}) { Text(text = "Clickable card") }
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteListDividerScreenshot() {
+    FinotePreviewSurface {
+        Column {
+            Text(text = "With leading")
+            FinoteListDivider(hasLeading = true)
+            Text(text = "Without leading")
+            FinoteListDivider(hasLeading = false)
+        }
+    }
+}
+
+// A list card (full-bleed rows, dividers inset) next to a clickable card, spaced by md.
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteListCardNextToClickableCardScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            FinoteCard(contentPadding = FinoteTheme.spacing.none) {
+                FinoteRowList(items = listOf("Food", "Salary", "Fuel")) { name ->
+                    FinoteListRow(
+                        title = name,
+                        subtitle = "Subtitle",
+                        leading = {
+                            CategoryIcon(
+                                iconRes = R.drawable.ic_restaurant,
+                                colorArgb = PreviewRedArgb,
+                                contentDescription = null,
+                            )
+                        },
+                        trailing = { MoneyText(amount = 45_000, kind = MoneyKind.Expense) },
+                        onClick = {},
+                    )
+                }
+            }
             FinoteCard(onClick = {}) { Text(text = "Clickable card") }
         }
     }

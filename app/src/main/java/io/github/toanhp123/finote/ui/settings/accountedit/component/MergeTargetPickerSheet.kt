@@ -9,7 +9,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
@@ -37,11 +39,19 @@ fun MergeTargetPickerSheet(
             color = FinoteTheme.scheme.onSurface,
             style = FinoteTheme.typography.material.titleLarge,
         )
-        shown?.targets?.forEach { target ->
+        // The rows escape the sheet padding, then indent so their titles sit at the sheet content edge.
+        val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
+        FinoteRowList(
+            items = shown?.targets.orEmpty(),
+            modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
+            hasLeading = false,
+            indent = { rowIndent },
+        ) { target ->
             FinoteListRow(
                 title = displayName(target.name, target.nameKey),
                 trailing = { MoneyText(amount = target.currentBalance, kind = MoneyKind.Neutral) },
                 onClick = { onIntent(AccountEditIntent.MergeTargetPicked(target.id)) },
+                indent = rowIndent,
             )
         }
     }

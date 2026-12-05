@@ -7,21 +7,21 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
-import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 @PreviewTest
-@ScreenPreviews
+@TallScreenPreviews
 @Composable
 private fun SettingsAccessOnPreview() = Frame(SettingsState(bankCount = 4), isAccessEnabled = true)
 
 @PreviewTest
-@ScreenPreviews
+@TallScreenPreviews
 @Composable
 private fun SettingsAccessOffPreview() = Frame(SettingsState(bankCount = 4), isAccessEnabled = false)
 
 @PreviewTest
-@ScreenPreviews
+@TallScreenPreviews
 @Composable
 private fun SettingsInboxUnseenPreview() =
     Frame(SettingsState(bankCount = 4, inboxCount = 3, hasUnseenInbox = true), isAccessEnabled = true)

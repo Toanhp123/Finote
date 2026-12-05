@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
@@ -20,7 +22,9 @@ import io.github.toanhp123.finote.domain.category.model.DeleteImpact
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
+import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -86,22 +90,7 @@ fun DeleteMoveSheet(
                 style = FinoteTheme.typography.material.bodyMedium,
             )
         }
-        TargetRow(
-            title = stringResource(R.string.category_delete_none_option),
-            isSelected = shown.choice == DeleteChoice.Uncategorized,
-            onClick = { onPick(DeleteChoice.Uncategorized) },
-        )
-        shown.targets.forEach { target ->
-            val parent = shown.targets.firstOrNull { it.id == target.parentId }
-            TargetRow(
-                title = displayName(target.name, target.nameKey),
-                isSelected = shown.choice == DeleteChoice.Into(target.id),
-                onClick = { onPick(DeleteChoice.Into(target.id)) },
-                // A child alone is ambiguous ("Gas" under which parent?), so it names its parent.
-                subtitle = parent?.let { displayName(it.name, it.nameKey) },
-                leading = { CategoryIcon(iconRes(target.icon), target.color, contentDescription = null) },
-            )
-        }
+        TargetRows(shown, onPick)
         FinoteButton(
             text = stringResource(R.string.action_delete),
             onClick = onConfirm,
@@ -112,6 +101,42 @@ fun DeleteMoveSheet(
     }
 }
 
+/** The "no category" option first, then every category the content can move into. */
+@Composable
+private fun TargetRows(
+    shown: DeleteSheet,
+    onPick: (DeleteChoice) -> Unit,
+) {
+    // The rows escape the sheet padding, then indent so their titles sit at the sheet content edge.
+    val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
+    FinoteRowList(
+        items = listOf(null) + shown.targets,
+        modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
+        indent = { rowIndent },
+    ) { target ->
+        if (target == null) {
+            TargetRow(
+                title = stringResource(R.string.category_delete_none_option),
+                isSelected = shown.choice == DeleteChoice.Uncategorized,
+                onClick = { onPick(DeleteChoice.Uncategorized) },
+                leading = { Spacer(Modifier.size(FinoteTheme.sizes.avatar)) },
+                indent = rowIndent,
+            )
+        } else {
+            val parent = shown.targets.firstOrNull { it.id == target.parentId }
+            TargetRow(
+                title = displayName(target.name, target.nameKey),
+                isSelected = shown.choice == DeleteChoice.Into(target.id),
+                onClick = { onPick(DeleteChoice.Into(target.id)) },
+                // A child alone is ambiguous ("Gas" under which parent?), so it names its parent.
+                subtitle = parent?.let { displayName(it.name, it.nameKey) },
+                leading = { CategoryIcon(iconRes(target.icon), target.color, contentDescription = null) },
+                indent = rowIndent,
+            )
+        }
+    }
+}
+
 @Composable
 private fun TargetRow(
     title: String,
@@ -119,6 +144,7 @@ private fun TargetRow(
     onClick: () -> Unit,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    indent: Dp = FinoteTheme.spacing.none,
 ) {
     FinoteListRow(
         title = title,
@@ -139,6 +165,7 @@ private fun TargetRow(
                 null
             },
         onClick = onClick,
+        indent = indent,
     )
 }
 

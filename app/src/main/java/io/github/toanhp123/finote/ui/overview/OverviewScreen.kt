@@ -1,7 +1,13 @@
 package io.github.toanhp123.finote.ui.overview
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +28,7 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.common.ObserveEffects
+import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
@@ -68,15 +75,42 @@ fun OverviewScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    val motion = FinoteTheme.motion
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(title = stringResource(R.string.tab_overview))
-        if (!state.isLoading && !state.hasTransactions) {
-            EmptyBody(state.netWorth, onIntent, contentPadding)
-        } else {
-            ReportBlocks(state, onIntent, contentPadding)
+        AnimatedContent(
+            targetState = bodyOf(state),
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                // A plain fade: the bodies differ in height, and a size animation would clip them as they swap.
+                (
+                    fadeIn(tween(motion.pageFadeInMillis, delayMillis = motion.pageFadeOutMillis)) togetherWith
+                        fadeOut(tween(motion.pageFadeOutMillis))
+                ) using null
+            },
+            label = "overviewBody",
+        ) { body ->
+            when (body) {
+                // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
+                Body.Unknown -> Box(Modifier.fillMaxSize())
+
+                Body.Empty -> EmptyBody(state.netWorth, onIntent, contentPadding)
+
+                Body.Report -> ReportBlocks(state, onIntent, contentPadding)
+            }
         }
     }
 }
+
+private enum class Body { Unknown, Empty, Report }
+
+// An error before the first answer still needs the report body: it holds the Retry button.
+private fun bodyOf(state: OverviewState): Body =
+    when (state.hasTransactions) {
+        null -> if (state.hasError) Body.Report else Body.Unknown
+        false -> if (state.isLoading) Body.Report else Body.Empty
+        true -> Body.Report
+    }
 
 // No row at all: the card shows only once it has a total worth showing, never as a skeleton.
 @Composable
@@ -87,7 +121,7 @@ private fun EmptyBody(
 ) {
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
         if (netWorth is NetWorthCardUi.Shown) {
             NetWorthCard(
@@ -113,7 +147,7 @@ private fun ReportBlocks(
     val report = state.report
     LazyColumn(
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
         netWorthItem(state.netWorth, onIntent, sidePadding)
         stickyHeader(key = "month") {
@@ -133,7 +167,16 @@ private fun ReportBlocks(
 
             report == null -> {
                 item(key = "error") {
-                    FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.transactions_error))
+                    FinoteEmptyState(
+                        iconRes = R.drawable.ic_receipt_long,
+                        title = stringResource(R.string.transactions_error),
+                        action = {
+                            FinoteButton(
+                                text = stringResource(R.string.action_retry),
+                                onClick = { onIntent(OverviewIntent.RetryClicked) },
+                            )
+                        },
+                    )
                 }
             }
 

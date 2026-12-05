@@ -48,6 +48,7 @@ fun ReportListRoute(
     onOpenEditor: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effects) { effect ->
@@ -57,7 +58,13 @@ fun ReportListRoute(
             }
         }
     }
-    ReportListScreen(state = state, onIntent = viewModel::onIntent, onBack = onClose, modifier = modifier)
+    ReportListScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onBack = onClose,
+        modifier = modifier,
+        contentPadding = contentPadding,
+    )
 }
 
 @Composable
@@ -66,6 +73,7 @@ fun ReportListScreen(
     onIntent: (ReportListIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(title = state.title(), onBack = onBack)
@@ -84,7 +92,7 @@ fun ReportListScreen(
             }
 
             else -> {
-                RowList(state, onIntent)
+                RowList(state, onIntent, contentPadding)
             }
         }
     }
@@ -148,7 +156,7 @@ private fun Summary(state: ReportListState) {
 private fun LoadingRows() {
     Column(
         modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
     }
@@ -158,6 +166,7 @@ private fun LoadingRows() {
 private fun RowList(
     state: ReportListState,
     onIntent: (ReportListIntent) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -165,8 +174,14 @@ private fun RowList(
             state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
         }
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        contentPadding =
+            PaddingValues(
+                start = FinoteTheme.spacing.lg,
+                top = FinoteTheme.spacing.sm,
+                end = FinoteTheme.spacing.lg,
+                bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding(),
+            ),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         items(state.rows, key = { it.transaction.id }) { row ->
             ReportRowItem(

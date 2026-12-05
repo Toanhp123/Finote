@@ -1,14 +1,17 @@
 package io.github.toanhp123.finote.ui.settings.inbox.component
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -33,12 +36,14 @@ fun HiddenSection(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val degrees by animateFloatAsState(if (isExpanded) EXPANDED_CHEVRON_DEGREES else 0f, FinoteTheme.motion.standard)
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .clickable(role = Role.Button, onClick = onToggle),
+                .clickable(role = Role.Button, onClick = onToggle)
+                .padding(horizontal = FinoteTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
     ) {
@@ -51,7 +56,7 @@ fun HiddenSection(
         Icon(
             painter = painterResource(R.drawable.ic_chevron_right),
             contentDescription = null,
-            modifier = Modifier.size(FinoteTheme.sizes.iconMd).rotate(if (isExpanded) EXPANDED_CHEVRON_DEGREES else 0f),
+            modifier = Modifier.size(FinoteTheme.sizes.iconMd).rotate(degrees),
             tint = FinoteTheme.scheme.onSurfaceVariant,
         )
     }

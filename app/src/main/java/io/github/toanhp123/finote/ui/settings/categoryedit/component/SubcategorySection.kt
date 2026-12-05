@@ -12,6 +12,8 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -33,30 +35,51 @@ fun SubcategorySection(
     onReorder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val rows =
+        children.map { SubRow.Child(it) } + listOfNotNull(SubRow.Reorder.takeIf { children.size > 1 }) + SubRow.Add
     FinoteSection(title = stringResource(R.string.category_edit_children), modifier = modifier) {
-        children.forEach { child ->
-            FinoteListRow(
-                title = displayName(child.name, child.nameKey),
-                modifier = Modifier.alpha(if (child.isHidden) FinoteTheme.colors.mutedAlpha else 1f),
-                subtitle = if (child.isHidden) stringResource(R.string.category_hidden_label) else null,
-                leading = { CategoryIcon(iconRes(child.icon), child.color, contentDescription = null) },
-                trailing = { RowIcon(R.drawable.ic_chevron_right) },
-                onClick = { onOpen(child) },
-            )
+        FinoteRowList(rows) { row ->
+            when (row) {
+                is SubRow.Child -> {
+                    val child = row.category
+                    FinoteListRow(
+                        title = displayName(child.name, child.nameKey),
+                        modifier = Modifier.alpha(if (child.isHidden) FinoteTheme.colors.mutedAlpha else 1f),
+                        subtitle = if (child.isHidden) stringResource(R.string.category_hidden_label) else null,
+                        leading = { CategoryIcon(iconRes(child.icon), child.color, contentDescription = null) },
+                        trailing = { RowIcon(R.drawable.ic_chevron_right) },
+                        onClick = { onOpen(child) },
+                    )
+                }
+
+                SubRow.Reorder -> {
+                    FinoteListRow(
+                        title = stringResource(R.string.accounts_reorder),
+                        leading = { FinoteRowIcon(R.drawable.ic_swap_vert, FinoteTheme.scheme.onSurfaceVariant) },
+                        onClick = onReorder,
+                    )
+                }
+
+                SubRow.Add -> {
+                    FinoteListRow(
+                        title = stringResource(R.string.category_edit_add_child),
+                        leading = { FinoteRowIcon(R.drawable.ic_add, FinoteTheme.scheme.onSurfaceVariant) },
+                        onClick = onAdd,
+                    )
+                }
+            }
         }
-        if (children.size > 1) {
-            FinoteListRow(
-                title = stringResource(R.string.accounts_reorder),
-                leading = { RowIcon(R.drawable.ic_swap_vert) },
-                onClick = onReorder,
-            )
-        }
-        FinoteListRow(
-            title = stringResource(R.string.category_edit_add_child),
-            leading = { RowIcon(R.drawable.ic_add) },
-            onClick = onAdd,
-        )
     }
+}
+
+private sealed interface SubRow {
+    data class Child(
+        val category: Category,
+    ) : SubRow
+
+    data object Reorder : SubRow
+
+    data object Add : SubRow
 }
 
 @Composable

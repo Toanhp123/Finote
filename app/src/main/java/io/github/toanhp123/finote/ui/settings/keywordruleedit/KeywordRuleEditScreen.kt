@@ -7,19 +7,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
+import io.github.toanhp123.finote.ui.common.component.finance.categoryItems
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.BulkApplyDialog
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -81,13 +87,8 @@ fun KeywordRuleEditScreen(
                 },
             )
             if (draft != null) {
-                Fields(state, draft, onIntent)
-                RuleCategoryPicker(
-                    categories = state.categories,
-                    selectedId = draft.categoryId,
-                    onPick = { onIntent(KeywordRuleEditIntent.DraftChanged(draft.copy(categoryId = it))) },
-                    modifier = Modifier.weight(1f).padding(horizontal = FinoteTheme.spacing.lg),
-                )
+                RuleForm(state, draft, onIntent, modifier = Modifier.weight(1f))
+                // Pinned under the scrolled form, above the keyboard (the Column's imePadding).
                 FinoteButton(
                     text = stringResource(R.string.cash_entry_save),
                     onClick = { onIntent(KeywordRuleEditIntent.SaveClicked) },
@@ -107,6 +108,41 @@ fun KeywordRuleEditScreen(
             count = state.bulkApplyCount,
             onConfirm = { onIntent(KeywordRuleEditIntent.BulkApplyConfirmed) },
             onDismiss = { onIntent(KeywordRuleEditIntent.BulkApplyDismissed) },
+        )
+    }
+}
+
+/** The fields, the category tabs and the categories as one list, so a tall form or a big font scrolls. */
+@Composable
+private fun RuleForm(
+    state: KeywordRuleEditState,
+    draft: KeywordRuleDraft,
+    onIntent: (KeywordRuleEditIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = FinoteTheme.spacing
+    // The tab starts on the type of the selected category.
+    var type by rememberSaveable {
+        mutableStateOf(state.categories.firstOrNull { it.id == draft.categoryId }?.type ?: CategoryType.EXPENSE)
+    }
+    LazyColumn(modifier = modifier) {
+        item(key = "fields") { Fields(state, draft, onIntent) }
+        item(key = "category_picker") {
+            RuleCategoryPicker(
+                type = type,
+                onTypeChange = { type = it },
+                modifier =
+                    Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.md, bottom = spacing.sm),
+            )
+        }
+        // A rule needs a category, so there is no "none" row. The rows reach the edge: only their content is indented.
+        categoryItems(
+            categories = state.categories.filter { it.type == type },
+            selectedId = draft.categoryId,
+            onPick = { id -> id?.let { onIntent(KeywordRuleEditIntent.DraftChanged(draft.copy(categoryId = it))) } },
+            isNoneShown = false,
+            indent = spacing.lg - spacing.md,
+            step = spacing.xl,
         )
     }
 }

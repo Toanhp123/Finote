@@ -8,6 +8,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
+    <string name="action_retry">Retry</string>
     <string name="sys_food">Food &amp; Drinks</string>
     <string name="sys_food_groceries">Groceries</string>
     <string name="sys_food_restaurants">Restaurants</string>
@@ -213,9 +214,9 @@
     <string name="accounts_reorder">Reorder</string>
     <string name="accounts_reorder_done">Done</string>
     <string name="accounts_reorder_cancel">Cancel reordering</string>
-    <string name="accounts_drag_handle">Drag to move %1$s</string>
-    <string name="accounts_move_up">Move up</string>
-    <string name="accounts_move_down">Move down</string>
+    <string name="reorder_drag_handle">Drag to move %1$s</string>
+    <string name="reorder_move_up">Move up</string>
+    <string name="reorder_move_down">Move down</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
     <plurals name="accounts_group_count">
@@ -353,6 +354,7 @@
     <string name="category_icon_group_family">Family</string>
     <string name="category_icon_group_money">Money</string>
     <string name="category_icon_group_other">Other</string>
+    <string name="category_icon_cd">%1$s icon %2$d</string>
     <string name="category_edit_hide">Hide category</string>
     <string name="category_edit_show">Show category</string>
     <string name="category_edit_hidden_by_parent">Hidden because its parent is hidden</string>
@@ -376,9 +378,6 @@
     <string name="category_delete_branch_note">Its subcategories are deleted too.</string>
     <string name="category_delete_none_option">No category</string>
     <string name="category_delete_no_transactions">No transaction uses this category.</string>
-    <string name="category_drag_handle">Drag to move %1$s</string>
-    <string name="category_move_up">Move up</string>
-    <string name="category_move_down">Move down</string>
     <string name="category_snack_failed">That did not work. Try again later.</string>
     <string name="category_error_not_found">The category is gone</string>
     <string name="category_error_blank_name">Enter a category name</string>
@@ -457,6 +456,7 @@
     <string name="budget_word_used_up">Used up</string>
     <string name="budget_word_near">Almost out</string>
     <string name="budget_per_day">/day</string>
+    <string name="budget_separator">·</string>
     <string name="budget_carry">Includes rollover</string>
     <string name="budget_empty">No budgets this month</string>
     <string name="budget_add">Add budget</string>

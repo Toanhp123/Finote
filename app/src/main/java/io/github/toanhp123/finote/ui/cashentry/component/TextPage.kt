@@ -11,12 +11,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
+import io.github.toanhp123.finote.ui.common.format.GroupedDigitsTransformation
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 @Composable
@@ -31,6 +34,12 @@ fun TextPage(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    // A number field holds an amount (the fee): show it grouped.
+    val locale = LocalConfiguration.current.locales[0]
+    val transformation =
+        remember(locale, keyboardType) {
+            if (keyboardType == KeyboardType.Number) GroupedDigitsTransformation(locale) else VisualTransformation.None
+        }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
         FinoteTextField(
             value = value,
@@ -40,6 +49,7 @@ fun TextPage(
             maxLength = maxLength,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
+            visualTransformation = transformation,
         )
         FinoteButton(
             text = stringResource(R.string.cash_entry_done),

@@ -177,7 +177,7 @@ private fun HideRow(
     onIntent: (CategoryEditIntent) -> Unit,
 ) {
     val iconRes = if (stored.isHidden) R.drawable.ic_visibility else R.drawable.ic_visibility_off
-    FinoteCard(modifier = Modifier.fillMaxWidth()) {
+    FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
         FinoteListRow(
             title = stringResource(if (stored.isHidden) R.string.category_edit_show else R.string.category_edit_hide),
             subtitle = if (isHiddenByParent) stringResource(R.string.category_edit_hidden_by_parent) else null,

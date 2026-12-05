@@ -18,19 +18,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.cashentry.component.AccountList
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
+import io.github.toanhp123.finote.ui.cashentry.component.CashEntrySaveButton
 import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.DestinationPage
 import io.github.toanhp123.finote.ui.cashentry.component.KeypadPage
@@ -40,8 +39,10 @@ import io.github.toanhp123.finote.ui.cashentry.component.TagDraftDialog
 import io.github.toanhp123.finote.ui.cashentry.component.TagsPage
 import io.github.toanhp123.finote.ui.cashentry.component.TextPage
 import io.github.toanhp123.finote.ui.cashentry.component.UnpairConfirmDialog
+import io.github.toanhp123.finote.ui.cashentry.component.isSavePinned
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryList
+import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.BulkApplyDialog
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteCalendar
@@ -53,6 +54,7 @@ private const val FALLBACK_HEIGHT_FRACTION = 0.6f
 fun CashEntryRoute(
     viewModel: CashEntryViewModel,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
     onShowStaleNotice: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,7 +70,10 @@ fun CashEntryRoute(
             CashEntryEffect.ShowAlreadyHandled -> onShowStaleNotice()
         }
     }
+    // Saved as px: the sub-pages keep the height of the keypad page plus its pinned Save, which they do not show.
+    var saveHeightPx by rememberSaveable { mutableIntStateOf(0) }
     FinoteBottomSheet(
+        modifier = modifier,
         // Edit mode stays hidden until the row filled the form, so the create defaults never flash.
         isVisible = state.isVisible && !state.isLoading,
         // On the rule step the row is saved already: a swipe skips the rule.
@@ -77,10 +82,27 @@ fun CashEntryRoute(
         },
         // A sheet hidden from the first composition also reports "settled hidden"; that is not a close.
         onDismissComplete = { if (!state.isLoading) onClose() },
+        footer =
+            if (state.isSavePinned) {
+                {
+                    CashEntrySaveButton(
+                        state = state,
+                        onIntent = viewModel::onIntent,
+                        modifier = Modifier.onSizeChanged { saveHeightPx = it.height },
+                    )
+                }
+            } else {
+                null
+            },
     ) {
         BackHandler(enabled = state.page != CashEntryPage.KEYPAD, onBack = closePage)
         BackHandler(enabled = state.ruleOffer != null) { viewModel.onIntent(CashEntryIntent.RuleSkipped) }
-        CashEntryScreen(state = state, onIntent = viewModel::onIntent, onPageClose = closePage)
+        CashEntryScreen(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onPageClose = closePage,
+            pinnedSaveHeightPx = saveHeightPx,
+        )
     }
     DeleteConfirmDialog(isVisible = state.isDeleteConfirmOpen, onIntent = viewModel::onIntent)
     UnpairConfirmDialog(isVisible = state.isUnpairConfirmOpen, onIntent = viewModel::onIntent)
@@ -96,6 +118,7 @@ fun CashEntryRoute(
 /**
  * The content inside the sheet. It has no ViewModel, so previews and screenshot tests can draw it.
  * Every page is as tall as the keypad page, so the sheet keeps its size when the page changes.
+ * [pinnedSaveHeightPx] is the height of the Save the sheet pins under the keypad page, once measured.
  */
 @Composable
 fun CashEntryScreen(
@@ -103,6 +126,7 @@ fun CashEntryScreen(
     onIntent: (CashEntryIntent) -> Unit,
     onPageClose: () -> Unit,
     modifier: Modifier = Modifier,
+    pinnedSaveHeightPx: Int = 0,
 ) {
     // After a save that changed the category, the rule step replaces the form for good: the row is saved.
     state.ruleOffer?.let { offer ->
@@ -113,9 +137,12 @@ fun CashEntryScreen(
     var keypadHeightPx by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
     // Before the keypad is measured (for example a restore on a picker page) use a share of the screen.
+    // Save sits in the sheet footer, outside the keypad page: the sub-pages leave room for it. It is 0 until measured.
+    val footerGapPx = with(density) { FinoteTheme.spacing.lg.roundToPx() }
+    val pinnedExtraPx = pinnedSaveHeightPx + footerGapPx
     val pageHeight =
         if (keypadHeightPx > 0) {
-            with(density) { keypadHeightPx.toDp() }
+            with(density) { (keypadHeightPx + pinnedExtraPx).toDp() }
         } else {
             with(density) { (LocalWindowInfo.current.containerSize.height * FALLBACK_HEIGHT_FRACTION).toDp() }
         }
@@ -164,7 +191,8 @@ private fun PageContent(
                 accounts = state.accounts,
                 selectedId = state.selectedAccountId,
                 onPick = { onIntent(CashEntryIntent.AccountPicked(it)) },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg).fillMaxSize(),
+                indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
             )
         }
 
@@ -173,17 +201,8 @@ private fun PageContent(
                 accounts = state.destinationChoices,
                 selectedId = state.destinationId,
                 onPick = { onIntent(CashEntryIntent.DestinationPicked(it)) },
-            )
-        }
-
-        CashEntryPage.FEE -> {
-            // One digits-only field on the system number keyboard. The ViewModel keeps the digits and the cap.
-            TextPage(
-                value = if (state.fee > 0) state.fee.toString() else "",
-                onValueChange = { onIntent(CashEntryIntent.FeeChanged(it)) },
-                label = stringResource(R.string.cash_entry_fee),
-                onDone = onPageClose,
-                keyboardType = KeyboardType.Number,
+                modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
+                indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
             )
         }
 
@@ -192,7 +211,8 @@ private fun PageContent(
                 categories = state.categories,
                 selectedId = state.selectedCategoryIds[state.type],
                 onPick = { onIntent(CashEntryIntent.CategoryPicked(it)) },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg).fillMaxSize(),
+                indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
             )
         }
 
@@ -200,19 +220,12 @@ private fun PageContent(
             FinoteCalendar(
                 selected = state.date,
                 onPick = { onIntent(CashEntryIntent.DatePicked(it)) },
-                modifier = Modifier.escapeSheetPadding(FinoteTheme.spacing.lg),
+                modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             )
         }
 
-        CashEntryPage.NOTE -> {
-            // The system keyboard is up here, so the calculator keypad is not shown.
-            TextPage(
-                value = state.note,
-                onValueChange = { onIntent(CashEntryIntent.NoteChanged(it)) },
-                label = stringResource(R.string.cash_entry_note),
-                onDone = onPageClose,
-                maxLength = CashEntryViewModel.MAX_NOTE_LENGTH,
-            )
+        CashEntryPage.FEE, CashEntryPage.NOTE -> {
+            TextPickerPage(page, state, onIntent, onPageClose)
         }
 
         CashEntryPage.TAGS -> {
@@ -230,14 +243,34 @@ private fun PageContent(
     }
 }
 
-/** Is as wide as the sheet content plus [sidePadding] on each side, so a full-width child can fill the screen. */
-private fun Modifier.escapeSheetPadding(sidePadding: Dp): Modifier =
-    layout { measurable, constraints ->
-        val extra = sidePadding.roundToPx()
-        val width = constraints.maxWidth + 2 * extra
-        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+/** The pages with one text field: the fee and the note. */
+@Composable
+private fun TextPickerPage(
+    page: CashEntryPage,
+    state: CashEntryState,
+    onIntent: (CashEntryIntent) -> Unit,
+    onPageClose: () -> Unit,
+) {
+    if (page == CashEntryPage.FEE) {
+        // One digits-only field on the system number keyboard. The ViewModel keeps the digits and the cap.
+        TextPage(
+            value = if (state.fee > 0) state.fee.toString() else "",
+            onValueChange = { onIntent(CashEntryIntent.FeeChanged(it)) },
+            label = stringResource(R.string.cash_entry_fee),
+            onDone = onPageClose,
+            keyboardType = KeyboardType.Number,
+        )
+    } else {
+        // The system keyboard is up here, so the calculator keypad is not shown.
+        TextPage(
+            value = state.note,
+            onValueChange = { onIntent(CashEntryIntent.NoteChanged(it)) },
+            label = stringResource(R.string.cash_entry_note),
+            onDone = onPageClose,
+            maxLength = CashEntryViewModel.MAX_NOTE_LENGTH,
+        )
     }
+}
 
 @Composable
 private fun pageTitle(page: CashEntryPage): String =

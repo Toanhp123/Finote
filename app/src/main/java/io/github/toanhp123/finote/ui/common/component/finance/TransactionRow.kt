@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
@@ -38,7 +39,8 @@ fun TransactionRow(
     isMuted: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    FinoteCard(modifier = modifier, onClick = onClick) {
+    // The row pads itself, so the card adds none.
+    FinoteCard(modifier = modifier, onClick = onClick, contentPadding = FinoteTheme.spacing.none) {
         FinoteListRow(
             // The alpha sits on the row, not the card, so the card background stays solid.
             modifier = if (isMuted) Modifier.alpha(FinoteTheme.colors.mutedAlpha) else Modifier,
@@ -60,9 +62,11 @@ private fun RowAmount(
         MoneyText(amount = amount, kind = kind, shrinkToFit = true)
         return
     }
-    Column(horizontalAlignment = Alignment.End) {
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
         MoneyText(amount = amount, kind = kind, shrinkToFit = true)
+        // One node for TalkBack: "Fee" and its amount are read together.
         Row(
+            modifier = Modifier.semantics(mergeDescendants = true) {},
             horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -71,7 +75,12 @@ private fun RowAmount(
                 color = FinoteTheme.scheme.onSurfaceVariant,
                 style = FinoteTheme.typography.material.bodySmall,
             )
-            MoneyText(amount = fee, kind = MoneyKind.Expense, shrinkToFit = true)
+            MoneyText(
+                amount = fee,
+                kind = MoneyKind.Expense,
+                style = FinoteTheme.typography.material.bodySmall,
+                shrinkToFit = true,
+            )
         }
     }
 }

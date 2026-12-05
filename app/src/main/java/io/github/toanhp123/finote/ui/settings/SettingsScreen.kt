@@ -1,17 +1,18 @@
 package io.github.toanhp123.finote.ui.settings
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
@@ -44,6 +47,7 @@ fun SettingsRoute(
     onOpenInbox: () -> Unit,
     onOpenLogs: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effects) { effect ->
@@ -57,7 +61,7 @@ fun SettingsRoute(
             SettingsEffect.OpenNotificationLogs -> onOpenLogs()
         }
     }
-    SettingsScreen(state, rememberNotificationListenerEnabled(), viewModel::onIntent, modifier)
+    SettingsScreen(state, rememberNotificationListenerEnabled(), viewModel::onIntent, modifier, contentPadding)
 }
 
 /** [isAccessEnabled] is read in composition, not in the ViewModel, so the first frame already shows the real value. */
@@ -67,74 +71,129 @@ fun SettingsScreen(
     isAccessEnabled: Boolean,
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(title = stringResource(R.string.tab_settings))
-        Column(
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = FinoteTheme.spacing.lg)
-                    .padding(bottom = FinoteTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding =
+                PaddingValues(
+                    start = FinoteTheme.spacing.lg,
+                    end = FinoteTheme.spacing.lg,
+                    bottom = FinoteTheme.spacing.lg + contentPadding.calculateBottomPadding(),
+                ),
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
         ) {
-            FinoteSection(title = stringResource(R.string.settings_group_accounts)) {
-                FinoteListRow(
-                    title = stringResource(R.string.settings_accounts_title),
-                    subtitle = stringResource(R.string.settings_accounts_subtitle),
-                    leading = { RowIcon(R.drawable.ic_payments, FinoteTheme.scheme.primary) },
-                    trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
-                    onClick = { onIntent(SettingsIntent.AccountsClicked) },
+            item(key = "accounts") {
+                SettingsGroup(
+                    titleRes = R.string.settings_group_accounts,
+                    entries =
+                        listOf(
+                            SettingsEntry(
+                                icon = R.drawable.ic_payments,
+                                title = stringResource(R.string.settings_accounts_title),
+                                subtitle = stringResource(R.string.settings_accounts_subtitle),
+                                onClick = { onIntent(SettingsIntent.AccountsClicked) },
+                            ),
+                        ),
                 )
             }
-            FinoteSection(title = stringResource(R.string.settings_group_categories)) {
-                FinoteListRow(
-                    title = stringResource(R.string.settings_categories_title),
-                    subtitle = stringResource(R.string.settings_categories_subtitle),
-                    leading = { RowIcon(R.drawable.ic_category, FinoteTheme.scheme.primary) },
-                    trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
-                    onClick = { onIntent(SettingsIntent.CategoriesClicked) },
-                )
-                FinoteListRow(
-                    title = stringResource(R.string.tag_label),
-                    subtitle = stringResource(R.string.settings_tags_subtitle),
-                    leading = { RowIcon(R.drawable.ic_label, FinoteTheme.scheme.primary) },
-                    trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
-                    onClick = { onIntent(SettingsIntent.TagsClicked) },
-                )
-                FinoteListRow(
-                    title = stringResource(R.string.settings_keyword_rules_title),
-                    subtitle = stringResource(R.string.settings_keyword_rules_subtitle),
-                    leading = { RowIcon(R.drawable.ic_bolt, FinoteTheme.scheme.primary) },
-                    trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
-                    onClick = { onIntent(SettingsIntent.KeywordRulesClicked) },
+            item(key = "categories") {
+                SettingsGroup(
+                    titleRes = R.string.settings_group_categories,
+                    entries =
+                        listOf(
+                            SettingsEntry(
+                                icon = R.drawable.ic_category,
+                                title = stringResource(R.string.settings_categories_title),
+                                subtitle = stringResource(R.string.settings_categories_subtitle),
+                                onClick = { onIntent(SettingsIntent.CategoriesClicked) },
+                            ),
+                            SettingsEntry(
+                                icon = R.drawable.ic_label,
+                                title = stringResource(R.string.tag_label),
+                                subtitle = stringResource(R.string.settings_tags_subtitle),
+                                onClick = { onIntent(SettingsIntent.TagsClicked) },
+                            ),
+                            SettingsEntry(
+                                icon = R.drawable.ic_bolt,
+                                title = stringResource(R.string.settings_keyword_rules_title),
+                                subtitle = stringResource(R.string.settings_keyword_rules_subtitle),
+                                onClick = { onIntent(SettingsIntent.KeywordRulesClicked) },
+                            ),
+                        ),
                 )
             }
-            FinoteSection(title = stringResource(R.string.settings_group_capture)) {
-                FinoteListRow(
-                    title = stringResource(R.string.settings_capture_title),
-                    subtitle = captureSubtitle(state.bankCount, isAccessEnabled),
-                    leading = { RowIcon(R.drawable.ic_notifications, FinoteTheme.scheme.primary) },
-                    trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
-                    onClick = { onIntent(SettingsIntent.CaptureClicked) },
+            item(key = "capture") {
+                SettingsGroup(
+                    titleRes = R.string.settings_group_capture,
+                    entries = captureEntries(state, isAccessEnabled, onIntent),
                 )
-                FinoteListRow(
-                    title = stringResource(R.string.settings_inbox_title),
-                    subtitle = inboxSubtitle(state.inboxCount),
-                    leading = { RowIcon(R.drawable.ic_inbox, FinoteTheme.scheme.primary) },
-                    trailing = { InboxTrailing(state.hasUnseenInbox) },
-                    onClick = { onIntent(SettingsIntent.InboxClicked) },
-                )
-                if (state.isToolsEnabled) {
-                    FinoteListRow(
-                        title = stringResource(R.string.settings_logs_title),
-                        subtitle = stringResource(R.string.settings_logs_subtitle),
-                        leading = { RowIcon(R.drawable.ic_receipt_long, FinoteTheme.scheme.primary) },
-                        trailing = { RowIcon(R.drawable.ic_chevron_right, FinoteTheme.scheme.onSurfaceVariant) },
-                        onClick = { onIntent(SettingsIntent.LogsClicked) },
-                    )
-                }
             }
+        }
+    }
+}
+
+/** One row of a settings group: an icon, a title with a subtitle, and a chevron unless [trailing] says otherwise. */
+private data class SettingsEntry(
+    @DrawableRes val icon: Int,
+    val title: String,
+    val subtitle: String,
+    val onClick: () -> Unit,
+    val trailing: @Composable () -> Unit = {
+        RowIcon(
+            R.drawable.ic_chevron_right,
+            FinoteTheme.scheme.onSurfaceVariant,
+        )
+    },
+)
+
+@Composable
+private fun captureEntries(
+    state: SettingsState,
+    isAccessEnabled: Boolean,
+    onIntent: (SettingsIntent) -> Unit,
+): List<SettingsEntry> {
+    val capture =
+        SettingsEntry(
+            icon = R.drawable.ic_notifications,
+            title = stringResource(R.string.settings_capture_title),
+            subtitle = captureSubtitle(state.bankCount, isAccessEnabled),
+            onClick = { onIntent(SettingsIntent.CaptureClicked) },
+        )
+    val inbox =
+        SettingsEntry(
+            icon = R.drawable.ic_inbox,
+            title = stringResource(R.string.settings_inbox_title),
+            subtitle = inboxSubtitle(state.inboxCount),
+            onClick = { onIntent(SettingsIntent.InboxClicked) },
+            trailing = { InboxTrailing(state.hasUnseenInbox) },
+        )
+    val logs =
+        SettingsEntry(
+            icon = R.drawable.ic_receipt_long,
+            title = stringResource(R.string.settings_logs_title),
+            subtitle = stringResource(R.string.settings_logs_subtitle),
+            onClick = { onIntent(SettingsIntent.LogsClicked) },
+        )
+    return if (state.isToolsEnabled) listOf(capture, inbox, logs) else listOf(capture, inbox)
+}
+
+@Composable
+private fun SettingsGroup(
+    @StringRes titleRes: Int,
+    entries: List<SettingsEntry>,
+) {
+    FinoteSection(title = stringResource(titleRes)) {
+        FinoteRowList(entries) { entry ->
+            FinoteListRow(
+                title = entry.title,
+                subtitle = entry.subtitle,
+                leading = { FinoteRowIcon(entry.icon, FinoteTheme.scheme.primary) },
+                trailing = entry.trailing,
+                onClick = entry.onClick,
+            )
         }
     }
 }
@@ -163,8 +222,10 @@ private fun InboxTrailing(hasUnseen: Boolean) {
         if (hasUnseen) {
             Box(
                 Modifier
-                    .size(FinoteTheme.sizes.badgeDot)
-                    .background(FinoteTheme.scheme.error, FinoteTheme.shapes.full)
+                    .size(FinoteTheme.sizes.badgeDot + FinoteTheme.sizes.badgeRing * 2)
+                    .background(FinoteTheme.colors.badgeRing, FinoteTheme.shapes.full)
+                    .padding(FinoteTheme.sizes.badgeRing)
+                    .background(FinoteTheme.colors.badge, FinoteTheme.shapes.full)
                     .semantics { contentDescription = newLabel },
             )
         }

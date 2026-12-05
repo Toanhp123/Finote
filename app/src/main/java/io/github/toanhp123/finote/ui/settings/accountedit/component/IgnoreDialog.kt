@@ -1,11 +1,14 @@
 package io.github.toanhp123.finote.ui.settings.accountedit.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitchRow
+import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
+import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditDialog
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
 
@@ -46,5 +49,7 @@ private fun TrashOption(
         title = pluralStringResource(R.plurals.accounts_ignore_trash, count, count),
         checked = isChecked,
         onCheckedChange = onCheckedChange,
+        modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.xl),
+        indent = FinoteTheme.spacing.xl - FinoteTheme.spacing.md,
     )
 }

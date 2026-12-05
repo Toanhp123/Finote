@@ -239,13 +239,9 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-26 | Mốc "đã xác nhận" (`drift_ack.xml`) lưu SHA-256 của `accountId:T:L`, không phải số dư rõ, nhưng số dư ít entropy nên đọc được file prefs (máy root) thì dò ngược được. Hướng sửa: HMAC bằng khóa Keystore, hoặc thay `L` bằng dấu vết không chứa tiền (số dòng, `updatedAt` lớn nhất) | Bước 32 |
 | N-27 | Cặp ví + ngân hàng lỗi trước khi có `partner_failed` hiện thành hai mục trong hộp thư lỗi (không gộp được) | Khi có mẫu MoMo |
 | N-29 | Tạo danh mục ngay từ bộ chọn trong sheet nhập tiền mặt (kiểu Money Lover), hoãn từ bước 15 | Sau bước 15 |
-| N-30 | Màn danh mục chép `DragHandle`/`moveAction` và dòng chọn có dấu tích từ màn tài khoản (phần `ColorPicker`/`Swatch` đã trả: chuyển sang `ui/common/component/control/ColorPicker.kt`); sửa một chỗ phải sửa chỗ kia. Mô tả biểu tượng trong bộ chọn là "Biểu tượng n", lặp lại mỗi nhóm (TalkBack) | Khi chạm lại hai màn |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
-| N-32 | Cỡ chữ 200%: `FinoteListRow` giữ `titleMinWidth` 96dp nên tiêu đề dài gãy giữa từ ("Shoppin/g") ở danh sách danh mục của Tổng quan | Khi chạm lại `FinoteListRow` |
-| N-33 | Dòng phí trên `TransactionRow` là hai nút TalkBack ("Phí", số tiền); nên gộp ngữ nghĩa | Bước 29 hoặc khi chạm lại |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
-| N-35 | Màn tài sản ròng, Tổng quan và Ngân sách không thử lại sau lỗi `StorageException`: luồng dừng, màn hiện lỗi tới khi mở lại. Cần một cách thử lại chung (nút hoặc thử lại khi resume) cho cả ba màn | Nhánh `chore` riêng, sau bước 19 |
-| N-36 | Ảnh chụp Cài đặt cỡ chữ lớn (AccessOff, AccessOn, InboxUnseen) giống hệt nhau từ khi có dòng Nhãn: các dòng khác nhau bị đẩy ra ngoài khung. Cần preview cao (`TallScreenPreviews`) | Khi chạm lại màn Cài đặt |
+| N-37 | Mở hoặc đóng dialog và sheet đều giật: mỗi lần mở tạo một cửa sổ mới (khung 38–55ms), đóng mất 24–30ms; bàn phím hiện ngay trong khung bị đứng. Số liệu và gốc rễ: `docs/superpowers/handoff/2026-12-05-dialog-window-jank.md` | Nhánh polish UI tiếp theo |
 
 ## 7. Quyết định
 

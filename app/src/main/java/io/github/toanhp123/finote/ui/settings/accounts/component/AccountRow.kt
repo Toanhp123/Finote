@@ -3,17 +3,20 @@ package io.github.toanhp123.finote.ui.settings.accounts.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -30,6 +33,7 @@ fun AccountRow(
     account: Account,
     onIntent: (AccountsSettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    indent: Dp = FinoteTheme.spacing.none,
     partner: Account? = null,
 ) {
     val isMuted = account.isIgnored || account.isArchived
@@ -40,13 +44,16 @@ fun AccountRow(
             subtitle = if (account.isIgnored) stringResource(R.string.accounts_ignored_label) else null,
             trailing = { MoneyText(amount = account.currentBalance, kind = MoneyKind.Neutral) },
             onClick = { onIntent(AccountsSettingsIntent.AccountClicked(account.id)) },
+            indent = indent,
         )
         if (partner != null) {
-            SuggestionStrip(
-                partnerName = displayName(partner.name, partner.nameKey),
-                onReview = { onIntent(AccountsSettingsIntent.SuggestionClicked(account.id)) },
-                onDismiss = { onIntent(AccountsSettingsIntent.SuggestionDismissed(account.id)) },
-            )
+            FinoteCardInset(Modifier.padding(start = indent)) {
+                SuggestionStrip(
+                    partnerName = displayName(partner.name, partner.nameKey),
+                    onReview = { onIntent(AccountsSettingsIntent.SuggestionClicked(account.id)) },
+                    onDismiss = { onIntent(AccountsSettingsIntent.SuggestionDismissed(account.id)) },
+                )
+            }
         }
     }
 }

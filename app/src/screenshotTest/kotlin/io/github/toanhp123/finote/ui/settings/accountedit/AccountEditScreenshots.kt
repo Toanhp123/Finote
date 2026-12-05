@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.BankApp
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -103,6 +105,12 @@ private fun AccountEditArchivedPreview() = Screen(editing(archived, masks("1234"
 @TallScreenPreviews
 @Composable
 private fun AccountEditSeededCashPreview() = Screen(editing(cash.copy(isPrimary = true)))
+
+// A 640dp window at font scale 2: Save must stay visible.
+@PreviewTest
+@Preview(name = "Large font short", device = PHONE, fontScale = 2f)
+@Composable
+private fun AccountEditLargeFontShortPreview() = Screen(editing(initialized, masks("1234")))
 
 @PreviewTest
 @ScreenPreviews

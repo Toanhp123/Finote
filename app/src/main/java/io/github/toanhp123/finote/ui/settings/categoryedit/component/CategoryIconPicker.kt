@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,18 +41,20 @@ fun CategoryIconPicker(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
         CategoryIconGroups.forEach { (group, names) ->
+            val label = stringResource(group.labelRes())
             Text(
-                text = stringResource(group.labelRes()),
+                text = label,
                 modifier = Modifier.semantics { heading() },
                 color = FinoteTheme.scheme.onSurfaceVariant,
                 style = FinoteTheme.typography.material.labelSmall,
             )
             FlowRow(
+                modifier = Modifier.selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
             ) {
                 names.forEachIndexed { index, name ->
-                    IconTile(name = name, number = index + 1, isSelected = name == selected, onPick = onPick)
+                    IconTile(name, group = label, number = index + 1, isSelected = name == selected, onPick = onPick)
                 }
             }
         }
@@ -61,11 +64,12 @@ fun CategoryIconPicker(
 @Composable
 private fun IconTile(
     name: String,
+    group: String,
     number: Int,
     isSelected: Boolean,
     onPick: (String) -> Unit,
 ) {
-    val description = stringResource(R.string.account_edit_icon_cd, number)
+    val description = stringResource(R.string.category_icon_cd, group, number)
     val scheme = FinoteTheme.scheme
     Box(
         modifier =

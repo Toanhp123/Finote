@@ -39,6 +39,7 @@ Reply to the user in Vietnamese. Write code, identifiers, comments, and commit m
 |---|---|
 | Writing or changing any code | `ponytail:ponytail` |
 | Compose state, effects, navigation, focus | `compose-state-and-effects` |
+| Any change to how the UI looks, moves, or responds to touch (layout, spacing, color, typography, motion, press state) | `ui-ux-pro-max:ui-ux-pro-max`, then its pre-delivery checklist in `references/pro-rules.md` before saying done |
 | Coroutines, `Flow`, `StateFlow`, scopes | `kotlin-concurrency-and-flow` |
 | Test of a `suspend` function or ViewModel | `testing-coroutines-with-runtest` |
 | Test that asserts `Flow` emissions | `testing-flows-with-turbine` |

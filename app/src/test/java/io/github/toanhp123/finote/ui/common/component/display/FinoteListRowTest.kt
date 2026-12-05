@@ -1,0 +1,127 @@
+package io.github.toanhp123.finote.ui.common.component.display
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [37], qualifiers = "w360dp-h640dp")
+class FinoteListRowTest {
+    // NATIVE graphics gives real text widths; the 340dp box fits trailing inline at scale 1 but not at scale 2.
+    @get:Rule
+    val rule = createComposeRule()
+
+    @Test
+    fun `a long title at font scale 2 pushes trailing below`() {
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
+                FinoteTheme(dynamicColor = false) {
+                    Box(Modifier.width(340.dp)) {
+                        FinoteListRow(
+                            title = "Transportation",
+                            leading = { Box(Modifier.size(36.dp)) },
+                            trailing = { Text("₫2,000,000", Modifier.testTag("trailing")) },
+                        )
+                    }
+                }
+            }
+        }
+
+        val titleBottom = rule.onNodeWithText("Transportation").getUnclippedBoundsInRoot().bottom
+        val trailingTop = rule.onNodeWithTag("trailing").getUnclippedBoundsInRoot().top
+        assertTrue("trailing top $trailingTop must be below title bottom $titleBottom", trailingTop >= titleBottom)
+    }
+
+    private fun showInSection(content: @Composable () -> Unit) {
+        rule.setContent {
+            FinoteTheme(dynamicColor = false) {
+                Box(Modifier.width(300.dp).testTag("box")) { FinoteSection(title = "Section") { content() } }
+            }
+        }
+    }
+
+    @Test
+    fun `a clickable row in a section spans the card width`() {
+        showInSection { FinoteListRow(title = "Title", modifier = Modifier.testTag("row"), onClick = {}) }
+
+        val box = rule.onNodeWithTag("box").getUnclippedBoundsInRoot()
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        assertEquals(box.left, row.left)
+        assertEquals(box.width, row.width)
+    }
+
+    @Test
+    fun `indent moves the title but not the click area`() {
+        val indent = 16.dp
+        var md = 0.dp
+        showInSection {
+            md = FinoteTheme.spacing.md
+            FinoteListRow(title = "Title", modifier = Modifier.testTag("row"), onClick = {}, indent = indent)
+        }
+
+        val box = rule.onNodeWithTag("box").getUnclippedBoundsInRoot()
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        val title = rule.onNodeWithText("Title", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(box.left, row.left)
+        assertEquals(box.left + md + indent, title.left)
+    }
+
+    @Test
+    fun `subtitle wraps instead of ellipsizing`() {
+        val long = "A long subtitle that cannot fit on one line at twice the font size"
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
+                FinoteTheme(dynamicColor = false) {
+                    Box(Modifier.width(300.dp)) {
+                        Column {
+                            FinoteListRow(title = "Title", subtitle = "Short")
+                            FinoteListRow(title = "Title", subtitle = long)
+                        }
+                    }
+                }
+            }
+        }
+
+        val oneLine: Dp = rule.onNodeWithText("Short").getUnclippedBoundsInRoot().height
+        val wrapped: Dp = rule.onNodeWithText(long).getUnclippedBoundsInRoot().height
+        assertTrue("wrapped height $wrapped must exceed one line $oneLine", wrapped > oneLine)
+    }
+
+    @Test
+    fun `a single line row is the touch target tall`() {
+        var target = 0.dp
+        showInSection {
+            target = FinoteTheme.sizes.touchTarget
+            FinoteListRow(title = "Title", modifier = Modifier.testTag("row"))
+        }
+
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        assertEquals(target.value, row.height.value, 0.01f)
+    }
+}

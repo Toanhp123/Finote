@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.settings.tags
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -43,6 +45,7 @@ fun TagsSettingsRoute(
     snackbarState: FinoteSnackbarState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -52,7 +55,7 @@ fun TagsSettingsRoute(
             TagsSettingsEffect.ActionFailed -> scope.launch { snackbarState.show(failed) }
         }
     }
-    TagsSettingsScreen(state, viewModel::onIntent, onClose, modifier)
+    TagsSettingsScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
 }
 
 @Composable
@@ -61,6 +64,7 @@ fun TagsSettingsScreen(
     onIntent: (TagsSettingsIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Which row's actions sheet is open: a UI-only choice that needs no ViewModel round trip.
     var actionsId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -77,7 +81,7 @@ fun TagsSettingsScreen(
                     )
                 },
             )
-            TagList(state, onIntent, onMore = { actionsId = it })
+            TagList(state, onIntent, contentPadding, onMore = { actionsId = it })
         }
         TagActionsSheet(
             tag = state.tags.firstOrNull { it.id == actionsId },
@@ -93,6 +97,7 @@ fun TagsSettingsScreen(
 private fun TagList(
     state: TagsSettingsState,
     onIntent: (TagsSettingsIntent) -> Unit,
+    contentPadding: PaddingValues,
     onMore: (String) -> Unit,
 ) {
     val spacing = FinoteTheme.spacing
@@ -101,8 +106,12 @@ private fun TagList(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                .padding(
+                    start = spacing.lg,
+                    end = spacing.lg,
+                    bottom = spacing.lg + contentPadding.calculateBottomPadding(),
+                ),
+        verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
         if (state.tags.isEmpty()) {
             // A failed first read must not look like "no tags": the user would add duplicates.
@@ -123,7 +132,9 @@ private fun TagList(
             }
         } else {
             if (state.live.isNotEmpty()) {
-                FinoteCard(modifier = Modifier.fillMaxWidth()) { TagRows(state.live, onIntent, onMore) }
+                FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = spacing.none) {
+                    TagRows(state.live, onIntent, onMore)
+                }
             }
             if (state.archived.isNotEmpty()) {
                 FinoteSection(title = stringResource(R.string.tag_archived_section)) {
@@ -140,14 +151,12 @@ private fun TagRows(
     onIntent: (TagsSettingsIntent) -> Unit,
     onMore: (String) -> Unit,
 ) {
-    Column {
-        tags.forEach { tag ->
-            TagRow(
-                tag = tag,
-                onClick = { onIntent(TagsSettingsIntent.TagClicked(tag.id)) },
-                onMore = { onMore(tag.id) },
-            )
-        }
+    FinoteRowList(tags) { tag ->
+        TagRow(
+            tag = tag,
+            onClick = { onIntent(TagsSettingsIntent.TagClicked(tag.id)) },
+            onMore = { onMore(tag.id) },
+        )
     }
 }
 

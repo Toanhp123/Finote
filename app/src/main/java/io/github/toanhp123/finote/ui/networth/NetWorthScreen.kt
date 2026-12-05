@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
 import io.github.toanhp123.finote.ui.common.ObserveEffects
+import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
@@ -41,6 +42,7 @@ fun NetWorthRoute(
     viewModel: NetWorthViewModel,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effects) { effect ->
@@ -53,7 +55,7 @@ fun NetWorthRoute(
         viewModel.onIntent(NetWorthIntent.Resumed)
         onPauseOrDispose {}
     }
-    NetWorthScreen(state = state, onIntent = viewModel::onIntent, modifier = modifier)
+    NetWorthScreen(state = state, onIntent = viewModel::onIntent, modifier = modifier, contentPadding = contentPadding)
 }
 
 @Composable
@@ -61,6 +63,7 @@ fun NetWorthScreen(
     state: NetWorthState,
     onIntent: (NetWorthIntent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(title = stringResource(R.string.net_worth_title), onBack = { onIntent(NetWorthIntent.Back) })
@@ -70,7 +73,16 @@ fun NetWorthScreen(
             }
 
             state.hasError -> {
-                FinoteEmptyState(R.drawable.ic_account_balance, stringResource(R.string.net_worth_error))
+                FinoteEmptyState(
+                    iconRes = R.drawable.ic_account_balance,
+                    title = stringResource(R.string.net_worth_error),
+                    action = {
+                        FinoteButton(
+                            text = stringResource(R.string.action_retry),
+                            onClick = { onIntent(NetWorthIntent.RetryClicked) },
+                        )
+                    },
+                )
             }
 
             state.months.isEmpty() -> {
@@ -78,7 +90,7 @@ fun NetWorthScreen(
             }
 
             else -> {
-                NetWorthBlocks(state, onIntent)
+                NetWorthBlocks(state, onIntent, contentPadding)
             }
         }
     }
@@ -88,11 +100,16 @@ fun NetWorthScreen(
 private fun NetWorthBlocks(
     state: NetWorthState,
     onIntent: (NetWorthIntent) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val sidePadding = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     val shown = state.shownMonths
     LazyColumn(
-        contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+        contentPadding =
+            PaddingValues(
+                top = FinoteTheme.spacing.sm,
+                bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding(),
+            ),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         state.latest?.let { latest -> item(key = "total") { Total(latest, sidePadding) } }

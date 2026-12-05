@@ -15,10 +15,12 @@ import io.github.toanhp123.finote.ui.navigation.ReportList
 import io.github.toanhp123.finote.ui.navigation.ReportListKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -45,6 +47,8 @@ class BudgetViewModel
         // The use case copies the current month forward on subscribe, so a new day resubscribes it.
         private val today = MutableStateFlow(LocalDate.now(clock))
 
+        private val retry = MutableStateFlow(0)
+
         init {
             // The month lives in the handle only, so it survives process death.
             val months = savedStateHandle.getStateFlow(MONTH_KEY, YearMonth.now(clock).toString()).map(YearMonth::parse)
@@ -58,15 +62,18 @@ class BudgetViewModel
                         .catchStorage { emit(Shown(month, null)) }
                 }
             viewModelScope.launch {
-                combine(budgets, observeCategories()) { shown, categoryList -> shown to categoryList }
-                    .catchStorage {
-                        // Not retried: a DB-level failure, and the budget flow shares the same DB.
-                        setState { copy(isLoading = false, hasError = true, total = null, rows = emptyList()) }
-                    }.collect { (shown, categoryList) ->
-                        // A result of the month the user just left can still arrive once; the new one follows.
-                        if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
-                        setState { shownState(shown, categoryList) }
-                    }
+                // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
+                retry.collectLatest {
+                    combine(budgets, observeCategories()) { shown, categoryList -> shown to categoryList }
+                        .catchStorage {
+                            // Ends this run only; the user's Retry starts the next. No cause is logged.
+                            setState { copy(isLoading = false, hasError = true, total = null, rows = emptyList()) }
+                        }.collect { (shown, categoryList) ->
+                            // A result of the month the user just left can still arrive once; the new one follows.
+                            if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
+                            setState { shownState(shown, categoryList) }
+                        }
+                }
             }
         }
 
@@ -121,6 +128,13 @@ class BudgetViewModel
 
                 is BudgetIntent.EditClicked -> {
                     sendEffect(BudgetEffect.OpenEditor(EditBudget(intent.budgetId)))
+                }
+
+                BudgetIntent.RetryClicked -> {
+                    if (state.value.hasError) {
+                        setState { copy(isLoading = true, hasError = false) }
+                        retry.update { it + 1 }
+                    }
                 }
 
                 BudgetIntent.AddClicked -> {

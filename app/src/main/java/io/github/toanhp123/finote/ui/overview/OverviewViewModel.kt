@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.overview
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
@@ -13,14 +14,17 @@ import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUs
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -46,6 +50,8 @@ class OverviewViewModel
         // The report reads its own "today" on subscribe, so a new value here resubscribes and moves the pace.
         private val today = MutableStateFlow(LocalDate.now(clock))
 
+        private val retry = MutableStateFlow(0)
+
         init {
             // The month lives in the handle only, so it survives process death.
             val months = savedStateHandle.getStateFlow(MONTH_KEY, YearMonth.now(clock).toString()).map(YearMonth::parse)
@@ -63,35 +69,47 @@ class OverviewViewModel
             @OptIn(ExperimentalCoroutinesApi::class)
             val netWorth =
                 today.map(YearMonth::from).distinctUntilChanged().flatMapLatest { observeNetWorth(it) }
-            // One collector for both: a storage failure ends it with a null, which stays as the last value.
-            val hasTransactionsOrNull: Flow<Boolean?> =
-                observeHasTransactions()
-                    .catchStorage<Boolean?> { emit(null) }
-                    .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+            // Each Retry cancels the whole run, shared source included, and subscribes every cold source again.
             viewModelScope.launch {
-                combine(netWorth, hasTransactionsOrNull) { series, hasRows ->
-                    hasRows?.let { cardOf(series, it) } ?: NetWorthCardUi.Hidden
-                }.catchStorage { emit(NetWorthCardUi.Hidden) }
-                    .collect { card -> setState { copy(netWorth = card) } }
-            }
-            viewModelScope.launch {
-                combine(reports, hasTransactionsOrNull, observeCategories()) { shown, hasRows, categoryList ->
-                    Triple(shown, hasRows, categoryList)
-                }.catchStorage { showReportError() }.collect { (shown, hasRows, categoryList) ->
-                    if (hasRows == null) return@collect showReportError()
-                    // A report of the month the user just left can still arrive once; the new one follows.
-                    if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
-                    setState {
-                        copy(
-                            isLoading = false,
-                            hasError = shown.report == null,
-                            month = shown.month,
-                            currentMonth = YearMonth.now(clock),
-                            hasTransactions = hasRows,
-                            report = shown.report,
-                            categoriesById = categoryList.associateBy { it.id },
-                        )
+                retry.collectLatest {
+                    coroutineScope {
+                        // One collector for both: a storage failure ends it with a null, which stays as the last value.
+                        val hasTransactionsOrNull: Flow<Boolean?> =
+                            observeHasTransactions()
+                                .catchStorage<Boolean?> { emit(null) }
+                                .shareIn(this, SharingStarted.Eagerly, replay = 1)
+                        launch { showNetWorthCard(netWorth, hasTransactionsOrNull) }
+                        launch { showReport(combine(reports, hasTransactionsOrNull, observeCategories(), ::Triple)) }
                     }
+                }
+            }
+        }
+
+        private suspend fun showNetWorthCard(
+            netWorth: Flow<List<NetWorthMonth>>,
+            hasTransactionsOrNull: Flow<Boolean?>,
+        ) {
+            combine(netWorth, hasTransactionsOrNull) { series, hasRows ->
+                hasRows?.let { cardOf(series, it) } ?: NetWorthCardUi.Hidden
+            }.catchStorage { emit(NetWorthCardUi.Hidden) }
+                .collect { card -> setState { copy(netWorth = card) } }
+        }
+
+        private suspend fun showReport(inputs: Flow<Triple<Shown, Boolean?, List<Category>>>) {
+            inputs.catchStorage { showReportError() }.collect { (shown, hasRows, categoryList) ->
+                if (hasRows == null) return@collect showReportError()
+                // A report of the month the user just left can still arrive once; the new one follows.
+                if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
+                setState {
+                    copy(
+                        isLoading = false,
+                        hasError = shown.report == null,
+                        month = shown.month,
+                        currentMonth = YearMonth.now(clock),
+                        hasTransactions = hasRows,
+                        report = shown.report,
+                        categoriesById = categoryList.associateBy { it.id },
+                    )
                 }
             }
         }
@@ -117,6 +135,13 @@ class OverviewViewModel
                     setState { copy(isBucketListExpanded = !isBucketListExpanded) }
                 }
 
+                OverviewIntent.RetryClicked -> {
+                    if (state.value.hasError) {
+                        setState { copy(isLoading = true, hasError = false) }
+                        retry.update { it + 1 }
+                    }
+                }
+
                 OverviewIntent.NetWorthClicked -> {
                     sendEffect(OverviewEffect.OpenNetWorth)
                 }
@@ -131,8 +156,7 @@ class OverviewViewModel
             }
         }
 
-        // Not retried: a DB-level failure, and the report flow shares the same DB.
-        // No message or cause is logged: the content is financial data.
+        // Ends this run only; the user's Retry starts the next. No message or cause is logged: financial data.
         private fun showReportError() = setState { copy(isLoading = false, hasError = true, report = null) }
 
         // The header moves at once and the body loads, so it never names the old month over the new one's wait.

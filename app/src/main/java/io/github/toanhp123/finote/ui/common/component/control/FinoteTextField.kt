@@ -25,13 +25,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * A text field with its [label] above. A non-null [errorText] turns the border red and shows the text below.
- * With [maxLength] the field refuses longer input and shows a counter.
+ * With [maxLength] the field refuses longer input and shows a counter. [visualTransformation] changes only what is
+ * shown; [value] stays raw.
  */
 @Composable
 fun FinoteTextField(
@@ -45,6 +47,7 @@ fun FinoteTextField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -72,6 +75,7 @@ fun FinoteTextField(
                     .copy(color = FinoteTheme.scheme.onSurface),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
+            visualTransformation = visualTransformation,
             singleLine = singleLine,
             interactionSource = interactionSource,
             cursorBrush = SolidColor(FinoteTheme.scheme.primary),

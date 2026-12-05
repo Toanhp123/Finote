@@ -191,7 +191,7 @@ private fun TransactionListState.emptyTitle(): Int =
 private fun LoadingRows() {
     Column(
         modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
     }
@@ -212,10 +212,21 @@ private fun DayList(
     val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
     LazyColumn(
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
-        state.days.forEach { day ->
-            item(key = "day-${day.date}") { DayHeader(day, state.today, showNet = !state.isPendingOnly) }
+        state.days.forEachIndexed { index, day ->
+            item(key = "day-${day.date}") {
+                // The column gap is `md`; a header after a day's rows gets `xl` in all (section tier).
+                val sectionGap =
+                    if (index ==
+                        0
+                    ) {
+                        Modifier
+                    } else {
+                        Modifier.padding(top = FinoteTheme.spacing.xl - FinoteTheme.spacing.md)
+                    }
+                DayHeader(day, state.today, showNet = !state.isPendingOnly, modifier = sectionGap)
+            }
             items(day.transactions, key = { it.id }) { transaction ->
                 TransactionItem(
                     transaction = transaction,
@@ -241,6 +252,7 @@ private fun DayHeader(
     day: TransactionDay,
     today: LocalDate,
     showNet: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val label =
         when (val label = dayLabel(day.date, today, LocalConfiguration.current.locales[0])) {
@@ -250,7 +262,7 @@ private fun DayHeader(
         }
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),

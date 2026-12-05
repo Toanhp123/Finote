@@ -83,7 +83,7 @@ private fun ParentField(
     val parentTitle =
         parent?.let { displayName(it.name, it.nameKey) } ?: stringResource(R.string.category_edit_parent_none)
     Labeled(R.string.category_edit_parent) {
-        FinoteCard(modifier = Modifier.fillMaxWidth()) {
+        FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
             FinoteListRow(
                 title = parentTitle,
                 subtitle = lockReason,

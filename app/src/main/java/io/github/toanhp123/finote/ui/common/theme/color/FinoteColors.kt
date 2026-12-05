@@ -13,6 +13,10 @@ data class FinoteColors(
     val glass: GlassColors,
     val background: Color,
     val card: Color,
+    /** Fill of the dot that flags something new. Draw it inside [badgeRing]. */
+    val badge: Color,
+    /** Ring around [badge] that keeps it readable on the selected tab, glass, and cards. */
+    val badgeRing: Color,
     val disabledAlpha: Float = 0.38f,
     /** Still usable but de-emphasized, unlike [disabledAlpha]. */
     val mutedAlpha: Float = 0.6f,
@@ -56,10 +60,12 @@ internal fun finoteColors(
                 GlassColors(
                     fill = scheme.surfaceContainerHigh.copy(alpha = 0.70f),
                     solidFill = scheme.surfaceContainerHigh,
-                    stroke = scheme.onSurface.copy(alpha = 0.08f),
+                    stroke = scheme.outline,
                 ),
             background = scheme.surface,
             card = scheme.surfaceContainer,
+            badge = scheme.error,
+            badgeRing = scheme.onPrimary,
         )
     } else {
         FinoteColors(
@@ -70,11 +76,13 @@ internal fun finoteColors(
             hero = HeroColors(scheme.primary, scheme.tertiary, scheme.onPrimary),
             glass =
                 GlassColors(
-                    fill = scheme.surfaceContainerLowest.copy(alpha = 0.75f),
-                    solidFill = scheme.surfaceContainerLowest,
-                    stroke = scheme.onSurface.copy(alpha = 0.06f),
+                    fill = scheme.surfaceContainerHigh.copy(alpha = 0.75f),
+                    solidFill = scheme.surfaceContainerHigh,
+                    stroke = scheme.outline,
                 ),
             background = scheme.surfaceContainer,
             card = scheme.surfaceContainerLowest,
+            badge = scheme.error,
+            badgeRing = scheme.onPrimary,
         )
     }

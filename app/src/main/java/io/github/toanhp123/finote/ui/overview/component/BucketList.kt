@@ -2,12 +2,16 @@ package io.github.toanhp123.finote.ui.overview.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,12 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.common.component.display.ExpandChevron
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
@@ -49,17 +56,23 @@ fun BucketList(
     modifier: Modifier = Modifier,
 ) {
     val total = positiveTotal(buckets)
-    val shown = if (isExpanded) buckets else buckets.take(TOP_BUCKETS)
+    // A null entry is the "view all" row, so it takes part in the dividers like any other row.
+    val rows: List<BucketTotal?> = buckets + if (buckets.size > TOP_BUCKETS) listOf(null) else emptyList()
+    val top = buckets.take(TOP_BUCKETS)
     FinoteSection(title = stringResource(R.string.overview_section_buckets), modifier = modifier) {
         if (buckets.isEmpty()) {
-            Text(
-                text = stringResource(R.string.overview_buckets_empty),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodyMedium,
-            )
+            FinoteCardInset {
+                Text(
+                    text = stringResource(R.string.overview_buckets_empty),
+                    color = FinoteTheme.scheme.onSurfaceVariant,
+                    style = FinoteTheme.typography.material.bodyMedium,
+                )
+            }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
-                shown.forEach { bucket ->
+            FinoteRowList(rows, isShown = { isExpanded || it == null || it in top }) { bucket ->
+                if (bucket == null) {
+                    ViewAllRow(isExpanded = isExpanded, hiddenCount = buckets.size - TOP_BUCKETS, onToggle = onToggle)
+                } else {
                     BucketRow(
                         bucket = bucket,
                         category = (bucket.filter as? ReportFilter.ByCategory)?.let { categoriesById[it.categoryId] },
@@ -68,23 +81,32 @@ fun BucketList(
                         onClick = { onBucketClick(bucket.filter) },
                     )
                 }
-                if (buckets.size > TOP_BUCKETS) {
-                    FinoteListRow(
-                        title =
-                            if (isExpanded) {
-                                stringResource(R.string.action_collapse)
-                            } else {
-                                stringResource(R.string.overview_buckets_view_all, buckets.size - TOP_BUCKETS)
-                            },
-                        trailing = { ExpandChevron(isExpanded = isExpanded) },
-                        onClick = onToggle,
-                    )
-                }
             }
         }
     }
 }
 
+// Its title lines up with the bucket titles, so it holds an empty slot as wide as their icon.
+@Composable
+private fun ViewAllRow(
+    isExpanded: Boolean,
+    hiddenCount: Int,
+    onToggle: () -> Unit,
+) {
+    FinoteListRow(
+        title =
+            if (isExpanded) {
+                stringResource(R.string.action_collapse)
+            } else {
+                stringResource(R.string.overview_buckets_view_all, hiddenCount)
+            },
+        leading = { Spacer(Modifier.size(FinoteTheme.sizes.avatar)) },
+        trailing = { ExpandChevron(isExpanded = isExpanded) },
+        onClick = onToggle,
+    )
+}
+
+// The bar is inside the click area, so a tap on it opens the bucket too.
 @Composable
 private fun BucketRow(
     bucket: BucketTotal,
@@ -94,12 +116,15 @@ private fun BucketRow(
     onClick: () -> Unit,
 ) {
     val look = bucketLook(bucket.filter, category)
-    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+    Column(Modifier.clickable(role = Role.Button, onClick = onClick)) {
         FinoteListRow(
             title = look.title,
             leading = { CategoryIcon(iconRes = look.iconRes, colorArgb = look.colorArgb, contentDescription = null) },
             trailing = {
-                Column(horizontalAlignment = Alignment.End) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+                ) {
                     val (amount, kind) = moneyOf(bucket.amount)
                     MoneyText(amount = amount, kind = kind)
                     if (share != null) {
@@ -111,19 +136,31 @@ private fun BucketRow(
                     }
                 }
             },
-            onClick = onClick,
         )
-        if (hasBar) ShareBar(barFraction = (share ?: 0) / PERCENT_BASE)
+        if (hasBar) {
+            ShareBar(
+                barFraction = (share ?: 0) / PERCENT_BASE,
+                modifier =
+                    Modifier.padding(
+                        start = FinoteTheme.spacing.md,
+                        end = FinoteTheme.spacing.md,
+                        bottom = FinoteTheme.spacing.md,
+                    ),
+            )
+        }
     }
 }
 
 // A negative bucket has no share, so its bar is the empty track.
 @Composable
-private fun ShareBar(barFraction: Float) {
+private fun ShareBar(
+    barFraction: Float,
+    modifier: Modifier = Modifier,
+) {
     val scheme = FinoteTheme.scheme
     Box(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .height(FinoteTheme.sizes.barHeight)
                 .clip(FinoteTheme.shapes.full)

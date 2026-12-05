@@ -1,6 +1,5 @@
 package io.github.toanhp123.finote.ui.budget.component
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,13 +7,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
@@ -34,7 +34,7 @@ import java.time.LocalDate
 private const val PERCENT_BASE = 100f
 
 /**
- * One budget in a card. The whole text area opens its rows; [onEdit] (null in a past month) is a separate button.
+ * One budget in a card. The whole card opens its rows; [onEdit] (null in a past month) is a separate button.
  * With [today] the card also shows what is left per day. [leading] is the icon in front of [title].
  */
 @Composable
@@ -47,11 +47,11 @@ fun BudgetRow(
     today: LocalDate? = null,
     onEdit: (() -> Unit)? = null,
 ) {
-    FinoteCard(modifier = modifier.fillMaxWidth()) {
+    FinoteCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
             Column(
-                modifier = Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick),
-                verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
             ) {
                 Row(
                     modifier = Modifier.heightIn(min = FinoteTheme.sizes.touchTarget),
@@ -130,6 +130,10 @@ private fun BudgetFigures(
                 Label(stringResource(R.string.budget_left))
                 MoneyText(amount = left, kind = MoneyKind.Neutral)
             }
+            if (left != null && perDay != null) {
+                // A glyph for the eye only: TalkBack reads "Left", the amount, the per-day amount.
+                Label(stringResource(R.string.budget_separator), Modifier.clearAndSetSemantics {})
+            }
             if (perDay != null) {
                 MoneyText(amount = perDay, kind = MoneyKind.Neutral)
                 Label(stringResource(R.string.budget_per_day))
@@ -159,9 +163,13 @@ private fun CarryLine(carry: Long) {
 }
 
 @Composable
-private fun Label(text: String) {
+private fun Label(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
+        modifier = modifier,
         color = FinoteTheme.scheme.onSurfaceVariant,
         style = FinoteTheme.typography.material.bodySmall,
     )

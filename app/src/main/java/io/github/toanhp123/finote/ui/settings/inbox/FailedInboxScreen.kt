@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ fun FailedInboxRoute(
     onOpenBooking: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -66,7 +68,7 @@ fun FailedInboxRoute(
             }
         }
     }
-    FailedInboxScreen(state, viewModel::onIntent, modifier)
+    FailedInboxScreen(state, viewModel::onIntent, modifier, contentPadding)
 }
 
 @Composable
@@ -74,6 +76,7 @@ fun FailedInboxScreen(
     state: FailedInboxState,
     onIntent: (FailedInboxIntent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(
@@ -87,7 +90,7 @@ fun FailedInboxScreen(
                 message = stringResource(R.string.inbox_empty_message),
             )
         } else if (state.isLoaded) {
-            InboxList(state, onIntent)
+            InboxList(state, onIntent, contentPadding)
         }
     }
     AdKeywordSheet(state.adSheet, onIntent)
@@ -97,11 +100,16 @@ fun FailedInboxScreen(
 private fun InboxList(
     state: FailedInboxState,
     onIntent: (FailedInboxIntent) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val hidden = state.hidden
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        contentPadding =
+            PaddingValues(
+                top = FinoteTheme.spacing.sm,
+                bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding(),
+            ),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         items(state.shown, key = { it.id }) { item -> ItemRow(item, state, onIntent) }
         if (hidden.isNotEmpty()) {
@@ -113,7 +121,7 @@ private fun InboxList(
                 )
             }
             if (state.isHiddenExpanded) {
-                items(hidden, key = { it.id }) { item -> ItemRow(item, state, onIntent) }
+                items(hidden, key = { it.id }) { item -> ItemRow(item, state, onIntent, Modifier.animateItem()) }
             }
         }
     }
@@ -124,10 +132,12 @@ private fun ItemRow(
     item: FailedInboxItem,
     state: FailedInboxState,
     onIntent: (FailedInboxIntent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     InboxItemRow(
         item = item,
         bankName = state.bankNames[item.packageName] ?: item.packageName,
+        modifier = modifier.padding(horizontal = FinoteTheme.spacing.lg),
         onBook = { onIntent(FailedInboxIntent.ItemClicked(item.id)) },
         onDismiss = { onIntent(FailedInboxIntent.DismissClicked(item.id)) },
         onAd = { onIntent(FailedInboxIntent.AdClicked(item.id)) },
