@@ -1,9 +1,9 @@
 package io.github.toanhp123.finote.ui.navigation
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.search.SearchRoute
 import io.github.toanhp123.finote.ui.search.SearchViewModel
@@ -13,7 +13,7 @@ import io.github.toanhp123.finote.ui.transactions.TransactionListRoute
 internal fun EntryProviderScope<NavKey>.transactionsEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
+    padding: ScaffoldPadding,
 ) {
     entry<Transactions> {
         TransactionListRoute(
@@ -24,7 +24,7 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
             onOpenInbox = { openFailedInbox(backStack) },
             // A second tap while a search is on top does nothing, so a double tap cannot stack it.
             onOpenSearch = { if (backStack.lastOrNull() !is Search) backStack.add(Search()) },
-            contentPadding = padding,
+            contentPadding = padding.bar,
         )
     }
     // The key prints as "Search", so the content key carries the tag: two searches never share a ViewModelStore.
@@ -36,7 +36,7 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
                 ),
             onOpenEditor = { id -> openEditor(backStack, id) },
             onClose = { backStack.remove(key) },
-            contentPadding = padding,
+            contentPadding = padding.page,
         )
     }
 }

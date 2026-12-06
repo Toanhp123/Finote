@@ -76,7 +76,7 @@ private fun ReportListEmptyPreview() = Frame(loaded(ReportFilter.ByCategory("sys
 
 @Composable
 private fun Frame(state: ReportListState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             ReportListScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

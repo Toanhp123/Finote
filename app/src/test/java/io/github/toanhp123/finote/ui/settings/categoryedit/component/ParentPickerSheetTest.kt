@@ -1,7 +1,5 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,6 +7,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,9 +26,8 @@ class ParentPickerSheetTest {
     @Test
     fun `rows in a padded sheet reach the sheet edge`() {
         rule.setContent {
-            // Inline mode draws the sheet in one window, so the root is the sheet's width.
-            CompositionLocalProvider(LocalInspectionMode provides true) {
-                FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
+                FinoteModalHost {
                     ParentPickerSheet(
                         isVisible = true,
                         parents = listOf(parent("food", "Food")),

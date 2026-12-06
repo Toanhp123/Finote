@@ -73,18 +73,14 @@ fun FinoteNavHost(
     FinoteScaffold(
         modifier = modifier,
         snackbarState = snackbarState,
-        bottomBar =
-            if (isTabBarVisible(backStack)) {
-                {
-                    TabBar(
-                        selected = currentTab(backStack),
-                        hasSettingsBadge = navBar.hasSettingsBadge,
-                        onSelect = { selectTab(backStack, it) },
-                    )
-                }
-            } else {
-                null
-            },
+        bottomBar = {
+            TabBar(
+                selected = currentTab(backStack),
+                hasSettingsBadge = navBar.hasSettingsBadge,
+                onSelect = { selectTab(backStack, it) },
+            )
+        },
+        isBottomBarVisible = isTabBarVisible(backStack),
     ) { padding ->
         NavDisplay(
             backStack = backStack,
@@ -101,23 +97,24 @@ fun FinoteNavHost(
             predictivePopTransitionSpec = { fadeThrough(motion) },
             entryProvider =
                 entryProvider<NavKey> {
-                    overviewEntry(backStack, padding)
-                    overviewPushedEntries(backStack, padding)
+                    // A tab keeps room for the bar and a pushed page does not, each for its whole life.
+                    overviewEntry(backStack, padding.bar)
+                    overviewPushedEntries(backStack, padding.page)
                     transactionsEntries(backStack, snackbarState, padding)
-                    budgetEntry(backStack, padding)
+                    budgetEntry(backStack, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
-                    accountEditEntry(backStack, snackbarState, padding, scope)
-                    categoryEditEntry(backStack, snackbarState, padding)
-                    keywordRuleEntries(backStack, snackbarState, padding)
-                    inboxEntry(backStack, snackbarState, padding)
-                    if (isToolsEnabled) logsEntry(backStack, snackbarState, padding)
+                    accountEditEntry(backStack, snackbarState, padding.page, scope)
+                    categoryEditEntry(backStack, snackbarState, padding.page)
+                    keywordRuleEntries(backStack, snackbarState, padding.page)
+                    inboxEntry(backStack, snackbarState, padding.page)
+                    if (isToolsEnabled) logsEntry(backStack, snackbarState, padding.page)
                     editorEntry(backStack)
                     bookingEntry(backStack) { scope.launch { snackbarState.show(handled) } }
                     entry<Setup> { key ->
                         SetupRoute(
                             viewModel = hiltViewModel(),
                             onFinish = { finishSetup(backStack, key) },
-                            modifier = Modifier.padding(padding),
+                            modifier = Modifier.padding(padding.page),
                         )
                     }
                 },

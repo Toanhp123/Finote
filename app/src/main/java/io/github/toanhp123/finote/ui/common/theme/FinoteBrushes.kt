@@ -2,14 +2,6 @@ package io.github.toanhp123.finote.ui.common.theme
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import io.github.toanhp123.finote.ui.common.theme.color.FinoteColors
-
-data class FinoteBrushes(
-    val hero: Brush,
-)
-
-internal fun finoteBrushes(colors: FinoteColors): FinoteBrushes =
-    FinoteBrushes(hero = Brush.linearGradient(listOf(colors.hero.start, colors.hero.end)))
 
 private const val SHIMMER_ALPHA = 0.5f
 

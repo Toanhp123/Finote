@@ -20,7 +20,7 @@ class CategoryIconPickerTest {
 
     @Test
     fun `icon descriptions are unique across groups`() {
-        rule.setContent { FinoteTheme(dynamicColor = false) { CategoryIconPicker(selected = "", onPick = {}) } }
+        rule.setContent { FinoteTheme { CategoryIconPicker(selected = "", onPick = {}) } }
 
         val descriptions =
             rule

@@ -27,7 +27,7 @@ fun FinoteSection(
             text = title,
             modifier = Modifier.semantics { heading() },
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.sectionLabel,
         )
         FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) { content() }
     }

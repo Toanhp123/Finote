@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,11 +24,12 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.SkeletonSurface
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
-import io.github.toanhp123.finote.ui.common.component.glass.LocalBlurEnabled
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.previewNavItems
+import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.SnackbarCard
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -59,6 +59,22 @@ private fun FinoteTopBarPreview() {
     }
 }
 
+/** The tab-root title, expanded: a small bar with an action, then the large title. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteLargeTopBarPreview() {
+    FinotePreviewSurface {
+        FinoteLargeTopBar(
+            title = "Transactions",
+            collapse = rememberFinoteTitleCollapse(),
+            actions = {
+                FinoteIconButton(iconRes = R.drawable.ic_search, contentDescription = "Search", onClick = {})
+            },
+        )
+    }
+}
+
 @PreviewTest
 @FinotePreviews
 @Composable
@@ -84,17 +100,15 @@ private fun FinoteNavBarBadgePreview() {
     }
 }
 
-/** Blur off, the bar over a row: the icons must stay readable on the solid fill. */
+/** The bar over a row: the raised fill must hide the row and keep the icons readable. */
 @PreviewTest
 @FinotePreviews
 @Composable
-private fun FinoteNavBarNoBlurPreview() {
-    CompositionLocalProvider(LocalBlurEnabled provides false) {
-        FinotePreviewSurface {
-            Box(contentAlignment = Alignment.Center) {
-                SampleRow("Lunch", 45_000, MoneyKind.Expense)
-                FinoteNavBar(items = previewNavItems(), selectedIndex = 1, onSelect = {})
-            }
+private fun FinoteNavBarOverRowPreview() {
+    FinotePreviewSurface {
+        Box(contentAlignment = Alignment.Center) {
+            SampleRow("Lunch", 45_000, MoneyKind.Expense)
+            FinoteNavBar(items = previewNavItems(), selectedIndex = 1, onSelect = {})
         }
     }
 }
@@ -162,7 +176,7 @@ private fun FinoteScreenDarkPreview() {
     SampleScreen()
 }
 
-/** Rows run behind the bar. With blur they are smeared there, without it the solid fill hides them. */
+/** Rows run behind the bar: the solid fill hides them. */
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
@@ -175,9 +189,9 @@ private fun FinoteScreenBehindBarPreview() {
 @Preview(name = "Light", device = PHONE)
 @Composable
 private fun FinoteScreenNoBottomBarPreview() {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         FinoteScaffold(topBar = { FinoteTopBar(title = "Finote") }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding).padding(horizontal = FinoteTheme.spacing.lg)) {
+            Box(Modifier.fillMaxSize().padding(padding.page).padding(horizontal = FinoteTheme.spacing.lg)) {
                 Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
                     SampleRow("Food", 45_000, MoneyKind.Expense)
                     SampleRow("Salary", 15_000_000, MoneyKind.Income)
@@ -194,10 +208,10 @@ private fun FinoteScreenNoBottomBarPreview() {
     }
 }
 
-/** The home screen of mockup C: top bar, hero, rows, floating nav bar. */
+/** A home screen: top bar, balance card, rows, bottom nav bar. */
 @Composable
 private fun SampleScreen(extraRows: Int = 0) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         FinoteScaffold(
             topBar = { FinoteTopBar(title = "Finote") },
             bottomBar = { FinoteNavBar(items = previewNavItems(), selectedIndex = 0, onSelect = {}) },
@@ -206,7 +220,7 @@ private fun SampleScreen(extraRows: Int = 0) {
                 modifier =
                     Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(padding)
+                        .padding(padding.bar)
                         .padding(horizontal = FinoteTheme.spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
             ) {

@@ -26,7 +26,7 @@ class FinoteButtonTest {
     @Test
     fun `a loading button announces loading and no progress value`() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 FinoteButton(text = "Save", onClick = {}, isLoading = true)
             }
         }

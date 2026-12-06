@@ -1,11 +1,13 @@
 package io.github.toanhp123.finote.ui.common.component.overlay
 
 import android.view.View
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,10 +21,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -47,22 +51,70 @@ class FinoteBottomSheetTest {
     private var dismissCount by mutableIntStateOf(0)
 
     private var dismissedCount by mutableIntStateOf(0)
+    private var innerBackCount by mutableIntStateOf(0)
 
-    private fun showSheet(initial: Boolean = true) {
+    private fun showSheet(
+        initial: Boolean = true,
+        content: @Composable () -> Unit = { Text("Sheet") },
+    ) {
         isVisible = initial
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
-                FinoteBottomSheet(
-                    isVisible = isVisible,
-                    onDismiss = {
-                        dismissCount++
-                        isVisible = false
-                    },
-                    onDismissComplete = { dismissedCount++ },
-                ) { Text("Sheet") }
+            FinoteTheme {
+                FinoteModalHost {
+                    FinoteBottomSheet(
+                        isVisible = isVisible,
+                        onDismiss = {
+                            dismissCount++
+                            isVisible = false
+                        },
+                        onDismissComplete = { dismissedCount++ },
+                    ) { content() }
+                }
             }
         }
         rule.waitForIdle()
+    }
+
+    // Cash-entry sub-pages put a BackHandler inside the sheet and rely on it winning over the sheet's own Back.
+    @Test
+    fun `a back handler inside the sheet wins`() {
+        showSheet { BackHandler(enabled = true) { innerBackCount++ } }
+
+        Espresso.pressBack()
+        rule.waitForIdle()
+
+        assertEquals(1, innerBackCount)
+        assertEquals(0, dismissCount)
+    }
+
+    // A nav-entry sheet (budget edit, new transaction) is visible from its first frame; it must slide in, not pop.
+    @Test
+    fun `a sheet shown from its first composition slides in`() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            FinoteTheme {
+                FinoteModalHost {
+                    FinoteBottomSheet(isVisible = true, onDismiss = {}) { Text("Sheet") }
+                }
+            }
+        }
+        // The first frame where the content is drawn at all.
+        var early: Dp? = null
+        repeat(FIRST_FRAMES) {
+            if (early == null) {
+                rule.mainClock.advanceTimeByFrame()
+                early =
+                    rule.onAllNodesWithText("Sheet").fetchSemanticsNodes().firstOrNull()?.let {
+                        rule.onNodeWithText("Sheet").getBoundsInRoot().top
+                    }
+            }
+        }
+
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        val settled = rule.onNodeWithText("Sheet").getBoundsInRoot().top
+
+        assertTrue("early $early should be below settled $settled", early!! > settled)
     }
 
     @Test
@@ -161,7 +213,7 @@ class FinoteBottomSheetTest {
         lateinit var view: View
         rule.setContent {
             view = LocalView.current
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.fillMaxSize()) {
                     SheetSurface(Modifier.align(Alignment.BottomCenter)) {
                         Box(Modifier.fillMaxWidth().height(48.dp).testTag("last"))
@@ -190,7 +242,7 @@ class FinoteBottomSheetTest {
     @Config(qualifiers = "w360dp-h640dp")
     fun `footer stays visible when content overflows`() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.fillMaxSize()) {
                     SheetSurface(Modifier.align(Alignment.BottomCenter), footer = { Text("Footer") }) {
                         Box(Modifier.fillMaxWidth().height(2000.dp))
@@ -208,7 +260,7 @@ class FinoteBottomSheetTest {
         lateinit var view: View
         rule.setContent {
             view = LocalView.current
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.fillMaxSize()) {
                     SheetSurface(
                         Modifier.align(Alignment.BottomCenter),
@@ -236,3 +288,5 @@ class FinoteBottomSheetTest {
         assertTrue("footer=$footerBottom window=$windowHeight", footerBottom <= windowHeight - imeHeight)
     }
 }
+
+private const val FIRST_FRAMES = 10

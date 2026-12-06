@@ -13,6 +13,7 @@ import io.github.toanhp123.finote.automation.FinoteNotificationListener
 import io.github.toanhp123.finote.domain.common.ToolsEnabled
 import io.github.toanhp123.finote.domain.notification.port.SettleScheduler
 import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.isNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.notification.EXTRA_OPEN_TAB
 import io.github.toanhp123.finote.ui.common.notification.OPEN_TAB_BUDGET
@@ -46,11 +47,13 @@ class MainActivity : AppCompatActivity() {
         if (isNotificationListenerEnabled(this)) FinoteNotificationListener.rebindIfDisconnected(this)
         setContent {
             FinoteTheme {
-                FinoteNavHost(
-                    shouldStartAtSetup = !setupRepository.isSetupDone(),
-                    isToolsEnabled = isToolsEnabled,
-                    openTabRequest = openTabRequest,
-                )
+                FinoteModalHost {
+                    FinoteNavHost(
+                        shouldStartAtSetup = !setupRepository.isSetupDone(),
+                        isToolsEnabled = isToolsEnabled,
+                        openTabRequest = openTabRequest,
+                    )
+                }
             }
         }
     }

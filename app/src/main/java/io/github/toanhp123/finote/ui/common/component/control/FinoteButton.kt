@@ -160,7 +160,7 @@ private fun FinoteButtonStyle.palette(): ButtonPalette {
     val colors = FinoteTheme.colors
     return when (this) {
         FinoteButtonStyle.Primary -> ButtonPalette(scheme.primary, scheme.onPrimary, Color.Transparent)
-        FinoteButtonStyle.Secondary -> ButtonPalette(colors.card, scheme.onSurface, colors.glass.stroke)
+        FinoteButtonStyle.Secondary -> ButtonPalette(colors.card, scheme.onSurface, scheme.outline)
         FinoteButtonStyle.Ghost -> ButtonPalette(Color.Transparent, scheme.primary, Color.Transparent)
         FinoteButtonStyle.Danger -> ButtonPalette(colors.expense.color, colors.expense.onColor, Color.Transparent)
     }

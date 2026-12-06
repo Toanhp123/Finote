@@ -32,7 +32,7 @@ class SubcategorySectionTest {
     fun `category tiles and action icons put every title at the same x`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.width(300.dp)) {
                     SubcategorySection(
                         children = listOf(child("a", "Groceries"), child("b", "Eating out")),

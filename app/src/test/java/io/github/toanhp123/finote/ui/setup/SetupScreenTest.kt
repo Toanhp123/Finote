@@ -26,7 +26,7 @@ class SetupScreenTest {
     fun `the granted row is a polite live region`() {
         val granted = ApplicationProvider.getApplicationContext<Context>().getString(R.string.setup_granted)
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 SetupScreen(state = SetupState(step = SetupStep.GRANTED), onIntent = {})
             }
         }

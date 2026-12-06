@@ -30,7 +30,7 @@ class CashEntrySelectorsTest {
 
     private fun showSelectors(note: String = "") {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Selectors(
                     state = CashEntryState(date = LocalDate.of(2026, 11, 15), note = note),
                     onIntent = {},

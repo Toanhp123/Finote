@@ -114,7 +114,7 @@ private fun SearchTagPickerPreview() =
 
 @Composable
 private fun Frame(state: SearchState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         // The padding goes on the screen, not the Box: the open sheet then covers the status bar area too.
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             SearchScreen(

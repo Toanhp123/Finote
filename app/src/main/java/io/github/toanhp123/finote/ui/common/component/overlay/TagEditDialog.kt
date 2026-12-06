@@ -66,7 +66,7 @@ private fun ColumnScope.TagFields(
     val focusRequester = remember { FocusRequester() }
     val isPreview = LocalInspectionMode.current
     // The field is composed only while the dialog shows, so focus follows each open. A preview has no keyboard.
-    LaunchedEffect(focusRequester) { if (!isPreview) focusRequester.requestFocus() }
+    LaunchedEffect(focusRequester) { if (!isPreview) focusRequester.requestFocusAfterOpen() }
     Column(
         // Not fill: the buttons below keep their room when the content outgrows the dialog.
         modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),

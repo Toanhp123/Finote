@@ -41,7 +41,7 @@ class FinoteListRowTest {
     fun `a long title at font scale 2 pushes trailing below`() {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
-                FinoteTheme(dynamicColor = false) {
+                FinoteTheme {
                     Box(Modifier.width(340.dp)) {
                         FinoteListRow(
                             title = "Transportation",
@@ -60,7 +60,7 @@ class FinoteListRowTest {
 
     private fun showInSection(content: @Composable () -> Unit) {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.width(300.dp).testTag("box")) { FinoteSection(title = "Section") { content() } }
             }
         }
@@ -97,7 +97,7 @@ class FinoteListRowTest {
         val long = "A long subtitle that cannot fit on one line at twice the font size"
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
-                FinoteTheme(dynamicColor = false) {
+                FinoteTheme {
                     Box(Modifier.width(300.dp)) {
                         Column {
                             FinoteListRow(title = "Title", subtitle = "Short")

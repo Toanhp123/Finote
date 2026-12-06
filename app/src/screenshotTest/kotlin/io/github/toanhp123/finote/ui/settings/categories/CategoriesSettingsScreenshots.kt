@@ -83,7 +83,7 @@ private fun CategoriesReorderPreview() = Screen(listed.copy(reorder = tree.shown
 
 @Composable
 private fun Screen(state: CategoriesSettingsState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             CategoriesSettingsScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

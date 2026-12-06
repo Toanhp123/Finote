@@ -49,7 +49,7 @@ class NetWorthMonthRowTest {
     ): Bounds {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
-                FinoteTheme(dynamicColor = false) { Box(Modifier.width(width)) { NetWorthMonthRow(month) } }
+                FinoteTheme { Box(Modifier.width(width)) { NetWorthMonthRow(month) } }
             }
         }
 

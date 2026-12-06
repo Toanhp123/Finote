@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -32,7 +33,8 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
-import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
@@ -73,8 +75,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        FinoteTopBar(title = stringResource(R.string.tab_settings))
+    val collapse = rememberFinoteTitleCollapse()
+    Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
+        FinoteLargeTopBar(title = stringResource(R.string.tab_settings), collapse = collapse)
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding =

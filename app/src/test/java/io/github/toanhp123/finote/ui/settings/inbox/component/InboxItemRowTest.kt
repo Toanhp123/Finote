@@ -42,7 +42,7 @@ class InboxItemRowTest {
                 isKeywordHidden = false,
             )
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 InboxItemRow(
                     item = item,
                     bankName = "Bank",

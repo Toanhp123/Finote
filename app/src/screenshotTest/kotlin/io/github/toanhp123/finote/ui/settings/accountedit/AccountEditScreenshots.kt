@@ -120,7 +120,7 @@ private fun AccountEditAddIdentifierPreview() =
 
 @Composable
 private fun Screen(state: AccountEditState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             AccountEditScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

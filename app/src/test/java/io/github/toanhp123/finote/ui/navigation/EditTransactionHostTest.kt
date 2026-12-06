@@ -25,6 +25,7 @@ import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryRoute
 import io.github.toanhp123.finote.ui.cashentry.CashEntryViewModel
 import io.github.toanhp123.finote.ui.cashentry.cashEntryViewModel
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -129,8 +130,10 @@ class EditTransactionHostTest {
         if (isRowStored) transactions.stored[ROW_ID] = row()
         val viewModel = cashEntryViewModel(ROW_ID, accounts, categories, transactions, clock)
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
-                CashEntryRoute(viewModel = viewModel, onClose = { closeCount++ })
+            FinoteTheme {
+                FinoteModalHost {
+                    CashEntryRoute(viewModel = viewModel, onClose = { closeCount++ })
+                }
             }
         }
         rule.waitForIdle()

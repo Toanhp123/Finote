@@ -39,7 +39,7 @@ class KeywordRuleEditScreenTest {
     fun `keyword rule form scrolls with the category list`() {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
-                FinoteTheme(dynamicColor = false) {
+                FinoteTheme {
                     KeywordRuleEditScreen(
                         state =
                             KeywordRuleEditState(

@@ -37,6 +37,7 @@ fun FinoteCard(
             modifier
                 .clip(FinoteTheme.shapes.lg)
                 .background(FinoteTheme.colors.card)
+                .hairlineBorder(FinoteTheme.shapes.lg)
                 .then(press)
                 .padding(contentPadding),
         content = content,

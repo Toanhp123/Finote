@@ -156,16 +156,16 @@
     <string name="transactions_delete_adjustment_title">Xóa điều chỉnh này?</string>
     <string name="transactions_delete_adjustment_text">Nếu số dư còn lệch, bạn có thể điều chỉnh lại.</string>
     <string name="transactions_delete_error">Không xóa được. Thử lại.</string>
-    <string name="settings_group_capture">TỰ ĐỘNG GHI</string>
+    <string name="settings_group_capture">Tự động ghi</string>
     <string name="settings_capture_title">Ghi từ thông báo</string>
     <string name="settings_access_on">Bật</string>
     <string name="settings_access_off">Tắt</string>
     <plurals name="settings_capture_subtitle">
         <item quantity="other">%1$s · %2$d ngân hàng</item>
     </plurals>
-    <string name="capture_group_access">QUYỀN TRUY CẬP</string>
+    <string name="capture_group_access">Quyền truy cập</string>
     <string name="capture_access_row">Đọc thông báo</string>
-    <string name="capture_group_patterns">MẪU NHẬN DIỆN</string>
+    <string name="capture_group_patterns">Mẫu nhận diện</string>
     <string name="capture_auto_update">Cập nhật hằng ngày</string>
     <string name="capture_privacy">Chỉ tải mẫu nhận diện. Không gửi dữ liệu nào ra khỏi máy.</string>
     <string name="capture_check_now">Kiểm tra ngay</string>
@@ -177,12 +177,12 @@
     <string name="capture_result_network">không có mạng</string>
     <string name="capture_result_invalid">dữ liệu tải về không hợp lệ</string>
     <string name="capture_result_error">có lỗi, thử lại sau</string>
-    <string name="capture_group_banks">NGÂN HÀNG ĐƯỢC HỖ TRỢ</string>
+    <string name="capture_group_banks">Ngân hàng được hỗ trợ</string>
     <plurals name="capture_bank_summary">
         <item quantity="other">%1$d mẫu · v%2$d</item>
     </plurals>
     <string name="capture_bank_edited">có chỉnh sửa của bạn</string>
-    <string name="capture_group_ad_keywords">TỪ KHÓA QUẢNG CÁO</string>
+    <string name="capture_group_ad_keywords">Từ khóa quảng cáo</string>
     <string name="capture_ad_keyword_delete">Xóa từ khóa</string>
     <string name="balance_drift_message">Số dư %1$s có thể lệch với ngân hàng</string>
     <plurals name="balance_drift_others">
@@ -199,7 +199,7 @@
     <string name="reconcile_in_app">Trong app</string>
     <string name="reconcile_difference">Chênh lệch</string>
     <string name="reconcile_error">Không lưu được số dư</string>
-    <string name="settings_group_accounts">TÀI KHOẢN</string>
+    <string name="settings_group_accounts">Tài khoản</string>
     <string name="settings_accounts_title">Tài khoản</string>
     <string name="settings_accounts_subtitle">Thêm, sửa, nhóm và sắp xếp tài khoản</string>
     <string name="accounts_ignored_label">Đã bỏ qua</string>
@@ -394,7 +394,7 @@
     <string name="category_error_system">Không xóa được danh mục hệ thống</string>
     <string name="category_error_move_target">Không chuyển được sang danh mục này</string>
     <string name="category_error_parent">Danh mục cha không hợp lệ</string>
-    <string name="settings_group_categories">DANH MỤC</string>
+    <string name="settings_group_categories">Danh mục</string>
     <string name="settings_categories_title">Danh mục</string>
     <string name="settings_categories_subtitle">Thêm, sửa, ẩn và sắp xếp danh mục</string>
     <string name="categories_add">Thêm danh mục</string>
@@ -427,8 +427,8 @@
     <string name="settings_keyword_rules_title">Luật tự chọn danh mục</string>
     <string name="settings_keyword_rules_subtitle">Từ khóa trong thông báo tự gán danh mục</string>
     <string name="keyword_rules_add">Thêm luật</string>
-    <string name="keyword_rules_section_user">LUẬT CỦA BẠN</string>
-    <string name="keyword_rules_section_system">LUẬT CÓ SẴN</string>
+    <string name="keyword_rules_section_user">Luật của bạn</string>
+    <string name="keyword_rules_section_system">Luật có sẵn</string>
     <string name="keyword_rules_empty_title">Chưa có luật nào của bạn</string>
     <string name="keyword_rules_empty_message">Bấm + để thêm luật. Thông báo có từ khóa sẽ tự vào danh mục bạn chọn.</string>
     <string name="keyword_rule_edit_title_new">Thêm luật</string>

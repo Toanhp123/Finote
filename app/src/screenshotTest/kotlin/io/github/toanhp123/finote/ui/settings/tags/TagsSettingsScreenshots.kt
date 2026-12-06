@@ -63,7 +63,7 @@ private fun TagsSettingsDeletePreview() = Screen(listed.copy(dialog = TagsDialog
 
 @Composable
 private fun Screen(state: TagsSettingsState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             TagsSettingsScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

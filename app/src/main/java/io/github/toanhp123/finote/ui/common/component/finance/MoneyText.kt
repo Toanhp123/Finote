@@ -8,7 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -18,7 +21,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 /**
  * Every amount on screen goes through here. It never wraps and never breaks a number.
  * Income, expense and transfer have a fixed color. Neutral uses the color of [style], or `onSurface` when it has none.
- * With [shrinkToFit] the text gets smaller, down to half of [style], when the width is not enough. It never clips.
+ * In large amounts (from `amountMedium` up) the dong sign is smaller and in the secondary color.
+ * With [shrinkToFit] the text gets smaller, down to half of [style], when the width is not enough.
+ * Past that floor it clips. A [style] without a font size in sp gets no small sign and no shrinking.
  */
 @Composable
 fun MoneyText(
@@ -38,21 +43,40 @@ fun MoneyText(
             MoneyKind.Transfer -> colors.transfer.color
             MoneyKind.Neutral -> style.color.takeOrElse { FinoteTheme.scheme.onSurface }
         }
+    val typography = FinoteTheme.typography
+    val signStyle =
+        if (style.fontSize.isSp && style.fontSize >= typography.amountMedium.fontSize) {
+            typography.currencySign.copy(color = FinoteTheme.scheme.onSurfaceVariant)
+        } else {
+            null
+        }
     Text(
-        text = text,
+        text = remember(text, signStyle) { moneyAnnotated(text, signStyle) },
         modifier = modifier,
         color = color,
         style = style,
         maxLines = 1,
         softWrap = false,
         autoSize =
-            if (shrinkToFit) {
+            if (shrinkToFit && style.fontSize.isSp) {
                 TextAutoSize.StepBased(minFontSize = style.fontSize / 2, maxFontSize = style.fontSize)
             } else {
                 null
             },
     )
 }
+
+/** Puts [signStyle] on each dong sign (U+20AB) of [text]. A null style leaves the text plain. */
+internal fun moneyAnnotated(
+    text: String,
+    signStyle: SpanStyle?,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(text)
+        if (signStyle != null) {
+            text.forEachIndexed { i, c -> if (c == '\u20AB') addStyle(signStyle, i, i + 1) }
+        }
+    }
 
 @FinotePreviews
 @Composable

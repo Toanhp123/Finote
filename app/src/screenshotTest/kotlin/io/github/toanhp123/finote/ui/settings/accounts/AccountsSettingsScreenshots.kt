@@ -86,7 +86,7 @@ private fun AccountsReorderPreview() = Screen(listed.copy(reorder = listed.items
 
 @Composable
 private fun Screen(state: AccountsSettingsState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             AccountsSettingsScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

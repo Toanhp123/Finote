@@ -72,7 +72,7 @@ private fun BudgetEditLoadingPreview() = Sheet(BudgetEditState(id = "b1"))
 
 @Composable
 private fun Sheet(state: BudgetEditState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             FinoteBottomSheet(isVisible = true, onDismiss = {}) {
                 BudgetEditScreen(state = state, onIntent = {})

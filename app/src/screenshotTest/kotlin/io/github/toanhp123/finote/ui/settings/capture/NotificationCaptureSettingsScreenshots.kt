@@ -88,7 +88,7 @@ private fun Frame(
     state: NotificationCaptureSettingsState,
     isAccessEnabled: Boolean,
 ) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background).statusBarsPadding()) {
             NotificationCaptureSettingsScreen(
                 state = state,

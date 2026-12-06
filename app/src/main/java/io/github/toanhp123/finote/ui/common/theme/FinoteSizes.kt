@@ -11,15 +11,16 @@ data class FinoteSizes(
     /** Narrowest title a list row keeps next to its trailing content before the trailing content moves below. */
     val titleMinWidth: Dp = 96.dp,
     val border: Dp = 1.dp,
-    val navBarHeight: Dp = 56.dp,
+    /** Least height of the bottom bar, without the system bar. It grows with the font scale. */
+    val navBarHeight: Dp = 64.dp,
     val navItemWidth: Dp = 56.dp,
-    val navItemHeight: Dp = 40.dp,
+    val navItemHeight: Dp = 32.dp,
+    /** Least height of the snackbar's content, before its own padding. */
+    val snackbarMinHeight: Dp = 40.dp,
     /** Diameter of the dot that flags something new on an icon. */
     val badgeDot: Dp = 8.dp,
     /** Width of the ring around a badge dot. It adds to [badgeDot] on every side. */
     val badgeRing: Dp = 2.dp,
-    /** Blur radius of a glass surface over the content behind it. */
-    val glassBlur: Dp = 20.dp,
     val emptyIcon: Dp = 72.dp,
     val progressStroke: Dp = 2.dp,
     val sheetHandleWidth: Dp = 32.dp,

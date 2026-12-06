@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
@@ -36,7 +37,8 @@ import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
-import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.notification.areBudgetAlertsEnabled
@@ -99,7 +101,7 @@ fun BudgetRoute(
     )
 }
 
-/** [contentPadding] keeps the last row clear of the floating nav bar. [isBannerShown] shows the alerts-off banner. */
+/** [contentPadding] keeps the last row clear of the nav bar. [isBannerShown] shows the alerts-off banner. */
 @Composable
 fun BudgetScreen(
     state: BudgetState,
@@ -109,9 +111,11 @@ fun BudgetScreen(
     onEnableAlerts: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        FinoteTopBar(
+    val collapse = rememberFinoteTitleCollapse()
+    Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
+        FinoteLargeTopBar(
             title = stringResource(R.string.tab_budget),
+            collapse = collapse,
             actions = {
                 if (state.isAddEnabled) {
                     FinoteIconButton(

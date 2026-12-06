@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.settings.SettingsRoute
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditRoute
@@ -29,8 +30,10 @@ import kotlinx.coroutines.launch
 internal fun EntryProviderScope<NavKey>.settingsEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
+    scaffoldPadding: ScaffoldPadding,
 ) {
+    // The pages pushed on top of the tab never show the bar.
+    val padding = scaffoldPadding.page
     entry<Settings> {
         SettingsRoute(
             viewModel = hiltViewModel(),
@@ -41,7 +44,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenTags = { openPage(backStack, TagsSettings) },
             onOpenInbox = { openFailedInbox(backStack) },
             onOpenLogs = { openPage(backStack, NotificationLogs) },
-            contentPadding = padding,
+            contentPadding = scaffoldPadding.bar,
         )
     }
     entry<AccountsSettings> {

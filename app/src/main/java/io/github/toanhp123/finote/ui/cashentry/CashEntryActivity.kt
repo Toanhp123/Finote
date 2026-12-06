@@ -8,6 +8,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.withCreationCallback
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 // Translucent host so the sheet floats over whatever app the user was in.
@@ -30,7 +31,9 @@ class CashEntryActivity : AppCompatActivity() {
         }
         setContent {
             FinoteTheme {
-                CashEntryRoute(viewModel, onClose = ::finish)
+                FinoteModalHost {
+                    CashEntryRoute(viewModel, onClose = ::finish)
+                }
             }
         }
     }

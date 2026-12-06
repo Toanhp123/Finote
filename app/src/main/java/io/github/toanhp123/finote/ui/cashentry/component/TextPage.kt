@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
+import io.github.toanhp123.finote.ui.common.component.overlay.requestFocusAfterOpen
 import io.github.toanhp123.finote.ui.common.format.GroupedDigitsTransformation
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
@@ -33,7 +34,7 @@ fun TextPage(
     keyboardType: KeyboardType = KeyboardType.Unspecified,
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    LaunchedEffect(focusRequester) { focusRequester.requestFocusAfterOpen() }
     // A number field holds an amount (the fee): show it grouped.
     val locale = LocalConfiguration.current.locales[0]
     val transformation =

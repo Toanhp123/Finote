@@ -38,7 +38,7 @@ fun FinoteListDivider(
             .fillMaxWidth()
             .padding(start = start, end = spacing.md)
             .height(FinoteTheme.sizes.border)
-            .background(FinoteTheme.scheme.outlineVariant)
+            .background(FinoteTheme.colors.hairline)
             .testTag(LIST_DIVIDER_TAG),
     )
 }

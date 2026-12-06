@@ -37,7 +37,7 @@ class CategoryListTest {
 
     private fun showList(isNoneShown: Boolean = true) {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.size(width = 300.dp, height = 600.dp).testTag("box")) {
                     CategoryList(
                         categories = listOf(food, coffee),
@@ -54,7 +54,7 @@ class CategoryListTest {
     fun `a nested category row keeps the full-width click area`() {
         var indent = 0.dp
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 indent = FinoteTheme.spacing.xl
                 Box(Modifier.size(width = 300.dp, height = 600.dp).testTag("box")) {
                     CategoryList(categories = listOf(food, coffee), selectedId = null, onPick = {})

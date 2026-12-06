@@ -195,7 +195,7 @@ private fun CashEntryAdjustConfirmPreview() =
 
 @Composable
 private fun SheetOverScrim(state: CashEntryState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             FinoteBottomSheet(
                 isVisible = true,

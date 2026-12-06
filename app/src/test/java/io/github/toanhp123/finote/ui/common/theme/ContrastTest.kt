@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import io.github.toanhp123.finote.ui.common.theme.color.CategoryPalette
 import io.github.toanhp123.finote.ui.common.theme.color.DarkBrandScheme
+import io.github.toanhp123.finote.ui.common.theme.color.FinoteColors
 import io.github.toanhp123.finote.ui.common.theme.color.LightBrandScheme
 import io.github.toanhp123.finote.ui.common.theme.color.categoryIconColors
 import io.github.toanhp123.finote.ui.common.theme.color.finoteColors
@@ -32,14 +33,6 @@ class ContrastTest {
         }
 
     @Test
-    fun `hero text reads on both gradient ends`() =
-        modes.forEach { (isDark, scheme) ->
-            val hero = finoteColors(scheme, isDark).hero
-            assertContrast(TEXT, hero.onHero, hero.start, "hero start dark=$isDark")
-            assertContrast(TEXT, hero.onHero, hero.end, "hero end dark=$isDark")
-        }
-
-    @Test
     fun `category icons read on their tiles`() =
         modes.forEach { (isDark, scheme) ->
             val card = finoteColors(scheme, isDark).card
@@ -56,30 +49,11 @@ class ContrastTest {
     }
 
     @Test
-    fun `glass stroke reads against cards`() =
-        modes.forEach { (isDark, scheme) ->
-            val colors = finoteColors(scheme, isDark)
-            assertContrast(
-                GRAPHIC,
-                colors.glass.stroke.compositeOver(colors.glass.solidFill),
-                colors.card,
-                "glass stroke dark=$isDark",
-            )
-        }
-
-    @Test
-    fun `glass fill differs from cards`() =
-        modes.forEach { (isDark, scheme) ->
-            val colors = finoteColors(scheme, isDark)
-            assertTrue("glass solidFill equals card dark=$isDark", colors.glass.solidFill != colors.card)
-        }
-
-    @Test
     fun `badge dot reads on every background`() =
         modes.forEach { (isDark, scheme) ->
             val colors = finoteColors(scheme, isDark)
             assertContrast(GRAPHIC, colors.badge, colors.badgeRing, "badge vs ring dark=$isDark")
-            mapOf("primary" to scheme.primary, "glass" to colors.glass.solidFill, "card" to colors.card)
+            mapOf("selected nav pill" to scheme.primaryContainer, "card" to colors.card)
                 .forEach { (name, bg) ->
                     val ring = ratio(colors.badgeRing, bg)
                     val dot = ratio(colors.badge, bg)
@@ -89,6 +63,65 @@ class ContrastTest {
                     )
                 }
         }
+
+    @Test
+    fun `text reads on every surface`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            mapOf("onSurface" to scheme.onSurface, "onSurfaceVariant" to scheme.onSurfaceVariant)
+                .forEach { (text, fg) ->
+                    surfaces(colors).forEach { (name, bg) ->
+                        assertContrast(TEXT, fg, bg, "$text on $name dark=$isDark")
+                    }
+                    assertContrast(TEXT, fg, colors.fill, "$text on fill dark=$isDark")
+                }
+        }
+
+    @Test
+    fun `accent reads on accent soft`() =
+        modes.forEach { (isDark, scheme) ->
+            assertContrast(TEXT, scheme.primary, scheme.primaryContainer, "primary on primaryContainer dark=$isDark")
+        }
+
+    @Test
+    fun `focus and error indicators read on surfaces`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            mapOf("primary" to scheme.primary, "error" to scheme.error).forEach { (label, fg) ->
+                surfaces(colors).forEach { (name, bg) ->
+                    assertContrast(GRAPHIC, fg, bg, "$label on $name dark=$isDark")
+                }
+            }
+        }
+
+    @Test
+    fun `outline stays a control color`() =
+        modes.forEach { (isDark, scheme) ->
+            surfaces(finoteColors(scheme, isDark)).forEach { (name, bg) ->
+                assertContrast(GRAPHIC, scheme.outline, bg, "outline on $name dark=$isDark")
+            }
+        }
+
+    @Test
+    fun `fill steps from every surface it sits on`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            surfaces(colors).forEach { (name, bg) ->
+                assertContrast(FILL_STEP, colors.fill, bg, "fill on $name dark=$isDark")
+            }
+        }
+
+    @Test
+    fun `swatch tick reads on every palette color`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            CategoryPalette.forEachIndexed { index, swatch ->
+                assertContrast(GRAPHIC, colors.onSwatch(swatch), swatch, "palette[$index] dark=$isDark")
+            }
+        }
+
+    private fun surfaces(colors: FinoteColors) =
+        mapOf("background" to colors.background, "card" to colors.card, "raised" to colors.raised)
 
     private fun ratio(
         fg: Color,
@@ -111,5 +144,6 @@ class ContrastTest {
     private companion object {
         const val TEXT = 4.5f
         const val GRAPHIC = 3f
+        const val FILL_STEP = 1.08f
     }
 }

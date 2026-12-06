@@ -26,7 +26,7 @@ class OverviewScreenTest {
     private val start = OverviewState(month = month, currentMonth = month)
 
     private fun show(state: OverviewState) =
-        rule.setContent { FinoteTheme(dynamicColor = false) { OverviewScreen(state = state, onIntent = {}) } }
+        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = {}) } }
 
     @Test
     fun `before the first answer neither the month header nor the empty state shows`() {

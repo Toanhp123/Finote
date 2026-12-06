@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,8 +31,7 @@ import com.composeunstyled.Sheet
 import com.composeunstyled.SheetDetent
 import com.composeunstyled.UnstyledModalBottomSheet
 import com.composeunstyled.rememberModalBottomSheetState
-import io.github.toanhp123.finote.ui.common.component.glass.LocalHazeState
-import io.github.toanhp123.finote.ui.common.component.glass.finoteGlass
+import io.github.toanhp123.finote.ui.common.component.display.raisedSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -84,23 +82,22 @@ internal fun ModalSheet(
 ) {
     if (LocalInspectionMode.current) {
         if (isVisible) {
-            CompositionLocalProvider(LocalHazeState provides null) {
-                InlineOverlay(Alignment.BottomCenter) {
-                    SheetSurface(
-                        modifier = modifier.statusBarsPadding().padding(top = FinoteTheme.sizes.touchTarget),
-                        contentPadding = contentPadding,
-                        footer = footer,
-                        content = content,
-                    )
-                }
+            InlineOverlay(Alignment.BottomCenter) {
+                SheetSurface(
+                    modifier = modifier.statusBarsPadding().padding(top = FinoteTheme.sizes.touchTarget),
+                    contentPadding = contentPadding,
+                    footer = footer,
+                    content = content,
+                )
             }
         }
         return
     }
     val state =
         rememberModalBottomSheetState(
-            initialDetent = if (isVisible) SheetDetent.FullyExpanded else SheetDetent.Hidden,
-            animationSpec = FinoteTheme.motion.standard,
+            // Always from hidden: a sheet shown from its first composition (a nav entry) still slides in.
+            initialDetent = SheetDetent.Hidden,
+            animationSpec = FinoteTheme.motion.sheet,
         )
     val currentOnDismissComplete by rememberUpdatedState(onDismissComplete)
     LaunchedEffect(isVisible) {
@@ -120,29 +117,27 @@ internal fun ModalSheet(
     }
     // The library also calls onDismiss when the caller hides the sheet; only a user dismiss may reach the caller.
     val visible by rememberUpdatedState(isVisible)
-    // The sheet has its own window, so it cannot blur the scaffold: no haze state means the opaque solidFill.
-    CompositionLocalProvider(LocalHazeState provides null) {
-        UnstyledModalBottomSheet(
-            state = state,
-            onDismiss = { if (visible) onDismiss() },
-            overlay = {
-                // The library starts the scrim's fade only after a swiped sheet has settled, so the dark would
-                // outlast the sheet. Tying its alpha to the sheet's position makes it leave with the sheet.
-                Scrim(
-                    modifier =
-                        Modifier.graphicsLayer {
-                            alpha = state.progress(SheetDetent.Hidden, SheetDetent.FullyExpanded)
-                        },
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                )
-            },
-        ) {
-            // The gap that keeps the panel off the status bar goes on the Sheet's own modifier: the library puts its
-            // tap handler after it, so a tap in the gap falls through to the scrim and dismisses.
-            Sheet(modifier = modifier.statusBarsPadding().padding(top = FinoteTheme.sizes.touchTarget)) {
-                SheetSurface(contentPadding = contentPadding, footer = footer, content = content)
-            }
+    UnstyledModalBottomSheet(
+        state = state,
+        onDismiss = { if (visible) onDismiss() },
+        overlay = {
+            // The library starts the scrim's fade only after a swiped sheet has settled, so the dark would
+            // outlast the sheet. Tying its alpha to the sheet's position makes it leave with the sheet.
+            Scrim(
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = state.progress(SheetDetent.Hidden, SheetDetent.FullyExpanded)
+                    },
+                enter = fadeIn(),
+                exit = fadeOut(),
+            )
+        },
+    ) {
+        // The gap that keeps the panel off the status bar goes on the Sheet's own modifier: the library puts its
+        // tap handler after it, so a tap in the gap falls through to the scrim and dismisses.
+        Sheet(modifier = modifier.statusBarsPadding().padding(top = FinoteTheme.sizes.touchTarget)) {
+            CountAsOpenOverlay()
+            SheetSurface(contentPadding = contentPadding, footer = footer, content = content)
         }
     }
 }
@@ -158,7 +153,7 @@ internal fun SheetSurface(
         modifier =
             modifier
                 .fillMaxWidth()
-                .finoteGlass(FinoteTheme.shapes.sheet)
+                .raisedSurface(FinoteTheme.shapes.sheet)
                 .navigationBarsPadding(),
     ) {
         Box(
@@ -167,6 +162,7 @@ internal fun SheetSurface(
                 .padding(vertical = FinoteTheme.spacing.sm)
                 .size(FinoteTheme.sizes.sheetHandleWidth, FinoteTheme.sizes.sheetHandleHeight)
                 .clip(FinoteTheme.shapes.full)
+                // A hairline is too faint for a control the user grabs.
                 .background(FinoteTheme.scheme.outlineVariant),
         )
         // The outer navigationBarsPadding consumed the bar inset, so the keyboard adds only what is above it.

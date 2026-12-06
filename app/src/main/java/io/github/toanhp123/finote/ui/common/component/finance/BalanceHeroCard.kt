@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.component.display.hairlineBorder
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -23,9 +24,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 private const val INCOME_ARROW = "↑"
 
 /**
- * Gradient card with one big [amount] under [label] and two chips: [income] and [net]. Every amount is neutral, because
- * red or green text has no contrast on the gradient. The words carry the meaning: pass the absolute value of an amount
- * that would read as a refund and say so in [label]. A negative [net] gets its minus sign from the formatter.
+ * Card with one big [amount] under [label] and two chips: [income] and [net]. Every amount is neutral, so the figures
+ * stay one color. The words carry the meaning: pass the absolute value of an amount that would read as a refund and
+ * say so in [label]. A negative [net] gets its minus sign from the formatter.
  */
 @Composable
 fun BalanceHeroCard(
@@ -35,21 +36,22 @@ fun BalanceHeroCard(
     net: Long,
     modifier: Modifier = Modifier,
 ) {
-    val hero = FinoteTheme.colors.hero
+    val onSurface = FinoteTheme.scheme.onSurface
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(FinoteTheme.shapes.xl)
-                .background(FinoteTheme.brushes.hero)
+                .background(FinoteTheme.colors.card)
+                .hairlineBorder(FinoteTheme.shapes.xl)
                 .padding(FinoteTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
-        Text(text = label, color = hero.onHero, style = FinoteTheme.typography.material.labelMedium)
+        Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)
         MoneyText(
             amount = amount,
             kind = MoneyKind.Neutral,
-            style = FinoteTheme.typography.amountLarge.copy(color = hero.onHero),
+            style = FinoteTheme.typography.amountLarge.copy(color = onSurface),
             shrinkToFit = true,
         )
         // The column gap (xs) plus this makes `sm` between the amount and the chips.
@@ -70,12 +72,12 @@ private fun HeroChip(
     amount: Long,
     arrow: String? = null,
 ) {
-    val hero = FinoteTheme.colors.hero
+    val onSurface = FinoteTheme.scheme.onSurface
     Row(
         modifier =
             Modifier
                 .clip(FinoteTheme.shapes.full)
-                .background(hero.chipContainer)
+                .background(FinoteTheme.colors.fill)
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -85,15 +87,17 @@ private fun HeroChip(
             Text(
                 text = arrow,
                 modifier = Modifier.clearAndSetSemantics {},
-                color = hero.onHero,
+                color = onSurface,
                 style = FinoteTheme.typography.amountSmall,
             )
         }
-        Text(text = label, color = hero.onHero, style = FinoteTheme.typography.material.labelMedium)
+        Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)
         MoneyText(
             amount = amount,
             kind = MoneyKind.Neutral,
-            style = FinoteTheme.typography.amountSmall.copy(color = hero.onHero),
+            style = FinoteTheme.typography.amountSmall.copy(color = onSurface),
+            // At a large font the chip outgrows the card; the amount shrinks instead of clipping.
+            shrinkToFit = true,
         )
     }
 }

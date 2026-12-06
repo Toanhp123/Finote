@@ -26,7 +26,7 @@ internal val PreviewGreenArgb: Int = CategoryPalette[GREEN_INDEX].toArgb()
 /** Brand theme over the page background, for previews and screenshot tests. Dark mode follows the preview. */
 @Composable
 internal fun FinotePreviewSurface(content: @Composable () -> Unit) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.background(FinoteTheme.colors.background).padding(FinoteTheme.spacing.lg)) {
             content()
         }

@@ -13,27 +13,28 @@ Code outside `ui/common/theme/` reads tokens through `FinoteTheme`. It never cal
 | M3 color role | `FinoteTheme.kt` | `FinoteTheme.scheme.surface` |
 | Income, expense, transfer | `color/FinoteColors.kt` (values in `color/BrandColors.kt`) | `FinoteTheme.colors.income.color` (also `onColor`, `container`, `onContainer`) |
 | Warning (near a limit) | `color/FinoteColors.kt` (values in `color/BrandColors.kt`) | `FinoteTheme.colors.warning.color` (same four roles; `ContrastTest` checks it as text on `card`) |
-| Hero card colors | `color/FinoteColors.kt` | `FinoteTheme.colors.hero.start`, `.end`, `.onHero`, `.chipContainer` |
-| Glass colors | `color/FinoteColors.kt` | `FinoteTheme.colors.glass.fill`, `.solidFill`, `.stroke`. Fill is `surfaceContainerHigh`, so it differs from `card` in both modes. Stroke is `scheme.outline`. `ContrastTest` checks the stroke at 3:1 against `card` |
-| Badge colors | `color/FinoteColors.kt` | `FinoteTheme.colors.badge` (`scheme.error`), `FinoteTheme.colors.badgeRing` (`scheme.onPrimary`). `ContrastTest` checks the dot against the ring, and each background (`primary`, `glass.solidFill`, `card`) against the ring or the dot, at 3:1 |
-| Screen background, card | `color/FinoteColors.kt` | `FinoteTheme.colors.background`, `FinoteTheme.colors.card` |
+| Surface ladder | `color/FinoteColors.kt` | `FinoteTheme.colors.background` (screen, warm off-white `#F6F6F3` / dark `#121211`), `.card` (cards, `surfaceContainerLowest`), `.raised` (sheets, dialogs, nav bar; `surfaceContainerHigh`), `.fill` (chips, inputs, tracks, tiles; `surfaceContainerHighest`, steps off all three surfaces) |
+| Hairline | `color/FinoteColors.kt` | `FinoteTheme.colors.hairline`: one 1dp divider and outline color per mode, a translucent warm dark (light) or warm light (dark) so it reads on every surface. Not a scheme role |
+| On a swatch | `color/FinoteColors.kt` | `FinoteTheme.colors.onSwatch(swatch)`: the tick or icon color (white or near-black, whichever contrasts more) that sits on a user-picked palette color |
+| Badge colors | `color/FinoteColors.kt` | `FinoteTheme.colors.badge` (`scheme.error`), `FinoteTheme.colors.badgeRing` (`scheme.onPrimary`). `ContrastTest` checks the dot against the ring, and each background (`primary`, `raised`, `card`) against the ring or the dot, at 3:1 |
 | Disabled alpha | `color/FinoteColors.kt` | `FinoteTheme.colors.disabledAlpha` (0.38) |
 | Muted alpha | `color/FinoteColors.kt` | `FinoteTheme.colors.mutedAlpha` (0.6; usable but de-emphasized) |
-| Hero gradient | `FinoteBrushes.kt` | `FinoteTheme.brushes.hero` |
 | Dark flag | `FinoteTheme.kt` | `FinoteTheme.isDark` |
-| Text styles | `FinoteTypography.kt` | `FinoteTheme.typography.material.bodyLarge`, `.amountLarge`, `.amountMedium`, `.amountSmall` |
+| Text styles | `FinoteTypography.kt` | `FinoteTheme.typography.material.bodyLarge` (Material roles, all Inter), `.largeTitle` 29/36 bold, `.rowTitle` 15/21 medium, `.rowSubtitle` 13/19, `.sectionLabel` 13/18 semibold, `.amountLarge` 35/42, `.amountMedium` 20/28, `.amountSmall` 15/20 |
+| Dong sign | `FinoteTypography.kt` | `FinoteTheme.typography.currencySign`: a `SpanStyle` at 0.6em that `MoneyText` puts on the dong sign of an amount at `amountMedium` or larger |
 | Spacing | `FinoteSpacing.kt` | `FinoteTheme.spacing.none` 0, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32 |
-| Sizes | `FinoteSizes.kt` | `FinoteTheme.sizes.touchTarget`, `.iconMd`, `.avatar`, `.navBarHeight`, `.badgeDot` 8dp, `.badgeRing` 2dp (ring width around the dot, added on every side), and more |
+| Sizes | `FinoteSizes.kt` | `FinoteTheme.sizes.touchTarget`, `.iconMd`, `.avatar`, `.navBarHeight` 64 (a minimum: the bar grows with the font scale), `.navItemHeight` 32 (the selected pill), `.snackbarMinHeight` 40, `.badgeDot` 8dp, `.badgeRing` 2dp (ring width around the dot, added on every side), and more |
 | Radii | `FinoteRadii.kt` | `FinoteTheme.radii.md` (`Dp`: `sm` 12, `md` 16, `lg` 20, `xl` 24) |
 | Shapes | `FinoteShapes.kt` | `FinoteTheme.shapes.md` (`sm`, `md`, `lg`, `xl`, `full`, `sheet`) |
-| Motion | `FinoteMotion.kt` | `FinoteTheme.motion.standard`, `.emphasized`, `.emphasizedDecelerate`, `.shimmerMillis`, `.standardSize` (spring, `IntSize`), `.expandEnter`, `.expandExit` (rows that open and close under a header: grow down and fade; close faster), `.loadingSpinMillis` 1000, `.pageSlideMillis` 300, `.pageFadeOutMillis` 90, `.pageFadeInMillis` 210, `.pageSlideOffset` (`Dp` 30) |
+| Motion | `FinoteMotion.kt` | `FinoteTheme.motion.standard`, `.sheet` (sheet slide: softer spring, `StiffnessMediumLow`), `.emphasized`, `.emphasizedDecelerate`, `.shimmerMillis`, `.standardSize` (spring, `IntSize`), `.expandEnter`, `.expandExit` (rows that open and close under a header: grow down and fade; close faster), `.loadingSpinMillis` 1000, `.pageSlideMillis` 300, `.pageFadeOutMillis` 90, `.pageFadeInMillis` 210, `.pageSlideOffset` (`Dp` 30) |
 | Category palette | `color/CategoryColors.kt` | `CategoryPalette` (14 colors; the only colors a user may pick) |
 
-- `FinoteTheme { }` is the root. It uses Dynamic Color on Android 12+ and the brand scheme (seed `#006A6A`, TonalSpot, in `color/BrandColors.kt`) on API 26-30. `dynamicColor = false` forces the brand scheme.
-- Income, expense, transfer, and warning colors are fixed. They do not follow Dynamic Color. Hero, glass, background, and card follow the scheme.
-- Amount styles use tabular figures (`tnum`) so digits line up.
+- `FinoteTheme { }` is the root. The color scheme is hand-built in `color/BrandColors.kt`: warm neutrals with a teal accent (`#006A6A`), one light and one dark scheme. There is no Dynamic Color and no wallpaper-derived palette.
+- Income, expense, transfer, and warning colors are fixed per mode. Background, card, raised, fill, and hairline come from the scheme.
+- The font is Inter, bundled in `res/font/`. Amount styles use tabular figures (`tnum`) so digits line up.
+- Labels are sentence case ("Recent activity", not "RECENT ACTIVITY"). `StringCaseTest` fails on an all-capitals label in `vi` and `en`. Do not capitalize with `uppercase()` either.
 - `CategoryIcon` takes the category color as `colorArgb: Int` and derives its tile and tint. `ContrastTest` checks every palette color.
-- Depth is flat. No shadows. Layers are told apart by color: screen background, then card, then floating glass.
+- Depth is flat. No shadows, no blur, no gradients. Layers are told apart by color and a hairline: `background`, then `card`, then `raised`. Cards, fields, sheets, dialogs, and the top edge of the nav bar carry a 1dp hairline. No component draws `scheme.outline` as a frame: it stays a 3:1 control color for the switch and the date picker. `Modifier.raisedSurface(shape)` (fill `raised` plus hairline) and `Modifier.hairlineBorder(shape)` in `display/RaisedSurface.kt` draw it (internal, for components).
 - The fixed money colors in `color/BrandColors.kt` and `shimmerBrush` in `FinoteBrushes.kt` are `internal` helpers of the theme.
 
 ## Components
@@ -43,22 +44,23 @@ All are in `ui/common/component/<group>/`, one main component per file; a small 
 | Group | What goes there |
 |---|---|
 | `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSearchField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `PickerRow`, `ColorPicker`, `ReorderHandle`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
-| `overlay/` | Layers and messages: `FinoteBottomSheet`, `FinoteDialog`, `TagEditDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helper `DatePickerDates` |
-| `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteNavBar` (`FinoteNavItem` is in the same file) |
+| `overlay/` | Layers and messages: `FinoteModalHost`, `FinoteBottomSheet`, `FinoteDialog`, `TagEditDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helpers `DatePickerDates`, `requestFocusAfterOpen` |
+| `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteLargeTopBar` with `FinoteTitleCollapse`, `FinoteNavBar` (`FinoteNavItem` is in the same file) |
 | `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteCardInset`, `FinoteSection`, `FinoteListRow`, `FinoteRowIcon`, `FinoteListDivider`, `FinoteRowList` (with `finoteRowItems`), `FinoteEmptyState`, `FinoteSkeleton`, `FinoteLineChart`, `FinoteColumnChart` (`ChartColumn` is in the same file), `FinoteProgressBar` (`ProgressTone` is in the same file), helper `ListRowLayout` |
 | `finance/` | Finance widgets: `BalanceHeroCard`, `NetWorthChangeLine`, `TransactionRow`, `DayHeader`, `MoneyText`, `CategoryIcon` |
-| `glass/` | Glass effect infrastructure: `HazeLocals` (holds `LocalBlurEnabled`) |
 | `preview/` | Preview infrastructure: `FinotePreviews` (holds `FinotePreviewSurface`) |
 
 A component file sits directly in one group. No group has a sub-group. `DesignSystemKonsistTest` checks this.
 
 | Component | Signature | Use when |
 |---|---|---|
-| `FinoteScaffold` | `(modifier, topBar, bottomBar?, snackbarState, content: (PaddingValues) -> Unit)` | Root of every screen. Owns the blur source. Content gets the padding that clears the floating bar, or only the system nav bar when `bottomBar` is null |
-| `FinoteTopBar` | `(title, modifier, onBack?, actions)` | Screen title, back button, right-side actions |
-| `FinoteNavBar` | `(items: List<FinoteNavItem>, selectedIndex, onSelect, modifier)` | Floating bottom navigation. Pass it as `bottomBar`. `FinoteNavItem(iconRes, label, hasBadge = false)`: `hasBadge` draws a small dot (`colors.badge`, `sizes.badgeDot`, inside a `colors.badgeRing` ring of `sizes.badgeRing`) at the icon's top-end and the content description becomes "label, new" (`nav_item_new_cd`). See the badge rule below |
+| `FinoteScaffold` | `(modifier, topBar, bottomBar?, snackbarState, content: (PaddingValues) -> Unit)` | Root of every screen: a column of `topBar`, the content, then `bottomBar`. The content ends where the bar starts. Its padding is only the system nav bar when `bottomBar` is null |
+| `FinoteTopBar` | `(title, modifier, onBack?, actions)` | Screen title, back button, right-side actions. Every screen that is not a tab root |
+| `FinoteLargeTopBar` | `(title, collapse: FinoteTitleCollapse, modifier, actions)` | The four tab roots only (Overview, Transactions, Budget, Settings): a small title row over a large title (`largeTitle`) that scrolls away as the list scrolls. Get `collapse` from `rememberFinoteTitleCollapse()` and hang `collapse.connection` on the screen root with `nestedScroll`. Only one of the two titles is a heading for a screen reader |
+| `FinoteNavBar` | `(items: List<FinoteNavItem>, selectedIndex, onSelect, modifier)` | Bottom navigation, fixed under the content: a `raised` fill with a top hairline, a label under every icon, the selected tab on a `primaryContainer` pill (`navItemHeight`). At least `navBarHeight` high; it grows with the font scale. Pass it as `bottomBar`. `FinoteNavItem(iconRes, label, hasBadge = false)`: `hasBadge` draws a small dot (`colors.badge`, `sizes.badgeDot`, inside a `colors.badgeRing` ring of `sizes.badgeRing`) at the icon's top-end and the content description becomes "label, new" (`nav_item_new_cd`). See the badge rule below |
+| `FinoteModalHost` | `(modifier, content)` | Wrap the screen once per window. See Overlays |
 | `FinoteBottomSheet` | `(isVisible, onDismiss, modifier, onDismissComplete, footer?, content)` | Pick or edit something without leaving the screen. `onDismissComplete` runs each time the sheet has settled hidden while `isVisible` is false (also on a hidden first composition), never in previews. `footer` is pinned under the scrolled `content`, for a Save button that must stay visible |
-| `FinoteDialog` | `(isVisible, title, confirmText, onConfirm, onDismiss, modifier, text?, isDestructive, dismissText, content?)` | Confirm a destructive or irreversible action. It draws the Cancel and confirm buttons; `isDestructive` makes the confirm button red. `content` is one extra control between the text and the buttons, such as a checkbox row |
+| `FinoteDialog` | `(isVisible, title, confirmText, onConfirm, onDismiss, modifier, text?, isDestructive, dismissText, content?)` | Confirm a destructive or irreversible action. It draws the Cancel and confirm buttons; Back dismisses it; `isDestructive` makes the confirm button red. `content` is one extra control between the text and the buttons, such as a checkbox row |
 | `TagEditDialog` | `(isVisible, title, name, color, errorText?, onNameChange, onColorPick, onSave, onDismiss, modifier)` | Name and color a tag. Stateless and free of `domain/tag`: the caller keeps the draft and maps a refusal or a storage failure to `errorText`. Built on `FinoteDialog`; the content scrolls so the field and every swatch stay reachable at a large font |
 | `FinoteDatePicker` | `(isVisible, selected: LocalDate, onConfirm: (LocalDate), onDismiss, modifier, onDismissComplete)` | Date input. Never expose `DatePickerState` |
 | `FinoteCalendar` | `(selected: LocalDate, onPick: (LocalDate), modifier)` | Bare calendar page without chrome |
@@ -72,7 +74,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `ReorderHandle` | `ReorderableCollectionItemScope.(title, onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?, modifier)` | The drag handle of a reorderable row, `sizes.touchTarget` wide. It also carries the "Move up" and "Move down" accessibility actions; null (first or last row) drops that action. The row merges its descendants so the actions reach it |
 | `ColorPicker` | `(selected, onPick, modifier)` | Pick one color of `CategoryPalette`; `selected` and `onPick` carry the ARGB int |
 | `FinoteSegmented` | `<T>(options, selected, onSelect, label, modifier)` | Pick one of 2-3 options (expense, income, transfer). Four labels do not fit one row at a large font: use a `FlowRow` of `FinoteChip` inside `selectableGroup()` |
-| `BalanceHeroCard` | `(label, amount, income, net, modifier)` | One big amount under a label, with income and net chips. Every amount is neutral; the words carry the meaning. See the gradient rule below |
+| `BalanceHeroCard` | `(label, amount, income, net, modifier)` | One big amount under a label, with income and net chips on `colors.fill`. A plain `card`: no gradient. Every amount is neutral; the words carry the meaning |
 | `NetWorthChangeLine` | `(change: Long, modifier, isCompact: Boolean = false)` | How net worth moved against last month: arrow, signed amount, "vs last month". A rise is income-green, a fall expense-red, zero reads "no change". `isCompact` drops the words, for a list row. The line wraps at a large font scale |
 | `FinoteCard` | `(modifier, onClick?, contentPadding: Dp = spacing.md, content)` | Group content on a separate surface. A card of rows passes `contentPadding = spacing.none` |
 | `FinoteCardInset` | `(modifier, content)` | Non-row content (text, a field, a button) inside a card of rows. Adds the `md` padding the rows add themselves, so a mixed card has one look |
@@ -86,17 +88,17 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `TransactionRow` | `(title, subtitle, amount, kind, iconRes, colorArgb, modifier, fee: Long = 0, isMuted: Boolean = false, onClick?)` | One transaction in a list |
 | `DayHeader` | `(day: TransactionDay, today: LocalDate, showNet: Boolean, modifier)` | The heading of one day in a transaction list: "Today", "Yesterday" or the date, and with `showNet` the day's net as `MoneyText`. It pads its own sides and is a heading for a screen reader |
 | `CategoryIcon` | `(iconRes, colorArgb, contentDescription?, modifier)` | Category or account tile |
-| `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. `shrinkToFit` shrinks down to 50% for large balances |
+| `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. From `amountMedium` up the dong sign is small (`currencySign`) and in `onSurfaceVariant`; `amountSmall` keeps it full size. `shrinkToFit` shrinks down to 50% for large balances; past that floor the text clips |
 | `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action |
 | `FinoteEmptyState` | `(iconRes, title, modifier, message?, action?)` | A list or screen with no data |
 | `FinoteSkeleton` | `(modifier, shape)` | Placeholder block while data loads |
 | `FinoteProgressBar` | `(fraction: Float, tone: ProgressTone, modifier)` | A thin bar for a share of a limit. `fraction` is clamped to 0..1. `ProgressTone`: `Normal` (`scheme.primary`), `Warning` (`colors.warning`), `Over` (`scheme.error`). It has no semantics: the row that holds it says the state in words |
 | `MonthSwitcher` | `(month: YearMonth, isNextEnabled, onPrevious, onNext, modifier)` | Month title between previous and next buttons. The title is a heading |
 
-- Features may import only `Text` and `Icon` from `androidx.compose.material3`. A feature never holds a type of Material 3, Haze, or Compose Unstyled. The wrappers keep that state.
+- Features may import only `Text` and `Icon` from `androidx.compose.material3`. A feature never holds a type of Material 3 or Compose Unstyled. The wrappers keep that state.
 - Icons are vector drawables named `ic_<name>.xml`. `material-icons-extended` is not used.
 - A component used by one feature only (the cash-entry keypad) lives in `ui/<feature>/component/` and still uses tokens. When a second feature needs it, move it to the matching group in `ui/common/component/`.
-- Internal helpers (`FinoteSnackbar`, `finoteGlass`, `SheetSurface`, `DialogCard`, `DatePickerContent`, `SnackbarCard`) are not API. Do not call them from a feature.
+- Internal helpers (`FinoteSnackbar`, `raisedSurface`, `hairlineBorder`, `InlineOverlay`, `CountAsOpenOverlay`, `SheetSurface`, `DialogCard`, `DatePickerContent`, `SnackbarCard`) are not API. Do not call them from a feature.
 
 ## Usage rules
 
@@ -104,7 +106,7 @@ Konsist enforces these in `DesignSystemKonsistTest`, inside `testDebugUnitTest`:
 
 | # | Rule | Scope |
 |---|---|---|
-| 1 | No import from `androidx.compose.material3`, Haze, or Compose Unstyled, except `Text` and `Icon` | `ui/`, not `ui/common/` |
+| 1 | No import from `androidx.compose.material3` or Compose Unstyled, except `Text` and `Icon` | `ui/`, not `ui/common/` |
 | 2 | No `MaterialTheme`, `Color(`, `Color.<Name>` (except `Transparent`, `Unspecified`), `.dp`, `.sp`, `TextStyle(`, `RoundedCornerShape(`, `Brush.` | `ui/`, not `ui/common/theme/` |
 | 3 | No `NumberFormat`, `DecimalFormat`, `String.format(`, `"...".format(` | all production code, not `ui/common/format/` |
 | 4 | A file with a public `@Composable` has `@FinotePreviews` | `ui/common/component/` |
@@ -114,8 +116,9 @@ Rule 2 scans comments and strings too. `import` and `package` lines are skipped.
 
 Only `reviewer` can check these. They are also in `docs/architecture.md`:
 - D1, D2, and D3 below.
-- The hero gradient (`brushes.hero`) is used only by `BalanceHeroCard`, at most once per screen.
-- Glass is only for floating chrome: the nav bar, sheets, the snackbar. Never for content cards.
+- A `raised` surface (`raisedSurface`) is only for what floats above or sits under the content: the nav bar, sheets, dialogs, the snackbar. Never for content cards, which use `card`.
+- The large title is only for the four tab roots. Every other screen uses `FinoteTopBar`.
+- Group labels and headings are sentence case.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
 
 ### Spacing tiers (D3)
@@ -188,22 +191,16 @@ Run both through the `gradle-run` skill.
 - A failed check writes a diff under `app/build/`. Read it. Update the references only when the change is intended.
 - Commit the PNGs together with the code that changed them.
 
-## Blur
+## Overlays
 
-`finoteGlass` is the only place that decides.
+Dialogs, sheets, and the date picker draw in the main window. They do not open an Android window: a new window costs a slow first frame (N-37).
 
-| Android | Behavior |
-|---|---|
-| 31+ | Real blur. `FinoteScaffold` makes a `HazeState` and marks the content as the source. Glass surfaces call Haze `hazeBlur` over it, under `glass.fill` |
-| 26-30 | No blur. The surface draws `glass.solidFill`, fully opaque |
-| Outside a `FinoteScaffold` | Same as 26-30 |
-| Modal sheet, date picker | Always `glass.solidFill`. `ModalSheet` sets `LocalHazeState` to null |
-| Dialog | Always opaque. It draws `colors.card`, no glass |
-
-- The design must look right without blur. Check the no-blur look first.
-- The nav bar blurs on API 31+ and draws the opaque `solidFill` on 26-30. `FinoteBottomSheet`, `FinoteDatePicker`, and `FinoteDialog` run in their own window and never blur: sheets and the date picker take the opaque `solidFill` path, the dialog is an opaque card. Nothing shows through them.
-- layoutlib cannot open a second window. In preview mode (`LocalInspectionMode`) overlays draw inline over a scrim; screenshots render real screens. Call overlays at the screen root, after the body, in one `Box`.
-- `LocalBlurEnabled` (internal) lets a preview switch blur off.
+- `FinoteModalHost { }` wraps the screen once per window: in `MainActivity`, in `CashEntryActivity`, and in the root of an overlay test. Without it an overlay has nowhere to draw. The host fills the window; the overlays draw above its content.
+- Back closes the topmost overlay first. `FinoteDialog` has a `BackHandler` that is on only while `isVisible`. `FinoteBottomSheet` has none of its own: the library handles Back while the sheet is composed, so it also takes Back during its exit animation (the press is swallowed). A `BackHandler` inside the sheet content wins over it.
+- Overlays count themselves (`CountAsOpenOverlay` and `LocalOverlayTracker`). While the count is above zero, the content behind the host is hidden from accessibility, so TalkBack stays inside the overlay. The count drops only after the exit animation ends.
+- `FocusRequester.requestFocusAfterOpen()` waits two frames, then focuses. Call it from a `LaunchedEffect` for a field in a sheet (cash-entry `TextPage`). A dialog does not need it: the library `DialogPanel` already focuses its first focus target when it opens, so the keyboard timing of a dialog comes from the library, not from this helper.
+- The scrim comes from the library `Scrim`. Sheets and dialogs are opaque `raised` surfaces with a hairline. Nothing shows through them.
+- layoutlib cannot open a second window. In preview mode (`LocalInspectionMode`) an overlay draws through `InlineOverlay` (internal): a scrim over its parent, content aligned. It only covers what is drawn before it in the same parent, so call overlays at the screen root, after the body, in one `Box`. `InlineOverlay` is for previews and screenshots only; a feature never calls it.
 
 ## Money display
 
@@ -229,4 +226,3 @@ Every amount on the UI goes through `MoneyText`, which calls `formatMoney(amount
 
 - Reference PNGs were made on Windows. Layoutlib on Linux (GitHub Actions `quality-gate`) may render text a few pixels differently, and `testDebugScreenshotTestDefaultTestSuite` would fail on the first CI run. If it fails only for that reason, decide with the owner: allow a small difference threshold, or generate the references on CI. This is not yet checked on CI.
 - The AGP test suite API (`testOptions.screenshotTests`, engine `0.0.1-alpha16`, flag `android.experimental.enableScreenshotTest`) is experimental. A new AGP version can change the DSL or the task names.
-- Modal blur is unverified (see Blur).

@@ -55,7 +55,7 @@ fun FinoteTextField(
         when {
             errorText != null -> FinoteTheme.colors.expense.color
             isFocused -> FinoteTheme.scheme.primary
-            else -> FinoteTheme.colors.glass.stroke
+            else -> FinoteTheme.scheme.outline
         }
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { if (errorText != null) error(errorText) },

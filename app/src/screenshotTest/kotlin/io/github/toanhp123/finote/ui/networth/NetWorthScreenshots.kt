@@ -70,7 +70,7 @@ private fun NetWorthEmptyPreview() = Frame(NetWorthState(isLoading = false))
 
 @Composable
 private fun Frame(state: NetWorthState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             NetWorthScreen(state = state, onIntent = {}, modifier = Modifier.statusBarsPadding())
         }

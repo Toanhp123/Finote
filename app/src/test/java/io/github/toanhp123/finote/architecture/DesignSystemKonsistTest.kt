@@ -14,7 +14,7 @@ class DesignSystemKonsistTest {
     private val dateFormatter = Regex("""\bDateTimeFormatter\b|\bSimpleDateFormat\b|\bDateFormat\.(?:format|get)""")
     private val publicComposable = Regex("""@Composable\s+(?:public\s+)?fun\s+(?:<[^>]+>\s+)?[A-Z]""")
     private val allowedMaterial = setOf("androidx.compose.material3.Text", "androidx.compose.material3.Icon")
-    private val wrappedLibraries = listOf("androidx.compose.material3", HAZE, UNSTYLED)
+    private val wrappedLibraries = listOf("androidx.compose.material3", UNSTYLED)
 
     private val featureUi = filesIn(UI).filterNot { it.packageName().inPackage(UI_COMMON) }
 
@@ -64,7 +64,7 @@ class DesignSystemKonsistTest {
     @Test
     fun `shared components live in a role subpackage`() {
         val groups =
-            listOf("control", "overlay", "layout", "display", "finance", "glass", "preview")
+            listOf("control", "overlay", "layout", "display", "finance", "preview")
                 .map { "$UI_COMPONENT.$it" }
         filesIn(UI_COMPONENT).assertTrue(testName = "shared components live in a role subpackage") { file ->
             groups.any { file.packageName() == it }
@@ -80,7 +80,6 @@ class DesignSystemKonsistTest {
             }.joinToString("\n")
 
     private companion object {
-        const val HAZE = "dev.chrisbanes.haze"
         const val UNSTYLED = "com.composeunstyled"
     }
 }

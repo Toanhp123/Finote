@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 data class FinoteMotion(
     val standard: SpringSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+    /** A sheet sliding in or out: softer than [standard], so a tall panel reads as a slide, not a pop. */
+    val sheet: SpringSpec<Float> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
     val emphasized: SpringSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
     /** [standard] for a size, such as a card that grows. */

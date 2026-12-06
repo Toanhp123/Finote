@@ -16,12 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import io.github.toanhp123.finote.ui.common.component.glass.finoteGlass
+import io.github.toanhp123.finote.ui.common.component.display.raisedSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** Draws the snackbar of [host] as a glass card. [FinoteScaffold] places it above the bottom bar. */
+/** Draws the snackbar of [host] as a raised card. [FinoteScaffold] places it above the bottom bar. */
 @Composable
 internal fun FinoteSnackbar(
     host: SnackbarHostState,
@@ -62,9 +62,9 @@ internal fun SnackbarCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .finoteGlass(FinoteTheme.shapes.md)
+                .raisedSurface(FinoteTheme.shapes.md)
                 .padding(horizontal = spacing.lg, vertical = spacing.sm)
-                .defaultMinSize(minHeight = FinoteTheme.sizes.navItemHeight),
+                .defaultMinSize(minHeight = FinoteTheme.sizes.snackbarMinHeight),
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {

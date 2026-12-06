@@ -32,7 +32,7 @@ class FinoteSectionTest {
 
     private fun showSection() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 FinoteSection(title = "Accounts") { Text("Body") }
             }
         }
@@ -55,7 +55,7 @@ class FinoteSectionTest {
     @Test
     fun `section card has no content padding`() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.width(300.dp).testTag("box")) {
                     FinoteSection(title = "Accounts") { Box(Modifier.fillMaxWidth().testTag("child")) }
                 }

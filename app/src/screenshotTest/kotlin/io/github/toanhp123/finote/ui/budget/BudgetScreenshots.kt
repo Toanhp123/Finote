@@ -97,7 +97,7 @@ private fun Frame(
     state: BudgetState,
     isBannerShown: Boolean = false,
 ) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             BudgetScreen(
                 state = state,

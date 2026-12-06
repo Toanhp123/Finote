@@ -68,7 +68,7 @@ private fun CashKey(
                 .background(if (isOperator) scheme.secondaryContainer else FinoteTheme.colors.card)
                 .border(
                     FinoteTheme.sizes.border,
-                    if (isOperator) scheme.secondaryContainer else FinoteTheme.colors.glass.stroke,
+                    if (isOperator) scheme.secondaryContainer else FinoteTheme.scheme.outline,
                     FinoteTheme.shapes.md,
                 ).clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = FinoteTheme.spacing.xs, vertical = FinoteTheme.spacing.sm),

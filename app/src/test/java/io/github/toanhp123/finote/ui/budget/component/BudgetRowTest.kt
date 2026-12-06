@@ -37,7 +37,7 @@ class BudgetRowTest {
     private fun show(onEdit: (() -> Unit)?) {
         val status = BudgetStatus(testBudget("b", YearMonth.of(2026, 11)), 400, 0, 1_000, BudgetState.NORMAL, 40)
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 BudgetRow(
                     status = status,
                     title = "Food",

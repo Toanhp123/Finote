@@ -57,7 +57,7 @@ fun FinoteChip(
                 Modifier
                     .clip(FinoteTheme.shapes.full)
                     .background(if (selected) FinoteTheme.scheme.primary else FinoteTheme.colors.card)
-                    .border(FinoteTheme.sizes.border, FinoteTheme.colors.glass.stroke, FinoteTheme.shapes.full)
+                    .border(FinoteTheme.sizes.border, FinoteTheme.scheme.outline, FinoteTheme.shapes.full)
                     .indication(source, LocalIndication.current)
                     .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),

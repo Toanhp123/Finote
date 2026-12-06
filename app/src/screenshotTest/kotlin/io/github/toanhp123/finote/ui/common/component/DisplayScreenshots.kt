@@ -1,9 +1,13 @@
 package io.github.toanhp123.finote.ui.common.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
@@ -38,6 +42,7 @@ import java.time.YearMonth
 
 // 16 characters five times: an 80-character title.
 private const val LONG_TITLE_REPEAT = 5
+private const val LONG_AMOUNT_BOX = 7
 
 private const val CHART_THIS_DAYS = 30
 private const val CHART_LAST_DAYS = 18
@@ -80,6 +85,24 @@ private fun MoneyTextVietnamesePreview() {
             MoneyText(amount = 1_234_567, kind = MoneyKind.Neutral)
             MoneyText(amount = 45_000, kind = MoneyKind.Expense)
             MoneyText(amount = 15_000_000, kind = MoneyKind.Income)
+        }
+    }
+}
+
+/** A long balance at `amountLarge` in a narrow box: it shrinks to fit, and the dong sign stays small. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun MoneyTextLongAmountPreview() {
+    FinotePreviewSurface {
+        Box(Modifier.width(FinoteTheme.sizes.touchTarget * LONG_AMOUNT_BOX)) {
+            MoneyText(
+                amount = 123_456_789_012,
+                kind = MoneyKind.Neutral,
+                modifier = Modifier.fillMaxWidth(),
+                style = FinoteTheme.typography.amountLarge,
+                shrinkToFit = true,
+            )
         }
     }
 }

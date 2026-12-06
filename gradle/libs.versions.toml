@@ -24,7 +24,6 @@ spotless = "8.10.4"
 ktlint = "1.8.0"
 composeRules = "0.6.8"
 konsist = "0.18.1"
-haze = "2.1.0"
 composeUnstyled = "2.10.2"
 reorderable = "3.1.0"
 vico = "3.3.1"
@@ -69,9 +68,8 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
-haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
-haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
 composeunstyled-bottom-sheet = { group = "com.composables", name = "composeunstyled-bottom-sheet", version.ref = "composeUnstyled" }
+composeunstyled-modal = { group = "com.composables", name = "composeunstyled-modal", version.ref = "composeUnstyled" }
 composeunstyled-modal-bottom-sheet = { group = "com.composables", name = "composeunstyled-modal-bottom-sheet", version.ref = "composeUnstyled" }
 composeunstyled-dialog = { group = "com.composables", name = "composeunstyled-dialog", version.ref = "composeUnstyled" }
 composeunstyled-toggle-switch = { group = "com.composables", name = "composeunstyled-toggle-switch", version.ref = "composeUnstyled" }

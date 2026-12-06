@@ -159,7 +159,7 @@ private fun OverviewFutureRowsPreview() = Frame(populated(report = report(hasFut
 
 @Composable
 private fun Frame(state: OverviewState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             OverviewScreen(
                 state = state,

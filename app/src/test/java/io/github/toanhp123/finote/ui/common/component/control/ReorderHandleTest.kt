@@ -29,7 +29,7 @@ class ReorderHandleTest {
     @Test
     fun `a merged row offers only the moves that exist`() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 val listState = rememberLazyListState()
                 val reorderState = rememberReorderableLazyListState(listState) { _, _ -> }
                 LazyColumn(state = listState) {

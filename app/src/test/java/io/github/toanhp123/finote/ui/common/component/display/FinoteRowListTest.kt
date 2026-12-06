@@ -39,7 +39,7 @@ class FinoteRowListTest {
     ) {
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                FinoteTheme(dynamicColor = false) {
+                FinoteTheme {
                     Box(Modifier.width(300.dp).testTag("box")) {
                         FinoteRowList(items = items, isShown = isShown) { Text(it) }
                     }
@@ -84,7 +84,7 @@ class FinoteRowListTest {
     fun `a row hidden later leaves the tree once the exit settles`() {
         var isOpen by mutableStateOf(true)
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 FinoteRowList(items = listOf("a", "b"), isShown = { it != "b" || isOpen }) { Text(it) }
             }
         }

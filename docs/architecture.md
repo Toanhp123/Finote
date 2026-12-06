@@ -99,7 +99,7 @@ Callers outside `ui`:
 Rules 2 and 3 apply to `ui` only. `domain/<f>` and `data/<f>` follow the role folders in Layers; `LayoutKonsistTest` enforces them.
 
 1. Split a package into subfolders only when it mixes two or more roles.
-2. A subfolder should hold three or more files. Exceptions: infrastructure groups (`glass/`, `preview/`) and the `component/` and `logic/` folders of a feature, so every feature has the same shape.
+2. A subfolder should hold three or more files. Exceptions: the infrastructure group `preview/` and the `component/` and `logic/` folders of a feature, so every feature has the same shape.
 3. Do not split when the file suffix already names the role (for example `*Screen`, `*ViewModel`).
 4. At most one level of subfolder under `component/` or `theme/`. A feature may hold sub-features; each sub-feature has its own `component/` and `logic/`.
 
@@ -258,8 +258,8 @@ Machines cannot enforce these. `reviewer` checks them on every branch.
 - `Effect` names describe a one-time command: `NavigateBack`.
 - A one-shot `suspend` read is named `getX`.
 - Test fixtures hold no real bank notification, balance, or account number.
-- The hero gradient (`brushes.hero`) is used only by `BalanceHeroCard`, at most once per screen.
-- Glass (`finoteGlass`) is only for floating chrome: nav bar, snackbar, and the sheet surface. It blurs only in the scaffold; a modal sheet always takes the opaque `solidFill`. Never for content cards.
+- A `raised` surface (`raisedSurface`) is only for the nav bar, snackbar, sheets, and dialogs. Never for content cards. No gradient, blur, or shadow anywhere.
+- The large title (`FinoteLargeTopBar`) is only for the four tab roots.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
 - D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface.
 - D2, lists of rows: rows in a list card fill the card edge to edge and pad themselves. Dividers come from `FinoteRowList` or `finoteRowItems`, never by hand.

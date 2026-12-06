@@ -31,7 +31,7 @@ private fun Frame(
     state: SettingsState,
     isAccessEnabled: Boolean,
 ) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background).statusBarsPadding()) {
             SettingsScreen(state = state, isAccessEnabled = isAccessEnabled, onIntent = {})
         }

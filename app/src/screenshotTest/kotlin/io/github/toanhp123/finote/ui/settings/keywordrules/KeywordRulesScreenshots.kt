@@ -96,7 +96,7 @@ private fun KeywordRulesEmptyPreview() = Screen(KeywordRulesState(system = syste
 
 @Composable
 private fun Screen(state: KeywordRulesState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             KeywordRulesScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

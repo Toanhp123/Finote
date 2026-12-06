@@ -154,6 +154,9 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 18 | `feature/budget` | Should-Have | N6, N7 | ✅ [spec](superpowers/specs/2026-11-27-budget-design.md) |
 | 19 | `feature/net-worth` | Should-Have | | ✅ [spec](superpowers/specs/2026-11-28-net-worth-design.md) |
 | 20 | `feature/tags` ✅, `feature/fts-search` ✅ | Should-Have | N2 | ✅ [spec](superpowers/specs/2026-11-29-tags-search-design.md) |
+| 20b | `feature/ui-v2-foundation` | UI v2 | | 🔧 Đóng N-37 (dialog và sheet vẽ trong cửa sổ chính). Còn phải đo trên máy thật trước khi squash: atrace (không khung nào quá 16 ms), IME trên sheet ở chữ 100% và 200%, Back dự đoán trên sheet và dialog (gồm sheet `EditTransaction` trong `NavDisplay`), TalkBack, bàn phím của hộp thoại thẻ (`requestFocusAfterOpen`). Nếu atrace trượt thì ghi lại N-37. [spec](superpowers/specs/2026-12-06-ui-v2-design.md), [plan](superpowers/plans/2026-12-06-ui-v2-foundation.md) |
+| 20c | `feature/ui-v2-components` | UI v2 | | ⬜ |
+| 20d | `feature/ui-v2-screens` | UI v2 | | ⬜ |
 | 21 | `release/0.3.0` | | | ⬜ |
 
 - **13. `failed-inbox`**: hộp thư thông báo lỗi trong Cài đặt: liệt kê log `FAILED` có dấu hiệu tiền (lọc quảng cáo), bấm để mở form điền sẵn (N2) thành giao dịch tay; từ khóa quảng cáo của user (ẩn, khôi phục); chấm đỏ trên tab Cài đặt và banner "N giao dịch chưa ghi được · Xem" ở danh sách giao dịch. Không có bộ dạy mẫu (đã tách sang 13b). Spec `2026-11-23-failed-inbox-design.md`. Mã xong, chờ user dogfood.
@@ -243,7 +246,13 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
-| N-37 | Mở hoặc đóng dialog và sheet đều giật: mỗi lần mở tạo một cửa sổ mới (khung 38–55ms), đóng mất 24–30ms; bàn phím hiện ngay trong khung bị đứng. Số liệu và gốc rễ: `docs/superpowers/handoff/2026-12-05-dialog-window-jank.md` | Nhánh polish UI tiếp theo |
+| N-38 | UI v2: viền ở chế độ tối của chip, `FinoteSegmented`, bàn phím số và nút phụ còn mờ (đường viền không đủ rõ) | Nhánh 20c |
+| N-39 | UI v2: ở chữ 200%, nhãn thanh điều hướng bị cắt thành "Ngân s…" (`FinoteNavBar.kt`, `maxLines = 1`; thanh đã tự cao lên, đổi sang `maxLines = 2`); nhãn `FinoteSegmented` ở màn nhập tiền mặt gãy giữa từ | Nhánh 20c (viết lại `FinoteSegmented`) |
+| N-40 | UI v2: ảnh chụp màn hình chỉ có tiếng Anh; chưa xem bằng mắt chữ Việt (dấu, Inter fallback từng glyph). Spec mục 7 đòi ảnh `vi` mỗi nhánh | Nhánh 20c |
+| N-41 | UI v2: tiêu đề lớn (`FinoteLargeTopBar`) vẫn thu nhỏ khi thân màn hình không cuộn được; tiêu đề nhỏ vô hình chiếm 2 dòng ở chữ 200% | Nhánh 20d |
+| N-42 | UI v2: Back trong ~150 ms lúc hộp thoại đang đóng đi tới màn hình phía sau (`FinoteDialog` chỉ chặn Back khi `isVisible`) | Khi chạm tới |
+| N-43 | UI v2: test overlay thiếu ca: lớp phủ thứ hai mở lúc lớp đầu đang đóng; test hộp thoại ẩn quá nhẹ; test sheet + hộp thoại chưa assert `screenBackCount`; Box trong của `FinoteModalHost` bọc nội dung (không ảnh hưởng, con `fill` vẫn nhận ràng buộc tối đa) | Khi chạm tới |
+| N-44 | UI v2: test thanh điều hướng tìm tab Cài đặt theo chỉ số, không theo tên | Nhánh 20c |
 
 ## 7. Quyết định
 

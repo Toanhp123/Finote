@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,7 +34,8 @@ import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
-import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.overview.component.BucketList
 import io.github.toanhp123.finote.ui.overview.component.MerchantList
@@ -67,7 +69,7 @@ fun OverviewRoute(
     OverviewScreen(state = state, onIntent = viewModel::onIntent, modifier = modifier, contentPadding = contentPadding)
 }
 
-/** [contentPadding] keeps the last block clear of the floating nav bar. */
+/** [contentPadding] keeps the last block clear of the nav bar. */
 @Composable
 fun OverviewScreen(
     state: OverviewState,
@@ -76,8 +78,10 @@ fun OverviewScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val motion = FinoteTheme.motion
-    Column(modifier = modifier.fillMaxSize()) {
-        FinoteTopBar(title = stringResource(R.string.tab_overview))
+    val collapse = rememberFinoteTitleCollapse()
+    // On the root, so every body under AnimatedContent (scrolling column, lazy list) collapses the title.
+    Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
+        FinoteLargeTopBar(title = stringResource(R.string.tab_overview), collapse = collapse)
         AnimatedContent(
             targetState = bodyOf(state),
             modifier = Modifier.fillMaxSize(),

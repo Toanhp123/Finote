@@ -73,7 +73,7 @@ fun FinoteSearchField(
                         .background(FinoteTheme.colors.card)
                         .border(
                             FinoteTheme.sizes.border,
-                            if (isFocused) FinoteTheme.scheme.primary else FinoteTheme.colors.glass.stroke,
+                            if (isFocused) FinoteTheme.scheme.primary else FinoteTheme.scheme.outline,
                             FinoteTheme.shapes.md,
                         ).padding(start = FinoteTheme.spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),

@@ -126,11 +126,11 @@ private fun FinoteDatePickerOpenPreview() {
 /** The screen the overlay opens over. The overlay is called last, in the same Box, so it covers the whole body. */
 @Composable
 private fun ScreenBehind(overlay: @Composable () -> Unit) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box {
             FinoteScaffold(topBar = { FinoteTopBar(title = "Finote") }) { padding ->
                 Column(
-                    modifier = Modifier.padding(padding).padding(horizontal = FinoteTheme.spacing.lg),
+                    modifier = Modifier.padding(padding.page).padding(horizontal = FinoteTheme.spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
                 ) {
                     BackdropRow("Food", 45_000, MoneyKind.Expense)

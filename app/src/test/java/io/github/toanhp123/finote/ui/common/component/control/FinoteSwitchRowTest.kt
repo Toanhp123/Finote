@@ -36,7 +36,7 @@ class FinoteSwitchRowTest {
 
     private fun showRow(checked: Boolean) {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 FinoteSwitchRow(title = "Trash", checked = checked, onCheckedChange = { reported = it })
             }
         }
@@ -65,7 +65,7 @@ class FinoteSwitchRowTest {
     @Test
     fun `a switch row spans its card width`() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.width(300.dp).testTag("box")) {
                     FinoteSection(title = "Section") {
                         FinoteSwitchRow(

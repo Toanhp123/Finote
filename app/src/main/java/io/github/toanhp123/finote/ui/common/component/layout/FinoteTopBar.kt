@@ -19,11 +19,15 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** A title row. A back button shows when [onBack] is set. [actions] sit at the end. */
+/**
+ * A title row. A back button shows when [onBack] is set. [actions] sit at the end. [titleModifier] goes on the title
+ * before its heading semantics, so it can fade the title or clear its semantics.
+ */
 @Composable
 fun FinoteTopBar(
     title: String,
     modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -48,6 +52,7 @@ fun FinoteTopBar(
             modifier =
                 Modifier
                     .weight(1f)
+                    .then(titleModifier)
                     .padding(horizontal = if (onBack == null) spacing.md else spacing.xs)
                     .semantics { heading() },
             color = FinoteTheme.scheme.onSurface,

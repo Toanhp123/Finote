@@ -112,7 +112,7 @@ private fun KeywordRuleBulkApplyPreview() = Screen(editing.copy(bulkApplyCount =
 
 @Composable
 private fun Screen(state: KeywordRuleEditState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             KeywordRuleEditScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
         }

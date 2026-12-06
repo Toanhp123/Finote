@@ -48,7 +48,7 @@ fun <T> FinoteSegmented(
             modifier
                 .clip(FinoteTheme.shapes.md)
                 .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, FinoteTheme.colors.glass.stroke, FinoteTheme.shapes.md),
+                .border(FinoteTheme.sizes.border, FinoteTheme.scheme.outline, FinoteTheme.shapes.md),
     ) {
         SegmentPill(position = { position }, count = options.size)
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {

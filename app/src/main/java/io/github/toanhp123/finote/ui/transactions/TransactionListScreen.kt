@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,7 +30,8 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
-import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
@@ -95,7 +97,7 @@ fun TransactionListRoute(
     )
 }
 
-/** [contentPadding] keeps the last row clear of the floating nav bar. [isListenerOff] shows the banner. */
+/** [contentPadding] keeps the last row clear of the nav bar. [isListenerOff] shows the banner. */
 @Composable
 fun TransactionListScreen(
     state: TransactionListState,
@@ -106,11 +108,13 @@ fun TransactionListScreen(
     onOpenSetup: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
 ) {
+    val collapse = rememberFinoteTitleCollapse()
     // The dialog is drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            FinoteTopBar(
+        Column(modifier = Modifier.fillMaxSize().nestedScroll(collapse.connection)) {
+            FinoteLargeTopBar(
                 title = stringResource(R.string.tab_transactions),
+                collapse = collapse,
                 actions = {
                     FinoteIconButton(
                         iconRes = R.drawable.ic_search,

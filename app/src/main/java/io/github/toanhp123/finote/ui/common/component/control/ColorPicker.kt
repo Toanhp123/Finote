@@ -81,7 +81,7 @@ private fun Swatch(
                 painter = painterResource(R.drawable.ic_check),
                 contentDescription = null,
                 modifier = Modifier.size(FinoteTheme.sizes.iconSm),
-                tint = FinoteTheme.colors.hero.onHero,
+                tint = FinoteTheme.colors.onSwatch(color),
             )
         }
     }

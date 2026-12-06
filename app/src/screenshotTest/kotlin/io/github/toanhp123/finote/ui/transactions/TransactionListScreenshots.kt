@@ -113,7 +113,7 @@ private fun TransactionListInboxBannerPreview() = Frame(populated().copy(inboxBa
 
 @Composable
 private fun Frame(state: TransactionListState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         // The padding goes on the screen, not the Box: the open sheet then covers the status bar area too.
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             TransactionListScreen(

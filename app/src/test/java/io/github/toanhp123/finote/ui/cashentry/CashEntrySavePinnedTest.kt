@@ -33,7 +33,7 @@ class CashEntrySavePinnedTest {
     // The sheet as the route builds it: the footer holds Save only when the state pins it.
     private fun show(state: CashEntryState) {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Box(Modifier.fillMaxSize()) {
                     SheetSurface(
                         Modifier.align(Alignment.BottomCenter),

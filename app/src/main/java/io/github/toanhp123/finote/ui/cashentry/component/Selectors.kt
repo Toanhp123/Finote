@@ -218,7 +218,7 @@ private fun SelectorRow(
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
                 .clip(FinoteTheme.shapes.md)
                 .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, FinoteTheme.colors.glass.stroke, FinoteTheme.shapes.md)
+                .border(FinoteTheme.sizes.border, FinoteTheme.scheme.outline, FinoteTheme.shapes.md)
                 .clickable(role = Role.Button, onClick = onClick)
                 .clearAndSetSemantics { contentDescription = description }
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),

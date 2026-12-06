@@ -25,7 +25,7 @@ class TransactionRowTest {
     @Test
     fun `fee label and amount are one accessibility node`() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 TransactionRow(
                     title = "Food",
                     subtitle = "Cash",

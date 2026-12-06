@@ -76,7 +76,7 @@ private fun CategoryEditSystemLockedPreview() {
 
 @Composable
 private fun Screen(state: CategoryEditState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             CategoryEditScreen(
                 state = state,

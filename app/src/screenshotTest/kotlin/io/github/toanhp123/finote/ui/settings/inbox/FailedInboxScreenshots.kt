@@ -122,7 +122,7 @@ private fun InboxAdSheetRefusedPreview() =
 
 @Composable
 private fun Frame(state: FailedInboxState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background).statusBarsPadding()) {
             FailedInboxScreen(state = state, onIntent = {})
         }
