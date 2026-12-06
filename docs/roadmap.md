@@ -7,10 +7,10 @@ Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9;
 ## 1. Hiện trạng (2026-11-23)
 
 - Đã xong và nằm trên `dev`: P0 (nền tảng), P1 (lõi dữ liệu, nhập tay), P2a–P2d (bắt thông báo, parser, OTA, đối ánh tài khoản, khử trùng, số dư đầu tự động, gộp và bỏ qua tài khoản, ghép chuyển khoản), nâng cấp clean architecture R1–R6, dọn dẹp nhánh 1–6. Chi tiết ở mục 8.
-- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20: `feature/tags` xong, `feature/fts-search` chưa làm. Tiếp theo: `feature/fts-search` rồi 13b.
+- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Tiếp theo: 13b rồi `release/0.3.0`.
 - Dogfood đóng 2026-11-23 (chỉ Techcombank): APK dogfood (R8) chạy ổn trên máy thật; `EncryptedDatabaseTest` qua trên máy thật; chưa gặp báo lệch số dư; luồng bình thường của bản sửa N-03 đã thử trên máy Vivo.
 - Mẫu thật chỉ gom được của Techcombank (2026-11-22): user không có tài khoản VCB, MB, MoMo. Rule VCB, MB, MoMo chỉ kiểm trên mẫu tổng hợp (D4).
-- DB version 14 (migration 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
+- DB version 15 (migration 14→15 của bước 20: bảng `transaction_fts` và trigger; 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
 - Màn hình đang có: danh sách giao dịch, sheet nhập tiền mặt (Chi, Thu, Chuyển; có chế độ sửa và xóa giao dịch), setup quyền, Cài đặt (bắt thông báo, tài khoản: gộp, bỏ qua). Tài khoản: danh sách gom theo ngân hàng, tạo, sửa, sao chính, sắp xếp, lưu trữ, xóa, gộp, bỏ qua, số đã che. Quản lý danh mục: danh sách theo Chi, Thu và cha-con, tạo, sửa, đổi icon, ẩn, sắp xếp, xóa kèm chuyển giao dịch. Tổng quan (bước 17): chi, thu, ròng của tháng, nhịp chi so với cùng kỳ tháng trước (biểu đồ Vico), chi theo danh mục và cửa hàng; bấm một số mở danh sách báo cáo có tổng khớp. Danh sách giao dịch hiện phí chuyển khoản, đánh dấu dòng ngoài báo cáo, tab "Tất cả" bỏ dòng của tài khoản bị bỏ qua.
 
 ## 2. Nguyên tắc làm việc
@@ -153,7 +153,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 17 | `feature/dashboard` | **Must-Have** (bản cũ ghi nhầm Should-Have) | N6 | ✅ [spec](superpowers/specs/2026-11-25-dashboard-design.md) |
 | 18 | `feature/budget` | Should-Have | N6, N7 | ✅ [spec](superpowers/specs/2026-11-27-budget-design.md) |
 | 19 | `feature/net-worth` | Should-Have | | ✅ [spec](superpowers/specs/2026-11-28-net-worth-design.md) |
-| 20 | `feature/tags` ✅, `feature/fts-search` ⬜ | Should-Have | N2 | 🔧 [spec](superpowers/specs/2026-11-29-tags-search-design.md) |
+| 20 | `feature/tags` ✅, `feature/fts-search` ✅ | Should-Have | N2 | ✅ [spec](superpowers/specs/2026-11-29-tags-search-design.md) |
 | 21 | `release/0.3.0` | | | ⬜ |
 
 - **13. `failed-inbox`**: hộp thư thông báo lỗi trong Cài đặt: liệt kê log `FAILED` có dấu hiệu tiền (lọc quảng cáo), bấm để mở form điền sẵn (N2) thành giao dịch tay; từ khóa quảng cáo của user (ẩn, khôi phục); chấm đỏ trên tab Cài đặt và banner "N giao dịch chưa ghi được · Xem" ở danh sách giao dịch. Không có bộ dạy mẫu (đã tách sang 13b). Spec `2026-11-23-failed-inbox-design.md`. Mã xong, chờ user dogfood.
@@ -164,7 +164,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 - **17. `dashboard`**: dựng `domain/report` (N6) rồi mới vẽ. Luật thu chi: bỏ `TRANSFER`, `ADJUSTMENT`, dòng `excludeFromAnalytics`; phí tính là chi; để sẵn chỗ cho hoàn tiền giảm chi. Biểu đồ: Vico + Compose Canvas.
 - **18. `budget`**: bảng `Budget`; chi theo danh mục lấy từ N6; kết chuyển `carryOverAmount`; cảnh báo tại ngưỡng và 100%, dùng `lastAlertSentThreshold`. Dựng N7 ở đây.
 - **19. `net-worth`**: đọc `AccountBalanceSnapshot`, tự kéo số dư cho tháng thiếu dòng; loại `excludeFromNetWorth`, tài khoản bỏ qua. Mã xong: thẻ trên Tổng quan và màn hình riêng có biểu đồ cột. Chưa thử trên máy thật; đo 16 ms do user (D7).
-- **20. `tags`, `fts-search`**: gắn nhãn trong form (N2); `TransactionFts` trên `merchantName`, `note` (D1).
+- **20. `tags`, `fts-search`**: gắn nhãn trong form (N2); `transaction_fts` (FTS4) trên `merchantName`, `note` (D1), nạp bằng trigger SQL. Màn tìm kiếm mở từ danh sách giao dịch và từ Cài đặt → Nhãn. `SearchBenchmarkTest` (instrumented) chờ user chạy trên máy thật; trượt 50 ms thì thử tùy chọn FTS4 `prefix=`.
 
 DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng dưới 16 ms với 50.000 giao dịch, đo trên máy thật (D7).
 
@@ -239,6 +239,8 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-26 | Mốc "đã xác nhận" (`drift_ack.xml`) lưu SHA-256 của `accountId:T:L`, không phải số dư rõ, nhưng số dư ít entropy nên đọc được file prefs (máy root) thì dò ngược được. Hướng sửa: HMAC bằng khóa Keystore, hoặc thay `L` bằng dấu vết không chứa tiền (số dòng, `updatedAt` lớn nhất) | Bước 32 |
 | N-27 | Cặp ví + ngân hàng lỗi trước khi có `partner_failed` hiện thành hai mục trong hộp thư lỗi (không gộp được) | Khi có mẫu MoMo |
 | N-29 | Tạo danh mục ngay từ bộ chọn trong sheet nhập tiền mặt (kiểu Money Lover), hoãn từ bước 15 | Sau bước 15 |
+| N-30 | `SearchBenchmarkTest` treo trên máy thật (CPU 0%) giữa dòng 40.000 và 45.000 khi seed 50.000 dòng trong một `withWriteTransaction`; chưa rõ nguyên nhân (JDWP bị chặn, chưa có stack). Vì vậy chưa chứng minh trên SQLCipher: "dien" tìm ra "Điện" và thời gian dưới 50 ms. Đã chứng minh: migration 14 → 15 tạo FTS4 `remove_diacritics=2` chạy được | Trước bước 33 (thử seed nhỏ hơn, hoặc chia transaction) |
+| N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
 | N-37 | Mở hoặc đóng dialog và sheet đều giật: mỗi lần mở tạo một cửa sổ mới (khung 38–55ms), đóng mất 24–30ms; bàn phím hiện ngay trong khung bị đứng. Số liệu và gốc rễ: `docs/superpowers/handoff/2026-12-05-dialog-window-jank.md` | Nhánh polish UI tiếp theo |
@@ -268,7 +270,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | Mã | Câu hỏi | Đề xuất | Chốt trước |
 |---|---|---|---|
 | D5 | XLSX cùng lúc với CSV? | CSV trước | Bước 25 |
-| D7 | Ai chạy benchmark trên máy thật? | User, khi tới bước 20 và 30 | Bước 20 |
+| D7 | Ai chạy benchmark trên máy thật? | User, khi tới bước 20 và 30. Bước 20: `SearchBenchmarkTest` đã có, chưa chạy | Bước 20 |
 | D11 | Giao dịch ngày tương lai có tính vào số dư hiện tại không? | Không: số dư hiện tại chỉ tính tới bây giờ | Bước 24 |
 
 ## 8. Đã xong

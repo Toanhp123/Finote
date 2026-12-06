@@ -29,6 +29,7 @@ class InMemoryDatabaseRule(
     override fun starting(description: Description) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val builder = Room.inMemoryDatabaseBuilder<FinoteDatabase>(context).setDriver(AndroidSQLiteDriver())
+        builder.addCallback(TransactionFtsCallback())
         if (seedSystemCategories) builder.addCallback(SystemCategorySeeder(clock))
         // Needs seedSystemCategories: the rules point at the system categories.
         if (seedKeywordRules) builder.addCallback(KeywordRuleSeeder())

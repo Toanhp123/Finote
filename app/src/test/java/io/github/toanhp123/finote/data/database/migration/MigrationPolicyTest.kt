@@ -16,6 +16,7 @@ import io.github.toanhp123.finote.data.category.seed.SystemCategorySeeder
 import io.github.toanhp123.finote.data.category.seed.SystemKeywordRules
 import io.github.toanhp123.finote.data.database.DATABASE_VERSION
 import io.github.toanhp123.finote.data.database.FinoteDatabase
+import io.github.toanhp123.finote.data.database.TransactionFtsCallback
 import io.github.toanhp123.finote.data.notification.repository.NotificationSettlementRepositoryImpl
 import io.github.toanhp123.finote.data.notification.seed.ParserRuleSeeder
 import io.github.toanhp123.finote.data.notification.seed.SystemParserRules
@@ -183,7 +184,7 @@ class MigrationPolicyTest {
         }
 
     @Test
-    fun `version 7 is wiped and opens at the current version`() =
+    fun `version 7 is wiped and reopens with the three triggers`() =
         runTest {
             helper.createDatabase(7).use { connection -> connection.execSQL(insertAccountSql("acc-old")) }
 
@@ -191,6 +192,7 @@ class MigrationPolicyTest {
 
             assertFalse(rowExists("accounts", "acc-old"))
             assertEquals(DATABASE_VERSION.toLong(), longColumn("PRAGMA user_version"))
+            assertEquals(3L, longColumn("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'"))
         }
 
     @Test
@@ -416,6 +418,63 @@ class MigrationPolicyTest {
         }
 
     @Test
+    fun `v14 rows are backfilled into the index with their rowid`() =
+        runTest {
+            helper.createDatabase(14).use { connection ->
+                V8_ROWS.forEach(connection::execSQL)
+                connection.execSQL(
+                    "INSERT INTO transactions (id, amount, type, accountId, timestamp, merchantName, note, source, " +
+                        "excludeFromAnalytics, createdAt, updatedAt, deletedAt) VALUES ('tx-duong', 1000, 'EXPENSE', " +
+                        "'acc-a', 1, 'Đường Láng', '', 'MANUAL', 0, 1, 1, 5)",
+                )
+            }
+
+            helper.runMigrationsAndValidate(15, FINOTE_MIGRATIONS).close()
+
+            assertEquals(2L, longColumn("SELECT COUNT(*) FROM transaction_fts"))
+            assertEquals(
+                0L,
+                longColumn(
+                    "SELECT COUNT(*) FROM transactions t JOIN transaction_fts f ON f.transactionId = t.id " +
+                        "WHERE f.docid != t.rowid",
+                ),
+            )
+            // The soft-deleted row is indexed too: queries filter `deletedAt`, the index does not.
+            assertEquals(
+                1L,
+                longColumn("SELECT COUNT(*) FROM transaction_fts WHERE transaction_fts MATCH 'duong*'"),
+            )
+        }
+
+    @Test
+    fun `after migration an edit replaces the old text`() =
+        runTest {
+            helper.createDatabase(14).use { connection ->
+                V8_ROWS.forEach(connection::execSQL)
+                connection.execSQL(
+                    "INSERT INTO transactions (id, amount, type, accountId, timestamp, merchantName, note, source, " +
+                        "excludeFromAnalytics, createdAt, updatedAt) VALUES ('tx-duong', 1000, 'EXPENSE', " +
+                        "'acc-a', 1, 'Đường Láng', '', 'MANUAL', 0, 1, 1)",
+                )
+            }
+            openWithPolicy().close()
+
+            // The reopen ran the migration; this update goes through the migrated triggers.
+            AndroidSQLiteDriver().open(context.getDatabasePath(TEST_DB).path).use { connection ->
+                connection.execSQL("UPDATE transactions SET merchantName = 'Highlands' WHERE id = 'tx-duong'")
+            }
+
+            assertEquals(
+                0L,
+                longColumn("SELECT COUNT(*) FROM transaction_fts WHERE transaction_fts MATCH 'duong*'"),
+            )
+            assertEquals(
+                1L,
+                longColumn("SELECT COUNT(*) FROM transaction_fts WHERE transaction_fts MATCH 'high*'"),
+            )
+        }
+
+    @Test
     fun `migrated schema validates`() = runTest { migrateKeyedRows() }
 
     private suspend fun migrateKeyedRows() {
@@ -429,6 +488,7 @@ class MigrationPolicyTest {
                 .databaseBuilder<FinoteDatabase>(context, TEST_DB)
                 .setDriver(AndroidSQLiteDriver())
                 .applyMigrationPolicy()
+                .addCallback(TransactionFtsCallback())
                 .addCallback(SystemCategorySeeder(clock))
                 .addCallback(KeywordRuleSeeder())
                 .addCallback(SystemAccountSeeder(clock))

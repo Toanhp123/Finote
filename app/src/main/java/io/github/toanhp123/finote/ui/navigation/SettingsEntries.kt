@@ -67,6 +67,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onClose = { backStack.removeLastOrNull() },
+            onOpenSearch = { tagId -> openPage(backStack, Search(tagId)) },
             contentPadding = padding,
         )
     }

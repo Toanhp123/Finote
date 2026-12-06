@@ -11,6 +11,11 @@ internal const val PHONE = "spec:width=360dp,height=640dp"
 @Preview(name = "Large font", device = PHONE, fontScale = 2f)
 internal annotation class ScreenPreviews
 
+/** Light and font scale 2: the two looks that decide whether a sheet or a row of chips fits. */
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Large font", device = PHONE, fontScale = 2f)
+internal annotation class LightAndLarge
+
 /** The trio on a tall phone, so one image shows a long form and the actions under it. */
 @Preview(name = "Light", device = "spec:width=360dp,height=1500dp")
 @Preview(name = "Dark", device = "spec:width=360dp,height=1500dp", uiMode = Configuration.UI_MODE_NIGHT_YES)

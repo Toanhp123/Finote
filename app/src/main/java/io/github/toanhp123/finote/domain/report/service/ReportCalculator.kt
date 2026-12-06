@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.domain.report.service
 
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
+import io.github.toanhp123.finote.domain.report.model.IncomeExpense
 import io.github.toanhp123.finote.domain.report.model.MerchantTotal
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
@@ -69,6 +70,30 @@ object ReportCalculator {
                         .thenByDescending { it.tx.id },
                 ).map { ReportRow(it.tx, it.amount) }
         return ReportRows(rows, rows.sumExact { it.amount })
+    }
+
+    /**
+     * Income and expense of [rows] by the report rules, with no month or ignored-account rule: the caller picks the
+     * rows. [accountId] is the filtered account, null for all; a fee counts only from its source account.
+     * Overflow, or an expense of `Long.MIN_VALUE` (the UI negates it), throws [ArithmeticException].
+     */
+    fun totals(
+        rows: List<Transaction>,
+        accountId: String?,
+    ): IncomeExpense {
+        var income = 0L
+        var expense = 0L
+        for (row in rows.filter { it.deletedAt == null && !it.isExcludedFromAnalytics }) {
+            when (row.type) {
+                TransactionType.INCOME -> income = Math.addExact(income, row.amount)
+                TransactionType.EXPENSE -> expense = Math.addExact(expense, row.amount)
+                TransactionType.REFUND -> expense = Math.subtractExact(expense, row.amount)
+                TransactionType.TRANSFER, TransactionType.ADJUSTMENT -> Unit
+            }
+            if (accountId == null || row.accountId == accountId) expense = Math.addExact(expense, row.feeAmount)
+        }
+        if (expense == Long.MIN_VALUE) throw ArithmeticException("expense out of range")
+        return IncomeExpense(income, expense)
     }
 
     /** Spending up to the same day of the previous month. A future row of the current month stays off the curve. */

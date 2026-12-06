@@ -62,7 +62,7 @@ Table `transaction_fts`, an `@Fts4` Room entity `TransactionFtsEntity` (Konsist:
 - `body` TEXT. The folded text: `coalesce(merchantName, '') || ' ' || coalesce(note, '')` (a NULL would blank the whole body), with `đ`→`d` and `Đ`→`D` by `replace()`. Case and other diacritics are folded by the tokenizer.
 - Tokenizer `unicode61`, argument `remove_diacritics=2` (section 3).
 
-Triggers on `transactions`. One shared function holds their SQL (`CREATE TRIGGER IF NOT EXISTS`). It runs in the migration, and in one `RoomDatabase.Callback` (`onCreate` and `onDestructiveMigration`). That callback is added in every place that builds the database: `createFinoteDatabase`, `InMemoryDatabaseRule`, and `MigrationPolicyTest`'s open helper. A test fails if a fresh DB has no triggers.
+Triggers on `transactions`. One shared function holds their SQL (`CREATE TRIGGER IF NOT EXISTS`). It runs in the migration, and in one `RoomDatabase.Callback` (`onCreate` and `onOpen`; not `onDestructiveMigration`: Room calls it after dropping the tables and before recreating them, so `transactions` does not exist yet, and its destructive path skips `onCreate`, so `onOpen` creates the missing triggers). That callback is added in every place that builds the database: `createFinoteDatabase`, `InMemoryDatabaseRule`, and `MigrationPolicyTest`'s open helper. A test fails if a fresh DB has no triggers.
 - AFTER INSERT: insert `(docid = new.rowid, transactionId = new.id, body = fold(new))`.
 - AFTER UPDATE OF `merchantName`, `note`: delete by `docid = old.rowid`, insert again.
 - AFTER DELETE: delete by `docid = old.rowid`. (Hard delete comes with trash purge, step 26.)
@@ -72,7 +72,7 @@ Triggers on `transactions`. One shared function holds their SQL (`CREATE TRIGGER
 Migration 14 → 15: create the table and triggers, then backfill with `INSERT INTO transaction_fts(docid, transactionId, body) SELECT rowid, id, <fold> FROM transactions`. The `docid` must be set, or the triggers would later delete the wrong rows. The migration test edits an old row after migrating and checks the old text is gone and the new text is found.
 
 Query:
-- Tokens: fold the user's text in Kotlin (`đ`→`d`, `Đ`→`D`), then take the runs of letters and digits (`[\p{L}\p{N}]+`), the same split `unicode61` makes. Each token becomes `"token"*`; all must match (FTS4 default AND). Quotes, `-`, `*` and other symbols never reach `MATCH`, so no user text can break the query. No token left → no `MATCH`.
+- Tokens: fold the user's text in Kotlin (`đ`→`d`, `Đ`→`D`), then take the runs of letters and digits (`[\p{L}\p{N}]+`), the same split `unicode61` makes. Each token becomes `"token*"` (the star inside the quotes; FTS4 reads `"token"*` as a whole-token match, not a prefix); all must match (FTS4 default AND). Quotes, `-`, `*` and other symbols never reach `MATCH`, so no user text can break the query. No token left → no `MATCH`.
 - Shape: `t.id IN (SELECT transactionId FROM transaction_fts WHERE transaction_fts MATCH :q)`, never a join, so it can sit inside an `OR`.
 - A number query: `(t.id IN (...) OR t.amount = :n)`, only when the whole query is one number. Parse: digits with `.` or `,` as thousands separators in groups of three, optional `k` or `K` (×1,000), no decimals. `0`, a minus sign, a bad grouping, or a value past `Long` (`multiplyExact`) → not a number, text only. "grab 50k" is text only.
 - Filters in the same SQL: `timestamp` range, account (source, or destination of a transfer, as `Transaction.touches`), category (a parent also matches its children), tags as `EXISTS (SELECT 1 FROM transaction_tag_cross_ref r WHERE r.transactionId = t.id AND r.tagId IN (:tagIds))` (any of the selected tags; a join would repeat rows), `deletedAt IS NULL`.
@@ -116,7 +116,7 @@ Pairing (step 5) and unpairing: a notification row loses `isPairable` once edite
 - Top: text field with focus on open (a new house component in `ui/common/component/`, since `FinoteTextField` needs a label and Material `TextField` is banned; add `ic_search.xml`).
 - Under it, filter chips with the current `FinoteChip`: time, account, category, tag. Time choices: all time (default), this month, last month, this year. No custom range in this step: a trip that spans two months is found by its tag with "all time". Each chip opens a picker; a set chip shows its value; the picker has a "Clear" action (no ✕ on the chip, so `FinoteChip` is unchanged).
 - Then the total line (section 6), then results grouped by day, reusing `TransactionRow` and its day header with the day net hidden (the total line covers it).
-- Tap opens the edit sheet only when `isOpenable` allows it (archived or ignored accounts are read-only), as in the list and report screens.
+- Tap opens the edit sheet only when `isOpenable` allows it (archived or ignored accounts are read-only), as in the list and report screens. An `ADJUSTMENT` row in the results does not open.
 - A row matched by its note still shows its usual subtitle (merchant first). Accepted trade-off of reusing `TransactionRow`.
 - Empty states: nothing typed and no filter → a hint; no match → "no results".
 - Typing is debounced (about 150 ms) before the query runs.

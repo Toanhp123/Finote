@@ -50,7 +50,6 @@ import io.github.toanhp123.finote.ui.settings.keywordruleedit.KeywordRuleEditVie
 import io.github.toanhp123.finote.ui.settings.keywordrules.KeywordRulesRoute
 import io.github.toanhp123.finote.ui.settings.logs.NotificationLogsRoute
 import io.github.toanhp123.finote.ui.setup.SetupRoute
-import io.github.toanhp123.finote.ui.transactions.TransactionListRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -104,16 +103,7 @@ fun FinoteNavHost(
                 entryProvider<NavKey> {
                     overviewEntry(backStack, padding)
                     overviewPushedEntries(backStack, padding)
-                    entry<Transactions> {
-                        TransactionListRoute(
-                            viewModel = hiltViewModel(),
-                            snackbarState = snackbarState,
-                            onOpenSetup = { openSetup(backStack) },
-                            onOpenEditor = { id -> openEditor(backStack, id) },
-                            onOpenInbox = { openFailedInbox(backStack) },
-                            contentPadding = padding,
-                        )
-                    }
+                    transactionsEntries(backStack, snackbarState, padding)
                     budgetEntry(backStack, padding)
                     settingsEntries(backStack, snackbarState, padding)
                     accountEditEntry(backStack, snackbarState, padding, scope)

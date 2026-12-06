@@ -34,6 +34,8 @@ fun createFinoteDatabase(
         .databaseBuilder<FinoteDatabase>(context, name)
         .setDriver(SQLCipherDriver(passphrase, null, null))
         .applyMigrationPolicy()
+        // Triggers only: they need no rows, so the order against the seeders does not matter.
+        .addCallback(TransactionFtsCallback())
         .addCallback(SystemCategorySeeder(clock))
         // After the categories: the rules point at their `sys_*` rows.
         .addCallback(KeywordRuleSeeder())

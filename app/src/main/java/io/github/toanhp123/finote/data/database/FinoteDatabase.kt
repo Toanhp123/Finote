@@ -22,6 +22,8 @@ import io.github.toanhp123.finote.data.notification.local.dao.UserIgnoreKeywordD
 import io.github.toanhp123.finote.data.notification.local.entity.NotificationLogEntity
 import io.github.toanhp123.finote.data.notification.local.entity.ParserRuleEntity
 import io.github.toanhp123.finote.data.notification.local.entity.UserIgnoreKeywordEntity
+import io.github.toanhp123.finote.data.search.local.dao.SearchDao
+import io.github.toanhp123.finote.data.search.local.entity.TransactionFtsEntity
 import io.github.toanhp123.finote.data.tag.local.dao.TagDao
 import io.github.toanhp123.finote.data.tag.local.entity.TagEntity
 import io.github.toanhp123.finote.data.tag.local.entity.TransactionTagCrossRef
@@ -30,7 +32,7 @@ import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
 
 /** Schema version. Raising it needs a new `app/schemas/.../N.json` and a migration; see `MigrationPolicy.kt`. */
-const val DATABASE_VERSION = 14
+const val DATABASE_VERSION = 15
 
 @Database(
     entities =
@@ -48,6 +50,7 @@ const val DATABASE_VERSION = 14
             CategoryKeywordRuleEntity::class,
             BudgetEntity::class,
             BudgetMonthEntity::class,
+            TransactionFtsEntity::class,
         ],
     version = DATABASE_VERSION,
     exportSchema = true,
@@ -68,6 +71,8 @@ abstract class FinoteDatabase : RoomDatabase() {
     abstract fun transferPairDao(): TransferPairDao
 
     abstract fun tagDao(): TagDao
+
+    abstract fun searchDao(): SearchDao
 
     abstract fun parserRuleDao(): ParserRuleDao
 

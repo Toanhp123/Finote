@@ -5,39 +5,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
-import io.github.toanhp123.finote.domain.transaction.model.TransactionDay
 import io.github.toanhp123.finote.ui.common.ObserveEffects
+import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
-import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
-import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
@@ -48,15 +41,12 @@ import io.github.toanhp123.finote.ui.transactions.component.FailedInboxBanner
 import io.github.toanhp123.finote.ui.transactions.component.ListenerOffBanner
 import io.github.toanhp123.finote.ui.transactions.component.ReconcileSheet
 import io.github.toanhp123.finote.ui.transactions.component.TransactionFilterChips
-import io.github.toanhp123.finote.ui.transactions.logic.DayLabel
-import io.github.toanhp123.finote.ui.transactions.logic.dayLabel
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
 import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 private const val SKELETON_ROWS = 6
 
@@ -67,6 +57,7 @@ fun TransactionListRoute(
     onOpenSetup: () -> Unit,
     onOpenEditor: (String) -> Unit,
     onOpenInbox: () -> Unit,
+    onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -100,6 +91,7 @@ fun TransactionListRoute(
         contentPadding = contentPadding,
         isListenerOff = !rememberNotificationListenerEnabled(),
         onOpenSetup = onOpenSetup,
+        onOpenSearch = onOpenSearch,
     )
 }
 
@@ -112,11 +104,21 @@ fun TransactionListScreen(
     contentPadding: PaddingValues = PaddingValues(),
     isListenerOff: Boolean = false,
     onOpenSetup: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
 ) {
     // The dialog is drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            FinoteTopBar(title = stringResource(R.string.tab_transactions))
+            FinoteTopBar(
+                title = stringResource(R.string.tab_transactions),
+                actions = {
+                    FinoteIconButton(
+                        iconRes = R.drawable.ic_search,
+                        contentDescription = stringResource(R.string.search_title),
+                        onClick = onOpenSearch,
+                    )
+                },
+            )
             if (isListenerOff) {
                 ListenerOffBanner(
                     onClick = onOpenSetup,
@@ -244,47 +246,6 @@ private fun DayList(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun DayHeader(
-    day: TransactionDay,
-    today: LocalDate,
-    showNet: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val label =
-        when (val label = dayLabel(day.date, today, LocalConfiguration.current.locales[0])) {
-            DayLabel.Today -> stringResource(R.string.transactions_today)
-            DayLabel.Yesterday -> stringResource(R.string.transactions_yesterday)
-            is DayLabel.Date -> label.text
-        }
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f).semantics { heading() },
-            color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.titleSmall,
-        )
-        if (showNet) DayNet(day.net)
-    }
-}
-
-// MoneyText writes the sign itself, so a negative net goes in as its absolute value with the Expense kind.
-@Composable
-private fun DayNet(net: Long) {
-    when {
-        net > 0 -> MoneyText(net, MoneyKind.Income)
-        net < 0 -> MoneyText(Math.negateExact(net), MoneyKind.Expense)
-        else -> MoneyText(0, MoneyKind.Neutral)
     }
 }
 

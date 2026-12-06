@@ -8,6 +8,7 @@ import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
+import io.github.toanhp123.finote.domain.report.model.IncomeExpense
 import io.github.toanhp123.finote.domain.report.model.MerchantTotal
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportInput
@@ -353,5 +354,69 @@ class ReportCalculatorTest {
         for (s in parts) {
             assertFalse(s, s.contains("7654321") || s.contains("7_654_321") || s.contains("Highlands"))
         }
+    }
+
+    @Test
+    fun `totals leave out transfer principal, adjustment and excluded rows`() {
+        val rows =
+            listOf(
+                row(TransactionType.INCOME, 500_000),
+                row(TransactionType.EXPENSE, 100_000, fee = 1_000),
+                row(TransactionType.TRANSFER, 2_000_000, fee = 3_000),
+                adjustment(AdjustmentDirection.IN, 50_000, at = noon),
+                row(TransactionType.EXPENSE, 9_000).copy(isExcludedFromAnalytics = true),
+                row(TransactionType.INCOME, 7_000).copy(deletedAt = 1),
+            )
+        assertEquals(IncomeExpense(500_000, 104_000), ReportCalculator.totals(rows, null))
+    }
+
+    @Test
+    fun `a refund lowers the expense`() {
+        val rows = listOf(row(TransactionType.EXPENSE, 200_000), row(TransactionType.REFUND, 50_000))
+        assertEquals(IncomeExpense(0, 150_000), ReportCalculator.totals(rows, null))
+    }
+
+    @Test
+    fun `a fee counts only from its source account`() {
+        val transfer = row(TransactionType.TRANSFER, 1_000_000, fee = 3_000) // from A to B
+        assertEquals(3_000L, ReportCalculator.totals(listOf(transfer), A).expense)
+        assertEquals(0L, ReportCalculator.totals(listOf(transfer), B).expense)
+        assertEquals(3_000L, ReportCalculator.totals(listOf(transfer), null).expense)
+    }
+
+    @Test
+    fun `totals of one month and one top-level category equal rows of that bucket`() {
+        val input =
+            input(
+                row(TransactionType.EXPENSE, 100_000, category = "c1"),
+                row(TransactionType.EXPENSE, 50_000, category = "p"),
+                row(TransactionType.EXPENSE, 7_000, category = "other"),
+                categories = listOf(category("p"), category("c1", parent = "p"), category("other")),
+            )
+        val bucket = ReportCalculator.rows(input, month, cat("p"))
+        val picked = input.transactions.filter { it.categoryId == "p" || it.categoryId == "c1" }
+        assertEquals(bucket.total, ReportCalculator.totals(picked, null).expense)
+    }
+
+    @Test
+    fun `a child category total equals expenseByCategory of the child`() {
+        val input =
+            input(
+                row(TransactionType.EXPENSE, 100_000, category = "c1"),
+                row(TransactionType.REFUND, 30_000, category = "c1"),
+                row(TransactionType.EXPENSE, 50_000, category = "p"),
+                categories = listOf(category("p"), category("c1", parent = "p")),
+            )
+        val child = input.transactions.filter { it.categoryId == "c1" }
+        assertEquals(report(input).expenseByCategory["c1"], ReportCalculator.totals(child, null).expense)
+    }
+
+    @Test
+    fun `totals overflow and a minimum expense throw`() {
+        val big = Long.MAX_VALUE / 2 + 1
+        val twice = listOf(row(TransactionType.EXPENSE, big), row(TransactionType.EXPENSE, big))
+        assertThrows(ArithmeticException::class.java) { ReportCalculator.totals(twice, null) }
+        val minimum = listOf(row(TransactionType.REFUND, Long.MAX_VALUE), row(TransactionType.REFUND, 1))
+        assertThrows(ArithmeticException::class.java) { ReportCalculator.totals(minimum, null) }
     }
 }

@@ -468,4 +468,15 @@
     <string name="net_worth_chart_cd">純資産(%1$s〜%2$s)</string>
     <string name="net_worth_error">純資産を読み込めませんでした</string>
     <string name="net_worth_empty">純資産に含まれる口座がありません</string>
+    <string name="search_title">取引を検索</string>
+    <string name="search_time">期間</string>
+    <string name="search_time_all">すべての期間</string>
+    <string name="search_time_this_month">今月</string>
+    <string name="search_time_last_month">先月</string>
+    <string name="search_time_this_year">今年</string>
+    <string name="search_clear">フィルターを解除</string>
+    <string name="search_total_note">支出と収入のみ集計</string>
+    <string name="search_empty_hint">店名、メモ、金額を入力</string>
+    <string name="search_no_results">取引が見つかりません</string>
+    <string name="cd_clear">クリア</string>
 </resources>

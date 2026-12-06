@@ -128,11 +128,11 @@ class TagsSettingsViewModelTest {
         }
 
     @Test
-    fun `a tap opens the dialog with the tag and Save renames it`() =
+    fun `edit opens the dialog with the tag and Save renames it`() =
         runTest(mainRule.dispatcher) {
             val (vm, repo) = viewModel(testTag(id = "t", name = "Tết"))
 
-            vm.onIntent(TagsSettingsIntent.TagClicked("t"))
+            vm.onIntent(TagsSettingsIntent.EditClicked("t"))
             assertEquals("t", vm.edit().id)
             assertEquals("Tết", vm.edit().draft.name)
             vm.onIntent(TagsSettingsIntent.TagDraftColorPicked(0xFF00FF00.toInt()))
@@ -141,6 +141,21 @@ class TagsSettingsViewModelTest {
             assertNull(vm.state.value.dialog)
             assertEquals("Tết 2", repo.stored.getValue("t").name)
             assertEquals(0xFF00FF00.toInt(), repo.stored.getValue("t").color)
+        }
+
+    @Test
+    fun `tag click opens search with that tag`() =
+        runTest(mainRule.dispatcher) {
+            val (vm, _) = viewModel(testTag(id = "t", name = "Tết"))
+
+            vm.effects.test {
+                vm.onIntent(TagsSettingsIntent.TagClicked("t"))
+                runCurrent()
+
+                assertEquals(TagsSettingsEffect.OpenSearch("t"), awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+            assertNull(vm.state.value.dialog)
         }
 
     @Test

@@ -13,6 +13,7 @@ import io.github.toanhp123.finote.data.budget.repository.NotificationPromptRepos
 import io.github.toanhp123.finote.data.category.repository.CategoryRepositoryImpl
 import io.github.toanhp123.finote.data.category.repository.KeywordRuleRepositoryImpl
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
+import io.github.toanhp123.finote.data.search.repository.SearchRepositoryImpl
 import io.github.toanhp123.finote.data.setup.repository.SetupRepositoryImpl
 import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
@@ -26,6 +27,7 @@ import io.github.toanhp123.finote.domain.budget.repository.NotificationPromptRep
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.repository.KeywordRuleRepository
 import io.github.toanhp123.finote.domain.common.TransactionRunner
+import io.github.toanhp123.finote.domain.search.repository.SearchRepository
 import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
 import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
@@ -66,6 +68,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindTransferPairRepository(impl: TransferPairRepositoryImpl): TransferPairRepository
+
+    @Binds
+    fun bindSearchRepository(impl: SearchRepositoryImpl): SearchRepository
 
     @Binds
     fun bindSetupRepository(impl: SetupRepositoryImpl): SetupRepository

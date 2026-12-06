@@ -483,4 +483,15 @@
     <string name="net_worth_chart_cd">Net worth from %1$s to %2$s</string>
     <string name="net_worth_error">Couldn\'t load net worth</string>
     <string name="net_worth_empty">No account counts toward net worth</string>
+    <string name="search_title">Search transactions</string>
+    <string name="search_time">Time</string>
+    <string name="search_time_all">All time</string>
+    <string name="search_time_this_month">This month</string>
+    <string name="search_time_last_month">Last month</string>
+    <string name="search_time_this_year">This year</string>
+    <string name="search_clear">Clear filter</string>
+    <string name="search_total_note">Counts expense and income only</string>
+    <string name="search_empty_hint">Type a merchant, note or amount</string>
+    <string name="search_no_results">No transactions found</string>
+    <string name="cd_clear">Clear</string>
 </resources>

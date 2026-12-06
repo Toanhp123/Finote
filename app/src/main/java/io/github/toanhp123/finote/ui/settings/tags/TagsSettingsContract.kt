@@ -46,7 +46,7 @@ data class TagEditDraft(
 sealed interface TagsSettingsIntent {
     data object AddClicked : TagsSettingsIntent
 
-    /** A row was tapped. For now it opens the edit dialog. */
+    /** A row was tapped. It opens the search screen with this tag chosen. */
     data class TagClicked(
         val id: String,
     ) : TagsSettingsIntent
@@ -84,4 +84,9 @@ sealed interface TagsSettingsIntent {
 sealed interface TagsSettingsEffect {
     /** A write failed; the route shows a snackbar. */
     data object ActionFailed : TagsSettingsEffect
+
+    /** The route opens the search screen filtered by this tag. */
+    data class OpenSearch(
+        val tagId: String,
+    ) : TagsSettingsEffect
 }

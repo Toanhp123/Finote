@@ -13,6 +13,7 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
+import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitch
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
@@ -63,6 +64,18 @@ private fun FinoteTextFieldPreview() {
             FinoteTextField(value = "", onValueChange = {}, label = "Note", placeholder = "Placeholder")
             FinoteTextField(value = "Lunch", onValueChange = {}, label = "Note", maxLength = 20)
             FinoteTextField(value = "Lunch", onValueChange = {}, label = "Note", errorText = "Required")
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteSearchFieldPreview() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            FinoteSearchField(value = "", onValueChange = {}, placeholder = "Search transactions")
+            FinoteSearchField(value = "pho bo", onValueChange = {}, placeholder = "Search transactions")
         }
     }
 }

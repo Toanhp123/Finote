@@ -42,11 +42,11 @@ All are in `ui/common/component/<group>/`, one main component per file; a small 
 
 | Group | What goes there |
 |---|---|
-| `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `PickerRow`, `ColorPicker`, `ReorderHandle`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
+| `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSearchField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `PickerRow`, `ColorPicker`, `ReorderHandle`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
 | `overlay/` | Layers and messages: `FinoteBottomSheet`, `FinoteDialog`, `TagEditDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helper `DatePickerDates` |
 | `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteNavBar` (`FinoteNavItem` is in the same file) |
 | `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteCardInset`, `FinoteSection`, `FinoteListRow`, `FinoteRowIcon`, `FinoteListDivider`, `FinoteRowList` (with `finoteRowItems`), `FinoteEmptyState`, `FinoteSkeleton`, `FinoteLineChart`, `FinoteColumnChart` (`ChartColumn` is in the same file), `FinoteProgressBar` (`ProgressTone` is in the same file), helper `ListRowLayout` |
-| `finance/` | Finance widgets: `BalanceHeroCard`, `NetWorthChangeLine`, `TransactionRow`, `MoneyText`, `CategoryIcon` |
+| `finance/` | Finance widgets: `BalanceHeroCard`, `NetWorthChangeLine`, `TransactionRow`, `DayHeader`, `MoneyText`, `CategoryIcon` |
 | `glass/` | Glass effect infrastructure: `HazeLocals` (holds `LocalBlurEnabled`) |
 | `preview/` | Preview infrastructure: `FinotePreviews` (holds `FinotePreviewSurface`) |
 
@@ -65,6 +65,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteButton` | `(text, onClick, modifier, style, enabled, isLoading, leadingIcon?)` | Every button. `style`: `Primary`, `Secondary`, `Ghost`, `Danger` |
 | `FinoteIconButton` | `(iconRes, contentDescription, onClick, modifier, enabled)` | Icon-only action. 48dp touch target |
 | `FinoteTextField` | `(value, onValueChange, label, modifier, placeholder?, errorText?, maxLength?, singleLine, keyboardOptions, keyboardActions, visualTransformation)` | Text input with label, hint, error, counter. `visualTransformation` shows the value differently (digit grouping for an amount) while `value` stays raw |
+| `FinoteSearchField` | `(value, onValueChange, placeholder, modifier, focusRequester: FocusRequester? = null)` | The text field of a search screen: search icon first, a clear button ("Clear") last once there is text, one line. The Search key drops the focus and closes the keyboard. Pass a `focusRequester` to focus it on open. Built on `BasicTextField`, so a feature never needs Material `TextField` |
 | `FinoteSwitch` | `(checked, onCheckedChange, modifier, enabled)` | On/off setting. `onCheckedChange = null` draws it only; a `toggleable` parent owns the tap and the label |
 | `FinoteSwitchRow` | `(title, checked, onCheckedChange, modifier, indent: Dp = spacing.none)` | A settings row with a title and a switch. The whole row is one `toggleable` target with `Role.Switch`. `indent` as in `FinoteListRow` |
 | `FinoteChip` | `(text, selected, onClick, modifier, iconRes?)` | Filter or single choice in a row |
@@ -83,6 +84,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteRowIcon` | `(iconRes, tint, modifier)` | A leading icon for a row, centered in a `sizes.avatar` box. Use it for every leading icon that is not a `CategoryIcon`, so the titles of one list line up |
 | `PickerRow` | `(title, isSelected, onClick, modifier, icon: Int? = null, colorArgb: Int = 0, indent: Dp = spacing.none, reserveLeading: Boolean = false)` | A pick in a list: the chosen row shows a check and `selected` semantics. `reserveLeading = true` keeps an empty `sizes.avatar` slot for a row without an icon (a "none" pick), so its title lines up with the other rows |
 | `TransactionRow` | `(title, subtitle, amount, kind, iconRes, colorArgb, modifier, fee: Long = 0, isMuted: Boolean = false, onClick?)` | One transaction in a list |
+| `DayHeader` | `(day: TransactionDay, today: LocalDate, showNet: Boolean, modifier)` | The heading of one day in a transaction list: "Today", "Yesterday" or the date, and with `showNet` the day's net as `MoneyText`. It pads its own sides and is a heading for a screen reader |
 | `CategoryIcon` | `(iconRes, colorArgb, contentDescription?, modifier)` | Category or account tile |
 | `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. `shrinkToFit` shrinks down to 50% for large balances |
 | `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action |

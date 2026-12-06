@@ -40,7 +40,7 @@ class TagsSettingsViewModel
                 }
 
                 is TagsSettingsIntent.TagClicked -> {
-                    openEdit(intent.id)
+                    sendEffect(TagsSettingsEffect.OpenSearch(intent.id))
                 }
 
                 is TagsSettingsIntent.EditClicked -> {

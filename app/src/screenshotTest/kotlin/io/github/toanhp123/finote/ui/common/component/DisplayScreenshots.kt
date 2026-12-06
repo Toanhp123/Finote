@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.transaction.model.TransactionDay
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
@@ -22,6 +23,7 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
+import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.NetWorthChangeLine
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
@@ -31,6 +33,7 @@ import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import java.time.LocalDate
 import java.time.YearMonth
 
 // 16 characters five times: an 80-character title.
@@ -172,6 +175,21 @@ private fun FinoteListRowPreview() {
                 },
                 trailing = { MoneyText(amount = 45_000, kind = MoneyKind.Expense) },
             )
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun DayHeaderPreview() {
+    val today = LocalDate.of(2026, 11, 5)
+    FinotePreviewSurface {
+        Column {
+            DayHeader(TransactionDay(today, 250_000, emptyList()), today, showNet = true)
+            DayHeader(TransactionDay(today.minusDays(1), -85_000, emptyList()), today, showNet = true)
+            DayHeader(TransactionDay(today.minusDays(9), 0, emptyList()), today, showNet = true)
+            DayHeader(TransactionDay(today.minusYears(1), 120_000, emptyList()), today, showNet = false)
         }
     }
 }

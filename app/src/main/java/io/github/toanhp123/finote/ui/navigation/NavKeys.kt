@@ -119,3 +119,12 @@ data class ReportList(
     // A merchant name must never reach a log or crash report.
     override fun toString() = "ReportList(month=$month, kind=$kind)"
 }
+
+/** The transaction search screen, pushed on top of [Transactions]. [tagId] opens it with that tag chosen. */
+@Serializable
+data class Search(
+    val tagId: String? = null,
+) : NavKey {
+    // A search must never reach a log or crash report with its tag.
+    override fun toString() = "Search"
+}

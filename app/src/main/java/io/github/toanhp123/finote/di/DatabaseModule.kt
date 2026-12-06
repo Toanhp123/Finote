@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.data.category.local.dao.CategoryDao
 import io.github.toanhp123.finote.data.category.local.dao.CategoryKeywordRuleDao
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.createFinoteDatabase
+import io.github.toanhp123.finote.data.search.local.dao.SearchDao
 import io.github.toanhp123.finote.data.tag.local.dao.TagDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransactionDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
@@ -61,4 +62,7 @@ object DatabaseModule {
 
     @Provides
     fun provideTagDao(db: FinoteDatabase): TagDao = db.tagDao()
+
+    @Provides
+    fun provideSearchDao(db: FinoteDatabase): SearchDao = db.searchDao()
 }

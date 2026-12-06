@@ -44,6 +44,7 @@ fun TagsSettingsRoute(
     viewModel: TagsSettingsViewModel,
     snackbarState: FinoteSnackbarState,
     onClose: () -> Unit,
+    onOpenSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -53,6 +54,7 @@ fun TagsSettingsRoute(
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             TagsSettingsEffect.ActionFailed -> scope.launch { snackbarState.show(failed) }
+            is TagsSettingsEffect.OpenSearch -> onOpenSearch(effect.tagId)
         }
     }
     TagsSettingsScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)

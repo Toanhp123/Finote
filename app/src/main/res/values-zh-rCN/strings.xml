@@ -468,4 +468,15 @@
     <string name="net_worth_chart_cd">净资产(%1$s至%2$s)</string>
     <string name="net_worth_error">无法加载净资产</string>
     <string name="net_worth_empty">没有计入净资产的账户</string>
+    <string name="search_title">搜索交易</string>
+    <string name="search_time">时间</string>
+    <string name="search_time_all">全部时间</string>
+    <string name="search_time_this_month">本月</string>
+    <string name="search_time_last_month">上月</string>
+    <string name="search_time_this_year">今年</string>
+    <string name="search_clear">清除筛选</string>
+    <string name="search_total_note">仅统计支出和收入</string>
+    <string name="search_empty_hint">输入商户名、备注或金额</string>
+    <string name="search_no_results">未找到交易</string>
+    <string name="cd_clear">清除</string>
 </resources>

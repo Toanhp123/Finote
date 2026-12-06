@@ -5,30 +5,8 @@ import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
-import io.github.toanhp123.finote.ui.common.format.formatDayDate
-import java.time.LocalDate
-import java.util.Locale
 
 private val MerchantTypes = setOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND)
-
-fun dayLabel(
-    date: LocalDate,
-    today: LocalDate,
-    locale: Locale,
-): DayLabel =
-    when (date) {
-        today -> {
-            DayLabel.Today
-        }
-
-        today.minusDays(1) -> {
-            DayLabel.Yesterday
-        }
-
-        else -> {
-            DayLabel.Date(formatDayDate(date, today, locale))
-        }
-    }
 
 /** An adjustment reads as income or expense by its direction, so it gets a sign and a color. */
 fun moneyKindOf(transaction: Transaction): MoneyKind =
@@ -91,15 +69,4 @@ fun rowSubtitle(
         label,
         merchant ?: transaction.note.takeIf { it.isNotBlank() },
     ).joinToString(" · ")
-}
-
-/** What a day header says. Today and yesterday are words the screen takes from `strings.xml`. */
-sealed interface DayLabel {
-    data object Today : DayLabel
-
-    data object Yesterday : DayLabel
-
-    data class Date(
-        val text: String,
-    ) : DayLabel
 }

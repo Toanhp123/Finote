@@ -491,4 +491,15 @@
     <string name="net_worth_chart_cd">Tài sản ròng từ %1$s đến %2$s</string>
     <string name="net_worth_error">Không tải được tài sản ròng</string>
     <string name="net_worth_empty">Chưa có tài khoản nào được tính vào tài sản ròng</string>
+    <string name="search_title">Tìm giao dịch</string>
+    <string name="search_time">Thời gian</string>
+    <string name="search_time_all">Mọi lúc</string>
+    <string name="search_time_this_month">Tháng này</string>
+    <string name="search_time_last_month">Tháng trước</string>
+    <string name="search_time_this_year">Năm nay</string>
+    <string name="search_clear">Xóa lọc</string>
+    <string name="search_total_note">Chỉ tính chi và thu</string>
+    <string name="search_empty_hint">Gõ tên cửa hàng, ghi chú hoặc số tiền</string>
+    <string name="search_no_results">Không tìm thấy giao dịch</string>
+    <string name="cd_clear">Xóa</string>
 </resources>
