@@ -62,6 +62,9 @@ sealed interface TransactionListIntent {
     data object InboxBannerClicked : TransactionListIntent
 
     data object InboxBannerClosed : TransactionListIntent
+
+    /** Subscribes every source of the screen again; does nothing unless the list failed. */
+    data object RetryClicked : TransactionListIntent
 }
 
 sealed interface TransactionListEffect {

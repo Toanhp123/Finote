@@ -78,7 +78,14 @@ private fun OverviewNoBasisPreview() =
 private fun OverviewNoDataPreview() =
     Frame(populated().copy(hasTransactions = false, report = null, netWorth = NetWorthCardUi.Hidden))
 
-// No row yet but accounts hold money: the card shows above the empty state.
+// No row yet and the listener is off: the empty state offers to turn capture on.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNoDataListenerOffPreview() =
+    Frame(populated().copy(hasTransactions = false, report = null), isListenerOff = true)
+
+// No row yet but accounts hold money: the hero card shows the net worth row above the empty state.
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
@@ -108,12 +115,25 @@ private fun OverviewNetWorthNegativePreview() =
 @Composable
 private fun OverviewNetWorthLoadingPreview() = Frame(populated().copy(netWorth = NetWorthCardUi.Loading))
 
+// The first load: no figure yet, so the card and the blocks are skeletons under the month header.
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
-// A user with rows moving to another month: the header stays and the body loads.
 private fun OverviewLoadingPreview() =
     Frame(OverviewState(month = NOVEMBER, currentMonth = NOVEMBER, hasTransactions = true))
+
+// Moving to an earlier month: the old figures stay, dimmed, until the new month arrives.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewMonthChangePreview() = Frame(populated().copy(isLoading = true, month = NOVEMBER.minusMonths(1)))
+
+// A storage error before the first answer: only the month header and Retry.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewFirstErrorPreview() =
+    Frame(OverviewState(isLoading = false, hasError = true, month = NOVEMBER, currentMonth = NOVEMBER))
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -177,7 +197,10 @@ private fun OverviewVietnamesePreview() =
     )
 
 @Composable
-private fun Frame(state: OverviewState) {
+private fun Frame(
+    state: OverviewState,
+    isListenerOff: Boolean = false,
+) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             OverviewScreen(
@@ -185,6 +208,7 @@ private fun Frame(state: OverviewState) {
                 onIntent = {},
                 modifier = Modifier.statusBarsPadding(),
                 contentPadding = PaddingValues(bottom = FinoteTheme.spacing.xxl),
+                isListenerOff = isListenerOff,
             )
         }
     }

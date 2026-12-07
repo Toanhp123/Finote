@@ -263,6 +263,75 @@ class TransactionListViewModelTest {
             assertEquals(C, vm.state.value.selectedAccountId)
         }
 
+    @Test
+    fun `retry recovers after an account query fails`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            fakeTx.transactionsFlow.value = listOf(tx(TransactionType.EXPENSE, 10_000, at = ROW_AT))
+            accounts.observeFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            accounts.observeFailure = null
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            assertTrue(vm.state.value.isLoading)
+            runCurrent()
+
+            assertFalse(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+            assertEquals(1, vm.state.value.days.size)
+        }
+
+    @Test
+    fun `retry recovers after a listing query fails`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            fakeTx.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            fakeTx.failObserve = null
+            fakeTx.transactionsFlow.value = listOf(tx(TransactionType.EXPENSE, 10_000, at = ROW_AT))
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            runCurrent()
+
+            assertFalse(vm.state.value.hasError)
+            assertEquals(1, vm.state.value.days.size)
+        }
+
+    @Test
+    fun `retry restarts the inbox alert banner`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            fakeTx.failObserve = StorageException(SQLiteException("disk"))
+            inbox.observeFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+            assertEquals(0, vm.state.value.inboxBannerCount)
+
+            fakeTx.failObserve = null
+            inbox.observeFailure = null
+            inbox.items.value = listOf(inboxItem("a"))
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            runCurrent()
+
+            assertEquals(1, vm.state.value.inboxBannerCount)
+        }
+
+    @Test
+    fun `retry does nothing without an error`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val vm = open()
+            val subscriptions = fakeTx.observedAccountIds.size
+
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            runCurrent()
+
+            assertFalse(vm.state.value.isLoading)
+            assertEquals(subscriptions, fakeTx.observedAccountIds.size)
+        }
+
     private fun row(
         id: String,
         type: TransactionType = TransactionType.EXPENSE,

@@ -2,10 +2,12 @@ package io.github.toanhp123.finote.ui.common.component.finance
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import java.time.YearMonth
 
 private const val INCOME_ARROW = "↑"
 
@@ -27,6 +30,9 @@ private const val INCOME_ARROW = "↑"
  * Card with one big [amount] under [label] and two quiet lines: [income] and [net]. Every amount is neutral, so the
  * figures stay one color. The words carry the meaning: pass the absolute value of an amount that would read as a
  * refund and say so in [label]. A negative [net] gets its minus sign from the formatter.
+ * [month] is the month the figures belong to: when it changes, [amount] slides up for a later month and down for an
+ * earlier one; null never slides. A [footer] sits under a hairline, edge to edge, so a clickable one can reach the
+ * card's corners.
  */
 @Composable
 fun BalanceHeroCard(
@@ -35,6 +41,8 @@ fun BalanceHeroCard(
     income: Long,
     net: Long,
     modifier: Modifier = Modifier,
+    month: YearMonth? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val onSurface = FinoteTheme.scheme.onSurface
     Column(
@@ -43,26 +51,48 @@ fun BalanceHeroCard(
                 .fillMaxWidth()
                 .clip(FinoteTheme.shapes.xl)
                 .background(FinoteTheme.colors.card)
-                .hairlineBorder(FinoteTheme.shapes.xl)
-                .padding(FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+                .hairlineBorder(FinoteTheme.shapes.xl),
     ) {
-        Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)
-        MoneyText(
-            amount = amount,
-            kind = MoneyKind.Neutral,
-            style = FinoteTheme.typography.amountLarge.copy(color = onSurface),
-            shrinkToFit = true,
-        )
-        // The column gap (xs) plus this makes `sm` between the amount and the secondary figures.
-        FlowRow(
-            modifier = Modifier.padding(top = FinoteTheme.spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         ) {
-            HeroFigure(label = stringResource(R.string.balance_income), amount = income, arrow = INCOME_ARROW)
-            HeroFigure(label = stringResource(R.string.balance_net), amount = net)
+            Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)
+            SlidingAmount(amount = amount, month = month)
+            // The column gap (xs) plus this makes `sm` between the amount and the secondary figures.
+            FlowRow(
+                modifier = Modifier.padding(top = FinoteTheme.spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+            ) {
+                HeroFigure(label = stringResource(R.string.balance_income), amount = income, arrow = INCOME_ARROW)
+                HeroFigure(label = stringResource(R.string.balance_net), amount = net)
+            }
         }
+        if (footer != null) {
+            Box(Modifier.fillMaxWidth().height(FinoteTheme.sizes.border).background(FinoteTheme.colors.hairline))
+            footer()
+        }
+    }
+}
+
+private data class MonthAmount(
+    val month: YearMonth?,
+    val amount: Long,
+)
+
+@Composable
+private fun SlidingAmount(
+    amount: Long,
+    month: YearMonth?,
+) {
+    MonthSlideContent(target = MonthAmount(month, amount), monthOf = { it.month }, label = "heroAmount") { figure ->
+        MoneyText(
+            amount = figure.amount,
+            kind = MoneyKind.Neutral,
+            style = FinoteTheme.typography.amountLarge.copy(color = FinoteTheme.scheme.onSurface),
+            shrinkToFit = true,
+        )
     }
 }
 

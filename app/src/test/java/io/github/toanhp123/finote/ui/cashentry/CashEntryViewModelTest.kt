@@ -81,6 +81,28 @@ class CashEntryViewModelTest {
     private val CashEntryViewModel.current get() = state.value
 
     @Test
+    fun `create mode starts with the given type and an empty amount`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+
+            val viewModel =
+                cashEntryViewModel(
+                    null,
+                    accounts,
+                    categories,
+                    transactions,
+                    clock,
+                    startType = TransactionType.TRANSFER,
+                )
+            runCurrent()
+            val s = viewModel.current
+
+            assertEquals(TransactionType.TRANSFER, s.type)
+            assertEquals("", s.expression)
+            assertEquals(AmountResult.Empty, s.result)
+        }
+
+    @Test
     fun `opens with last used account and categories`() =
         runTest(mainRule.dispatcher) {
             seed()

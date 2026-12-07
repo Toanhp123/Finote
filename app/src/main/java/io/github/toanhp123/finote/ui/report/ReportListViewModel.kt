@@ -12,11 +12,14 @@ import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportRowsUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.navigation.ReportList
+import io.github.toanhp123.finote.ui.report.logic.byDay
 import io.github.toanhp123.finote.ui.report.logic.toFilter
 import io.github.toanhp123.finote.ui.report.logic.yearMonth
 import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
 
 /** The live rows of one report slice. The list follows the database, so a row moved away leaves it at once. */
 @HiltViewModel(assistedFactory = ReportListViewModel.Factory::class)
@@ -27,9 +30,10 @@ class ReportListViewModel
         observeRows: ObserveReportRowsUseCase,
         observeAccounts: ObserveAccountsUseCase,
         observeCategories: ObserveCategoriesUseCase,
+        private val clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<ReportListState, ReportListIntent, ReportListEffect>(
-            ReportListState(month = key.yearMonth(), filter = key.toFilter()),
+            ReportListState(month = key.yearMonth(), filter = key.toFilter(), today = LocalDate.now(clock)),
             isDebuggable,
         ) {
         @AssistedFactory
@@ -54,6 +58,8 @@ class ReportListViewModel
                             isLoading = false,
                             hasError = false,
                             rows = rows.rows,
+                            today = LocalDate.now(clock),
+                            days = rows.rows.byDay(clock.zone),
                             total = rows.total,
                             accountsById = accountList.associateBy(Account::id),
                             categoriesById = categoryList.associateBy { it.id },

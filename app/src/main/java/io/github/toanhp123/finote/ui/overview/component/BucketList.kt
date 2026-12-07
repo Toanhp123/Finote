@@ -1,22 +1,16 @@
 package io.github.toanhp123.finote.ui.overview.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -27,8 +21,10 @@ import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.common.component.display.ExpandChevron
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
+import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.format.displayName
@@ -138,8 +134,10 @@ private fun BucketRow(
             },
         )
         if (hasBar) {
-            ShareBar(
-                barFraction = (share ?: 0) / PERCENT_BASE,
+            // A negative bucket has no share, so its bar is the empty track.
+            FinoteProgressBar(
+                fraction = (share ?: 0) / PERCENT_BASE,
+                tone = ProgressTone.Normal,
                 modifier =
                     Modifier.padding(
                         start = FinoteTheme.spacing.md,
@@ -148,25 +146,6 @@ private fun BucketRow(
                     ),
             )
         }
-    }
-}
-
-// A negative bucket has no share, so its bar is the empty track.
-@Composable
-private fun ShareBar(
-    barFraction: Float,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = FinoteTheme.scheme
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(FinoteTheme.sizes.barHeight)
-                .clip(FinoteTheme.shapes.full)
-                .background(scheme.surfaceVariant),
-    ) {
-        Box(Modifier.fillMaxWidth(barFraction).fillMaxHeight().background(scheme.primary))
     }
 }
 

@@ -116,12 +116,13 @@ class CashEntryFromLogViewModelTest {
         item: FailedInboxItem? = inboxItem(),
         categories: FakeCategoryRepository = FakeCategoryRepository(),
         rules: FakeKeywordRuleRepository = FakeKeywordRuleRepository(),
+        startType: TransactionType? = null,
     ): CashEntryViewModel {
         accounts.stored[CASH_ID] = testAccount(CASH_ID).copy(bankPackageName = PKG)
         accounts.stored[BANK_ID] = testAccount(BANK_ID).copy(sortOrder = 1)
         inbox.identifiers += AccountIdentifier(PKG, IdentifierKind.ACCOUNT, "1234", CASH_ID)
         inbox.item = item
-        return fromLogViewModel(ITEM_ID, inbox, accounts, categories, transactions, clock, rules, tags)
+        return fromLogViewModel(ITEM_ID, inbox, accounts, categories, transactions, clock, rules, tags, startType)
             .also { runCurrent() }
     }
 
@@ -149,6 +150,14 @@ class CashEntryFromLogViewModelTest {
             assertEquals(LocalDate.of(2026, 11, 3), s.date)
             assertEquals(SourceText("Card spend", "A made-up text"), s.sourceText)
             assertFalse(s.isDateMissing)
+        }
+
+    @Test
+    fun `start type is ignored in from-log mode`() =
+        runTest(mainRule.dispatcher) {
+            val s = open(startType = TransactionType.TRANSFER).current
+
+            assertEquals(TransactionType.EXPENSE, s.type)
         }
 
     private fun cafeRule() =

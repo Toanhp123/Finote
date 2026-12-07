@@ -74,6 +74,8 @@ class CashEntryViewModel
         @Assisted("transaction") private val transactionId: String?,
         // Not null: the sheet books this failed inbox item (from-log mode). Then [transactionId] is null.
         @Assisted("inbox") private val inboxItemId: String?,
+        // The type a new transaction starts with; ignored in edit and from-log mode, which take it from their source.
+        @Assisted("type") startType: TransactionType?,
         private val observeUsableAccounts: ObserveUsableAccountsUseCase,
         private val observeCategories: ObserveCategoriesUseCase,
         private val observeTags: ObserveTagsUseCase,
@@ -91,6 +93,12 @@ class CashEntryViewModel
     ) : BaseViewModel<CashEntryState, CashEntryIntent, CashEntryEffect>(
             CashEntryState(
                 date = LocalDate.now(clock),
+                type =
+                    if (transactionId == null && inboxItemId == null) {
+                        startType ?: TransactionType.EXPENSE
+                    } else {
+                        TransactionType.EXPENSE
+                    },
                 isEditing = transactionId != null,
                 isLoading = transactionId != null || inboxItemId != null,
             ),
@@ -101,6 +109,7 @@ class CashEntryViewModel
             fun create(
                 @Assisted("transaction") transactionId: String?,
                 @Assisted("inbox") inboxItemId: String? = null,
+                @Assisted("type") startType: TransactionType? = null,
             ): CashEntryViewModel
         }
 

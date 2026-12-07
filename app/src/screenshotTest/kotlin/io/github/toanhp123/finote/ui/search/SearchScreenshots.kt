@@ -78,6 +78,12 @@ private fun SearchNoResultsPreview() =
 private fun SearchRefundTotalPreview() =
     Frame(base(SearchFilter(text = "an"), results().copy(totals = IncomeExpense(income = 0, expense = -230_000))))
 
+// Vietnamese labels: the day headers read "Hôm nay" and "Hôm qua", the rows share one card per day.
+@PreviewTest
+@Preview(name = "Vietnamese", device = PHONE, locale = "vi")
+@Composable
+private fun SearchVietnamesePreview() = Frame(base(SearchFilter(text = "an", time = SearchTime.THIS_MONTH), results()))
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable

@@ -24,6 +24,7 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
             onOpenInbox = { openFailedInbox(backStack) },
             // A second tap while a search is on top does nothing, so a double tap cannot stack it.
             onOpenSearch = { if (backStack.lastOrNull() !is Search) backStack.add(Search()) },
+            onAddTransaction = { startType -> openAddTransaction(backStack, startType) },
             contentPadding = padding.bar,
         )
     }

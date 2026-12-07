@@ -126,8 +126,17 @@ private fun fadeThrough(motion: FinoteMotion): ContentTransform =
     fadeIn(tween(motion.pageFadeInMillis, delayMillis = motion.pageFadeOutMillis)) togetherWith
         fadeOut(tween(motion.pageFadeOutMillis))
 
-/** The edit sheet. It has no inline UI: the sheet opens its own window, so the list below stays visible. */
+/** The cash entry sheets, edit and create. They draw in the main window over the page below, which stays visible. */
 private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey>) {
+    entry<AddTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
+        CashEntryRoute(
+            viewModel =
+                hiltViewModel<CashEntryViewModel, CashEntryViewModel.Factory>(
+                    creationCallback = { it.create(null, null, key.type) },
+                ),
+            onClose = { closeEditor(backStack, key) },
+        )
+    }
     entry<EditTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
         CashEntryRoute(
             viewModel =

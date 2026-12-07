@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -79,5 +81,17 @@ class NetWorthMonthRowTest {
         assertTrue("change must be under the total", b.change.top >= b.total.bottom)
         assertEquals(b.month.left.value, b.total.left.value, 0.5f)
         assertEquals(b.month.left.value, b.change.left.value, 0.5f)
+    }
+
+    @Test
+    fun `month and total are one merged semantics node`() {
+        show(width = 340.dp, fontScale = 1f)
+
+        // One merged node reads the month and the total together.
+        rule
+            .onAllNodes(
+                hasText(formatMonthYear(month.month, Locale.US)) and
+                    hasText(formatMoney(month.total, MoneyKind.Neutral, Locale.US)),
+            ).assertCountEquals(1)
     }
 }

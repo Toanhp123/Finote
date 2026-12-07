@@ -21,10 +21,17 @@ import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.report.logic.byDay
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 private val NOVEMBER: YearMonth = YearMonth.of(2026, 11)
+
+// A fixed "today": rows 3 days after the first are today, 2 days after are yesterday. The rows carry no real clock.
+private val TODAY: LocalDate = LocalDate.of(2026, 11, 6)
+private val ZONE: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
 private const val DAY_MILLIS = 86_400_000L
 private val FIRST = Instant.parse("2026-11-03T05:00:00Z").toEpochMilli()
 
@@ -69,6 +76,21 @@ private fun ReportListMerchantPreview() =
         ),
     )
 
+// Vietnamese labels: two rows on one day share a card with a divider, and the headers read "Hôm nay" and "Hôm qua".
+@PreviewTest
+@Preview(name = "Vietnamese", device = PHONE, locale = "vi")
+@Composable
+private fun ReportListVietnamesePreview() =
+    Frame(
+        loaded(
+            ReportFilter.ByCategory("sys_food"),
+            spend("a", 45_000, 3, "Highlands Coffee"),
+            spend("b", 250_000, 3, "Phở 24"),
+            spend("c", 85_000, 2, "Circle K"),
+            spend("d", 62_000, 0, "Bún chả Hương Liên"),
+        ),
+    )
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
@@ -88,9 +110,11 @@ private fun loaded(
     vararg rows: ReportRow,
 ) = ReportListState(
     isLoading = false,
+    today = TODAY,
     month = NOVEMBER,
     filter = filter,
-    rows = rows.toList(),
+    rows = rows.sortedByDescending { it.transaction.timestamp },
+    days = rows.sortedByDescending { it.transaction.timestamp }.byDay(ZONE),
     total = rows.sumOf { it.amount },
     accountsById = listOf(bank, cash, archived).associateBy { it.id },
     categoriesById = listOf(food).associateBy { it.id },

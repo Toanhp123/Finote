@@ -26,7 +26,8 @@ Code outside `ui/common/theme/` reads tokens through `FinoteTheme`. It never cal
 | Sizes | `FinoteSizes.kt` | `FinoteTheme.sizes.touchTarget`, `.iconMd`, `.avatar` 40, `.barHeight` 6 (progress bar), `.chartStroke` 2.5, `.chartDot` 8, `.chartColumnRadius` 4, `.navBarHeight` 64 (a minimum: the bar grows with the font scale), `.navItemHeight` 32 (the selected pill), `.snackbarMinHeight` 40, `.badgeDot` 8dp, `.badgeRing` 2dp (ring width around the dot, added on every side), and more |
 | Radii | `FinoteRadii.kt` | `FinoteTheme.radii.md` (`Dp`: `sm` 12, `md` 16, `lg` 20, `xl` 24) |
 | Shapes | `FinoteShapes.kt` | `FinoteTheme.shapes.md` (`sm`, `md`, `lg`, `xl`, `full`, `sheet`) |
-| Motion | `FinoteMotion.kt` | `FinoteTheme.motion.standard`, `.sheet` (sheet slide: softer spring, `StiffnessMediumLow`), `.emphasized`, `.emphasizedDecelerate`, `.shimmerMillis`, `.standardSize` (spring, `IntSize`), `.expandEnter`, `.expandExit` (rows that open and close under a header: grow down and fade; close faster), `.loadingSpinMillis` 1000, `.pageSlideMillis` 300, `.pageFadeOutMillis` 90, `.pageFadeInMillis` 210, `.pageSlideOffset` (`Dp` 30) |
+| Motion | `FinoteMotion.kt` | `FinoteTheme.motion.standard`, `.sheet` (sheet slide: softer spring, `StiffnessMediumLow`), `.emphasized`, `.emphasizedDecelerate`, `.shimmerMillis`, `.standardSize` (spring, `IntSize`), `.expandEnter`, `.expandExit` (rows that open and close under a header: grow down and fade; close faster), `.loadingSpinMillis` 1000, `.pageSlideMillis` 300, `.pageFadeOutMillis` 90, `.pageFadeInMillis` 210, `.pageSlideOffset` (`Dp` 30), `.monthSlide` (`IntOffset` tween 220 ms, emphasized decelerate: the figure of a month card moving to another month) |
+| Alpha | `FinoteAlpha.kt` | `STALE_ALPHA` 0.5: the alpha of a figure whose month is still loading. The old value stays, dimmed, until the new one arrives |
 | Category palette | `color/CategoryColors.kt` | `CategoryPalette` (14 colors; the only colors a user may pick) |
 
 - `FinoteTheme { }` is the root. The color scheme is hand-built in `color/BrandColors.kt`: warm neutrals with a teal accent (`#006A6A`), one light and one dark scheme. There is no Dynamic Color and no wallpaper-derived palette.
@@ -74,7 +75,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `ReorderHandle` | `ReorderableCollectionItemScope.(title, onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?, modifier)` | The drag handle of a reorderable row, `sizes.touchTarget` wide. It also carries the "Move up" and "Move down" accessibility actions; null (first or last row) drops that action. The row merges its descendants so the actions reach it |
 | `ColorPicker` | `(selected, onPick, modifier)` | Pick one color of `CategoryPalette`; `selected` and `onPick` carry the ARGB int |
 | `FinoteSegmented` | `<T>(options, selected, onSelect, label, modifier)` | Pick one of 2-3 options (expense, income, transfer). A `fill` track with the chosen segment on `fillSelected` (lighter than the track in both modes), selected label semibold. A label wraps to 2 lines, and a word too wide shrinks to 75% instead of breaking mid-word. Four labels do not fit one row at a large font: use a `FlowRow` of `FinoteChip` inside `selectableGroup()` |
-| `BalanceHeroCard` | `(label, amount, income, net, modifier)` | One big amount (`amountLarge`) under a label, with income and net below it as two quiet secondary-text figures (`onSurfaceVariant`, no chip). A plain `card`: no gradient. Every amount is neutral; the words carry the meaning |
+| `BalanceHeroCard` | `(label, amount, income, net, modifier, month: YearMonth? = null, footer: (@Composable () -> Unit)? = null)` | One big amount (`amountLarge`) under a label, with income and net below it as two quiet secondary-text figures (`onSurfaceVariant`, no chip). A plain `card`: no gradient. Every amount is neutral; the words carry the meaning. A new `month` slides the big amount in `monthSlide`; the same month swaps in place. `footer` is a slot under a hairline at the bottom of the card (Overview puts the net worth row there) |
 | `NetWorthChangeLine` | `(change: Long, modifier, isCompact: Boolean = false)` | How net worth moved against last month: arrow, signed amount, "vs last month". A rise is income-green, a fall expense-red, zero reads "no change". `isCompact` drops the words, for a list row. The line wraps at a large font scale |
 | `FinoteCard` | `(modifier, onClick?, contentPadding: Dp = spacing.md, content)` | Group content on a separate surface. A card of rows passes `contentPadding = spacing.none` |
 | `FinoteCardInset` | `(modifier, content)` | Non-row content (text, a field, a button) inside a card of rows. Adds the `md` padding the rows add themselves, so a mixed card has one look |
@@ -86,8 +87,8 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteRowIcon` | `(iconRes, tint, modifier)` | A leading icon for a row, centered in a `sizes.avatar` (40dp) box. Use it for every leading icon that is not a `CategoryIcon`, so the titles of one list line up |
 | `PickerRow` | `(title, isSelected, onClick, modifier, icon: Int? = null, colorArgb: Int = 0, indent: Dp = spacing.none, reserveLeading: Boolean = false)` | A pick in a list: the chosen row shows a check and `selected` semantics. `reserveLeading = true` keeps an empty `sizes.avatar` slot for a row without an icon (a "none" pick), so its title lines up with the other rows |
 | `TransactionRow` | `(title, subtitle, amount, kind, iconRes, colorArgb, modifier, fee: Long = 0, isMuted: Boolean = false, onClick?)` | One transaction in a list. It draws no card: `transactionDays` or the caller supplies the surface. A 40dp leading tile, title, secondary subtitle, amount right-aligned |
-| `transactionDays` | `LazyListScope.(days: List<TransactionDay>, today, showNet, row)` | A transaction list grouped by day: one lazy item per day, a `DayHeader` and under it the day's rows in one `FinoteCard` with dividers. The list must not space its items; a day after the first gets `xl` above its header, the header and the card sit `md` apart. Transactions and Search use it. Report list rows stay flat, with no card, until branch 3 groups them (P4) |
-| `DayHeader` | `(day: TransactionDay, today: LocalDate, showNet: Boolean, modifier)` | The heading of one day in a transaction list, `sectionLabel` style: "Today", "Yesterday" or the date, and with `showNet` the day's net as `MoneyText`. It pads its own sides and is a heading for a screen reader |
+| `transactionDays` | `LazyListScope.(days: List<TransactionDay>, today, showNet, row)` | A transaction list grouped by day: one lazy item per day, a `DayHeader` and under it the day's rows in one `FinoteCard` with dividers. The list must not space its items; a day after the first gets `xl` above its header, the header and the card sit `md` apart. Transactions and Search use it. The Report list groups its rows by day the same way (`byDay` in `ReportDay.kt`), with no per-day net |
+| `DayHeader` | `(date: LocalDate, today: LocalDate, net: Long?, modifier)` | The heading of one day in a list, `sectionLabel` style: "Today", "Yesterday" or the date, and the day's net as `MoneyText` when `net` is not null (the Report list passes null). It pads its own sides and is a heading for a screen reader |
 | `MerchantMonogram` | `(name, modifier)` | A round 40dp tile with the first letter or digit of a merchant name, uppercase; a name that starts with neither shows the store icon. The color is a `CategoryPalette` color picked by a stable hash of the lowercased name, tile and letter derived like `CategoryIcon` so dark mode works. Only for merchants (Overview's top merchants); a transaction row keeps its category or type icon. The row title names the merchant, so the tile has no description |
 | `CategoryIcon` | `(iconRes, colorArgb, contentDescription?, modifier)` | Category or account tile |
 | `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. `moneyString(amount, kind): String` in the same file is its twin for an amount inside a translated sentence, where word order differs per locale (P2); the two are the only callers of `formatMoney`. From `amountMedium` up the dong sign is small (`currencySign`) and in `onSurfaceVariant`; `amountSmall` keeps it full size. `shrinkToFit` shrinks down to 50% for large balances; past that floor the text clips |
@@ -117,13 +118,13 @@ Konsist enforces these in `DesignSystemKonsistTest`, inside `testDebugUnitTest`:
 | 5 | No `DateTimeFormatter`. Every date is formatted in `ui/common/format/` (locale-aware) | `ui/`, not `ui/common/format/` |
 | 6 | No `formatMoney(` call. An amount is drawn by `MoneyText`, or put into a sentence by `moneyString`, so the app lock (step 28) masks them in one file | `ui/`, except `finance/MoneyText.kt` and `common/format/MoneyFormat.kt` (its declaration) |
 | 7 | `scheme.outline` appears only in `FinoteSwitch`. The Material date picker reads `outline` through `MaterialTheme.colorScheme`, not through our code, so it needs no exception. `outlineVariant` is not covered | `ui/` |
+| 8 | `FinoteLargeTopBar(` is called only from `OverviewScreen`, `TransactionListScreen`, `BudgetScreen`, `SettingsScreen` and files in `ui/common/`. Every other screen uses `FinoteTopBar`. Comments are ignored, so a KDoc may name it | `ui/` |
 
 Rule 2 scans comments and strings too. `import` and `package` lines are skipped.
 
 Only `reviewer` can check these. They are also in `docs/architecture.md`:
 - D1, D2, and D3 below.
 - A `raised` surface (`raisedSurface`) is only for what floats above or sits under the content: the nav bar, sheets, dialogs, the snackbar. Never for content cards, which use `card`.
-- The large title is only for the four tab roots. Every other screen uses `FinoteTopBar`.
 - Group labels and headings are sentence case.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
 
@@ -132,7 +133,7 @@ Only `reviewer` can check these. They are also in `docs/architecture.md`:
 - **P1. One row text for every list.** `FinoteListRow` itself uses `rowTitle` and `rowSubtitle`, and `sizes.avatar` is 40dp. Applying them to `TransactionRow` only would put two row looks side by side.
 - **P2. A string twin of `MoneyText`.** `moneyString` is the only other caller of `formatMoney` (rule 6). Use it when an amount sits inside a translated sentence (fee label, merge warning).
 - **P3. Today's dot and label on the line chart are drawn with Compose over Vico**, because Vico's marker cannot flip its label to the left at the edge. The chart's Y range is fixed, so the overlay maps a value to a height exactly.
-- **P4. Report list keeps flat rows until branch 3.** It has no day grouping yet; branch 3 groups it like Transactions.
+- **P4. Report list is grouped by day.** It uses `DayHeader` and one card per day like Transactions, without the day's net.
 
 ### Spacing tiers (D3)
 
@@ -142,7 +143,7 @@ Binds every screen. Use the token of the tier, not the nearest number.
 |---|---|---|
 | Inside one text block | `xs` 4 | title and subtitle, amount and fee line, amount and share % |
 | Inside one row or card | `sm` 8 / `md` 12 | elements stacked in a card (8), icon and text (12), row padding (12), card padding (12) |
-| Between separate cards in a list | `md` 12 | budgets, inbox items |
+| Between separate cards in a list | `md` 12 | inbox items. Budget rows and net worth months are rows inside one card each (`FinoteRowList`), not a card per row |
 | A day header and its card; between day groups | `md` 12; `xl` 24 | `transactionDays` (Transactions, Search) |
 | Between sections | `xl` 24 | Settings groups, Overview blocks |
 | Screen side margin | `lg` 16 | every screen |

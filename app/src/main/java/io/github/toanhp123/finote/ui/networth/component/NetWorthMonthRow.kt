@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.networth.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -10,7 +11,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
-import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.NetWorthChangeLine
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -30,16 +30,17 @@ fun NetWorthMonthRow(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    FinoteCard(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        MonthLayout(gap = FinoteTheme.spacing.xs, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = formatMonthYear(month.month, locale),
-                color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyLarge,
-            )
-            MoneyText(amount = month.total, kind = MoneyKind.Neutral)
-            month.change?.let { NetWorthChangeLine(change = it, isCompact = true) }
-        }
+    MonthLayout(
+        gap = FinoteTheme.spacing.xs,
+        modifier = modifier.semantics(mergeDescendants = true) {}.padding(FinoteTheme.spacing.md).fillMaxWidth(),
+    ) {
+        Text(
+            text = formatMonthYear(month.month, locale),
+            color = FinoteTheme.scheme.onSurface,
+            style = FinoteTheme.typography.material.bodyLarge,
+        )
+        MoneyText(amount = month.total, kind = MoneyKind.Neutral)
+        month.change?.let { NetWorthChangeLine(change = it, isCompact = true) }
     }
 }
 

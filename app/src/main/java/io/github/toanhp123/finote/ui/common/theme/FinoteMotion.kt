@@ -4,16 +4,19 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
@@ -56,6 +59,8 @@ data class FinoteMotion(
         ) + fadeOut(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)),
     // Material 3 emphasized decelerate: fast start, long soft stop. For tweens, such as a page slide.
     val emphasizedDecelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f),
+    /** The main figure of a month card moving to another month: a short slide, fast start, long soft stop. */
+    val monthSlide: FiniteAnimationSpec<IntOffset> = tween(durationMillis = 220, easing = emphasizedDecelerate),
     val shimmerMillis: Int = 1200,
     /** Duration of one turn of the loading arc in a button. */
     val loadingSpinMillis: Int = 1000,

@@ -24,6 +24,7 @@ import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
 import io.github.toanhp123.finote.domain.tag.usecase.GetTransactionTagIdsUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.SaveTagUseCase
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransferPairRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.AddManualTransactionUseCase
@@ -40,7 +41,10 @@ import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryStartReader
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferActions
 import java.time.Clock
 
-/** A [CashEntryViewModel] over fakes, as Hilt would build it. [transactionId] null adds, otherwise edits that row. */
+/**
+ * A [CashEntryViewModel] over fakes, as Hilt would build it. [transactionId] null adds, otherwise edits that row.
+ * [startType] is the type an add starts with; an edit takes the row's.
+ */
 @Suppress("LongParameterList") // why: one fake per repository the view model reads; tests pass only the ones they set
 internal fun cashEntryViewModel(
     transactionId: String?,
@@ -51,9 +55,10 @@ internal fun cashEntryViewModel(
     pairs: TransferPairRepository = FakeTransferPairRepository(FakeTransactionRepository()),
     rules: KeywordRuleRepository = FakeKeywordRuleRepository(),
     tags: TagRepository = FakeTagRepository(),
+    startType: TransactionType? = null,
 ): CashEntryViewModel =
     CashEntryFakes(accounts, categories, transactions, pairs, FakeFailedInboxRepository(), rules, tags)
-        .viewModel(transactionId, null, clock)
+        .viewModel(transactionId, null, startType, clock)
 
 /** A [CashEntryViewModel] in from-log mode: it books inbox item [inboxItemId] of [inbox]. */
 @Suppress("LongParameterList") // why: one fake per repository the view model reads; tests pass only the ones they set
@@ -66,6 +71,7 @@ internal fun fromLogViewModel(
     clock: Clock,
     rules: KeywordRuleRepository = FakeKeywordRuleRepository(),
     tags: TagRepository = FakeTagRepository(),
+    startType: TransactionType? = null,
 ): CashEntryViewModel =
     CashEntryFakes(
         accounts,
@@ -75,7 +81,7 @@ internal fun fromLogViewModel(
         inbox,
         rules,
         tags,
-    ).viewModel(null, inboxItemId, clock)
+    ).viewModel(null, inboxItemId, startType, clock)
 
 @Suppress("LongParameterList") // why: one fake per repository the view model reads, as in the builders above
 private class CashEntryFakes(
@@ -90,6 +96,7 @@ private class CashEntryFakes(
     fun viewModel(
         transactionId: String?,
         inboxItemId: String?,
+        startType: TransactionType?,
         clock: Clock,
     ): CashEntryViewModel {
         val runner = FakeTransactionRunner()
@@ -97,6 +104,7 @@ private class CashEntryFakes(
         return CashEntryViewModel(
             transactionId,
             inboxItemId,
+            startType,
             ObserveUsableAccountsUseCase(ObserveAccountsUseCase(accounts)),
             ObserveCategoriesUseCase(categories),
             ObserveTagsUseCase(tags),

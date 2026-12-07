@@ -85,6 +85,29 @@ class CashEntryEditViewModelTest {
 
     private fun TestScope.openEdit(repo: TransactionRepository = transactions) = open(repo)
 
+    @Test
+    fun `start type is ignored in edit mode`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row(TransactionType.EXPENSE)
+
+            val viewModel =
+                cashEntryViewModel(
+                    ROW_ID,
+                    accounts,
+                    categories,
+                    transactions,
+                    clock,
+                    pairs,
+                    tags = tags,
+                    startType = TransactionType.TRANSFER,
+                )
+            runCurrent()
+            val s = viewModel.current
+
+            assertEquals(TransactionType.EXPENSE, s.type)
+        }
+
     /** Stores a row for [ROW_ID] on the cash account, dated today, and returns it. */
     private fun row(
         type: TransactionType = TransactionType.EXPENSE,

@@ -33,6 +33,47 @@ class ContrastTest {
         }
 
     @Test
+    fun `accent reads on fill`() =
+        modes.forEach { (isDark, scheme) ->
+            assertContrast(TEXT, scheme.primary, finoteColors(scheme, isDark).fill, "primary on fill dark=$isDark")
+        }
+
+    /** Source notification block and covered notice sit on `fill` over the page; they use these three text roles. */
+    @Test
+    fun `cash entry notice text reads on fill`() =
+        modes.forEach { (isDark, scheme) ->
+            val fill = finoteColors(scheme, isDark).fill
+            mapOf(
+                "onSurface" to scheme.onSurface,
+                "onSurfaceVariant" to scheme.onSurfaceVariant,
+                "primary" to scheme.primary,
+            ).forEach { (name, fg) -> assertContrast(TEXT, fg, fill, "$name on fill dark=$isDark") }
+        }
+
+    @Test
+    fun `status colors read on raised`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            mapOf(
+                "income" to colors.income.color,
+                "expense" to colors.expense.color,
+                "transfer" to colors.transfer.color,
+                "warning" to colors.warning.color,
+                "error" to scheme.error,
+            ).forEach { (name, fg) -> assertContrast(TEXT, fg, colors.raised, "$name on raised dark=$isDark") }
+        }
+
+    /** `DayNet` sits on the page, not on a card. */
+    @Test
+    fun `day net reads on the page`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            mapOf("income" to colors.income.color, "expense" to colors.expense.color).forEach { (name, fg) ->
+                assertContrast(TEXT, fg, colors.background, "$name on background dark=$isDark")
+            }
+        }
+
+    @Test
     fun `category icons read on their tiles`() =
         modes.forEach { (isDark, scheme) ->
             val card = finoteColors(scheme, isDark).card

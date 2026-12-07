@@ -88,6 +88,8 @@
     <string name="cash_entry_source_title">原始通知</string>
     <string name="cash_entry_source_expand">显示全部</string>
     <string name="cash_entry_source_collapse">收起</string>
+    <string name="cash_entry_source_expanded">已展开</string>
+    <string name="cash_entry_source_collapsed">已收起</string>
     <string name="cash_entry_no_date">选择日期</string>
     <string name="cash_entry_archived_account">已归档账户：%1$s</string>
     <string name="cash_entry_covered_text">您的余额调整已包含这笔交易，因此没有添加。</string>
@@ -416,6 +418,10 @@
     <string name="keyword_rule_delete_text">已有分类的交易保持不变。</string>
     <string name="overview_spent">支出</string>
     <string name="overview_spent_refund">退款多于支出</string>
+    <string name="overview_add_expense">记一笔支出</string>
+    <string name="overview_transfer">转账</string>
+    <string name="overview_turn_on_capture">开启通知捕获</string>
+    <string name="overview_add_cd">添加交易</string>
     <string name="overview_month_prev_cd">上个月</string>
     <string name="overview_month_next_cd">下个月</string>
     <string name="overview_pace_up">较上月同期 +%1$d%%</string>
@@ -441,7 +447,10 @@
     <string name="budget_word_over">超支</string>
     <string name="budget_word_used_up">已用完</string>
     <string name="budget_word_near">即将用完</string>
-    <string name="budget_per_day">/天</string>
+    <string name="budget_left_label">剩余额度</string>
+    <string name="budget_section_categories">按分类</string>
+    <string name="budget_marker_hint">竖线 = 今天</string>
+    <string name="budget_per_day_line">每天约%1$s</string>
     <string name="budget_separator">·</string>
     <string name="budget_carry">含结转</string>
     <string name="budget_empty">本月暂无预算</string>

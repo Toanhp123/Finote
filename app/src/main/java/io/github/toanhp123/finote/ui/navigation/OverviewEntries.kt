@@ -25,6 +25,9 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             },
             // A second tap while the net worth screen is on top does nothing.
             onOpenNetWorth = { if (backStack.lastOrNull() != NetWorth) backStack.add(NetWorth) },
+            // The cash entry sheet and the setup flow guard against a second tap themselves.
+            onAddTransaction = { startType -> openAddTransaction(backStack, startType) },
+            onOpenSetup = { openSetup(backStack) },
             contentPadding = padding,
         )
     }

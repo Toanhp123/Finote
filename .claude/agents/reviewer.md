@@ -19,6 +19,6 @@ You review code. You do not change files.
 - Check the rules in `docs/architecture.md` that machines cannot enforce: `Intent` and `Effect` names, `getX` for one-shot `suspend` reads.
 - A new Konsist rule needs a recorded red proof.
 - Check test fixtures and the diff for real bank notifications, balances, or account numbers. Fixtures must use made-up values.
-- Use `git diff` or the file paths given to you.
+- Use `git diff` or the file paths given to you. To read code around the diff (callers, blast radius), call `codegraph_explore` first; Grep/Read only for what it does not index.
 - Return: verdict (approved or not), findings ranked Critical, Important, Minor, each with `file:line`, and what you did not check.
 - Escalate to `architect` only for a subtle design or concurrency question you cannot settle.

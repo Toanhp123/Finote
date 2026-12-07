@@ -32,24 +32,37 @@ private fun BudgetNormalPreview() =
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
-private fun BudgetWarningPreview() = Frame(state(rows = listOf(food(spent = 2_900_000))))
+private fun BudgetWarningPreview() =
+    Frame(state(total = status("t", null, 10_000_000, 8_500_000), rows = listOf(food(spent = 2_900_000))))
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
-private fun BudgetOverPreview() = Frame(state(rows = listOf(shopping(spent = 1_500_000))))
+private fun BudgetOverPreview() =
+    Frame(state(total = status("t", null, 10_000_000, 11_000_000), rows = listOf(shopping(spent = 1_500_000))))
 
-// Carry below zero: nothing is available, so the row says "Hết" and shows no left or over amount.
+// Used up: the total is spent to the dong, and a carry below zero leaves a row nothing to spend.
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
-private fun BudgetNothingAvailablePreview() = Frame(state(rows = listOf(housing(spent = 300_000, carry = -1_200_000))))
+private fun BudgetUsedUpPreview() =
+    Frame(
+        state(
+            total = status("t", null, 10_000_000, 10_000_000),
+            rows = listOf(housing(spent = 300_000, carry = -1_200_000)),
+        ),
+    )
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
 private fun BudgetRolloverPreview() =
-    Frame(state(rows = listOf(transport(spent = 800_000, carry = 500_000), health(spent = 400_000, carry = -200_000))))
+    Frame(
+        state(
+            total = status("t", null, 10_000_000, 4_000_000, carry = 500_000),
+            rows = listOf(transport(spent = 800_000, carry = 500_000), health(spent = 400_000, carry = -200_000)),
+        ),
+    )
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -72,6 +85,12 @@ private fun BudgetLoadingPreview() = Frame(BudgetState(NOVEMBER, NOVEMBER, TODAY
 @Composable
 private fun BudgetPastMonthPreview() =
     Frame(state(rows = listOf(food(spent = 2_900_000), shopping(spent = 1_500_000)), month = NOVEMBER.minusMonths(1)))
+
+// A month change: the old cards stay, dimmed, until the new figures arrive.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun BudgetStalePreview() = Frame(state(rows = listOf(food(spent = 900_000))).copy(isLoading = true))
 
 // Every state in one list, in light, dark and font scale 2.
 @PreviewTest

@@ -88,6 +88,8 @@
     <string name="cash_entry_source_title">Original notification</string>
     <string name="cash_entry_source_expand">Show all</string>
     <string name="cash_entry_source_collapse">Show less</string>
+    <string name="cash_entry_source_expanded">Expanded</string>
+    <string name="cash_entry_source_collapsed">Collapsed</string>
     <string name="cash_entry_no_date">Choose date</string>
     <string name="cash_entry_archived_account">Archived account: %1$s</string>
     <string name="cash_entry_covered_text">A balance adjustment you made already includes this transaction, so it was not added.</string>
@@ -431,6 +433,10 @@
     <string name="keyword_rule_delete_text">Transactions that already have a category stay as they are.</string>
     <string name="overview_spent">Spent</string>
     <string name="overview_spent_refund">Refunds exceed spending</string>
+    <string name="overview_add_expense">Add expense</string>
+    <string name="overview_transfer">Transfer</string>
+    <string name="overview_turn_on_capture">Turn on capture</string>
+    <string name="overview_add_cd">Add transaction</string>
     <string name="overview_month_prev_cd">Previous month</string>
     <string name="overview_month_next_cd">Next month</string>
     <string name="overview_pace_up">+%1$d%% vs the same period last month</string>
@@ -456,7 +462,10 @@
     <string name="budget_word_over">Over</string>
     <string name="budget_word_used_up">Used up</string>
     <string name="budget_word_near">Almost out</string>
-    <string name="budget_per_day">/day</string>
+    <string name="budget_left_label">Remaining</string>
+    <string name="budget_section_categories">By category</string>
+    <string name="budget_marker_hint">Line = today</string>
+    <string name="budget_per_day_line">About %1$s per day</string>
     <string name="budget_separator">·</string>
     <string name="budget_carry">Includes rollover</string>
     <string name="budget_empty">No budgets this month</string>

@@ -1,0 +1,154 @@
+package io.github.toanhp123.finote.ui.transactions
+
+import android.content.Context
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.domain.transaction.model.groupByDay
+import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [37], qualifiers = "w360dp-h640dp")
+class TransactionListScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val today = LocalDate.of(2026, 11, 4)
+    private val loaded = TransactionListState(isLoading = false, today = today)
+
+    private fun show(
+        state: TransactionListState,
+        onIntent: (TransactionListIntent) -> Unit = {},
+        onAddTransaction: (TransactionType) -> Unit = {},
+        onOpenSearch: () -> Unit = {},
+    ) = rule.setContent {
+        FinoteTheme {
+            TransactionListScreen(
+                state = state,
+                onIntent = onIntent,
+                onAddTransaction = onAddTransaction,
+                onOpenSearch = onOpenSearch,
+            )
+        }
+    }
+
+    private fun text(id: Int) = context.getString(id)
+
+    // One row per day, the newest first, so the list is longer than the screen.
+    private fun withDays(count: Int) =
+        loaded.copy(
+            days =
+                groupByDay(
+                    List(count) { tx(TransactionType.EXPENSE, 10_000, at = DAY_MS * (count - it)).copy(id = "t$it") },
+                    ZoneOffset.UTC,
+                    null,
+                ),
+        )
+
+    @Test
+    fun `search entry is one button read once`() {
+        var opened = 0
+        show(loaded, onOpenSearch = { opened++ })
+        val hint = text(R.string.search_title)
+
+        rule.onAllNodesWithText(hint).assertCountEquals(1)
+        rule.onAllNodesWithContentDescription(hint).assertCountEquals(0)
+        rule
+            .onNode(
+                hasText(hint) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
+            ).performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `top bar has no search icon`() {
+        show(loaded)
+
+        // The hint is text; an icon button would carry it as a description.
+        rule.onAllNodesWithContentDescription(text(R.string.search_title)).assertCountEquals(0)
+        rule.onNodeWithContentDescription(text(R.string.overview_add_cd)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `plus opens add expense`() {
+        val types = mutableListOf<TransactionType>()
+        show(loaded, onAddTransaction = { types += it })
+
+        rule.onNodeWithContentDescription(text(R.string.overview_add_cd)).performClick()
+
+        assertEquals(listOf(TransactionType.EXPENSE), types)
+    }
+
+    @Test
+    fun `banners scroll inside the list`() {
+        val banner = context.resources.getQuantityString(R.plurals.inbox_banner_message, 2, 2)
+        show(withDays(DAYS).copy(inboxBannerCount = 2))
+        rule.onNodeWithText(banner).assertIsDisplayed()
+
+        // Search entry, banner and chips come first, then one item per day.
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToIndex(FIRST_DAY_INDEX + DAYS - 1)
+
+        rule.onNodeWithText(banner).assertDoesNotExist()
+    }
+
+    @Test
+    fun `empty all offers add transaction`() {
+        val types = mutableListOf<TransactionType>()
+        show(loaded, onAddTransaction = { types += it })
+
+        rule.onNodeWithText(text(R.string.transactions_empty)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.overview_add_expense)).performClick()
+
+        assertEquals(listOf(TransactionType.EXPENSE), types)
+    }
+
+    @Test
+    fun `empty pending has no action`() {
+        show(loaded.copy(isPendingOnly = true))
+
+        rule.onNodeWithText(text(R.string.transactions_empty_pending)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.overview_add_expense)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `error state retries`() {
+        val intents = mutableListOf<TransactionListIntent>()
+        show(loaded.copy(hasError = true), onIntent = { intents += it })
+
+        rule.onNodeWithText(text(R.string.action_retry)).performClick()
+
+        assertEquals(listOf<TransactionListIntent>(TransactionListIntent.RetryClicked), intents)
+    }
+}
+
+private const val DAY_MS = 86_400_000L
+private const val DAYS = 30
+private const val FIRST_DAY_INDEX = 3

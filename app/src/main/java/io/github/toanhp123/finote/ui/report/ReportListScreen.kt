@@ -3,18 +3,15 @@ package io.github.toanhp123.finote.ui.report
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
@@ -25,8 +22,11 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.ui.common.ObserveEffects
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
@@ -77,7 +77,8 @@ fun ReportListScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(title = state.title(), onBack = onBack)
-        Summary(state)
+        // In the list the summary is its first item, so it scrolls away with the rows at a large font.
+        if (state.isLoading || state.hasError || state.rows.isEmpty()) Summary(state)
         when {
             state.isLoading -> {
                 LoadingRows()
@@ -128,26 +129,32 @@ private fun ReportListState.title(): String =
         }
     }
 
-/** The month under the title, and the total that equals the number tapped on Overview. */
+/**
+ * The month under the title, and the total that equals the number tapped on Overview. They stack, so at a large font
+ * neither squeezes the other.
+ */
 @Composable
 private fun Summary(state: ReportListState) {
-    Row(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
         Text(
             text = formatMonthYear(state.month, LocalConfiguration.current.locales[0]),
-            modifier = Modifier.weight(1f),
             color = FinoteTheme.scheme.onSurfaceVariant,
             style = FinoteTheme.typography.material.bodyMedium,
         )
         if (!state.isLoading && !state.hasError) {
             val (amount, kind) = moneyOf(state.total)
-            MoneyText(amount = amount, kind = kind, style = FinoteTheme.typography.amountMedium)
+            MoneyText(
+                amount = amount,
+                kind = kind,
+                style = FinoteTheme.typography.amountMedium,
+                shrinkToFit = true,
+            )
         }
     }
 }
@@ -173,28 +180,36 @@ private fun RowList(
         remember(state.accountsById, resources) {
             state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
         }
+    // The list does not space its items: a day after the first gets `xl` above its header, as in `transactionDays`.
     LazyColumn(
-        contentPadding =
-            PaddingValues(
-                start = FinoteTheme.spacing.lg,
-                top = FinoteTheme.spacing.sm,
-                end = FinoteTheme.spacing.lg,
-                bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding(),
-            ),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+        contentPadding = PaddingValues(bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding()),
     ) {
-        items(state.rows, key = { it.transaction.id }) { row ->
-            ReportRowItem(
-                row = row,
-                state = state,
-                accountNames = accountNames,
-                onClick =
-                    if (row.transaction.isOpenable(state.openableAccountIds)) {
-                        { onIntent(ReportListIntent.RowClicked(row.transaction.id)) }
-                    } else {
-                        null
-                    },
-            )
+        item(key = "summary") { Summary(state) }
+        state.days.forEachIndexed { index, day ->
+            item(key = "day-${day.date}") {
+                val spacing = FinoteTheme.spacing
+                Column(
+                    modifier = Modifier.animateItem().padding(top = if (index == 0) spacing.none else spacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    DayHeader(day.date, state.today, net = null)
+                    FinoteCard(Modifier.padding(horizontal = spacing.lg), contentPadding = spacing.none) {
+                        FinoteRowList(day.rows) { row ->
+                            ReportRowItem(
+                                row = row,
+                                state = state,
+                                accountNames = accountNames,
+                                onClick =
+                                    if (row.transaction.isOpenable(state.openableAccountIds)) {
+                                        { onIntent(ReportListIntent.RowClicked(row.transaction.id)) }
+                                    } else {
+                                        null
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

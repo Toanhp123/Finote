@@ -32,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -41,7 +42,7 @@ class ReportListViewModelTest {
     val mainRule = MainDispatcherRule()
 
     private val november = YearMonth.of(2026, 11)
-    private val clock = Clock.fixed(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val clock = Clock.fixed(Instant.parse("2026-12-07T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     private val at = Instant.parse("2026-11-03T05:00:00Z").toEpochMilli()
     private val transactions = FakeTransactionRepository()
     private val accounts = FakeAccountRepository()
@@ -62,6 +63,7 @@ class ReportListViewModelTest {
                 observeRows = ObserveReportRowsUseCase(input),
                 observeAccounts = ObserveAccountsUseCase(accounts),
                 observeCategories = ObserveCategoriesUseCase(categories),
+                clock = clock,
                 isDebuggable = true,
             )
         advanceUntilIdle()
@@ -102,6 +104,18 @@ class ReportListViewModelTest {
             assertEquals(8_000L, state.total)
             assertEquals(november, state.month)
             assertEquals(setOf("cat-1", "cat-2"), state.categoriesById.keys)
+        }
+
+    @Test
+    fun `state carries today and days`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(row("a", 10_000), row("b", 5_000))
+
+            val state = open(ReportFilter.ByCategory("cat-1")).state.value
+
+            assertEquals(LocalDate.of(2026, 12, 7), state.today)
+            assertEquals(listOf(LocalDate.of(2026, 11, 3)), state.days.map { it.date })
+            assertEquals(state.rows, state.days.single().rows)
         }
 
     @Test

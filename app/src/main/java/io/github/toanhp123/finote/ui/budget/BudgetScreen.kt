@@ -5,25 +5,34 @@ import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,16 +40,18 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.budget.component.BudgetRow
 import io.github.toanhp123.finote.ui.budget.component.BudgetTotalCard
 import io.github.toanhp123.finote.ui.budget.component.NotificationOffBanner
+import io.github.toanhp123.finote.ui.budget.logic.todayMarkerOf
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
-import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.format.displayName
@@ -48,6 +59,7 @@ import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.notification.areBudgetAlertsEnabled
 import io.github.toanhp123.finote.ui.common.notification.openAppNotificationSettings
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
 import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
 
@@ -130,143 +142,205 @@ fun BudgetScreen(
                 }
             },
         )
-        if (isBannerShown) {
-            NotificationOffBanner(
-                onEnable = onEnableAlerts,
-                modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-            )
-        }
-        // The header stays while loading and on an error: the month is known, and another month retries.
-        MonthSwitcher(
-            month = state.month,
-            isNextEnabled = !state.isCurrentMonth,
-            onPrevious = { onIntent(BudgetIntent.PreviousMonth) },
-            onNext = { onIntent(BudgetIntent.NextMonth) },
-        )
-        when {
-            state.isLoading -> {
-                NoBodyScroll(collapse)
-                LoadingBlocks()
-            }
-
-            state.hasError -> {
-                NoBodyScroll(collapse)
-                BudgetError(onIntent)
-            }
-
-            state.total == null && state.rows.isEmpty() -> {
-                NoBodyScroll(collapse)
-                EmptyMonth(state, onIntent)
-            }
-
-            else -> {
-                BudgetList(state, onIntent, contentPadding, collapse)
-            }
-        }
+        BudgetList(state, onIntent, isBannerShown, onEnableAlerts, contentPadding, collapse)
     }
 }
 
-@Composable
-private fun BudgetError(onIntent: (BudgetIntent) -> Unit) {
-    FinoteEmptyState(
-        iconRes = R.drawable.ic_pie_chart,
-        title = stringResource(R.string.transactions_error),
-        action = {
-            FinoteButton(
-                text = stringResource(R.string.action_retry),
-                onClick = { onIntent(BudgetIntent.RetryClicked) },
-            )
-        },
-    )
-}
+private enum class Content { Loading, Retry, Empty, Cards }
 
-@Composable
-private fun EmptyMonth(
+// While a month loads, the old content stays (dimmed); a skeleton shows only when there is nothing to keep (D5): on
+// the first load and after an error. An empty month that answered is something to keep.
+private fun contentOf(
     state: BudgetState,
-    onIntent: (BudgetIntent) -> Unit,
-) {
-    FinoteEmptyState(
-        iconRes = R.drawable.ic_pie_chart,
-        title = stringResource(R.string.budget_empty),
-        action =
-            if (state.isAddEnabled) {
-                {
-                    FinoteButton(
-                        text = stringResource(R.string.budget_add),
-                        onClick = { onIntent(BudgetIntent.AddClicked) },
-                        leadingIcon = R.drawable.ic_add,
-                    )
-                }
-            } else {
-                null
-            },
-    )
+    hasAnswer: Boolean,
+): Content {
+    val isEmpty = state.total == null && state.rows.isEmpty()
+    return when {
+        state.isLoading && isEmpty && !hasAnswer -> Content.Loading
+        state.hasError && !state.isLoading -> Content.Retry
+        isEmpty -> Content.Empty
+        else -> Content.Cards
+    }
 }
 
+// One list: the banner scrolls away, the month header sticks, everything else scrolls under it. The header stays
+// while loading and on an error: the month is known, and another month retries.
 @Composable
 private fun BudgetList(
     state: BudgetState,
     onIntent: (BudgetIntent) -> Unit,
+    isBannerShown: Boolean,
+    onEnableAlerts: () -> Unit,
     contentPadding: PaddingValues,
     collapse: FinoteTitleCollapse,
 ) {
-    val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     val listState = rememberLazyListState()
     TrackBodyScroll(collapse, listState)
+    // True once a month settled without an error; an error clears it, so a retry shows the skeleton again.
+    var hasAnswer by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading, state.hasError) { if (!state.isLoading) hasAnswer = !state.hasError }
+    val staleAlpha =
+        animateFloatAsState(
+            targetValue = if (state.isLoading) STALE_ALPHA else 1f,
+            animationSpec = FinoteTheme.motion.standard,
+            label = "stale",
+        )
+    val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
-        state.total?.let { total ->
-            item(key = "total") {
-                BudgetTotalCard(
-                    status = total,
-                    today = state.today,
-                    onClick = { onIntent(BudgetIntent.TotalClicked) },
-                    modifier = side,
-                    onEdit =
-                        if (state.isCurrentMonth) {
-                            (
-                                {
-                                    onIntent(
-                                        BudgetIntent.EditClicked(total.budget.id),
-                                    )
-                                }
-                            )
-                        } else {
-                            null
-                        },
-                )
-            }
-        }
-        items(state.rows, key = { it.status.budget.id }) { row ->
-            val category = row.category
-            BudgetRow(
-                status = row.status,
-                title = displayName(category.name, category.nameKey),
-                onClick = { onIntent(BudgetIntent.RowClicked(category.id)) },
-                modifier = side,
-                leading = {
-                    CategoryIcon(
-                        iconRes = iconRes(category.icon),
-                        colorArgb = category.color,
-                        contentDescription = null,
-                    )
-                },
-                onEdit =
-                    if (state.isCurrentMonth) ({ onIntent(BudgetIntent.EditClicked(row.status.budget.id)) }) else null,
+        if (isBannerShown) item(key = "banner") { NotificationOffBanner(onEnable = onEnableAlerts, modifier = side) }
+        stickyHeader(key = "month") {
+            MonthSwitcher(
+                month = state.month,
+                isNextEnabled = !state.isCurrentMonth,
+                onPrevious = { onIntent(BudgetIntent.PreviousMonth) },
+                onNext = { onIntent(BudgetIntent.NextMonth) },
+                // Opaque, so cards scrolling under the header never show through.
+                modifier = Modifier.background(FinoteTheme.colors.background),
             )
+        }
+        when (contentOf(state, hasAnswer)) {
+            Content.Loading -> loadingItems(side)
+            Content.Retry -> retryItem(onIntent)
+            Content.Empty -> emptyItem(state, onIntent)
+            Content.Cards -> cardItems(state, onIntent, side, side.graphicsLayer { alpha = staleAlpha.value })
         }
     }
 }
 
-@Composable
-private fun LoadingBlocks() {
-    Column(
-        modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-    ) {
-        repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
+private fun LazyListScope.retryItem(onIntent: (BudgetIntent) -> Unit) {
+    item(key = "error") {
+        FinoteEmptyState(
+            iconRes = R.drawable.ic_pie_chart,
+            title = stringResource(R.string.transactions_error),
+            action = {
+                FinoteButton(
+                    text = stringResource(R.string.action_retry),
+                    onClick = { onIntent(BudgetIntent.RetryClicked) },
+                )
+            },
+        )
     }
+}
+
+private fun LazyListScope.emptyItem(
+    state: BudgetState,
+    onIntent: (BudgetIntent) -> Unit,
+) {
+    item(key = "empty") {
+        FinoteEmptyState(
+            iconRes = R.drawable.ic_pie_chart,
+            title = stringResource(R.string.budget_empty),
+            action =
+                if (state.isAddEnabled) {
+                    {
+                        FinoteButton(
+                            text = stringResource(R.string.budget_add),
+                            onClick = { onIntent(BudgetIntent.AddClicked) },
+                            leadingIcon = R.drawable.ic_add,
+                        )
+                    }
+                } else {
+                    null
+                },
+        )
+    }
+}
+
+private fun LazyListScope.loadingItems(side: Modifier) {
+    item(key = "loading") {
+        Column(modifier = side, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
+        }
+    }
+}
+
+// [stale] carries the dimming of a month that is still loading; the section header is not dimmed.
+private fun LazyListScope.cardItems(
+    state: BudgetState,
+    onIntent: (BudgetIntent) -> Unit,
+    side: Modifier,
+    stale: Modifier,
+) {
+    state.total?.let { total ->
+        item(key = "total") {
+            BudgetTotalCard(
+                status = total,
+                today = state.today,
+                isCurrentMonth = state.isLive,
+                onClick = { onIntent(BudgetIntent.TotalClicked) },
+                modifier = stale,
+                onEdit = editOf(state, onIntent, total.budget.id),
+            )
+        }
+    }
+    if (state.rows.isNotEmpty()) {
+        item(key = "section") { SectionHeader(isMarkerHintShown = state.isCurrentMonth, modifier = side) }
+    } else if (state.total != null && state.isCurrentMonth) {
+        // No category rows: only the total card has a tick, so the hint stands alone under it.
+        item(key = "hint") { MarkerHint(side) }
+    }
+    if (state.rows.isNotEmpty()) {
+        item(key = "rows") {
+            val marker = todayMarkerOf(state.today, state.isLive)
+            FinoteCard(modifier = stale.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
+                FinoteRowList(items = state.rows, hasLeading = true) { row ->
+                    val category = row.category
+                    BudgetRow(
+                        status = row.status,
+                        title = displayName(category.name, category.nameKey),
+                        onClick = { onIntent(BudgetIntent.RowClicked(category.id)) },
+                        leading = {
+                            CategoryIcon(
+                                iconRes = iconRes(category.icon),
+                                colorArgb = category.color,
+                                contentDescription = null,
+                            )
+                        },
+                        marker = marker,
+                        onEdit = editOf(state, onIntent, row.status.budget.id),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// The cards of the month on screen: while another month loads, the old cards (of another month) stay, dimmed, and a
+// past month is read-only, so only a loaded current month has edit buttons and today's tick.
+private val BudgetState.isLive get() = isCurrentMonth && !isLoading
+
+private fun editOf(
+    state: BudgetState,
+    onIntent: (BudgetIntent) -> Unit,
+    budgetId: String,
+): (() -> Unit)? = if (state.isLive) ({ onIntent(BudgetIntent.EditClicked(budgetId)) }) else null
+
+@Composable
+private fun SectionHeader(
+    isMarkerHintShown: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.budget_section_categories),
+            modifier = Modifier.weight(1f).semantics { heading() },
+            color = FinoteTheme.scheme.onSurfaceVariant,
+            style = FinoteTheme.typography.sectionLabel,
+        )
+        if (isMarkerHintShown) MarkerHint()
+    }
+}
+
+@Composable
+private fun MarkerHint(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.budget_marker_hint),
+        modifier = modifier,
+        color = FinoteTheme.scheme.onSurfaceVariant,
+        style = FinoteTheme.typography.material.labelSmall,
+    )
 }

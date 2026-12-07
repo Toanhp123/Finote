@@ -14,6 +14,8 @@ class DesignSystemKonsistTest {
     private val dateFormatter = Regex("""\bDateTimeFormatter\b|\bSimpleDateFormat\b|\bDateFormat\.(?:format|get)""")
     private val formatMoneyCall = Regex("""\bformatMoney\(""")
     private val outlineColor = Regex("""\bscheme\.outline\b""")
+    private val largeTopBarCall = Regex("""\bFinoteLargeTopBar\(""")
+    private val comment = Regex("""/\*[\s\S]*?\*/|//[^\n]*""")
     private val publicComposable = Regex("""@Composable\s+(?:public\s+)?fun\s+(?:<[^>]+>\s+)?[A-Z]""")
     private val allowedMaterial = setOf("androidx.compose.material3.Text", "androidx.compose.material3.Icon")
     private val wrappedLibraries = listOf("androidx.compose.material3", UNSTYLED)
@@ -95,6 +97,21 @@ class DesignSystemKonsistTest {
             .filterNot { it.packageName() == "$UI_COMPONENT.control" && it.name == "FinoteSwitch" }
             .assertTrue(strict = false, testName = "the outline color is only for switches") {
                 !outlineColor.containsMatchIn(it.codeText())
+            }
+    }
+
+    /**
+     * The large top bar belongs to the top-level tab screens. A pushed screen uses the small bar. The text is
+     * matched without comments, so a KDoc that names the bar is not a call.
+     * shortcut: a `//` inside a string literal hides the rest of its line, upgrade when a call can follow a URL.
+     */
+    @Test
+    fun `the large top bar is only for tab screens`() {
+        val tabScreens = setOf("OverviewScreen", "TransactionListScreen", "BudgetScreen", "SettingsScreen")
+        filesIn(UI)
+            .filterNot { it.packageName().inPackage(UI_COMMON) || it.name in tabScreens }
+            .assertTrue(strict = false, testName = "the large top bar is only for tab screens") {
+                !largeTopBarCall.containsMatchIn(it.codeText().replace(comment, ""))
             }
     }
 

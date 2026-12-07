@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.budget.component
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,29 +14,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.ui.budget.logic.fractionOf
 import io.github.toanhp123.finote.ui.budget.logic.leftOf
 import io.github.toanhp123.finote.ui.budget.logic.overByOf
-import io.github.toanhp123.finote.ui.budget.logic.perDayOf
+import io.github.toanhp123.finote.ui.budget.logic.toneOf
 import io.github.toanhp123.finote.ui.budget.logic.wordOf
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
-import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
-import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import java.time.LocalDate
+import kotlin.math.roundToInt
 
-private const val PERCENT_BASE = 100f
+// From this font scale the state text goes under the name: beside it, the name would get a sliver of the line.
+private const val STACK_FONT_SCALE = 2f
+
+// Below that scale the state text takes at most this share of the line: a long one wraps, the name keeps the rest.
+private const val STATE_MAX_SHARE = 0.6f
+
+// The most width the content may take is [share] of what the parent offers; it wraps inside that.
+private fun Modifier.limitWidth(share: Float) =
+    layout { measurable, constraints ->
+        val max = (constraints.maxWidth * share).roundToInt().coerceAtLeast(constraints.minWidth)
+        val placeable = measurable.measure(constraints.copy(maxWidth = max))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 /**
- * One budget in a card. The whole card opens its rows; [onEdit] (null in a past month) is a separate button.
- * With [today] the card also shows what is left per day. [leading] is the icon in front of [title].
+ * One budget as a row of a card list: it draws no card of its own. The row opens its report; [onEdit] (null in a
+ * past month) is a separate button. [leading] is the icon in front of [title]. [marker] (0..1) is where today sits on
+ * the bar.
  */
 @Composable
 fun BudgetRow(
@@ -44,29 +61,21 @@ fun BudgetRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
-    today: LocalDate? = null,
+    marker: Float? = null,
     onEdit: (() -> Unit)? = null,
 ) {
-    FinoteCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
-            ) {
-                Row(
-                    modifier = Modifier.heightIn(min = FinoteTheme.sizes.touchTarget),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-                ) {
-                    leading?.invoke()
-                    Text(
-                        text = title,
-                        color = FinoteTheme.scheme.onSurface,
-                        style = FinoteTheme.typography.material.titleMedium,
-                    )
-                }
-                BudgetFigures(status = status, today = today)
-            }
+    val spacing = FinoteTheme.spacing
+    Column(
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = FinoteTheme.sizes.touchTarget),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            leading?.invoke()
+            NameAndState(title = title, status = status, modifier = Modifier.weight(1f))
             if (onEdit != null) {
                 FinoteIconButton(
                     iconRes = R.drawable.ic_edit,
@@ -75,121 +84,101 @@ fun BudgetRow(
                 )
             }
         }
+        // The lines under the name start where the name does.
+        val indent = if (leading != null) FinoteTheme.sizes.avatar + spacing.md else spacing.none
+        BudgetSmallPrint(status = status, modifier = Modifier.padding(start = indent)) {
+            FinoteProgressBar(fraction = fractionOf(status), tone = toneOf(status.state), marker = marker)
+        }
     }
+}
+
+@Composable
+private fun NameAndState(
+    title: String,
+    status: BudgetStatus,
+    modifier: Modifier = Modifier,
+) {
+    if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+            Name(title)
+            StateText(status)
+        }
+    } else {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        ) {
+            Name(title, Modifier.weight(1f))
+            StateText(status, Modifier.limitWidth(STATE_MAX_SHARE))
+        }
+    }
+}
+
+@Composable
+private fun Name(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title,
+        modifier = modifier,
+        color = FinoteTheme.scheme.onSurface,
+        style = FinoteTheme.typography.rowTitle,
+    )
 }
 
 /**
- * Spent over available, the bar, and the state in words. Every amount is its own [MoneyText] in a [FlowRow], so a
- * large font wraps the line instead of clipping a number.
+ * The state in words, always in its color: "Left X", "Almost out · Left X", "Over X" or "Used up". Each amount is its
+ * own [MoneyText] in a [FlowRow], so a large font wraps the text instead of clipping a number.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BudgetFigures(
+private fun StateText(
     status: BudgetStatus,
-    today: LocalDate?,
+    modifier: Modifier = Modifier,
 ) {
-    val tone = toneOf(status.state)
     val word = wordOf(status)
     val overBy = overByOf(status)
     val left = leftOf(status)
-    val perDay = today?.let { perDayOf(status, it) }
-    val gap = Arrangement.spacedBy(FinoteTheme.spacing.xs)
-    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
-        FlowRow(
-            horizontalArrangement = gap,
-            verticalArrangement = gap,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Label(stringResource(R.string.budget_spent))
-            MoneyText(amount = status.spent, kind = MoneyKind.Neutral)
-            Label("/")
-            MoneyText(amount = status.available, kind = MoneyKind.Neutral)
-        }
-        FinoteProgressBar(fraction = fractionOf(status), tone = tone)
-        FlowRow(
-            horizontalArrangement = gap,
-            verticalArrangement = gap,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            status.percent?.let { Label(stringResource(R.string.overview_share, it)) }
-            if (word != null) {
-                Text(
-                    text = stringResource(word),
-                    color = toneColor(tone),
-                    style = FinoteTheme.typography.material.labelLarge,
-                )
-            }
-            if (overBy != null) {
-                MoneyText(
-                    amount = overBy,
-                    kind = MoneyKind.Neutral,
-                    style = FinoteTheme.typography.amountSmall.copy(color = toneColor(tone)),
-                )
-            }
-            if (left != null) {
-                Label(stringResource(R.string.budget_left))
-                MoneyText(amount = left, kind = MoneyKind.Neutral)
-            }
-            if (left != null && perDay != null) {
-                // A glyph for the eye only: TalkBack reads "Left", the amount, the per-day amount.
-                Label(stringResource(R.string.budget_separator), Modifier.clearAndSetSemantics {})
-            }
-            if (perDay != null) {
-                MoneyText(amount = perDay, kind = MoneyKind.Neutral)
-                Label(stringResource(R.string.budget_per_day))
-            }
-        }
-        if (status.budget.isRollover && status.carry != 0L) CarryLine(status.carry)
-    }
-}
-
-// A carry in is income-colored with "+", a carry out is expense-colored with the minus sign.
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CarryLine(carry: Long) {
+    val color = stateColor(status.state)
     val gap = Arrangement.spacedBy(FinoteTheme.spacing.xs)
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = gap,
         verticalArrangement = gap,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Label(stringResource(R.string.budget_carry))
-        if (carry > 0) {
-            MoneyText(amount = carry, kind = MoneyKind.Income)
-        } else {
-            MoneyText(amount = Math.negateExact(carry), kind = MoneyKind.Expense)
+        if (word != null) StateWord(stringResource(word), color)
+        if (overBy != null) MoneyText(amount = overBy, kind = MoneyKind.Neutral, style = amountStyle(color))
+        if (word != null && left != null) {
+            // A glyph for the eye only: TalkBack reads "Almost out", "Left", the amount.
+            StateWord(stringResource(R.string.budget_separator), color, Modifier.clearAndSetSemantics {})
+        }
+        if (left != null) {
+            StateWord(stringResource(R.string.budget_left), color)
+            MoneyText(amount = left, kind = MoneyKind.Neutral, style = amountStyle(color))
         }
     }
 }
 
 @Composable
-private fun Label(
+private fun StateWord(
     text: String,
+    color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = FinoteTheme.scheme.onSurfaceVariant,
-        style = FinoteTheme.typography.material.bodySmall,
-    )
+    Text(text = text, modifier = modifier, color = color, style = FinoteTheme.typography.material.labelLarge)
 }
 
-// Nothing available means nothing to measure: the bar is full, never empty, in the over tone.
-private fun fractionOf(status: BudgetStatus): Float =
-    status.percent?.let { (it / PERCENT_BASE).coerceIn(0f, 1f) } ?: if (status.available <= 0) 1f else 0f
-
-private fun toneOf(state: BudgetState): ProgressTone =
-    when (state) {
-        BudgetState.NORMAL -> ProgressTone.Normal
-        BudgetState.WARNING -> ProgressTone.Warning
-        BudgetState.OVER -> ProgressTone.Over
-    }
-
 @Composable
-private fun toneColor(tone: ProgressTone): Color =
-    when (tone) {
-        ProgressTone.Normal -> FinoteTheme.scheme.onSurfaceVariant
-        ProgressTone.Warning -> FinoteTheme.colors.warning.color
-        ProgressTone.Over -> FinoteTheme.scheme.error
+private fun amountStyle(color: Color): TextStyle = FinoteTheme.typography.amountSmall.copy(color = color)
+
+/** The color of the state's words: plain when normal, so only a warning or a breach stands out. */
+@Composable
+private fun stateColor(state: BudgetState): Color =
+    when (state) {
+        BudgetState.NORMAL -> FinoteTheme.scheme.onSurface
+        BudgetState.WARNING -> FinoteTheme.colors.warning.color
+        BudgetState.OVER -> FinoteTheme.scheme.error
     }

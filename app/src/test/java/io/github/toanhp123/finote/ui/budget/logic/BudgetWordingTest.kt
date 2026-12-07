@@ -72,9 +72,9 @@ class BudgetWordingTest {
     }
 
     @Test
-    fun `per day is hidden for a past month`() {
-        val past = status(available = 1_000_000, spent = 0, state = BudgetState.NORMAL, month = YearMonth.of(2026, 10))
-
-        assertNull(perDayOf(past, LocalDate.of(2026, 11, 15)))
+    fun `today marker only in the current month`() {
+        // 7 December, 31 days: the middle of day 7 is 6.5 days in.
+        assertEquals(6.5f / 31, todayMarkerOf(LocalDate.of(2026, 12, 7), isCurrentMonth = true)!!, 1e-6f)
+        assertNull(todayMarkerOf(LocalDate.of(2026, 12, 7), isCurrentMonth = false))
     }
 }

@@ -33,7 +33,7 @@ fun LazyListScope.transactionDays(
                 modifier = Modifier.animateItem().padding(top = if (index == 0) spacing.none else spacing.xl),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                DayHeader(day, today, showNet)
+                DayHeader(day.date, today, if (showNet) day.net else null)
                 FinoteCard(
                     modifier =
                         Modifier

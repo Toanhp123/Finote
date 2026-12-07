@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
-import io.github.toanhp123.finote.domain.transaction.model.TransactionDay
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
@@ -215,10 +214,10 @@ private fun DayHeaderPreview() {
     val today = LocalDate.of(2026, 11, 5)
     FinotePreviewSurface {
         Column {
-            DayHeader(TransactionDay(today, 250_000, emptyList()), today, showNet = true)
-            DayHeader(TransactionDay(today.minusDays(1), -85_000, emptyList()), today, showNet = true)
-            DayHeader(TransactionDay(today.minusDays(9), 0, emptyList()), today, showNet = true)
-            DayHeader(TransactionDay(today.minusYears(1), 120_000, emptyList()), today, showNet = false)
+            DayHeader(today, today, net = 250_000)
+            DayHeader(today.minusDays(1), today, net = -85_000)
+            DayHeader(today.minusDays(9), today, net = 0)
+            DayHeader(today.minusYears(1), today, net = null)
         }
     }
 }

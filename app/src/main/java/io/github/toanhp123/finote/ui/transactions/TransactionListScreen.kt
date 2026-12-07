@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
+import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
@@ -32,7 +35,6 @@ import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
-import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -45,6 +47,7 @@ import io.github.toanhp123.finote.ui.transactions.component.DeleteAdjustmentDial
 import io.github.toanhp123.finote.ui.transactions.component.FailedInboxBanner
 import io.github.toanhp123.finote.ui.transactions.component.ListenerOffBanner
 import io.github.toanhp123.finote.ui.transactions.component.ReconcileSheet
+import io.github.toanhp123.finote.ui.transactions.component.SearchEntry
 import io.github.toanhp123.finote.ui.transactions.component.TransactionFilterChips
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
@@ -63,6 +66,7 @@ fun TransactionListRoute(
     onOpenEditor: (String) -> Unit,
     onOpenInbox: () -> Unit,
     onOpenSearch: () -> Unit,
+    onAddTransaction: (TransactionType) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -95,6 +99,7 @@ fun TransactionListRoute(
         modifier = modifier,
         contentPadding = contentPadding,
         isListenerOff = !rememberNotificationListenerEnabled(),
+        onAddTransaction = onAddTransaction,
         onOpenSetup = onOpenSetup,
         onOpenSearch = onOpenSearch,
     )
@@ -108,6 +113,7 @@ fun TransactionListScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     isListenerOff: Boolean = false,
+    onAddTransaction: (TransactionType) -> Unit = {},
     onOpenSetup: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
 ) {
@@ -120,49 +126,22 @@ fun TransactionListScreen(
                 collapse = collapse,
                 actions = {
                     FinoteIconButton(
-                        iconRes = R.drawable.ic_search,
-                        contentDescription = stringResource(R.string.search_title),
-                        onClick = onOpenSearch,
+                        iconRes = R.drawable.ic_add,
+                        contentDescription = stringResource(R.string.overview_add_cd),
+                        onClick = { onAddTransaction(TransactionType.EXPENSE) },
                     )
                 },
             )
-            if (isListenerOff) {
-                ListenerOffBanner(
-                    onClick = onOpenSetup,
-                    modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-                )
-            }
-            if (state.inboxBannerCount > 0) {
-                FailedInboxBanner(
-                    count = state.inboxBannerCount,
-                    onReview = { onIntent(TransactionListIntent.InboxBannerClicked) },
-                    onClose = { onIntent(TransactionListIntent.InboxBannerClosed) },
-                    modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-                )
-            }
-            DriftBanners(state, onIntent)
-            if (state.isLoading) {
-                NoBodyScroll(collapse)
-                LoadingRows()
-            } else {
-                // The chips stay on an error: picking another account retries.
-                TransactionFilterChips(state, onIntent)
-                when {
-                    state.hasError -> {
-                        NoBodyScroll(collapse)
-                        FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.transactions_error))
-                    }
-
-                    state.days.isEmpty() -> {
-                        NoBodyScroll(collapse)
-                        FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(state.emptyTitle()))
-                    }
-
-                    else -> {
-                        DayList(state, onIntent, contentPadding, collapse)
-                    }
-                }
-            }
+            TransactionList(
+                state = state,
+                onIntent = onIntent,
+                contentPadding = contentPadding,
+                collapse = collapse,
+                isListenerOff = isListenerOff,
+                onAddTransaction = onAddTransaction,
+                onOpenSetup = onOpenSetup,
+                onOpenSearch = onOpenSearch,
+            )
         }
         DeleteAdjustmentDialog(isVisible = state.deletingId != null, onIntent = onIntent)
         ReconcileSheet(
@@ -173,23 +152,161 @@ fun TransactionListScreen(
     }
 }
 
+// One list, so the search entry, the banners and the chips scroll away with the rows and the title can collapse.
+// The chips stay while loading and on an error: picking another account retries.
+@Composable
+private fun TransactionList(
+    state: TransactionListState,
+    onIntent: (TransactionListIntent) -> Unit,
+    contentPadding: PaddingValues,
+    collapse: FinoteTitleCollapse,
+    isListenerOff: Boolean,
+    onAddTransaction: (TransactionType) -> Unit,
+    onOpenSetup: () -> Unit,
+    onOpenSearch: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val listState = rememberLazyListState()
+    TrackBodyScroll(collapse, listState)
+    val accountNames =
+        remember(state.accountsById, resources) {
+            state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
+        }
+    // A row on an archived or ignored account stays read-only.
+    val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
+    val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm)
+    LazyColumn(state = listState, contentPadding = contentPadding) {
+        headerItems(state, onIntent, side, isListenerOff, onOpenSetup, onOpenSearch)
+        bodyItems(state, onIntent, onAddTransaction, accountNames, openableAccountIds)
+    }
+}
+
+private fun LazyListScope.headerItems(
+    state: TransactionListState,
+    onIntent: (TransactionListIntent) -> Unit,
+    side: Modifier,
+    isListenerOff: Boolean,
+    onOpenSetup: () -> Unit,
+    onOpenSearch: () -> Unit,
+) {
+    item(key = "search") { SearchEntry(onClick = onOpenSearch, modifier = side) }
+    if (isListenerOff) item(key = "listener-off") { ListenerOffBanner(onClick = onOpenSetup, modifier = side) }
+    if (state.inboxBannerCount > 0) {
+        item(key = "inbox") {
+            FailedInboxBanner(
+                count = state.inboxBannerCount,
+                onReview = { onIntent(TransactionListIntent.InboxBannerClicked) },
+                onClose = { onIntent(TransactionListIntent.InboxBannerClosed) },
+                modifier = side,
+            )
+        }
+    }
+    // No item without a banner: an empty one would still take its place in the list.
+    if (state.shownDrifts().isNotEmpty()) item(key = "drift") { DriftBanners(state, onIntent, side) }
+    item(key = "chips") {
+        TransactionFilterChips(state, onIntent, Modifier.padding(vertical = FinoteTheme.spacing.sm))
+    }
+}
+
+private fun LazyListScope.bodyItems(
+    state: TransactionListState,
+    onIntent: (TransactionListIntent) -> Unit,
+    onAddTransaction: (TransactionType) -> Unit,
+    accountNames: Map<String, String>,
+    openableAccountIds: Set<String>,
+) {
+    when {
+        state.isLoading -> {
+            item(key = "loading") { LoadingRows() }
+        }
+
+        state.hasError -> {
+            item(key = "error") { ErrorItem(onIntent) }
+        }
+
+        state.days.isEmpty() -> {
+            item(key = "empty") { EmptyItem(state, onAddTransaction) }
+        }
+
+        else -> {
+            transactionDays(state.days, state.today, showNet = !state.isPendingOnly) { transaction ->
+                TransactionItem(
+                    transaction = transaction,
+                    isAutoPaired = transaction.id in state.autoPairedIds,
+                    selectedAccountId = state.selectedAccountId,
+                    category = transaction.categoryId?.let(state.categoriesById::get),
+                    accountNames = accountNames,
+                    onClick =
+                        if (transaction.isOpenable(openableAccountIds)) {
+                            { onIntent(TransactionListIntent.RowClicked(transaction.id)) }
+                        } else {
+                            null
+                        },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorItem(onIntent: (TransactionListIntent) -> Unit) {
+    FinoteEmptyState(
+        iconRes = R.drawable.ic_receipt_long,
+        title = stringResource(R.string.transactions_error),
+        action = {
+            FinoteButton(
+                text = stringResource(R.string.action_retry),
+                onClick = { onIntent(TransactionListIntent.RetryClicked) },
+            )
+        },
+    )
+}
+
+// A list of rows awaiting repayment is empty by the user's own doing, so it offers nothing to add.
+@Composable
+private fun EmptyItem(
+    state: TransactionListState,
+    onAddTransaction: (TransactionType) -> Unit,
+) {
+    FinoteEmptyState(
+        iconRes = R.drawable.ic_receipt_long,
+        title = stringResource(state.emptyTitle()),
+        action =
+            if (state.isPendingOnly) {
+                null
+            } else {
+                {
+                    FinoteButton(
+                        text = stringResource(R.string.overview_add_expense),
+                        onClick = { onAddTransaction(TransactionType.EXPENSE) },
+                        leadingIcon = R.drawable.ic_add,
+                    )
+                }
+            },
+    )
+}
+
 @Composable
 private fun DriftBanners(
     state: TransactionListState,
     onIntent: (TransactionListIntent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
     // One banner for the first drift; the rest only count, so many drifting accounts do not push the list away.
-    val shown = state.drifts.filter { it.accountId in state.accountsById }
+    val shown = state.shownDrifts()
     val drift = shown.firstOrNull() ?: return
     val account = state.accountsById.getValue(drift.accountId)
     BalanceDriftBanner(
         accountName = resources.displayName(account.name, account.nameKey),
         onReconcile = { onIntent(TransactionListIntent.ReconcileClicked(drift.accountId)) },
-        modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
+        modifier = modifier,
         otherCount = shown.size - 1,
     )
 }
+
+// A drift on a gone account has no name to show.
+private fun TransactionListState.shownDrifts() = drifts.filter { it.accountId in accountsById }
 
 @StringRes
 private fun TransactionListState.emptyTitle(): Int =
@@ -206,41 +323,6 @@ private fun LoadingRows() {
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
-    }
-}
-
-@Composable
-private fun DayList(
-    state: TransactionListState,
-    onIntent: (TransactionListIntent) -> Unit,
-    contentPadding: PaddingValues,
-    collapse: FinoteTitleCollapse,
-) {
-    val resources = LocalResources.current
-    val listState = rememberLazyListState()
-    TrackBodyScroll(collapse, listState)
-    val accountNames =
-        remember(state.accountsById, resources) {
-            state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
-        }
-    // A row on an archived or ignored account stays read-only.
-    val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
-    LazyColumn(state = listState, contentPadding = contentPadding) {
-        transactionDays(state.days, state.today, showNet = !state.isPendingOnly) { transaction ->
-            TransactionItem(
-                transaction = transaction,
-                isAutoPaired = transaction.id in state.autoPairedIds,
-                selectedAccountId = state.selectedAccountId,
-                category = transaction.categoryId?.let(state.categoriesById::get),
-                accountNames = accountNames,
-                onClick =
-                    if (transaction.isOpenable(openableAccountIds)) {
-                        { onIntent(TransactionListIntent.RowClicked(transaction.id)) }
-                    } else {
-                        null
-                    },
-            )
-        }
     }
 }
 

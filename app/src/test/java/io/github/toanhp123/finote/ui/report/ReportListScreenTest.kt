@@ -1,0 +1,124 @@
+package io.github.toanhp123.finote.ui.report
+
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onParent
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.width
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.account.B
+import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.ReportRow
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.report.logic.byDay
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneOffset
+
+// Vietnamese, so the amounts read "3.300" and not "3,300".
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [37], qualifiers = "vi-w360dp-h640dp")
+class ReportListScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val today = LocalDate.of(2026, 12, 7)
+
+    private fun row(
+        id: String,
+        date: LocalDate,
+        amount: Long = 10_000,
+    ) = ReportRow(
+        tx(TransactionType.EXPENSE, amount, at = date.atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC).toEpochMilli())
+            .copy(id = id),
+        amount,
+    )
+
+    private fun state(
+        vararg rows: ReportRow,
+        total: Long = rows.sumOf { it.amount },
+    ) = ReportListState(
+        isLoading = false,
+        today = today,
+        month = YearMonth.from(today),
+        filter = ReportFilter.AllSpending,
+        rows = rows.toList(),
+        days = rows.toList().byDay(ZoneOffset.UTC),
+        total = total,
+    )
+
+    private fun show(
+        state: ReportListState,
+        fontScale: Float = 1f,
+    ) = rule.setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            FinoteTheme {
+                ReportListScreen(state = state, onIntent = {}, onBack = {})
+            }
+        }
+    }
+
+    @Test
+    fun `today and yesterday headers`() {
+        show(state(row("a", today), row("b", today.minusDays(1))))
+
+        rule.onNodeWithText(context.getString(R.string.transactions_today)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.transactions_yesterday)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `report row shows the report amount`() {
+        // A fee row: the transfer moved 500.000, the report counts its 3.300 fee.
+        val fee = tx(TransactionType.TRANSFER, 500_000, fee = 3_300, to = B, at = 0).copy(id = "t")
+        show(state(ReportRow(fee, 3_300)))
+
+        // The summary total and the row both read 3.300.
+        rule.onAllNodesWithText("3.300", substring = true).assertCountEquals(2)
+        rule.onAllNodesWithText("500.000", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `summary amount fits at font 2`() {
+        val total = 1_234_567_890_123L
+        show(state(row("a", today), total = total), fontScale = 2f)
+
+        val amount = rule.onNode(hasText("1.234.567.890.123", substring = true))
+        val results = mutableListOf<TextLayoutResult>()
+        amount
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)
+            ?.action
+            ?.invoke(results)
+
+        assertTrue(amount.getUnclippedBoundsInRoot().width <= amount.onParent().getUnclippedBoundsInRoot().width)
+        assertEquals(1, results.size)
+        assertFalse("the amount should shrink, not overflow", results.single().didOverflowWidth)
+    }
+}

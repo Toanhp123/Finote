@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
-import io.github.toanhp123.finote.domain.transaction.model.TransactionDay
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.DayLabel
@@ -24,18 +23,18 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
 
 /**
- * The heading of one day in a transaction list: "Today", "Yesterday" or the date, and with [showNet] the day's net.
+ * The heading of one day in a list: "Today", "Yesterday" or the [date], and the day's [net] when it is not null.
  * The header pads its own sides. [transactionDays] puts it above the day's card.
  */
 @Composable
 fun DayHeader(
-    day: TransactionDay,
+    date: LocalDate,
     today: LocalDate,
-    showNet: Boolean,
+    net: Long?,
     modifier: Modifier = Modifier,
 ) {
     val label =
-        when (val label = dayLabel(day.date, today, LocalConfiguration.current.locales[0])) {
+        when (val label = dayLabel(date, today, LocalConfiguration.current.locales[0])) {
             DayLabel.Today -> stringResource(R.string.transactions_today)
             DayLabel.Yesterday -> stringResource(R.string.transactions_yesterday)
             is DayLabel.Date -> label.text
@@ -54,7 +53,7 @@ fun DayHeader(
             color = FinoteTheme.scheme.onSurfaceVariant,
             style = FinoteTheme.typography.sectionLabel,
         )
-        if (showNet) DayNet(day.net)
+        if (net != null) DayNet(net)
     }
 }
 
@@ -76,22 +75,10 @@ private fun DayHeaderPreview() {
     val lastYear = LocalDate.of(2025, 11, 5)
     FinotePreviewSurface {
         Column {
-            DayHeader(TransactionDay(date = today, net = 250_000, transactions = emptyList()), today, showNet = true)
-            DayHeader(
-                TransactionDay(date = today.minusDays(1), net = -85_000, transactions = emptyList()),
-                today,
-                showNet = true,
-            )
-            DayHeader(
-                TransactionDay(date = older, net = 0, transactions = emptyList()),
-                today,
-                showNet = true,
-            )
-            DayHeader(
-                TransactionDay(date = lastYear, net = 120_000, transactions = emptyList()),
-                today,
-                showNet = false,
-            )
+            DayHeader(today, today, net = 250_000)
+            DayHeader(today.minusDays(1), today, net = -85_000)
+            DayHeader(older, today, net = 0)
+            DayHeader(lastYear, today, net = null)
         }
     }
 }

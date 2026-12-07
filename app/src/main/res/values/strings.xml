@@ -88,6 +88,8 @@
     <string name="cash_entry_source_title">Thông báo gốc</string>
     <string name="cash_entry_source_expand">Xem đầy đủ</string>
     <string name="cash_entry_source_collapse">Thu gọn</string>
+    <string name="cash_entry_source_expanded">Đã mở rộng</string>
+    <string name="cash_entry_source_collapsed">Đã thu gọn</string>
     <string name="cash_entry_no_date">Chọn ngày</string>
     <string name="cash_entry_archived_account">Tài khoản đã lưu trữ: %1$s</string>
     <string name="cash_entry_covered_text">Lần điều chỉnh số dư của bạn đã bao gồm giao dịch này, nên giao dịch chưa được thêm.</string>
@@ -439,6 +441,10 @@
     <string name="keyword_rule_delete_text">Giao dịch đã có danh mục vẫn giữ nguyên.</string>
     <string name="overview_spent">Đã chi</string>
     <string name="overview_spent_refund">Hoàn nhiều hơn chi</string>
+    <string name="overview_add_expense">Ghi chi tiêu</string>
+    <string name="overview_transfer">Chuyển tiền</string>
+    <string name="overview_turn_on_capture">Bật bắt thông báo</string>
+    <string name="overview_add_cd">Thêm giao dịch</string>
     <string name="overview_month_prev_cd">Tháng trước</string>
     <string name="overview_month_next_cd">Tháng sau</string>
     <string name="overview_pace_up">+%1$d%% so với cùng kỳ tháng trước</string>
@@ -464,7 +470,10 @@
     <string name="budget_word_over">Vượt</string>
     <string name="budget_word_used_up">Hết</string>
     <string name="budget_word_near">Sắp hết</string>
-    <string name="budget_per_day">/ngày</string>
+    <string name="budget_left_label">Còn lại</string>
+    <string name="budget_section_categories">Theo danh mục</string>
+    <string name="budget_marker_hint">Vạch = hôm nay</string>
+    <string name="budget_per_day_line">Khoảng %1$s mỗi ngày</string>
     <string name="budget_separator">·</string>
     <string name="budget_carry">Gồm kết chuyển</string>
     <string name="budget_empty">Chưa có ngân sách tháng này</string>

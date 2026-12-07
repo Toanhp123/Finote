@@ -1,7 +1,12 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,11 +14,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.cashentry.SourceText
-import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 private const val COLLAPSED_LINES = 1
@@ -31,10 +39,21 @@ fun SourceNotificationBlock(
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     val lines = if (isExpanded) EXPANDED_LINES else COLLAPSED_LINES
     val toggle = if (isExpanded) R.string.cash_entry_source_collapse else R.string.cash_entry_source_expand
+    val state =
+        stringResource(if (isExpanded) R.string.cash_entry_source_expanded else R.string.cash_entry_source_collapsed)
     val muted = FinoteTheme.scheme.onSurfaceVariant
-    FinoteCard(
-        modifier = modifier.fillMaxWidth().animateContentSize(FinoteTheme.motion.standardSize),
-        onClick = { isExpanded = !isExpanded },
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(FinoteTheme.shapes.lg)
+                .background(FinoteTheme.colors.fill)
+                // Before the padding, so the whole surface is the touch target.
+                .clickable(role = Role.Button) { isExpanded = !isExpanded }
+                .semantics { stateDescription = state }
+                .padding(FinoteTheme.spacing.md)
+                .animateContentSize(FinoteTheme.motion.standardSize),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
         Text(
             text = stringResource(R.string.cash_entry_source_title),

@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,8 +23,10 @@ import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.NetWorthChangeLine
@@ -36,6 +38,10 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.networth.component.NetWorthMonthRow
 
 private const val SKELETON_ROWS = 3
+
+// Test hooks, repeated in NetWorthScreenTest: the card of the summary and the card of the month rows.
+private const val SUMMARY_CARD_TAG = "net_worth_summary_card"
+private const val MONTHS_CARD_TAG = "net_worth_months_card"
 
 @Composable
 fun NetWorthRoute(
@@ -102,7 +108,7 @@ private fun NetWorthBlocks(
     onIntent: (NetWorthIntent) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    val sidePadding = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
+    val cardPadding = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     val shown = state.shownMonths
     LazyColumn(
         contentPadding =
@@ -110,15 +116,23 @@ private fun NetWorthBlocks(
                 top = FinoteTheme.spacing.sm,
                 bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding(),
             ),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
-        state.latest?.let { latest -> item(key = "total") { Total(latest, sidePadding) } }
-        if (state.isRangeToggleVisible) {
-            item(key = "range") { RangeToggle(state.range, onIntent, sidePadding) }
+        item(key = "summary") {
+            FinoteCard(cardPadding.testTag(SUMMARY_CARD_TAG)) {
+                Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+                    state.latest?.let { Total(it) }
+                    if (state.isRangeToggleVisible) RangeToggle(state.range, onIntent)
+                    Chart(shown)
+                }
+            }
         }
-        item(key = "chart") { Chart(shown, sidePadding) }
-        // Newest first; the list is oldest first.
-        items(shown.asReversed(), key = { it.month }) { NetWorthMonthRow(it, sidePadding) }
+        item(key = "months") {
+            FinoteCard(cardPadding.testTag(MONTHS_CARD_TAG), contentPadding = FinoteTheme.spacing.none) {
+                // Newest first; the list is oldest first.
+                FinoteRowList(shown.asReversed(), hasLeading = false) { NetWorthMonthRow(it) }
+            }
+        }
     }
 }
 

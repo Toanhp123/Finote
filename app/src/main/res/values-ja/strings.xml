@@ -88,6 +88,8 @@
     <string name="cash_entry_source_title">元の通知</string>
     <string name="cash_entry_source_expand">すべて表示</string>
     <string name="cash_entry_source_collapse">折りたたむ</string>
+    <string name="cash_entry_source_expanded">展開済み</string>
+    <string name="cash_entry_source_collapsed">折りたたみ済み</string>
     <string name="cash_entry_no_date">日付を選択</string>
     <string name="cash_entry_archived_account">アーカイブ済みの口座: %1$s</string>
     <string name="cash_entry_covered_text">残高調整にすでに含まれているため、この取引は追加されませんでした。</string>
@@ -416,6 +418,10 @@
     <string name="keyword_rule_delete_text">すでにカテゴリが付いた取引は変わりません。</string>
     <string name="overview_spent">支出</string>
     <string name="overview_spent_refund">払い戻しが支出を上回る</string>
+    <string name="overview_add_expense">支出を記録</string>
+    <string name="overview_transfer">送金</string>
+    <string name="overview_turn_on_capture">通知の取り込みをオン</string>
+    <string name="overview_add_cd">取引を追加</string>
     <string name="overview_month_prev_cd">前の月</string>
     <string name="overview_month_next_cd">次の月</string>
     <string name="overview_pace_up">先月同時期比 +%1$d%%</string>
@@ -441,7 +447,10 @@
     <string name="budget_word_over">超過</string>
     <string name="budget_word_used_up">使い切り</string>
     <string name="budget_word_near">まもなく上限</string>
-    <string name="budget_per_day">/日</string>
+    <string name="budget_left_label">残額</string>
+    <string name="budget_section_categories">カテゴリ別</string>
+    <string name="budget_marker_hint">線 = 今日</string>
+    <string name="budget_per_day_line">1日あたり約%1$s</string>
     <string name="budget_separator">·</string>
     <string name="budget_carry">繰越を含む</string>
     <string name="budget_empty">今月の予算はありません</string>

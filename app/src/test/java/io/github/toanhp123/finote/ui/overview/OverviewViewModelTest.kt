@@ -37,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -382,6 +383,7 @@ class OverviewViewModelTest {
             ReportListState(
                 month = november,
                 filter = ReportFilter.ByMerchant(merchant),
+                today = LocalDate.of(2026, 11, 20),
                 total = 135_792_468L,
             )
         val text =

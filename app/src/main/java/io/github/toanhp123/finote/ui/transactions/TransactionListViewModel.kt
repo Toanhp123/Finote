@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBalanceDriftUseCase
+import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
@@ -22,10 +23,15 @@ import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUse
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -53,6 +59,8 @@ class TransactionListViewModel
             TransactionListState(today = LocalDate.now(clock)),
             isDebuggable,
         ) {
+        private val retry = MutableStateFlow(0)
+
         init {
             // The choices live in the handle only, so they survive process death.
             val selected = savedStateHandle.getStateFlow<String?>(SELECTED_ACCOUNT_KEY, null)
@@ -67,18 +75,47 @@ class TransactionListViewModel
                             .map<List<TransactionDay>, Listing> { Listing(id, isPending, it) }
                             .catchStorage { emit(Listing(id, isPending, null)) }
                     }
+            // Each Retry cancels the whole run and subscribes every cold source again: a storage error ends a
+            // collector for good, so without it the banners would stay gone until the screen is recreated.
             viewModelScope.launch {
-                combine(
-                    listing,
-                    observeAccounts(),
-                    observeCategories(),
-                ) { l, a, c ->
-                    Triple(l, a, c)
-                }.catchStorage {
-                    // Not retried: a DB-level failure, and the list flow shares the same DB.
-                    // No message or cause is logged: the content is financial data.
-                    setState { copy(isLoading = false, hasError = true) }
-                }.collect { (list, accountList, categoryList) ->
+                retry.collectLatest {
+                    coroutineScope {
+                        launch { showList(combine(listing, observeAccounts(), observeCategories(), ::Triple)) }
+                        // A failed drift flow only hides the banner; the list has its own error state.
+                        launch {
+                            observeDrifts()
+                                .catchStorage { emit(emptyList()) }
+                                .collect { setState { copy(drifts = it) } }
+                        }
+                        // Same for the label: a failed flow only drops it.
+                        launch {
+                            observeAutoPairedIds()
+                                .catchStorage { emit(emptySet()) }
+                                .collect { setState { copy(autoPairedIds = it) } }
+                        }
+                        // The banner is only a hint; a failed flow drops it. Nothing is logged: the inbox holds
+                        // notifications.
+                        launch {
+                            observeInboxAlerts()
+                                .catchStorage {
+                                    emit(InboxAlerts(shownCount = 0, hasUnseen = false, isBannerVisible = false))
+                                }.collect { alerts ->
+                                    setState {
+                                        copy(inboxBannerCount = if (alerts.isBannerVisible) alerts.shownCount else 0)
+                                    }
+                                }
+                        }
+                    }
+                }
+            }
+        }
+
+        // A storage error ends this run only; the user's Retry starts the next. No message or cause is logged: the
+        // content is financial data.
+        private suspend fun showList(inputs: Flow<Triple<Listing, List<Account>, List<Category>>>) {
+            inputs
+                .catchStorage { setState { copy(isLoading = false, hasError = true) } }
+                .collect { (list, accountList, categoryList) ->
                     val id = list.accountId
                     val chips = accountList.filter(Account::isUsable)
                     if (id != null && chips.none { it.id == id }) {
@@ -101,30 +138,6 @@ class TransactionListViewModel
                         }
                     }
                 }
-            }
-        }
-
-        init {
-            // A failed drift flow only hides the banner; the list has its own error state.
-            viewModelScope.launch {
-                observeDrifts()
-                    .catchStorage { emit(emptyList()) }
-                    .collect { setState { copy(drifts = it) } }
-            }
-            // Same for the label: a failed flow only drops it.
-            viewModelScope.launch {
-                observeAutoPairedIds()
-                    .catchStorage { emit(emptySet()) }
-                    .collect { setState { copy(autoPairedIds = it) } }
-            }
-            // The banner is only a hint; a failed flow drops it. Nothing is logged: the inbox holds notifications.
-            viewModelScope.launch {
-                observeInboxAlerts()
-                    .catchStorage { emit(InboxAlerts(shownCount = 0, hasUnseen = false, isBannerVisible = false)) }
-                    .collect { alerts ->
-                        setState { copy(inboxBannerCount = if (alerts.isBannerVisible) alerts.shownCount else 0) }
-                    }
-            }
         }
 
         override fun onIntent(intent: TransactionListIntent) {
@@ -169,6 +182,13 @@ class TransactionListViewModel
 
                 TransactionListIntent.InboxBannerClosed -> {
                     closeInboxBanner()
+                }
+
+                TransactionListIntent.RetryClicked -> {
+                    if (state.value.hasError) {
+                        setState { copy(isLoading = true, hasError = false) }
+                        retry.update { it + 1 }
+                    }
                 }
             }
         }

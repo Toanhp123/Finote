@@ -63,6 +63,15 @@ Everything in the main spec's "Branch 3", in this order: create-mode entry, Over
 
 - The main spec lists icon, name, state, bar. Today's row also shows "Đã chi / Hạn mức", percent and the carry line. Decided: keep "Đã chi / Hạn mức" as a small second line (the limit is otherwise only visible in the edit sheet), drop the percent, keep the carry line only when non-zero. At 200% font the state moves under the name.
 
+### Decisions of 2026-12-07 (user, after the plan review)
+
+- Overview with no transactions: month switcher, hero card at 0 ₫ with the net worth row, then the empty state. The two buttons stay hidden.
+- "Bật bắt thông báo" opens Setup (`openSetup`), as the listener banner in Transactions does.
+- The month switcher stays outside the hero card, sticky above it, in every state after the first answer. This replaces "the hero card always draws its header with the month switcher" above; the goal (the month can always change) is the same. The card gets only a footer slot, for the net worth row.
+- Budget row: the second line shows spent over `available` (limit plus carry), as today, so it matches the bar and the state. This refines "Đã chi / Hạn mức" in the row decision above.
+- Month change (Overview, Budget): the card stays while the new month loads, its figures dimmed; the main number slides when the new figures arrive. A skeleton shows only on the first load.
+- Budget keeps the today marker on every category bar (main spec), not only on the total card.
+
 ## Non-goals
 
 - No change to Settings or CRUD screen layouts (main spec).

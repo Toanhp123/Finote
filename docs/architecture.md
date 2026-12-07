@@ -259,7 +259,6 @@ Machines cannot enforce these. `reviewer` checks them on every branch.
 - A one-shot `suspend` read is named `getX`.
 - Test fixtures hold no real bank notification, balance, or account number.
 - A `raised` surface (`raisedSurface`) is only for the nav bar, snackbar, sheets, and dialogs. Never for content cards. No gradient, blur, or shadow anywhere.
-- The large title (`FinoteLargeTopBar`) is only for the four tab roots.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
 - D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface.
 - D2, lists of rows: rows in a list card fill the card edge to edge and pad themselves. Dividers come from `FinoteRowList` or `finoteRowItems`, never by hand.

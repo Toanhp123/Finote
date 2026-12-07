@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -91,6 +92,18 @@ data class BookInboxItem(
 data class EditTransaction(
     val id: String,
 ) : NavKey
+
+private val ADDABLE_TYPES = setOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
+
+/** The cash entry sheet in create mode, starting with [type]: only an expense, income or transfer is added by hand. */
+@Serializable
+data class AddTransaction(
+    val type: TransactionType,
+) : NavKey {
+    init {
+        require(type in ADDABLE_TYPES) { "$type cannot be added by hand" }
+    }
+}
 
 /** The budget sheet: create ([id] null) or edit the budget [id], drawn over the [Budget] tab. */
 @Serializable
