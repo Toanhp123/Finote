@@ -21,7 +21,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * A title row. A back button shows when [onBack] is set. [actions] sit at the end. [titleModifier] goes on the title
- * before its heading semantics, so it can fade the title or clear its semantics.
+ * before its heading semantics, so it can fade the title or clear its semantics. The title wraps up to [titleMaxLines].
  */
 @Composable
 fun FinoteTopBar(
@@ -29,6 +29,7 @@ fun FinoteTopBar(
     modifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    titleMaxLines: Int = 2,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = FinoteTheme.spacing
@@ -57,7 +58,7 @@ fun FinoteTopBar(
                     .semantics { heading() },
             color = FinoteTheme.scheme.onSurface,
             style = FinoteTheme.typography.material.titleLarge,
-            maxLines = 2,
+            maxLines = titleMaxLines,
             overflow = TextOverflow.Ellipsis,
         )
         actions()

@@ -171,6 +171,7 @@ Every component must also:
 - Show every relevant state: normal, pressed, disabled, error, loading.
 - Keep a 48dp touch target, the right `Role`, and a `contentDescription` from `strings.xml`.
 - Survive font scale 200%. No clipped amount, no hidden title.
+- Fit a word: a one-word label shrinks to its cell (`fitAutoSize`, floor half the style size) instead of breaking mid-word, and a multi-word label wraps at the spaces (`fitMaxLines`). Never let a word break in the middle (G2).
 
 ## Add a token or a component
 

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -27,6 +28,8 @@ import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
 import io.github.toanhp123.finote.ui.common.component.control.fieldSurface
+import io.github.toanhp123.finote.ui.common.component.display.fitAutoSize
+import io.github.toanhp123.finote.ui.common.component.display.fitMaxLines
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -37,6 +40,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
 
 private const val NOTE_MAX_LINES = 2
+
+// From this font scale up the date takes a row of its own.
+private const val LARGE_FONT_SCALE = 1.5f
 
 /**
  * Two rows: account and category (a transfer: destination), then date, note and tags.
@@ -60,29 +66,56 @@ fun Selectors(
                 CategorySelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) {
-            SelectorRow(
-                label = stringResource(R.string.cash_entry_date),
-                text =
-                    if (state.isDateMissing) {
-                        stringResource(R.string.cash_entry_no_date)
-                    } else {
-                        dateLabel(state.date, state.isToday)
-                    },
-                onClick = onDateClick,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-            SelectorRow(
-                label = stringResource(R.string.cash_entry_note),
-                text = state.note.ifBlank { stringResource(R.string.cash_entry_note) },
-                onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.NOTE)) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                maxLines = NOTE_MAX_LINES,
-            )
-            TagSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+        // A large font needs the width: the date takes a row and the note and tags share the next.
+        if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+            DateSelector(state, onDateClick, Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) {
+                NoteSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+                TagSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) {
+                DateSelector(state, onDateClick, Modifier.weight(1f).fillMaxHeight())
+                NoteSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+                TagSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+            }
         }
         if (isTransfer) FeeSelector(state.fee, onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.FEE)) })
     }
+}
+
+@Composable
+private fun DateSelector(
+    state: CashEntryState,
+    onDateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SelectorRow(
+        label = stringResource(R.string.cash_entry_date),
+        text =
+            if (state.isDateMissing) {
+                stringResource(R.string.cash_entry_no_date)
+            } else {
+                dateLabel(state.date, state.isToday)
+            },
+        onClick = onDateClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun NoteSelector(
+    state: CashEntryState,
+    onIntent: (CashEntryIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SelectorRow(
+        label = stringResource(R.string.cash_entry_note),
+        text = state.note.ifBlank { stringResource(R.string.cash_entry_note) },
+        onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.NOTE)) },
+        modifier = modifier,
+        maxLines = NOTE_MAX_LINES,
+    )
 }
 
 @Composable
@@ -205,7 +238,8 @@ private fun SelectorRow(
     modifier: Modifier = Modifier,
     icon: Int? = null,
     colorArgb: Int = 0,
-    maxLines: Int = Int.MAX_VALUE,
+    // Left null, a one-word text shrinks to one line; a given count keeps the text at full size.
+    maxLines: Int? = null,
     // One node that reads "label, value"; an empty note shows the label as its text, so read it once.
     // A cell whose visible [text] already holds words around the value passes its own.
     description: String = if (text == label) label else "$label, $text",
@@ -222,13 +256,15 @@ private fun SelectorRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) CategoryIcon(iconRes = icon, colorArgb = colorArgb, contentDescription = null)
+        val style = FinoteTheme.typography.material.bodyMedium
         Text(
             text = text,
             modifier = Modifier.weight(1f),
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyMedium,
-            maxLines = maxLines,
+            style = style,
+            maxLines = maxLines ?: fitMaxLines(text, Int.MAX_VALUE),
             overflow = TextOverflow.Ellipsis,
+            autoSize = if (maxLines == null) fitAutoSize(style) else null,
         )
     }
 }

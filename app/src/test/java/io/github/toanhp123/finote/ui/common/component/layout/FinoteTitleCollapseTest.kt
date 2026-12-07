@@ -55,6 +55,41 @@ class FinoteTitleCollapseTest {
     }
 
     @Test
+    fun `overflow below the title height limits the collapse`() {
+        val collapse = collapse().apply { bodyOverflowPx = 40f }
+
+        val consumed = collapse.connection.onPreScroll(Offset(0f, -100f), source)
+        // The body reports its overflow with the title collapsed, so the offset is added back.
+        collapse.bodyOverflowPx = 0f + collapse.offsetPx
+
+        assertEquals(Offset(0f, -40f), consumed)
+        assertEquals(40f, collapse.offsetPx, 0f)
+    }
+
+    @Test
+    fun `body that stops scrolling expands the title`() {
+        val collapse = collapse()
+        collapse.connection.onPreScroll(Offset(0f, -100f), source)
+
+        collapse.bodyOverflowPx = 0f
+
+        assertEquals(0f, collapse.offsetPx, 0f)
+        assertEquals(0f, collapse.fraction, 0f)
+        assertEquals(Offset.Zero, collapse.connection.onPreScroll(Offset(0f, -30f), source))
+    }
+
+    @Test
+    fun `scrollable again collapses as before`() {
+        val collapse = collapse()
+        collapse.bodyOverflowPx = 0f
+        collapse.bodyOverflowPx = Float.POSITIVE_INFINITY
+
+        val consumed = collapse.connection.onPreScroll(Offset(0f, -30f), source)
+
+        assertEquals(Offset(0f, -30f), consumed)
+    }
+
+    @Test
     fun `before the first measure nothing collapses`() {
         val collapse = FinoteTitleCollapse()
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
@@ -26,6 +27,7 @@ import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavItem
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.previewNavItems
@@ -72,6 +74,27 @@ private fun FinoteLargeTopBarPreview() {
                 FinoteIconButton(iconRes = R.drawable.ic_search, contentDescription = "Search", onClick = {})
             },
         )
+    }
+}
+
+/** The real tab labels at 200%: a one-word label shrinks inside its tab, a two-word one wraps between words. */
+@PreviewTest
+@Preview(name = "English large font", locale = "en", fontScale = 2f)
+@Preview(name = "Vietnamese large font", locale = "vi", fontScale = 2f)
+@Composable
+private fun FinoteNavBarTabLabelsLargeFontPreview() {
+    val items =
+        listOf(
+            FinoteNavItem(R.drawable.ic_home, stringResource(R.string.tab_overview)),
+            FinoteNavItem(R.drawable.ic_receipt_long, stringResource(R.string.tab_transactions)),
+            FinoteNavItem(R.drawable.ic_pie_chart, stringResource(R.string.tab_budget)),
+            FinoteNavItem(R.drawable.ic_settings, stringResource(R.string.tab_settings), hasBadge = true),
+        )
+    FinotePreviewSurface {
+        Column {
+            FinoteNavBar(items = items, selectedIndex = 1, onSelect = {})
+            FinoteNavBar(items = items, selectedIndex = 3, onSelect = {})
+        }
     }
 }
 

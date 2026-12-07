@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.ColorPicker
@@ -115,6 +117,29 @@ private fun FinoteSegmentedPreview() {
         FinoteSegmented(
             options = listOf("Expense", "Income", "Transfer"),
             selected = "Income",
+            onSelect = {},
+            label = { it },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The real type labels at 200%: each fits its segment without a mid-word break. */
+@PreviewTest
+@Preview(name = "English large font", locale = "en", fontScale = 2f)
+@Preview(name = "Vietnamese large font", locale = "vi", fontScale = 2f)
+@Composable
+private fun FinoteSegmentedTypeLabelsLargeFontPreview() {
+    val options =
+        listOf(
+            stringResource(R.string.cash_entry_expense),
+            stringResource(R.string.cash_entry_income),
+            stringResource(R.string.cash_entry_transfer),
+        )
+    FinotePreviewSurface {
+        FinoteSegmented(
+            options = options,
+            selected = options[2],
             onSelect = {},
             label = { it },
             modifier = Modifier.fillMaxWidth(),

@@ -19,6 +19,9 @@ internal val Inter =
         Font(R.font.inter_bold, FontWeight.Bold),
     )
 
+/** The smallest text size a shrinking label may reach; under it the text stops being readable. */
+val minReadableFontSize = 11.sp
+
 /** Amount styles use tabular figures so digits line up in a column. No token carries a color. */
 data class FinoteTypography(
     val material: Typography = interTypography(),

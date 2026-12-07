@@ -139,6 +139,27 @@ private fun CashEntryEditTransferTagsPreview() =
         ),
     )
 
+// The tallest form at 200% in English and Vietnamese: the date row, the selector cells and the Tags cell must wrap
+// between words, never inside one.
+@PreviewTest
+@Preview(name = "English large font", device = "spec:width=360dp,height=1500dp", fontScale = 2f, locale = "en")
+@Preview(name = "Vietnamese large font", device = "spec:width=360dp,height=1500dp", fontScale = 2f, locale = "vi")
+@Composable
+private fun CashEntryEditTransferTagsLargeFontLocalePreview() =
+    SheetOverScrim(
+        keypadState().copy(
+            isEditing = true,
+            isAutoPaired = true,
+            type = TransactionType.TRANSFER,
+            accounts = listOf(cash, bank),
+            destinationId = bank.id,
+            fee = 1_100,
+            note = "Rent for March",
+            tags = tags,
+            selectedTagIds = setOf("tag0", "tag1"),
+        ),
+    )
+
 @PreviewTest
 @CashEntryPreviews
 @Composable

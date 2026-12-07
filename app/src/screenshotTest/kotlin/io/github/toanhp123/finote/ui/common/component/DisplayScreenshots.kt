@@ -388,6 +388,37 @@ private fun FinoteLineChartScreenshot() {
     }
 }
 
+/**
+ * The today dot and label at the edges, one chart each: day 1, a flat line on the last day, a peak on the last day,
+ * and a refund dip below zero on the last day. The label must stay inside the chart and off the line.
+ */
+@PreviewTest
+@FinotePreviews
+@Preview(name = "English", locale = "en")
+@Preview(name = "Vietnamese", locale = "vi")
+@Composable
+private fun FinoteLineChartTodayEdgesScreenshot() {
+    val rising = List(CHART_DAY_COUNT) { (it + 1) * CHART_STEP }
+    val dip = rising.take(CHART_DAY_COUNT - 1) + (-CHART_STEP * 4)
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            listOf(
+                listOf(CHART_STEP) to 1,
+                List(CHART_DAY_COUNT) { CHART_STEP * 10 } to CHART_DAY_COUNT,
+                rising to CHART_DAY_COUNT,
+                dip to CHART_DAY_COUNT,
+            ).forEach { (points, today) ->
+                FinoteLineChart(
+                    series = listOf(ChartSeries(points = points, line = ChartLine.Primary)),
+                    dayCount = CHART_DAY_COUNT,
+                    contentDescription = "Today at day $today",
+                    today = today,
+                )
+            }
+        }
+    }
+}
+
 private fun columns(
     count: Int,
     valueOf: (Int) -> Long,

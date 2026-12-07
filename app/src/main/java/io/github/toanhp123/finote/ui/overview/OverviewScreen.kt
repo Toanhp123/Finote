@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -35,6 +36,9 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
+import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
+import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.overview.component.BucketList
@@ -96,11 +100,18 @@ fun OverviewScreen(
         ) { body ->
             when (body) {
                 // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
-                Body.Unknown -> Box(Modifier.fillMaxSize())
+                Body.Unknown -> {
+                    NoBodyScroll(collapse)
+                    Box(Modifier.fillMaxSize())
+                }
 
-                Body.Empty -> EmptyBody(state.netWorth, onIntent, contentPadding)
+                Body.Empty -> {
+                    EmptyBody(state.netWorth, onIntent, contentPadding, collapse)
+                }
 
-                Body.Report -> ReportBlocks(state, onIntent, contentPadding)
+                Body.Report -> {
+                    ReportBlocks(state, onIntent, contentPadding, collapse)
+                }
             }
         }
     }
@@ -122,9 +133,12 @@ private fun EmptyBody(
     netWorth: NetWorthCardUi,
     onIntent: (OverviewIntent) -> Unit,
     contentPadding: PaddingValues,
+    collapse: FinoteTitleCollapse,
 ) {
+    val scrollState = rememberScrollState()
+    TrackBodyScroll(collapse, scrollState)
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
+        modifier = Modifier.verticalScroll(scrollState).padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
         if (netWorth is NetWorthCardUi.Shown) {
@@ -146,10 +160,14 @@ private fun ReportBlocks(
     state: OverviewState,
     onIntent: (OverviewIntent) -> Unit,
     contentPadding: PaddingValues,
+    collapse: FinoteTitleCollapse,
 ) {
     val sidePadding = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     val report = state.report
+    val listState = rememberLazyListState()
+    TrackBodyScroll(collapse, listState)
     LazyColumn(
+        state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {

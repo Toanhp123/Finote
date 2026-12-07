@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.component.display.fitAutoSize
+import io.github.toanhp123.finote.ui.common.component.display.fitMaxLines
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -67,6 +70,8 @@ fun FinoteNavBar(
     }
 }
 
+internal const val NAV_PILL_TAG = "navPill"
+
 /** One tab of [FinoteNavBar]. [label] is spoken by a screen reader; [hasBadge] adds a red dot and "new" to it. */
 data class FinoteNavItem(
     @DrawableRes val iconRes: Int,
@@ -98,13 +103,16 @@ private fun NavTab(
                     role = Role.Tab,
                     onClick = onClick,
                 ).semantics { badgeDescription?.let { contentDescription = it } }
-                .padding(vertical = FinoteTheme.spacing.xs),
+                .padding(vertical = FinoteTheme.spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        // Top-aligned so the icons line up when labels wrap to different line counts; sm above and below fills the
+        // minimum height at one line, so the content still looks centered at normal font.
+        verticalArrangement = Arrangement.Top,
     ) {
         Box(
             modifier =
                 Modifier
+                    .testTag(NAV_PILL_TAG)
                     .size(width = FinoteTheme.sizes.navItemWidth, height = FinoteTheme.sizes.navItemHeight)
                     .clip(FinoteTheme.shapes.full)
                     .background(if (selected) scheme.primaryContainer else Color.Transparent)
@@ -130,14 +138,19 @@ private fun NavTab(
                 }
             }
         }
+        val style = FinoteTheme.typography.material.labelMedium
         Text(
             text = item.label,
-            modifier = if (item.hasBadge) Modifier.clearAndSetSemantics {} else Modifier,
+            modifier =
+                (if (item.hasBadge) Modifier.clearAndSetSemantics {} else Modifier)
+                    .padding(horizontal = FinoteTheme.spacing.xs),
             color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = style,
             fontWeight = if (selected) FontWeight.SemiBold else null,
-            maxLines = 2,
+            maxLines = fitMaxLines(item.label, 2),
             overflow = TextOverflow.Ellipsis,
+            // A one-word label shrinks to fit its tab instead of breaking in the middle.
+            autoSize = fitAutoSize(style),
         )
     }
 }

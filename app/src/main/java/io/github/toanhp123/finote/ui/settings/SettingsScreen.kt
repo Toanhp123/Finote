@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -76,9 +78,12 @@ fun SettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val collapse = rememberFinoteTitleCollapse()
+    val listState = rememberLazyListState()
+    TrackBodyScroll(collapse, listState)
     Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         FinoteLargeTopBar(title = stringResource(R.string.tab_settings), collapse = collapse)
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             contentPadding =
                 PaddingValues(

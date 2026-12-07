@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +36,7 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.chartAreaBrush
+import kotlin.math.ceil
 
 /** Which theme color a chart line takes. */
 enum class ChartLine { Primary, Muted }
@@ -46,16 +50,66 @@ data class ChartSeries(
     override fun toString() = "ChartSeries(size=${points.size}, line=$line)"
 }
 
-/** Which side of the today dot its label sits on. */
-internal enum class LabelSide { Start, End }
+/** Maps a point given as fractions (0..1, y up) of the plot to pixels, keeping [inset] px free on every side. */
+internal fun plotPoint(
+    xFraction: Float,
+    yFraction: Float,
+    bounds: Size,
+    inset: Float,
+): Offset =
+    Offset(
+        inset + xFraction * (bounds.width - 2 * inset),
+        inset + (1f - yFraction) * (bounds.height - 2 * inset),
+    )
 
-/** The label sits right of the dot ([LabelSide.End]) unless it would run past [chartWidth]. */
-internal fun todayLabelSide(
-    dotX: Float,
-    labelWidth: Float,
-    chartWidth: Float,
+/**
+ * Where the today label goes: right of [dot] if it fits, else left, nudged up or down (nearest to the dot first) until
+ * no segment of [line] touches it, with [gap] of air above and below. [gap] already includes the dot radius. Falls back
+ * to the right of the dot, clamped into [bounds], when no spot is clear.
+ */
+internal fun todayLabelTopLeft(
+    dot: Offset,
+    label: Size,
+    bounds: Size,
     gap: Float,
-): LabelSide = if (dotX + gap + labelWidth > chartWidth) LabelSide.Start else LabelSide.End
+    line: List<Offset>,
+): Offset {
+    val maxX = bounds.width - label.width
+    val maxY = bounds.height - label.height
+    val preferredY = (dot.y - label.height / 2).coerceIn(0f, maxOf(0f, maxY))
+    val steps = ceil(maxOf(0f, maxY)).toInt()
+    for (x in listOf(dot.x + gap, dot.x - gap - label.width).filter { it in 0f..maxX }) {
+        for (d in 0..steps) {
+            for (y in listOf(preferredY - d, preferredY + d).filter { it in 0f..maxY }) {
+                val padded = Rect(Offset(x, y - gap), Size(label.width, label.height + 2 * gap))
+                if (line.zipWithNext().none { (a, b) -> touches(a, b, padded) }) return Offset(x, y)
+            }
+        }
+    }
+    return Offset((dot.x + gap).coerceIn(0f, maxOf(0f, maxX)), preferredY)
+}
+
+/** Segment [a]..[b] against [rect], edges included (Liang-Barsky). */
+private fun touches(
+    a: Offset,
+    b: Offset,
+    rect: Rect,
+): Boolean {
+    val p = floatArrayOf(a.x - b.x, b.x - a.x, a.y - b.y, b.y - a.y)
+    val q = floatArrayOf(a.x - rect.left, rect.right - a.x, a.y - rect.top, rect.bottom - a.y)
+    var enter = 0f
+    var leave = 1f
+    for (i in p.indices) {
+        if (p[i] == 0f) {
+            if (q[i] < 0f) leave = -1f // parallel to this edge and outside it
+        } else if (p[i] < 0f) {
+            enter = maxOf(enter, q[i] / p[i])
+        } else {
+            leave = minOf(leave, q[i] / p[i])
+        }
+    }
+    return enter <= leave
+}
 
 /**
  * Line chart over days 1..[dayCount] with no axes and no labels, so no amount is ever drawn here: three hairlines
@@ -101,18 +155,19 @@ fun FinoteLineChart(
             CartesianChartHost(
                 chart = chart,
                 model = model,
-                modifier = Modifier.fillMaxSize(),
+                // The inset keeps the dot and the stroke at the first and last day inside the box.
+                modifier = Modifier.fillMaxSize().padding(sizes.chartDot / 2),
                 scrollState = rememberVicoScrollState(scrollEnabled = false),
                 zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
             )
-            val todayValue =
-                today?.let {
-                    drawn.firstOrNull { s -> s.line == ChartLine.Primary }?.points?.getOrNull(it - 1)
-                }
-            if (today != null && todayValue != null && dayCount > 1) {
+            val primaryPoints = drawn.firstOrNull { it.line == ChartLine.Primary }?.points
+            if (today != null && primaryPoints?.getOrNull(today - 1) != null && dayCount > 1) {
                 TodayMarker(
-                    xFraction = (today - 1f) / (dayCount - 1),
-                    yFraction = ((todayValue - floorY) / (ceilY - floorY)).toFloat(),
+                    // Primary series up to today, as fractions of the plot; the last one is today.
+                    line =
+                        primaryPoints.take(today).mapIndexed { i, v ->
+                            Offset(i / (dayCount - 1f), ((v - floorY) / (ceilY - floorY)).toFloat())
+                        },
                 )
             }
         }
@@ -162,14 +217,10 @@ private fun rememberLineChart(
     )
 }
 
-// Vico's own marker cannot flip its label to the left at the right edge, so today is drawn here over the plot,
-// which spans the whole box because the chart has no axes and no layer padding.
-// Known: the flipped label can sit on the line (N-46).
+// Vico's own marker cannot flip its label to the left at the right edge, so today is drawn here over the plot: the
+// Vico host is padded by the dot radius and the Canvas spans the whole box, so [plotPoint] lands on the same pixels.
 @Composable
-private fun TodayMarker(
-    xFraction: Float,
-    yFraction: Float,
-) {
+private fun TodayMarker(line: List<Offset>) {
     val textMeasurer = rememberTextMeasurer()
     val label = stringResource(R.string.chart_today)
     val style =
@@ -179,21 +230,19 @@ private fun TodayMarker(
     val radius = FinoteTheme.sizes.chartDot / 2
     val gap = FinoteTheme.spacing.xs
     Canvas(Modifier.fillMaxSize()) {
-        val dot = Offset(size.width * xFraction, size.height * (1f - yFraction.coerceIn(0f, 1f)))
+        val points = line.map { plotPoint(it.x, it.y, size, radius.toPx()) }
+        val dot = points.last()
         drawCircle(color = dotColor, radius = radius.toPx(), center = dot)
         val text = textMeasurer.measure(label, style)
-        val side = todayLabelSide(dot.x, text.size.width.toFloat(), size.width, gap.toPx() + radius.toPx())
-        val x =
-            if (side ==
-                LabelSide.End
-            ) {
-                dot.x + radius.toPx() + gap.toPx()
-            } else {
-                dot.x - radius.toPx() - gap.toPx() -
-                    text.size.width
-            }
-        val y = (dot.y - text.size.height / 2f).coerceIn(0f, size.height - text.size.height)
-        drawText(text, topLeft = Offset(x, y))
+        val topLeft =
+            todayLabelTopLeft(
+                dot,
+                Size(text.size.width.toFloat(), text.size.height.toFloat()),
+                size,
+                gap.toPx() + radius.toPx(),
+                points,
+            )
+        drawText(text, topLeft = topLeft)
     }
 }
 

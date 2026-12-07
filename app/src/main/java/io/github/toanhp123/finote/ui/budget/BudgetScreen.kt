@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,9 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
+import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
+import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
@@ -140,10 +144,24 @@ fun BudgetScreen(
             onNext = { onIntent(BudgetIntent.NextMonth) },
         )
         when {
-            state.isLoading -> LoadingBlocks()
-            state.hasError -> BudgetError(onIntent)
-            state.total == null && state.rows.isEmpty() -> EmptyMonth(state, onIntent)
-            else -> BudgetList(state, onIntent, contentPadding)
+            state.isLoading -> {
+                NoBodyScroll(collapse)
+                LoadingBlocks()
+            }
+
+            state.hasError -> {
+                NoBodyScroll(collapse)
+                BudgetError(onIntent)
+            }
+
+            state.total == null && state.rows.isEmpty() -> {
+                NoBodyScroll(collapse)
+                EmptyMonth(state, onIntent)
+            }
+
+            else -> {
+                BudgetList(state, onIntent, contentPadding, collapse)
+            }
         }
     }
 }
@@ -190,9 +208,13 @@ private fun BudgetList(
     state: BudgetState,
     onIntent: (BudgetIntent) -> Unit,
     contentPadding: PaddingValues,
+    collapse: FinoteTitleCollapse,
 ) {
     val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
+    val listState = rememberLazyListState()
+    TrackBodyScroll(collapse, listState)
     LazyColumn(
+        state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {

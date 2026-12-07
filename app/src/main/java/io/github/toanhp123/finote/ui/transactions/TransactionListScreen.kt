@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +31,9 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
+import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
+import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.displayName
@@ -138,21 +142,24 @@ fun TransactionListScreen(
             }
             DriftBanners(state, onIntent)
             if (state.isLoading) {
+                NoBodyScroll(collapse)
                 LoadingRows()
             } else {
                 // The chips stay on an error: picking another account retries.
                 TransactionFilterChips(state, onIntent)
                 when {
                     state.hasError -> {
+                        NoBodyScroll(collapse)
                         FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.transactions_error))
                     }
 
                     state.days.isEmpty() -> {
+                        NoBodyScroll(collapse)
                         FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(state.emptyTitle()))
                     }
 
                     else -> {
-                        DayList(state, onIntent, contentPadding)
+                        DayList(state, onIntent, contentPadding, collapse)
                     }
                 }
             }
@@ -207,15 +214,18 @@ private fun DayList(
     state: TransactionListState,
     onIntent: (TransactionListIntent) -> Unit,
     contentPadding: PaddingValues,
+    collapse: FinoteTitleCollapse,
 ) {
     val resources = LocalResources.current
+    val listState = rememberLazyListState()
+    TrackBodyScroll(collapse, listState)
     val accountNames =
         remember(state.accountsById, resources) {
             state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
         }
     // A row on an archived or ignored account stays read-only.
     val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
-    LazyColumn(contentPadding = contentPadding) {
+    LazyColumn(state = listState, contentPadding = contentPadding) {
         transactionDays(state.days, state.today, showNet = !state.isPendingOnly) { transaction ->
             TransactionItem(
                 transaction = transaction,

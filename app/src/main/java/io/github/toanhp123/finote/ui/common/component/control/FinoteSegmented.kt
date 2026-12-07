@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +24,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import io.github.toanhp123.finote.ui.common.component.display.fitAutoSize
+import io.github.toanhp123.finote.ui.common.component.display.fitMaxLines
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -108,14 +109,9 @@ private fun SegmentItem(
             color = if (isSelected) FinoteTheme.scheme.onSurface else FinoteTheme.scheme.onSurfaceVariant,
             style = if (isSelected) style.copy(fontWeight = FontWeight.SemiBold) else style,
             textAlign = TextAlign.Center,
-            maxLines = 2,
-            // A word too wide shrinks instead of breaking in the middle.
-            autoSize =
-                if (style.fontSize.isSp) {
-                    TextAutoSize.StepBased(minFontSize = style.fontSize * 0.75f, maxFontSize = style.fontSize)
-                } else {
-                    null
-                },
+            maxLines = fitMaxLines(text, 2),
+            // A one-word label shrinks to fit its cell instead of breaking in the middle.
+            autoSize = fitAutoSize(style),
         )
     }
 }
