@@ -2,8 +2,7 @@ package io.github.toanhp123.finote.ui.cashentry
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -140,12 +139,15 @@ fun CashEntryScreen(
     // Save sits in the sheet footer, outside the keypad page: the sub-pages leave room for it. It is 0 until measured.
     val footerGapPx = with(density) { FinoteTheme.spacing.lg.roundToPx() }
     val pinnedExtraPx = pinnedSaveHeightPx + footerGapPx
-    val pageHeight =
-        if (keypadHeightPx > 0) {
-            with(density) { (keypadHeightPx + pinnedExtraPx).toDp() }
+    val isMeasured = keypadHeightPx > 0
+    val baseHeightPx =
+        if (isMeasured) {
+            keypadHeightPx
         } else {
-            with(density) { (LocalWindowInfo.current.containerSize.height * FALLBACK_HEIGHT_FRACTION).toDp() }
+            (LocalWindowInfo.current.containerSize.height * FALLBACK_HEIGHT_FRACTION)
+                .toInt()
         }
+    val roomPx = if (isMeasured) pinnedExtraPx else 0
     val motion = FinoteTheme.motion
     val slidePx = with(density) { motion.pageSlideOffset.roundToPx() }
     AnimatedContent(
@@ -159,7 +161,8 @@ fun CashEntryScreen(
                     fadeIn(tween(motion.pageFadeInMillis, delayMillis = motion.pageFadeOutMillis))
             val exit =
                 slideOutHorizontally(slide) { -direction * slidePx } + fadeOut(tween(motion.pageFadeOutMillis))
-            (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> snap() })
+            // No size animation: the container is as tall as the tallest page on every frame, so it never lags a frame.
+            (enter togetherWith exit).using(null)
         },
         label = "CashEntryPageTransition",
         modifier = modifier,
@@ -171,6 +174,9 @@ fun CashEntryScreen(
                 modifier = Modifier.onSizeChanged { keypadHeightPx = it.height },
             )
         } else {
+            // The footer brings Save back in the first frame of the way back: the leaving page gives its room up then.
+            val isLeaving = transition.targetState == EnterExitState.PostExit
+            val pageHeight = with(density) { (baseHeightPx + if (isLeaving) 0 else roomPx).toDp() }
             PickerPage(title = pageTitle(page), onBack = onPageClose, modifier = Modifier.height(pageHeight)) {
                 PageContent(page = page, state = state, onIntent = onIntent, onPageClose = onPageClose)
             }
