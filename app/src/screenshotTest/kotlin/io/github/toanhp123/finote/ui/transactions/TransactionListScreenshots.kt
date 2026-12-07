@@ -111,6 +111,19 @@ private fun TransactionListDriftPreview() =
 @Composable
 private fun TransactionListInboxBannerPreview() = Frame(populated().copy(inboxBannerCount = 3))
 
+// Vietnamese notes and account names with diacritics; category names come from the string resources.
+@PreviewTest
+@Preview(name = "Vietnamese", device = PHONE, locale = "vi")
+@Composable
+private fun TransactionListVietnamesePreview() {
+    val all = populated()
+    val notes = mapOf("t2" to "Cà phê sáng", "t3" to "Nạp ví MoMo", "t6" to "Tiền điện tháng 10")
+    val rows = all.days.flatMap { it.transactions }.map { row -> notes[row.id]?.let { row.copy(note = it) } ?: row }
+    val accounts = listOf(cash.copy(name = "Tiền mặt"), bank.copy(name = "Ngân hàng Á Châu"))
+    val byId = (accounts + momo).associateBy { it.id }
+    Frame(all.copy(accounts = accounts, accountsById = byId, days = groupByDay(rows, zone, null)))
+}
+
 @Composable
 private fun Frame(state: TransactionListState) {
     FinoteTheme {

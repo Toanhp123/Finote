@@ -33,8 +33,7 @@ fun MoneyText(
     style: TextStyle = FinoteTheme.typography.amountSmall,
     shrinkToFit: Boolean = false,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val text = remember(amount, kind, locale) { formatMoney(amount, kind, locale) }
+    val text = moneyString(amount, kind)
     val colors = FinoteTheme.colors
     val color =
         when (kind) {
@@ -64,6 +63,20 @@ fun MoneyText(
                 null
             },
     )
+}
+
+/**
+ * The text of [MoneyText] as a plain string, for an amount inside a translated sentence
+ * (word order differs per locale). Only this file calls `formatMoney`, so the app lock (step 28)
+ * masks every amount here: `MoneyText` for a view, this for a sentence.
+ */
+@Composable
+fun moneyString(
+    amount: Long,
+    kind: MoneyKind,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(amount, kind, locale) { formatMoney(amount, kind, locale) }
 }
 
 /** Puts [signStyle] on each dong sign (U+20AB) of [text]. A null style leaves the text plain. */

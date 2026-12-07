@@ -29,4 +29,18 @@ class MoneyTextTest {
 
         rule.onNodeWithText("45", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    @Config(sdk = [37], qualifiers = "vi")
+    fun `moneyString matches MoneyText's text`() {
+        var sentence = ""
+        rule.setContent {
+            FinoteTheme {
+                sentence = moneyString(1_100, MoneyKind.Neutral)
+                MoneyText(amount = 1_100, kind = MoneyKind.Neutral)
+            }
+        }
+
+        rule.onNodeWithText(sentence).assertIsDisplayed()
+    }
 }

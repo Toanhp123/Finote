@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +28,8 @@ import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
-import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
@@ -158,31 +157,22 @@ private fun ResultList(
             state.accounts.associate { it.id to resources.displayName(it.name, it.nameKey) }
         }
     val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
-    val sectionTop = FinoteTheme.spacing.xl - FinoteTheme.spacing.md
     LazyColumn(
         contentPadding = PaddingValues(bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding()),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
-        result.days.forEachIndexed { index, day ->
-            item(key = "day-${day.date}") {
-                // The column gap is `md`; a header after a day's rows gets `xl` in all (section tier).
-                val sectionGap = if (index == 0) Modifier else Modifier.padding(top = sectionTop)
-                DayHeader(day, state.today, showNet = false, modifier = sectionGap)
-            }
-            items(day.transactions, key = { it.id }) { transaction ->
-                SearchRow(
-                    transaction = transaction,
-                    state = state,
-                    accountNames = accountNames,
-                    category = transaction.categoryId?.let(categoriesById::get),
-                    onClick =
-                        if (transaction.isOpenableFromSearch(state.openableAccountIds)) {
-                            { onIntent(SearchIntent.RowClicked(transaction.id)) }
-                        } else {
-                            null
-                        },
-                )
-            }
+        transactionDays(result.days, state.today, showNet = false) { transaction ->
+            SearchRow(
+                transaction = transaction,
+                state = state,
+                accountNames = accountNames,
+                category = transaction.categoryId?.let(categoriesById::get),
+                onClick =
+                    if (transaction.isOpenableFromSearch(state.openableAccountIds)) {
+                        { onIntent(SearchIntent.RowClicked(transaction.id)) }
+                    } else {
+                        null
+                    },
+            )
         }
     }
 }
@@ -212,7 +202,6 @@ private fun SearchRow(
         kind = moneyKindOf(transaction),
         iconRes = category?.let { iconRes(it.icon) } ?: transaction.type.fallbackIcon(),
         colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
-        modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
         // Like the list: a transfer seen from its destination account carries no fee.
         fee = if (accountId == null || accountId == transaction.accountId) transaction.feeAmount else 0,
         isMuted = transaction.isExcludedFromAnalytics,

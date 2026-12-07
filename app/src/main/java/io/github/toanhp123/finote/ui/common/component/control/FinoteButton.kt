@@ -113,7 +113,7 @@ private fun LoadingArc(color: Color) {
     )
 }
 
-/** Look of a [FinoteButton]: one filled main action, a bordered one, a plain one and a destructive one. */
+/** Look of a [FinoteButton]: one filled main action, a tonal one, a plain one and a destructive one. */
 enum class FinoteButtonStyle { Primary, Secondary, Ghost, Danger }
 
 @Composable
@@ -160,7 +160,7 @@ private fun FinoteButtonStyle.palette(): ButtonPalette {
     val colors = FinoteTheme.colors
     return when (this) {
         FinoteButtonStyle.Primary -> ButtonPalette(scheme.primary, scheme.onPrimary, Color.Transparent)
-        FinoteButtonStyle.Secondary -> ButtonPalette(colors.card, scheme.onSurface, scheme.outline)
+        FinoteButtonStyle.Secondary -> ButtonPalette(colors.fill, scheme.onSurface, Color.Transparent)
         FinoteButtonStyle.Ghost -> ButtonPalette(Color.Transparent, scheme.primary, Color.Transparent)
         FinoteButtonStyle.Danger -> ButtonPalette(colors.expense.color, colors.expense.onColor, Color.Transparent)
     }

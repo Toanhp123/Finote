@@ -3,7 +3,6 @@ package io.github.toanhp123.finote.ui.common.component.control
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +35,7 @@ fun FinoteChip(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
 ) {
-    val contentColor = if (selected) FinoteTheme.scheme.onPrimary else FinoteTheme.scheme.onSurface
+    val contentColor = if (selected) FinoteTheme.colors.background else FinoteTheme.scheme.onSurface
     val source = remember { MutableInteractionSource() }
     Box(
         // The outer box keeps the touch target; the pill draws the ripple so it matches what is seen.
@@ -56,8 +55,7 @@ fun FinoteChip(
             modifier =
                 Modifier
                     .clip(FinoteTheme.shapes.full)
-                    .background(if (selected) FinoteTheme.scheme.primary else FinoteTheme.colors.card)
-                    .border(FinoteTheme.sizes.border, FinoteTheme.scheme.outline, FinoteTheme.shapes.full)
+                    .background(if (selected) FinoteTheme.scheme.onSurface else FinoteTheme.colors.fill)
                     .indication(source, LocalIndication.current)
                     .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),

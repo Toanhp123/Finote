@@ -6,16 +6,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
-import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerPadding
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -29,6 +31,7 @@ import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.common.theme.chartColumnShape
 
 // shortcut: a fixed label budget, not a measured one; measure label width when a screen needs wider labels.
 private const val MAX_LABELS = 6
@@ -37,11 +40,10 @@ private const val MAX_LABELS = 6
 private const val MIN_SLOTS = 6
 
 /**
- * Column chart with one column per entry of [columns]. A value at or above zero is drawn in the primary color,
- * a value below zero in the expense color, with a zero line across. X labels thin out to every Nth column so
- * they never overlap; the last column is always labeled. No Y labels and no value labels, so no amount is drawn
- * here. Not scrollable or zoomable: all columns fit the width, and a short series is centered, not stretched.
- * Not animated.
+ * Column chart with one column per entry of [columns]. The [ChartColumn.isCurrent] column is primary, or expense
+ * below zero; the rest are muted. The end away from zero is rounded; a zero line and three hairlines run across.
+ * X labels thin out to every Nth column and the last is always labeled. No Y labels and no value labels, so no
+ * amount is drawn here. Not scrollable, zoomable or animated: all columns fit, a short series is centered.
  */
 @Composable
 fun FinoteColumnChart(
@@ -61,9 +63,8 @@ fun FinoteColumnChart(
         Box(boxModifier)
         return
     }
-    val rise = rememberLineComponent(fill = Fill(scheme.primary), thickness = sizes.chartColumn)
-    val fall = rememberLineComponent(fill = Fill(FinoteTheme.colors.expense.color), thickness = sizes.chartColumn)
-    val zeroLine = rememberLineComponent(fill = Fill(scheme.outlineVariant), thickness = sizes.border)
+    val provider = rememberColumnProvider(columns)
+    val (floorY, ceilY) = remember(columns) { columns.yRange() }
     val labelStyle =
         FinoteTheme.typography.material.labelSmall
             .copy(color = scheme.onSurfaceVariant)
@@ -80,7 +81,9 @@ fun FinoteColumnChart(
     val chart =
         rememberCartesianChart(
             rememberColumnCartesianLayer(
-                columnProvider = remember(rise, fall) { SignColumnProvider(rise, fall) },
+                columnProvider = provider,
+                rangeProvider =
+                    remember(floorY, ceilY) { CartesianLayerRangeProvider.fixed(minY = floorY, maxY = ceilY) },
                 columnCollectionSpacing = gap,
             ),
             bottomAxis =
@@ -102,7 +105,7 @@ fun FinoteColumnChart(
                             )
                         },
                 ),
-            decorations = remember(zeroLine) { listOf(HorizontalLine(y = { 0.0 }, line = zeroLine)) },
+            decorations = rememberChartGrid(floorY, ceilY, fromZero = true),
             layerPadding = remember(sidePadding) { { CartesianLayerPadding(sidePadding, sidePadding) } },
         )
     CartesianChartHost(
@@ -114,29 +117,72 @@ fun FinoteColumnChart(
     )
 }
 
-/** One column: its [value] and the X [label] under it. */
+// The range is fixed so the grid hairlines land where they say; all zero gets a unit span, not a flat range.
+private fun List<ChartColumn>.yRange(): Pair<Double, Double> {
+    val floor = minOf(0L, minOf { it.value }).toDouble()
+    return floor to (maxOf(0L, maxOf { it.value }).toDouble().takeIf { it > floor } ?: 1.0)
+}
+
+/** One column: its [value], the X [label] under it, and whether it is the current period. */
 data class ChartColumn(
     val value: Long,
     val label: String,
+    val isCurrent: Boolean = false,
 ) {
     // The value is an amount and the label a month: neither may reach a log or crash report.
     override fun toString() = "ChartColumn"
 }
 
+@Composable
+private fun rememberColumnProvider(columns: List<ChartColumn>): SignColumnProvider {
+    val colors = FinoteTheme.colors
+    val radius = FinoteTheme.sizes.chartColumnRadius
+    return SignColumnProvider(
+        currentIndex = columns.indexOfFirst { it.isCurrent },
+        currentRise = columnComponent(FinoteTheme.scheme.primary, radius, rising = true),
+        currentFall = columnComponent(colors.expense.color, radius, rising = false),
+        mutedRise = columnComponent(colors.chartMuted, radius, rising = true),
+        mutedFall = columnComponent(colors.chartMuted, radius, rising = false),
+    )
+}
+
+@Composable
+private fun columnComponent(
+    color: Color,
+    radius: Dp,
+    rising: Boolean,
+) = rememberLineComponent(
+    fill = Fill(color),
+    thickness = FinoteTheme.sizes.chartColumn,
+    shape = chartColumnShape(radius, rising),
+)
+
+// Vico draws every column of a component with the same shape, so the sign picks a component with its own rounding.
 private data class SignColumnProvider(
-    private val rise: LineComponent,
-    private val fall: LineComponent,
+    private val currentIndex: Int,
+    private val currentRise: LineComponent,
+    private val currentFall: LineComponent,
+    private val mutedRise: LineComponent,
+    private val mutedFall: LineComponent,
 ) : ColumnCartesianLayer.ColumnProvider {
     override fun getColumn(
         entry: ColumnCartesianLayerModel.Entry,
         extraStore: ExtraStore,
-    ) = if (entry.y < 0) fall else rise
+    ): LineComponent {
+        val current = entry.x.toInt() == currentIndex
+        return when {
+            current && entry.y < 0 -> currentFall
+            current -> currentRise
+            entry.y < 0 -> mutedFall
+            else -> mutedRise
+        }
+    }
 
     override fun getWidestSeriesColumn(
         seriesKey: Any,
         seriesIndex: Int,
         extraStore: ExtraStore,
-    ) = rise
+    ) = currentRise
 }
 
 private const val PREVIEW_STEP = 1_000_000L
@@ -147,7 +193,9 @@ private const val PREVIEW_LONG_MONTHS = 60
 private fun previewColumns(
     count: Int,
     valueOf: (Int) -> Long,
-) = List(count) { ChartColumn(value = valueOf(it), label = "T${it % PREVIEW_MONTHS + 1}") }
+) = List(count) {
+    ChartColumn(value = valueOf(it), label = "T${it % PREVIEW_MONTHS + 1}", isCurrent = it == count - 1)
+}
 
 @FinotePreviews
 @Composable
@@ -167,6 +215,17 @@ private fun FinoteColumnChartMixedPreview() {
         FinoteColumnChart(
             columns = previewColumns(PREVIEW_MONTHS) { (it - PREVIEW_NEGATIVE_MONTHS) * PREVIEW_STEP },
             contentDescription = "Mixed",
+        )
+    }
+}
+
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartNegativePreview() {
+    FinotePreviewSurface {
+        FinoteColumnChart(
+            columns = previewColumns(PREVIEW_MONTHS) { -(it + 1) * PREVIEW_STEP },
+            contentDescription = "Negative months",
         )
     }
 }

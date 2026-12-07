@@ -1,8 +1,7 @@
 package io.github.toanhp123.finote.ui.overview.component
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,8 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.Pace
@@ -35,6 +35,7 @@ fun PaceCard(
     pace: Pace,
     dayCount: Int,
     hasFutureRows: Boolean,
+    isCurrentMonth: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val isLastDrawn = pace.percent != null && pace.lastMonth.isNotEmpty()
@@ -49,15 +50,25 @@ fun PaceCard(
                     ),
                 dayCount = dayCount,
                 contentDescription = stringResource(R.string.overview_pace_chart_cd),
+                // The curve of the current month stops at today, so its size is today's day of month.
+                today = pace.thisMonth.size.takeIf { isCurrentMonth },
             )
-            // The same colors as the chart lines, see FinoteLineChart.
+            // The same colors and line styles as the chart lines, see FinoteLineChart.
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
             ) {
-                LegendEntry(FinoteTheme.scheme.primary, stringResource(R.string.overview_pace_legend_this))
+                LegendEntry(
+                    FinoteTheme.scheme.primary,
+                    isDashed = false,
+                    stringResource(R.string.overview_pace_legend_this),
+                )
                 if (isLastDrawn) {
-                    LegendEntry(FinoteTheme.scheme.onSurfaceVariant, stringResource(R.string.overview_pace_legend_last))
+                    LegendEntry(
+                        FinoteTheme.scheme.onSurfaceVariant,
+                        isDashed = true,
+                        stringResource(R.string.overview_pace_legend_last),
+                    )
                 }
             }
             if (hasFutureRows) {
@@ -74,19 +85,26 @@ fun PaceCard(
 @Composable
 private fun LegendEntry(
     swatch: Color,
+    isDashed: Boolean,
     label: String,
 ) {
+    val sizes = FinoteTheme.sizes
+    val dash = FinoteTheme.spacing.sm
+    val gap = FinoteTheme.spacing.xs
     Row(
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .width(FinoteTheme.sizes.legendSwatch)
-                .height(FinoteTheme.sizes.chartStroke)
-                .clip(FinoteTheme.shapes.full)
-                .background(swatch),
-        )
+        // A stroke sample: solid or dashed like the line, so the line style is not the only signal.
+        Canvas(Modifier.width(sizes.legendSwatch).height(sizes.chartStroke)) {
+            drawLine(
+                color = swatch,
+                start = Offset(0f, center.y),
+                end = Offset(size.width, center.y),
+                strokeWidth = sizes.chartStroke.toPx(),
+                pathEffect = if (isDashed) PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), gap.toPx())) else null,
+            )
+        }
         Text(
             text = label,
             color = FinoteTheme.scheme.onSurfaceVariant,

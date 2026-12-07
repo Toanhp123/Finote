@@ -431,6 +431,7 @@
     <string name="overview_share">%1$d%%</string>
     <string name="overview_pace_legend_this">今月</string>
     <string name="overview_pace_legend_last">先月</string>
+    <string name="chart_today">今日</string>
     <string name="report_list_empty">このグループに取引はありません</string>
     <string name="budget_alert_channel">予算</string>
     <string name="budget_alert_text">%1$sは今月の予算の%2$d%%を使いました</string>

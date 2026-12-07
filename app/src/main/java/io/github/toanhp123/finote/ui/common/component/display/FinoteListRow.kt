@@ -72,13 +72,13 @@ private fun RowText(
         Text(
             text = title,
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyLarge,
+            style = FinoteTheme.typography.rowTitle,
         )
         if (subtitle != null) {
             Text(
                 text = subtitle,
                 color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
+                style = FinoteTheme.typography.rowSubtitle,
             )
         }
     }

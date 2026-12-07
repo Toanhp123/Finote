@@ -155,7 +155,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 19 | `feature/net-worth` | Should-Have | | ✅ [spec](superpowers/specs/2026-11-28-net-worth-design.md) |
 | 20 | `feature/tags` ✅, `feature/fts-search` ✅ | Should-Have | N2 | ✅ [spec](superpowers/specs/2026-11-29-tags-search-design.md) |
 | 20b | `feature/ui-v2-foundation` | UI v2 | | 🔧 Đóng N-37 (dialog và sheet vẽ trong cửa sổ chính). Còn phải đo trên máy thật trước khi squash: atrace (không khung nào quá 16 ms), IME trên sheet ở chữ 100% và 200%, Back dự đoán trên sheet và dialog (gồm sheet `EditTransaction` trong `NavDisplay`), TalkBack, bàn phím của hộp thoại thẻ (`requestFocusAfterOpen`). Nếu atrace trượt thì ghi lại N-37. [spec](superpowers/specs/2026-12-06-ui-v2-design.md), [plan](superpowers/plans/2026-12-06-ui-v2-foundation.md) |
-| 20c | `feature/ui-v2-components` | UI v2 | | ⬜ |
+| 20c | `feature/ui-v2-components` | UI v2 | | ✅ Đóng N-25, N-38, N-39, N-40, N-44. [plan](superpowers/plans/2026-12-07-ui-v2-components.md) |
 | 20d | `feature/ui-v2-screens` | UI v2 | | ⬜ |
 | 21 | `release/0.3.0` | | | ⬜ |
 
@@ -238,7 +238,6 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-20 | Ghép theo giờ thông báo đến máy; đọc giờ ngân hàng trong nội dung (nhóm `time`, định dạng từng ngân hàng, cột ở log, đổi `pairingTime`) | Sau bước 9 |
 | N-23 | Listener chết trên Vivo/Xiaomi khi Autostart tắt: chỉ sống lại khi mở app (`rebindIfDisconnected`). Thông báo user xóa trước lúc đó thì mất, chỉ còn báo lệch số dư bắt được. Cần: màn Capture báo listener đang dừng (không chỉ quyền), hướng dẫn bật Autostart theo hãng máy | Bước 29 |
 | N-24 | Nút Copy mẫu (`masked()`) chỉ che chữ số; tên người chuyển trong ghi chú vẫn lộ. Che tên chung thì phá dạng ghi chú (chữ hoa). Tạm thời: đổi tên bằng tay trước khi đưa mẫu vào corpus | Khi có cách che theo rule |
-| N-25 | Hộp thoại gộp (`MergeDialog.kt`) và `Selectors.kt` đưa số tiền vào câu bằng `formatMoney`, ngoài `MoneyText`; ẩn số dư ở bước 28 sẽ không che được | Bước 28 |
 | N-26 | Mốc "đã xác nhận" (`drift_ack.xml`) lưu SHA-256 của `accountId:T:L`, không phải số dư rõ, nhưng số dư ít entropy nên đọc được file prefs (máy root) thì dò ngược được. Hướng sửa: HMAC bằng khóa Keystore, hoặc thay `L` bằng dấu vết không chứa tiền (số dòng, `updatedAt` lớn nhất) | Bước 32 |
 | N-27 | Cặp ví + ngân hàng lỗi trước khi có `partner_failed` hiện thành hai mục trong hộp thư lỗi (không gộp được) | Khi có mẫu MoMo |
 | N-29 | Tạo danh mục ngay từ bộ chọn trong sheet nhập tiền mặt (kiểu Money Lover), hoãn từ bước 15 | Sau bước 15 |
@@ -246,13 +245,12 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
-| N-38 | UI v2: viền ở chế độ tối của chip, `FinoteSegmented`, bàn phím số và nút phụ còn mờ (đường viền không đủ rõ) | Nhánh 20c |
-| N-39 | UI v2: ở chữ 200%, nhãn thanh điều hướng bị cắt thành "Ngân s…" (`FinoteNavBar.kt`, `maxLines = 1`; thanh đã tự cao lên, đổi sang `maxLines = 2`); nhãn `FinoteSegmented` ở màn nhập tiền mặt gãy giữa từ | Nhánh 20c (viết lại `FinoteSegmented`) |
-| N-40 | UI v2: ảnh chụp màn hình chỉ có tiếng Anh; chưa xem bằng mắt chữ Việt (dấu, Inter fallback từng glyph). Spec mục 7 đòi ảnh `vi` mỗi nhánh | Nhánh 20c |
 | N-41 | UI v2: tiêu đề lớn (`FinoteLargeTopBar`) vẫn thu nhỏ khi thân màn hình không cuộn được; tiêu đề nhỏ vô hình chiếm 2 dòng ở chữ 200% | Nhánh 20d |
 | N-42 | UI v2: Back trong ~150 ms lúc hộp thoại đang đóng đi tới màn hình phía sau (`FinoteDialog` chỉ chặn Back khi `isVisible`) | Khi chạm tới |
 | N-43 | UI v2: test overlay thiếu ca: lớp phủ thứ hai mở lúc lớp đầu đang đóng; test hộp thoại ẩn quá nhẹ; test sheet + hộp thoại chưa assert `screenBackCount`; Box trong của `FinoteModalHost` bọc nội dung (không ảnh hưởng, con `fill` vẫn nhận ràng buộc tối đa) | Khi chạm tới |
-| N-44 | UI v2: test thanh điều hướng tìm tab Cài đặt theo chỉ số, không theo tên | Nhánh 20c |
+| N-45 | UI v2: phần còn lại của N-39 (đã đóng ở nhánh 20c): ở chữ 200%, nhãn tab của thanh điều hướng ghi bằng một từ dài bị bẻ giữa từ ("Transa/ctions", "Report/s" ở bản `en`; nhãn có dấu cách như "Ngân sách" thì xuống dòng đúng chỗ) và các nhãn gần chạm nhau (`FinoteNavBar.kt`); `Selectors.kt` cũng bẻ "Snack/s" và ngày "Mar/3,/2025" thành ba dòng ở chữ 200%. `FinoteSegmented`: một từ rộng hơn ô của nó vẫn bị bẻ giữa từ ở chữ 200% (mọi nhãn một từ trong bản `en`); autoSize không tính việc bẻ dòng là tràn, nên không thu nhỏ chữ (thử `maxLines = 1` cho từ đơn: chữ thu nhỏ tới 75% vẫn chưa đủ, nhãn bị cắt mất chữ cuối, tệ hơn). Hướng sửa cho cả hai: thu nhỏ chữ (autoSize, có thể hạ `minFontSize`) thay vì bẻ từ | Nhánh 20d |
+| N-46 | UI v2: (1) chữ "Hôm nay" của biểu đồ đường lật sang trái chấm khi chấm ở sát mép phải (ngày cuối tháng) và bị chính đường chính cắt ngang (`FinoteLineChart.kt`, `TodayMarker`; ảnh `FinoteLineChartScreenshot`); chấm nằm đúng trên đường, lệch dưới 1 px. (2) Lưới ngang của `FinoteColumnChart` vẽ đè lên cột do thứ tự vẽ trang trí của Vico (thấy vệt tối trên cột xám) | Nhánh 20d |
+| N-47 | UI v2: bộ icon có hai kiểu thân: đặc (đa số) và viền rỗng (`ic_credit_card`, `ic_local_atm`, `ic_card_giftcard`, `ic_redeem`, `ic_movie`, `ic_shopping_bag`, `ic_receipt_long`, `ic_medical_services`, `ic_inbox`, `ic_storefront`, `ic_sports_soccer`, `ic_stars`). Cả 92 file đều là path đặc 24dp của Material Icons, nên đây là khác biệt của chính bộ icon, nhiều hơn 5 chỗ nên chưa thay (xem `IconSheet`). Nếu muốn một kiểu duy nhất: thay bằng bản đặc của Material Symbols, do user quyết | Khi user quyết |
 
 ## 7. Quyết định
 

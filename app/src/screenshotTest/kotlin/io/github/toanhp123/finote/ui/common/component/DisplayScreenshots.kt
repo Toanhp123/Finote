@@ -3,11 +3,15 @@ package io.github.toanhp123.finote.ui.common.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
@@ -48,6 +52,8 @@ private const val CHART_THIS_DAYS = 30
 private const val CHART_LAST_DAYS = 18
 private const val CHART_DAY_COUNT = 31
 private const val CHART_STEP = 50_000L
+
+private const val ICONS_PER_ROW = 8
 
 private const val COLUMN_STEP = 1_000_000L
 private const val COLUMN_MONTHS = 12
@@ -377,6 +383,7 @@ private fun FinoteLineChartScreenshot() {
                 ),
             dayCount = CHART_DAY_COUNT,
             contentDescription = "Spending chart",
+            today = CHART_THIS_DAYS,
         )
     }
 }
@@ -384,7 +391,9 @@ private fun FinoteLineChartScreenshot() {
 private fun columns(
     count: Int,
     valueOf: (Int) -> Long,
-) = List(count) { ChartColumn(value = valueOf(it), label = "T${it % COLUMN_MONTHS + 1}") }
+) = List(count) {
+    ChartColumn(value = valueOf(it), label = "T${it % COLUMN_MONTHS + 1}", isCurrent = it == count - 1)
+}
 
 @PreviewTest
 @FinotePreviews
@@ -456,6 +465,7 @@ private fun FinoteProgressBarScreenshot() {
             FinoteProgressBar(fraction = 0.85f, tone = ProgressTone.Warning)
             FinoteProgressBar(fraction = 1f, tone = ProgressTone.Over)
             FinoteProgressBar(fraction = 0f, tone = ProgressTone.Normal)
+            FinoteProgressBar(fraction = 0.4f, tone = ProgressTone.Normal, marker = 0.6f)
         }
     }
 }
@@ -468,6 +478,36 @@ private fun MonthSwitcherScreenshot() {
         Column {
             MonthSwitcher(month = YearMonth.of(2026, 10), isNextEnabled = true, onPrevious = {}, onNext = {})
             MonthSwitcher(month = YearMonth.of(2026, 11), isNextEnabled = false, onPrevious = {}, onNext = {})
+        }
+    }
+}
+
+// Every drawable named ic_*, found by reflection on R.drawable, except the launcher pair.
+private val allIcons: List<Int> =
+    R.drawable::class.java.fields
+        .filter { it.name.startsWith("ic_") && !it.name.startsWith("ic_launcher") }
+        .sortedBy { it.name }
+        .map { it.getInt(null) }
+
+/** All icons in rows of eight, to compare their style at a glance. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun IconSheet() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            allIcons.chunked(ICONS_PER_ROW).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+                    row.forEach { icon ->
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(FinoteTheme.sizes.iconMd),
+                            tint = FinoteTheme.scheme.onSurface,
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -193,6 +193,20 @@ private fun CashEntryAdjustConfirmPreview() =
         ),
     )
 
+// Vietnamese note and tag names with diacritics; labels come from the string resources.
+@PreviewTest
+@Preview(name = "Vietnamese", device = "spec:width=360dp,height=1000dp", locale = "vi")
+@Composable
+private fun CashEntryVietnamesePreview() =
+    SheetOverScrim(
+        keypadState().copy(
+            isEditing = true,
+            note = "Ăn trưa với đồng nghiệp",
+            tags = tags.take(2).mapIndexed { index, tag -> tag.copy(name = listOf("Tết", "Đi chơi")[index]) },
+            selectedTagIds = setOf("tag0", "tag1"),
+        ),
+    )
+
 @Composable
 private fun SheetOverScrim(state: CashEntryState) {
     FinoteTheme {

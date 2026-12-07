@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,8 +27,8 @@ import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
-import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -216,39 +215,21 @@ private fun DayList(
         }
     // A row on an archived or ignored account stays read-only.
     val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
-    LazyColumn(
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-    ) {
-        state.days.forEachIndexed { index, day ->
-            item(key = "day-${day.date}") {
-                // The column gap is `md`; a header after a day's rows gets `xl` in all (section tier).
-                val sectionGap =
-                    if (index ==
-                        0
-                    ) {
-                        Modifier
+    LazyColumn(contentPadding = contentPadding) {
+        transactionDays(state.days, state.today, showNet = !state.isPendingOnly) { transaction ->
+            TransactionItem(
+                transaction = transaction,
+                isAutoPaired = transaction.id in state.autoPairedIds,
+                selectedAccountId = state.selectedAccountId,
+                category = transaction.categoryId?.let(state.categoriesById::get),
+                accountNames = accountNames,
+                onClick =
+                    if (transaction.isOpenable(openableAccountIds)) {
+                        { onIntent(TransactionListIntent.RowClicked(transaction.id)) }
                     } else {
-                        Modifier.padding(top = FinoteTheme.spacing.xl - FinoteTheme.spacing.md)
-                    }
-                DayHeader(day, state.today, showNet = !state.isPendingOnly, modifier = sectionGap)
-            }
-            items(day.transactions, key = { it.id }) { transaction ->
-                TransactionItem(
-                    transaction = transaction,
-                    isAutoPaired = transaction.id in state.autoPairedIds,
-                    selectedAccountId = state.selectedAccountId,
-                    modifier = Modifier.animateItem(),
-                    category = transaction.categoryId?.let(state.categoriesById::get),
-                    accountNames = accountNames,
-                    onClick =
-                        if (transaction.isOpenable(openableAccountIds)) {
-                            { onIntent(TransactionListIntent.RowClicked(transaction.id)) }
-                        } else {
-                            null
-                        },
-                )
-            }
+                        null
+                    },
+            )
         }
     }
 }
@@ -261,7 +242,6 @@ private fun TransactionItem(
     isAutoPaired: Boolean,
     selectedAccountId: String?,
     onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
 ) {
     val deletedLabel = stringResource(R.string.transactions_deleted_account)
     val title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle())
@@ -281,7 +261,6 @@ private fun TransactionItem(
         kind = moneyKindOf(transaction),
         iconRes = category?.let { iconRes(it.icon) } ?: transaction.type.fallbackIcon(),
         colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
-        modifier = modifier.padding(horizontal = FinoteTheme.spacing.lg),
         // Like the day net: a transfer seen from its destination account carries no fee.
         fee = if (selectedAccountId == null || selectedAccountId == transaction.accountId) transaction.feeAmount else 0,
         isMuted = transaction.isExcludedFromAnalytics,

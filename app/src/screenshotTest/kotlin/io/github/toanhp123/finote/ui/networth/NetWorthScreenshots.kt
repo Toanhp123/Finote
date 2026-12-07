@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.YearMonth
@@ -67,6 +69,12 @@ private fun NetWorthErrorPreview() = Frame(NetWorthState(isLoading = false, hasE
 @ScreenPreviews
 @Composable
 private fun NetWorthEmptyPreview() = Frame(NetWorthState(isLoading = false))
+
+// Vietnamese month labels and number format.
+@PreviewTest
+@Preview(name = "Vietnamese", device = PHONE, locale = "vi")
+@Composable
+private fun NetWorthVietnamesePreview() = Frame(loaded(series(LONG_MONTHS) { 40_000_000 + it * STEP }))
 
 @Composable
 private fun Frame(state: NetWorthState) {

@@ -16,8 +16,12 @@ data class FinoteColors(
     val raised: Color,
     /** Quiet fill for chips, inputs and tracks. Steps off [background], [card] and [raised]. */
     val fill: Color,
+    /** The chosen segment on a [fill] track: lighter than the track in both modes. */
+    val fillSelected: Color,
     /** Constant per mode: a 1dp divider that reads on every surface. Not a scheme role. */
     val hairline: Color,
+    /** Column of a past period in a column chart: secondary text color at 70%, beside the accent of the current one. */
+    val chartMuted: Color,
     /** Fill of the dot that flags something new. Draw it inside [badgeRing]. */
     val badge: Color,
     /** Ring around [badge] that keeps it readable on the selected tab and cards. */
@@ -30,6 +34,9 @@ data class FinoteColors(
     fun onSwatch(swatch: Color): Color =
         if (contrast(SwatchLight, swatch) >= contrast(SwatchDark, swatch)) SwatchLight else SwatchDark
 }
+
+// Tuned so a muted column keeps 3:1 on the card in both modes (ContrastTest).
+private const val CHART_MUTED_ALPHA = 0.7f
 
 private val SwatchLight = Color(0xFFFFFFFF)
 private val SwatchDark = Color(0xFF141413)
@@ -60,7 +67,9 @@ internal fun finoteColors(
             card = scheme.surfaceContainerLowest,
             raised = scheme.surfaceContainerHigh,
             fill = scheme.surfaceContainerHighest,
+            fillSelected = Color(0xFF3E3E3A),
             hairline = Color(0x17FFFFF0),
+            chartMuted = scheme.onSurfaceVariant.copy(alpha = CHART_MUTED_ALPHA),
             badge = scheme.error,
             badgeRing = scheme.onPrimary,
         )
@@ -74,7 +83,9 @@ internal fun finoteColors(
             card = scheme.surfaceContainerLowest,
             raised = scheme.surfaceContainerHigh,
             fill = scheme.surfaceContainerHighest,
+            fillSelected = Color(0xFFFFFFFF),
             hairline = Color(0x141C1C14),
+            chartMuted = scheme.onSurfaceVariant.copy(alpha = CHART_MUTED_ALPHA),
             badge = scheme.error,
             badgeRing = scheme.onPrimary,
         )

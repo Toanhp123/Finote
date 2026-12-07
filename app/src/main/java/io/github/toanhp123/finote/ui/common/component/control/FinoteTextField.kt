@@ -1,7 +1,5 @@
 package io.github.toanhp123.finote.ui.common.component.control
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -51,11 +47,11 @@ fun FinoteTextField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val borderColor =
+    val fieldState =
         when {
-            errorText != null -> FinoteTheme.colors.expense.color
-            isFocused -> FinoteTheme.scheme.primary
-            else -> FinoteTheme.scheme.outline
+            errorText != null -> FieldState.Error
+            isFocused -> FieldState.Focused
+            else -> FieldState.Idle
         }
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { if (errorText != null) error(errorText) },
@@ -80,7 +76,7 @@ fun FinoteTextField(
             interactionSource = interactionSource,
             cursorBrush = SolidColor(FinoteTheme.scheme.primary),
             decorationBox = { innerTextField ->
-                FieldBox(borderColor = borderColor) {
+                FieldBox(state = fieldState) {
                     if (value.isEmpty() && placeholder != null) {
                         Text(
                             text = placeholder,
@@ -98,7 +94,7 @@ fun FinoteTextField(
 
 @Composable
 private fun FieldBox(
-    borderColor: Color,
+    state: FieldState,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -106,9 +102,7 @@ private fun FieldBox(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .clip(FinoteTheme.shapes.md)
-                .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, borderColor, FinoteTheme.shapes.md)
+                .fieldSurface(state)
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
         contentAlignment = Alignment.CenterStart,
     ) {

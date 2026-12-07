@@ -2,7 +2,6 @@ package io.github.toanhp123.finote.ui.settings.accountedit.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
@@ -10,11 +9,11 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
-import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditDialog
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
@@ -52,7 +51,7 @@ private fun mergeText(
 ): String {
     val moves = pluralStringResource(R.plurals.accounts_merge_dialog_text, count, count)
     if (droppedStart == null) return moves
-    val amount = formatMoney(droppedStart, MoneyKind.Neutral, LocalConfiguration.current.locales[0])
+    val amount = moneyString(droppedStart, MoneyKind.Neutral)
     val warning =
         stringResource(R.string.accounts_merge_drops_start, amount, displayName(source.name, source.nameKey))
     return "$moves\n\n$warning"

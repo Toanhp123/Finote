@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 data class FinoteSizes(
     val iconSm: Dp = 20.dp,
     val iconMd: Dp = 24.dp,
-    val avatar: Dp = 36.dp,
+    val avatar: Dp = 40.dp,
     val touchTarget: Dp = 48.dp,
     /** Narrowest title a list row keeps next to its trailing content before the trailing content moves below. */
     val titleMinWidth: Dp = 96.dp,
@@ -30,11 +30,15 @@ data class FinoteSizes(
     val switchTrackHeight: Dp = 32.dp,
     val switchThumb: Dp = 24.dp,
     val chartHeight: Dp = 160.dp,
-    val chartStroke: Dp = 2.dp,
+    val chartStroke: Dp = 2.5.dp,
+    /** Diameter of the dot that marks today on a line chart. */
+    val chartDot: Dp = 8.dp,
     /** Width of a column in a column chart, before the chart scales its columns to fit. */
     val chartColumn: Dp = 16.dp,
+    /** Rounding of the outer end of a column in a column chart. */
+    val chartColumnRadius: Dp = 4.dp,
     /** Length of the line sample in a chart legend. */
     val legendSwatch: Dp = 16.dp,
     /** Height of a share bar under a list row. */
-    val barHeight: Dp = 4.dp,
+    val barHeight: Dp = 6.dp,
 )

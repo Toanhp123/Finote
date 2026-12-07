@@ -112,12 +112,46 @@ class ContrastTest {
         }
 
     @Test
+    fun `selected segment is lighter than its track`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertTrue("fillSelected dark=$isDark", colors.fillSelected.luminance() > colors.fill.luminance())
+            assertContrast(FILL_STEP, colors.fillSelected, colors.fill, "fillSelected on fill dark=$isDark")
+        }
+
+    @Test
+    fun `selected segment text reads`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertContrast(TEXT, scheme.onSurface, colors.fillSelected, "onSurface on fillSelected dark=$isDark")
+        }
+
+    @Test
+    fun `selected chip text reads`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertContrast(TEXT, colors.background, scheme.onSurface, "background on onSurface dark=$isDark")
+        }
+
+    @Test
     fun `swatch tick reads on every palette color`() =
         modes.forEach { (isDark, scheme) ->
             val colors = finoteColors(scheme, isDark)
             CategoryPalette.forEachIndexed { index, swatch ->
                 assertContrast(GRAPHIC, colors.onSwatch(swatch), swatch, "palette[$index] dark=$isDark")
             }
+        }
+
+    @Test
+    fun `muted column is visible on the card`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertContrast(
+                GRAPHIC,
+                colors.chartMuted.compositeOver(colors.card),
+                colors.card,
+                "chartMuted dark=$isDark",
+            )
         }
 
     private fun surfaces(colors: FinoteColors) =

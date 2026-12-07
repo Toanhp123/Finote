@@ -234,7 +234,13 @@ private fun LazyListScope.reportItems(
         )
     }
     item(key = "pace") {
-        PaceCard(report.pace, report.month.lengthOfMonth(), report.hasFutureRows, sidePadding)
+        PaceCard(
+            pace = report.pace,
+            dayCount = report.month.lengthOfMonth(),
+            hasFutureRows = report.hasFutureRows,
+            isCurrentMonth = state.month == state.currentMonth,
+            modifier = sidePadding,
+        )
     }
     item(key = "buckets") {
         BucketList(

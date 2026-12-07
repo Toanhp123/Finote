@@ -12,6 +12,8 @@ class DesignSystemKonsistTest {
         )
     private val manualFormat = Regex("""\bNumberFormat\b|\bDecimalFormat\b|\bString\.format\(|"\.format\(""")
     private val dateFormatter = Regex("""\bDateTimeFormatter\b|\bSimpleDateFormat\b|\bDateFormat\.(?:format|get)""")
+    private val formatMoneyCall = Regex("""\bformatMoney\(""")
+    private val outlineColor = Regex("""\bscheme\.outline\b""")
     private val publicComposable = Regex("""@Composable\s+(?:public\s+)?fun\s+(?:<[^>]+>\s+)?[A-Z]""")
     private val allowedMaterial = setOf("androidx.compose.material3.Text", "androidx.compose.material3.Icon")
     private val wrappedLibraries = listOf("androidx.compose.material3", UNSTYLED)
@@ -69,6 +71,31 @@ class DesignSystemKonsistTest {
         filesIn(UI_COMPONENT).assertTrue(testName = "shared components live in a role subpackage") { file ->
             groups.any { file.packageName() == it }
         }
+    }
+
+    /** Money text goes through `MoneyText`. Only its file and the declaration of `formatMoney` name the call. */
+    @Test
+    fun `formatMoney is called only from MoneyText`() {
+        filesIn(UI)
+            .filterNot { it.packageName() == "$UI_COMPONENT.finance" && it.name == "MoneyText" }
+            .filterNot { it.packageName() == UI_FORMAT && it.name == "MoneyFormat" }
+            .assertTrue(strict = false, testName = "formatMoney is called only from MoneyText") {
+                !formatMoneyCall.containsMatchIn(it.codeText())
+            }
+    }
+
+    /**
+     * `scheme.outline` is for switches only. `outlineVariant` is not matched. The Material date picker also reads
+     * `outline`, but through `MaterialTheme.colorScheme` inside the library, not `scheme.outline` in our code,
+     * so this rule needs no exception for it.
+     */
+    @Test
+    fun `the outline color is only for switches`() {
+        filesIn(UI)
+            .filterNot { it.packageName() == "$UI_COMPONENT.control" && it.name == "FinoteSwitch" }
+            .assertTrue(strict = false, testName = "the outline color is only for switches") {
+                !outlineColor.containsMatchIn(it.codeText())
+            }
     }
 
     /** File text without `package` and `import` lines; they name `dp` and `Color` legitimately. */

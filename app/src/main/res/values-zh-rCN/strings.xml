@@ -431,6 +431,7 @@
     <string name="overview_share">%1$d%%</string>
     <string name="overview_pace_legend_this">本月</string>
     <string name="overview_pace_legend_last">上月</string>
+    <string name="chart_today">今天</string>
     <string name="report_list_empty">此分组下已无交易</string>
     <string name="budget_alert_channel">预算</string>
     <string name="budget_alert_text">%1$s已使用本月预算的%2$d%%</string>

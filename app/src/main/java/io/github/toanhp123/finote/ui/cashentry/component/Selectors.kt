@@ -1,7 +1,5 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,11 +26,12 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
+import io.github.toanhp123.finote.ui.common.component.control.fieldSurface
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
+import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMediumDate
-import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
@@ -176,7 +174,7 @@ private fun FeeSelector(
     onClick: () -> Unit,
 ) {
     val label = stringResource(R.string.cash_entry_fee)
-    val money = formatMoney(fee, MoneyKind.Neutral, LocalConfiguration.current.locales[0])
+    val money = moneyString(fee, MoneyKind.Neutral)
     SelectorRow(
         label = label,
         text = if (fee > 0) stringResource(R.string.cash_entry_fee_value, money) else label,
@@ -216,9 +214,7 @@ private fun SelectorRow(
         modifier =
             modifier
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .clip(FinoteTheme.shapes.md)
-                .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, FinoteTheme.scheme.outline, FinoteTheme.shapes.md)
+                .fieldSurface()
                 .clickable(role = Role.Button, onClick = onClick)
                 .clearAndSetSemantics { contentDescription = description }
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),

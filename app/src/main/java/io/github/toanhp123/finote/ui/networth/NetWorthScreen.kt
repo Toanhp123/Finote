@@ -165,7 +165,18 @@ private fun Chart(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val columns = remember(months, locale) { months.map { ChartColumn(it.total, formatShortMonth(it.month, locale)) } }
+    // The months end at the current month, so the last column is the current one.
+    val columns =
+        remember(months, locale) {
+            months.mapIndexed { i, m ->
+                ChartColumn(
+                    m.total,
+                    formatShortMonth(m.month, locale),
+                    isCurrent =
+                        i == months.lastIndex,
+                )
+            }
+        }
     FinoteColumnChart(
         columns = columns,
         contentDescription =

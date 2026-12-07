@@ -446,6 +446,7 @@
     <string name="overview_share">%1$d%%</string>
     <string name="overview_pace_legend_this">This month</string>
     <string name="overview_pace_legend_last">Last month</string>
+    <string name="chart_today">Today</string>
     <string name="report_list_empty">No transactions left in this group</string>
     <string name="budget_alert_channel">Budgets</string>
     <string name="budget_alert_text">%1$s has used %2$d%% of the monthly budget</string>

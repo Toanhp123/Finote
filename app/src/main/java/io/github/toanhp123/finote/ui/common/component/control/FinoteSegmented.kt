@@ -2,7 +2,6 @@ package io.github.toanhp123.finote.ui.common.component.control
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -47,8 +48,7 @@ fun <T> FinoteSegmented(
         modifier =
             modifier
                 .clip(FinoteTheme.shapes.md)
-                .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, FinoteTheme.scheme.outline, FinoteTheme.shapes.md),
+                .background(FinoteTheme.colors.fill),
     ) {
         SegmentPill(position = { position }, count = options.size)
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
@@ -82,7 +82,7 @@ private fun BoxScope.SegmentPill(
                     }
                 }.padding(FinoteTheme.spacing.xs)
                 .clip(FinoteTheme.shapes.sm)
-                .background(FinoteTheme.scheme.primary),
+                .background(FinoteTheme.colors.fillSelected),
     )
 }
 
@@ -102,11 +102,20 @@ private fun SegmentItem(
                 .padding(horizontal = FinoteTheme.spacing.xs, vertical = FinoteTheme.spacing.xs),
         contentAlignment = Alignment.Center,
     ) {
+        val style = FinoteTheme.typography.material.labelLarge
         Text(
             text = text,
-            color = if (isSelected) FinoteTheme.scheme.onPrimary else FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.labelLarge,
+            color = if (isSelected) FinoteTheme.scheme.onSurface else FinoteTheme.scheme.onSurfaceVariant,
+            style = if (isSelected) style.copy(fontWeight = FontWeight.SemiBold) else style,
             textAlign = TextAlign.Center,
+            maxLines = 2,
+            // A word too wide shrinks instead of breaking in the middle.
+            autoSize =
+                if (style.fontSize.isSp) {
+                    TextAutoSize.StepBased(minFontSize = style.fontSize * 0.75f, maxFontSize = style.fontSize)
+                } else {
+                    null
+                },
         )
     }
 }

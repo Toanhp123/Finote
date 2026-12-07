@@ -23,6 +23,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * One transaction: category tile, title and subtitle on the left, amount on the right.
+ * It draws no card: [transactionDays] or the caller's list supplies the surface.
  * When the row is too narrow, the amount moves under the title. The title is cut with an ellipsis, never the amount.
  * A [fee] above zero adds a second line under the amount. [isMuted] dims the row, for one left out of reports.
  */
@@ -39,17 +40,14 @@ fun TransactionRow(
     isMuted: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    // The row pads itself, so the card adds none.
-    FinoteCard(modifier = modifier, onClick = onClick, contentPadding = FinoteTheme.spacing.none) {
-        FinoteListRow(
-            // The alpha sits on the row, not the card, so the card background stays solid.
-            modifier = if (isMuted) Modifier.alpha(FinoteTheme.colors.mutedAlpha) else Modifier,
-            title = title,
-            subtitle = subtitle,
-            leading = { CategoryIcon(iconRes = iconRes, colorArgb = colorArgb, contentDescription = null) },
-            trailing = { RowAmount(amount, kind, fee) },
-        )
-    }
+    FinoteListRow(
+        modifier = if (isMuted) modifier.alpha(FinoteTheme.colors.mutedAlpha) else modifier,
+        title = title,
+        subtitle = subtitle,
+        leading = { CategoryIcon(iconRes = iconRes, colorArgb = colorArgb, contentDescription = null) },
+        trailing = { RowAmount(amount, kind, fee) },
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -89,7 +87,7 @@ private fun RowAmount(
 @Composable
 private fun TransactionRowPreview() {
     FinotePreviewSurface {
-        Column {
+        FinoteCard(contentPadding = FinoteTheme.spacing.none) {
             TransactionRow(
                 title = "Food",
                 subtitle = "Cash",

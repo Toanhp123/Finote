@@ -1,7 +1,5 @@
 package io.github.toanhp123.finote.ui.common.component.control
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -69,13 +66,8 @@ fun FinoteSearchField(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = FinoteTheme.sizes.touchTarget)
-                        .clip(FinoteTheme.shapes.md)
-                        .background(FinoteTheme.colors.card)
-                        .border(
-                            FinoteTheme.sizes.border,
-                            if (isFocused) FinoteTheme.scheme.primary else FinoteTheme.scheme.outline,
-                            FinoteTheme.shapes.md,
-                        ).padding(start = FinoteTheme.spacing.md),
+                        .fieldSurface(if (isFocused) FieldState.Focused else FieldState.Idle)
+                        .padding(start = FinoteTheme.spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

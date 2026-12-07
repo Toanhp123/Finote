@@ -92,6 +92,22 @@ private fun BudgetFullPreview() =
         isBannerShown = true,
     )
 
+// Vietnamese category names ("Ăn uống", "Điện, nước, gas") come from the string resources.
+@PreviewTest
+@Preview(name = "Vietnamese", device = "spec:width=360dp,height=900dp", locale = "vi")
+@Composable
+private fun BudgetVietnamesePreview() =
+    Frame(
+        state(
+            rows =
+                listOf(
+                    food(spent = 2_900_000),
+                    row("sys_housing_utilities", "home", 0xFF43A047.toInt(), 1_000_000, 300_000),
+                    shopping(spent = 1_500_000),
+                ),
+        ),
+    )
+
 @Composable
 private fun Frame(
     state: BudgetState,

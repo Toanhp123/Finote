@@ -25,7 +25,7 @@ import java.time.LocalDate
 
 /**
  * The heading of one day in a transaction list: "Today", "Yesterday" or the date, and with [showNet] the day's net.
- * The header pads its own sides.
+ * The header pads its own sides. [transactionDays] puts it above the day's card.
  */
 @Composable
 fun DayHeader(
@@ -52,7 +52,7 @@ fun DayHeader(
             text = label,
             modifier = Modifier.weight(1f).semantics { heading() },
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.titleSmall,
+            style = FinoteTheme.typography.sectionLabel,
         )
         if (showNet) DayNet(day.net)
     }

@@ -157,6 +157,25 @@ private fun OverviewPastMonthPreview() =
 @Composable
 private fun OverviewFutureRowsPreview() = Frame(populated(report = report(hasFutureRows = true)))
 
+// Vietnamese names with diacritics: the merchant monogram must keep "Đ", "Ă" and "Ư" whole.
+@PreviewTest
+@Preview(name = "Vietnamese", device = "spec:width=360dp,height=1500dp", locale = "vi")
+@Composable
+private fun OverviewVietnamesePreview() =
+    Frame(
+        populated(
+            report =
+                report(
+                    merchants =
+                        listOf(
+                            MerchantTotal("Điện lực TP.HCM", 450_000),
+                            MerchantTotal("Ăn vặt Bà Tư", 380_000),
+                            MerchantTotal("Ứng dụng Grab", 220_000),
+                        ),
+                ),
+        ),
+    )
+
 @Composable
 private fun Frame(state: OverviewState) {
     FinoteTheme {

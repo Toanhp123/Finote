@@ -24,9 +24,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 private const val INCOME_ARROW = "↑"
 
 /**
- * Card with one big [amount] under [label] and two chips: [income] and [net]. Every amount is neutral, so the figures
- * stay one color. The words carry the meaning: pass the absolute value of an amount that would read as a refund and
- * say so in [label]. A negative [net] gets its minus sign from the formatter.
+ * Card with one big [amount] under [label] and two quiet lines: [income] and [net]. Every amount is neutral, so the
+ * figures stay one color. The words carry the meaning: pass the absolute value of an amount that would read as a
+ * refund and say so in [label]. A negative [net] gets its minus sign from the formatter.
  */
 @Composable
 fun BalanceHeroCard(
@@ -54,31 +54,26 @@ fun BalanceHeroCard(
             style = FinoteTheme.typography.amountLarge.copy(color = onSurface),
             shrinkToFit = true,
         )
-        // The column gap (xs) plus this makes `sm` between the amount and the chips.
+        // The column gap (xs) plus this makes `sm` between the amount and the secondary figures.
         FlowRow(
             modifier = Modifier.padding(top = FinoteTheme.spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         ) {
-            HeroChip(label = stringResource(R.string.balance_income), amount = income, arrow = INCOME_ARROW)
-            HeroChip(label = stringResource(R.string.balance_net), amount = net)
+            HeroFigure(label = stringResource(R.string.balance_income), amount = income, arrow = INCOME_ARROW)
+            HeroFigure(label = stringResource(R.string.balance_net), amount = net)
         }
     }
 }
 
 @Composable
-private fun HeroChip(
+private fun HeroFigure(
     label: String,
     amount: Long,
     arrow: String? = null,
 ) {
-    val onSurface = FinoteTheme.scheme.onSurface
+    val secondary = FinoteTheme.scheme.onSurfaceVariant
     Row(
-        modifier =
-            Modifier
-                .clip(FinoteTheme.shapes.full)
-                .background(FinoteTheme.colors.fill)
-                .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -87,16 +82,16 @@ private fun HeroChip(
             Text(
                 text = arrow,
                 modifier = Modifier.clearAndSetSemantics {},
-                color = onSurface,
-                style = FinoteTheme.typography.amountSmall,
+                color = secondary,
+                style = FinoteTheme.typography.material.labelMedium,
             )
         }
-        Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)
+        Text(text = label, color = secondary, style = FinoteTheme.typography.material.labelMedium)
         MoneyText(
             amount = amount,
             kind = MoneyKind.Neutral,
-            style = FinoteTheme.typography.amountSmall.copy(color = onSurface),
-            // At a large font the chip outgrows the card; the amount shrinks instead of clipping.
+            style = FinoteTheme.typography.amountSmall.copy(color = secondary),
+            // At a large font the figure outgrows the card; the amount shrinks instead of clipping.
             shrinkToFit = true,
         )
     }

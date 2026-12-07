@@ -1,7 +1,6 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,19 +64,15 @@ private fun CashKey(
             modifier
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
                 .clip(FinoteTheme.shapes.md)
-                .background(if (isOperator) scheme.secondaryContainer else FinoteTheme.colors.card)
-                .border(
-                    FinoteTheme.sizes.border,
-                    if (isOperator) scheme.secondaryContainer else FinoteTheme.scheme.outline,
-                    FinoteTheme.shapes.md,
-                ).clickable(role = Role.Button, onClick = onClick)
+                .background(if (isOperator) scheme.primaryContainer else FinoteTheme.colors.fill)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = FinoteTheme.spacing.xs, vertical = FinoteTheme.spacing.sm),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = key.label(),
             modifier = Modifier.semantics { if (description != null) contentDescription = description },
-            color = if (isOperator) scheme.onSecondaryContainer else scheme.onSurface,
+            color = if (isOperator) scheme.primary else scheme.onSurface,
             style = FinoteTheme.typography.material.titleMedium,
             maxLines = 1,
             softWrap = false,

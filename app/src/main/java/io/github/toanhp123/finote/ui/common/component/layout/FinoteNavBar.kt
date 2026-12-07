@@ -136,7 +136,7 @@ private fun NavTab(
             color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
             style = FinoteTheme.typography.material.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else null,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
