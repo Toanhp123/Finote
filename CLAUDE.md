@@ -25,15 +25,26 @@ Reply to the user in Vietnamese. Write code, identifiers, comments, and commit m
 - Find code: call `codegraph_explore` yourself. It is one call. Do not delegate a lookup.
 - Broad plain-text sweep across many files: `finder` (haiku, effort low, read-only).
 - Write code for a clear task: `coder` (sonnet, effort high).
-- Review a finished branch against its task and find gaps: `reviewer` (opus, effort medium, read-only). Run it once per branch, before the squash into `dev`. Not on each commit.
-- Hard bug, design trade-off: `architect` (opus, effort medium). Use only when the task is truly hard.
-- Workflow: `coder` writes code and its test → `reviewer` checks the branch → squash into `dev`. Stop there unless review finds something hard.
+- IMPORTANT: every review uses `reviewer` (opus, effort high, read-only): spec, plan, plan task, branch. Never `general-purpose`, `Plan`, or a skill's own reviewer prompt. Pass a skill's reviewer template as the brief to `reviewer` instead.
+- Hard bug, design trade-off, a review dispute that stays open: `architect` (opus, effort high). Use only when the task is truly hard.
+- Workflow: spec → 2-round review → plan → 2-round review → `coder` per task → `reviewer` on the branch → squash into `dev`.
+- Branch review runs once per branch, before the squash. Not on each commit.
+- `reviewer` never edits. Send its code findings back to `coder` to fix, then review again.
 - Escalate to `architect` only when `coder` is stuck or the cost of a wrong answer is high.
-- `reviewer` never edits. Send its findings back to `coder` to fix, then review again.
+- Brief a subagent like a new colleague: the goal, the files, the acceptance criteria, what not to do, the skills to invoke, and the report you want back. It sees none of this conversation.
 - The main session model is the user's choice (`/model`). Do not switch it yourself.
 
+## Review loop for a spec or plan (2 rounds, a dialogue)
+- IMPORTANT: this overrides the "self-review only" and "no subagent" steps in `superpowers:brainstorming` and `superpowers:writing-plans`. Run the skill's self-review first, then this loop, then show the doc to the user.
+- Round 1: dispatch `reviewer` with mode `spec` or `plan`, round 1, the doc path, the user's request in their words, and the decisions already made with the user. It returns findings with IDs: gaps, conflicts, errors, better paths.
+- Reply: handle every finding. `fixed`: edit the doc, say what changed. `rejected`: give the reason and the evidence. Never reject only to save work. A finding that only the user can settle goes to the user list.
+- Round 2: `SendMessage` to the same `reviewer` (its agent id). Send the reply per ID. It re-reads the doc, checks each fix, answers each rejection, and attacks once more.
+- Close: apply the round-2 fixes. Do not run a round 3. Disputes still open after round 2, and findings only the user can settle, go to the user in one message, most important first, each with both sides.
+- Tell the user, with the doc: findings fixed, rejected (with reasons), open disputes.
+- The builder check in `superpowers:brainstorming` is part of round 1: put its question ("where would a builder have to guess?") in the round-1 brief. Do not dispatch it separately.
+
 ## Skills (invoke with the Skill tool before the work, not after)
-- IMPORTANT: a subagent starts without the session's skills. `coder` and `reviewer` invoke their own (see their files). When you brief one, name the skills that fit the task.
+- IMPORTANT: a subagent starts without the session's skills. `coder` preloads `ponytail:ponytail` and `reviewer` preloads `ponytail:ponytail-review` (the `skills:` field); each invokes the rest itself (see their files). When you brief one, name the skills that fit the task.
 
 | When | Skill |
 |---|---|
@@ -89,4 +100,5 @@ Reply to the user in Vietnamese. Write code, identifiers, comments, and commit m
 
 ## Working in this repo
 - Small change: make it directly, no plan.
-- Large feature (one module of spec `2.2`): IMPORTANT: run `superpowers:brainstorming`, then `superpowers:writing-plans`. Never write an ad-hoc plan that skips these skills. Plans go in `docs/superpowers/plans/`.
+- Large feature (one module of spec `2.2`): IMPORTANT: run `superpowers:brainstorming`, then `superpowers:writing-plans`. Never write an ad-hoc plan that skips these skills. Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`. Each gets the 2-round review loop above.
+- Executing a plan with `superpowers:subagent-driven-development`: implementer is `coder`, every task review and re-review is `reviewer` (mode `task`).

@@ -102,6 +102,7 @@ If a secret reaches a commit, stop and tell the user. Do not rewrite history alo
 - `coder` and `reviewer` never run `commit`, `merge`, `push`, `tag`, or `rebase`.
 - The main session commits only when the user asks.
 - `reviewer` runs once per branch, on the whole diff, before the squash into `dev`. Not on each commit.
+- `reviewer` also reviews each spec and plan in two rounds before code starts (see `CLAUDE.md`, "Review loop"), and each plan task when the plan runs subagent-driven.
 - Merge, tag, and push always ask the user first.
 - Only the user pushes `main`.
 - An approval covers one action. Approval to commit is not approval to push.

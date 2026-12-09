@@ -15,7 +15,7 @@ Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9;
 
 ## 2. Nguyên tắc làm việc
 
-- Mỗi tính năng là một nhánh từ `dev`, squash vào `dev`. `reviewer` chạy một lần cho mỗi nhánh, trước khi squash.
+- Mỗi tính năng là một nhánh từ `dev`, squash vào `dev`. `reviewer` chạy một lần cho mỗi nhánh, trước khi squash. Spec và plan được `reviewer` phản biện hai vòng trước khi viết code.
 - Thay đổi logic (parser, dedup, pairing, balance) phải chạy `testDebugUnitTest` qua `gradle-run`.
 - Tiền là `Long` VND. Mọi thay đổi số dư và `AccountBalanceSnapshot` nằm trong một transaction.
 - Xóa mềm bằng `deletedAt`. Chỉ WorkManager dọn thùng rác mới xóa cứng. Ngoại lệ: dòng `account_identifiers` là khóa so khớp, dòng `category_keyword_rules` là quy tắc, và dòng `budgets` là kế hoạch, không phải bản ghi; xóa cứng được khi user xóa số đã che, quy tắc, ngân sách hoặc danh mục. Dòng `budgets` cũng bị xóa cứng khi danh mục chuyển vào danh mục cha đã có ngân sách trong tháng đó.
