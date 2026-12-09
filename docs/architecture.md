@@ -198,7 +198,7 @@ Project rules, checked over all production code:
 git config core.hooksPath .githooks   # once per clone
 ```
 
-`qualityGate` depends on `spotlessCheck`, `detekt`, `detektMain`, `detektTest`, `lintDebug`, `testDebugUnitTest`, `testDebugScreenshotTestDefaultTestSuite`, `assembleDebug`, `assembleRelease`.
+`qualityGate` depends on `spotlessCheck`, `detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest`, `lintDebug`, `testDebugUnitTest`, `testDebugScreenshotTestDefaultTestSuite`, `assembleDebug`, `assembleRelease`.
 
 | Layer | Tool | Enforces |
 |---|---|---|
@@ -210,9 +210,9 @@ git config core.hooksPath .githooks   # once per clone
 | Behavior | Unit tests | Logic |
 
 Facts about the real setup:
-- `detektMain` has type resolution but skips test sources. `detekt` covers `src/main` and `src/test` without type resolution, and not `src/androidTest`. `detektTest` covers `src/test` and `src/androidTest` with type resolution (`detektDebugUnitTest`, `detektReleaseUnitTest`, `detektDebugAndroidTest`). The gate runs all three.
+- `detektMain` has type resolution but skips test sources. `detekt` covers `src/main` and `src/test` without type resolution, and not `src/androidTest`. `detektTest` covers `src/test` and `src/androidTest` with type resolution (`detektDebugUnitTest`, `detektReleaseUnitTest`, `detektDebugAndroidTest`). The gate runs only the typed debug tasks (`detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest`): the dogfood and release passes read the same sources, and a typed run includes every untyped rule.
 - Konsist reads source text, not classes. `app/build.gradle.kts` adds `src/main` as an input of every `Test` task, so a source-only change re-runs `testDebugUnitTest`.
-- `LongParameterList` fires only in `detektMain`. The working-branch hook runs `detekt`, so it misses this rule. The `dev` gate catches it.
+- `LongParameterList` fires only in typed runs (`detektDebug`). The working-branch hook runs `detekt`, so it misses this rule. The `dev` gate catches it.
 - Kotlin sets `extraWarnings = true` on top of `allWarningsAsErrors`. Kotlin 2.4 reports unused variables only then.
 - Lint disables `GradleDependency`, `NewerVersionAvailable`, and `AndroidGradlePluginVersion`. A new library release must not turn the gate red.
 - compose-rules use the ktlint build, not the detekt build.

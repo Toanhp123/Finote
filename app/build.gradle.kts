@@ -184,12 +184,15 @@ tasks.withType<Test>().configureEach {
 
 tasks.register("qualityGate") {
     group = "verification"
-    // detektMain skips test sources, so detekt and detektTest cover them (detektTest: unit and androidTest, typed).
+    // Typed detekt on debug only: plain detekt is its untyped subset, and detektMain/detektTest repeat it for
+    // dogfood and release over the same sources.
+    // shortcut: assumes no variant-only Kotlin sources; add that variant's detekt task
+    // if src/release or src/dogfood appears.
     dependsOn(
         "spotlessCheck",
-        "detekt",
-        "detektMain",
-        "detektTest",
+        "detektDebug",
+        "detektDebugUnitTest",
+        "detektDebugAndroidTest",
         "lintDebug",
         "testDebugUnitTest",
         "testDebugScreenshotTestDefaultTestSuite",
