@@ -504,4 +504,5 @@
     <string name="search_empty_hint">Type a merchant, note or amount</string>
     <string name="search_no_results">No transactions found</string>
     <string name="cd_clear">Clear</string>
+    <string name="load_error">Could not load. Try again.</string>
 </resources>

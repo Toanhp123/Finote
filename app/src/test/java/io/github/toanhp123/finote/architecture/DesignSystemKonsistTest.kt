@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.verify.assertTrue
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesignSystemKonsistTest {
@@ -16,6 +17,7 @@ class DesignSystemKonsistTest {
     private val outlineColor = Regex("""\bscheme\.outline\b""")
     private val largeTopBarCall = Regex("""\bFinoteLargeTopBar\(""")
     private val comment = Regex("""/\*[\s\S]*?\*/|//[^\n]*""")
+    private val materialStyle = Regex("""\btypography\.material\b""")
     private val publicComposable = Regex("""@Composable\s+(?:public\s+)?fun\s+(?:<[^>]+>\s+)?[A-Z]""")
     private val allowedMaterial = setOf("androidx.compose.material3.Text", "androidx.compose.material3.Icon")
     private val wrappedLibraries = listOf("androidx.compose.material3", UNSTYLED)
@@ -115,6 +117,31 @@ class DesignSystemKonsistTest {
             }
     }
 
+    /**
+     * Feature code names a text role (`typography.heading`, `fieldLabel`, ...) from `docs/design-system.md`,
+     * never a raw Material style. Files that still do are listed in [materialStyleAllowlist]; each screen branch
+     * deletes its own entries, and an entry that no longer matches fails the test.
+     */
+    @Test
+    fun `features name a text role instead of a material style`() {
+        val users =
+            featureUi
+                .filter { materialStyle.containsMatchIn(it.codeText().replace(comment, "")) }
+                .map { it.path.replace('\\', '/') }
+        val unlisted = users.filterNot { path -> materialStyleAllowlist.any { path.endsWith("/ui/$it") } }
+        val stale = materialStyleAllowlist.filterNot { entry -> users.any { it.endsWith("/ui/$entry") } }
+        assertTrue(
+            "These files use typography.material.*. Use a text role from docs/design-system.md \"Text roles\" " +
+                "instead (${unlisted.size}): ${unlisted.joinToString()}",
+            unlisted.isEmpty(),
+        )
+        assertTrue(
+            "These allowlist entries no longer use typography.material.*. Delete them from " +
+                "materialStyleAllowlist (${stale.size}): ${stale.joinToString()}",
+            stale.isEmpty(),
+        )
+    }
+
     /** File text without `package` and `import` lines; they name `dp` and `Color` legitimately. */
     private fun KoFileDeclaration.codeText(): String =
         text
@@ -125,5 +152,61 @@ class DesignSystemKonsistTest {
 
     private companion object {
         const val UNSTYLED = "com.composeunstyled"
+
+        /** Paths relative to `ui/`. Screen branches remove their entries as they move to text roles. */
+        val materialStyleAllowlist: Set<String> =
+            setOf(
+                "budget/BudgetScreen.kt",
+                "budget/component/BudgetRow.kt",
+                "budget/component/BudgetSmallPrint.kt",
+                "budget/component/BudgetTotalCard.kt",
+                "budget/component/NotificationOffBanner.kt",
+                "budgetedit/component/BudgetForm.kt",
+                "budgetedit/component/ThresholdChips.kt",
+                "cashentry/component/AmountDisplay.kt",
+                // The keypad is outside the design system v3 scope (spec non-goal).
+                "cashentry/component/CashKeypad.kt",
+                "cashentry/component/CoveredNotice.kt",
+                "cashentry/component/KeypadPage.kt",
+                "cashentry/component/PickerPage.kt",
+                "cashentry/component/ReimbursementRow.kt",
+                "cashentry/component/RuleOfferPage.kt",
+                "cashentry/component/Selectors.kt",
+                "cashentry/component/SourceNotificationBlock.kt",
+                "networth/component/NetWorthMonthRow.kt",
+                "overview/component/BucketList.kt",
+                "overview/component/NetWorthFooter.kt",
+                "overview/component/PaceCard.kt",
+                "report/ReportListScreen.kt",
+                "search/component/AccountPickerSheet.kt",
+                "search/component/CategoryPickerSheet.kt",
+                "search/component/SearchTotalLine.kt",
+                "search/component/TagPickerSheet.kt",
+                "search/component/TimePickerSheet.kt",
+                "settings/accountedit/component/AccountFormSection.kt",
+                "settings/accountedit/component/IdentifierSection.kt",
+                "settings/accountedit/component/MergeTargetPickerSheet.kt",
+                "settings/accounts/component/AccountGroupRow.kt",
+                "settings/accounts/component/AccountRow.kt",
+                "settings/capture/NotificationCaptureSettingsScreen.kt",
+                "settings/capture/component/AdKeywordList.kt",
+                "settings/categoryedit/component/CategoryFormSection.kt",
+                "settings/categoryedit/component/CategoryIconPicker.kt",
+                "settings/categoryedit/component/DeleteMoveSheet.kt",
+                "settings/categoryedit/component/ParentPickerSheet.kt",
+                "settings/inbox/component/AdKeywordSheet.kt",
+                "settings/inbox/component/HiddenSection.kt",
+                "settings/inbox/component/InboxItemRow.kt",
+                "settings/keywordruleedit/component/RuleCategoryPicker.kt",
+                "settings/logs/NotificationLogsScreen.kt",
+                "settings/logs/component/LogDetailSheet.kt",
+                "settings/tags/component/TagActionsSheet.kt",
+                "setup/SetupScreen.kt",
+                "transactions/component/BalanceDriftBanner.kt",
+                "transactions/component/FailedInboxBanner.kt",
+                "transactions/component/ListenerOffBanner.kt",
+                "transactions/component/ReconcileSheet.kt",
+                "transactions/component/SearchEntry.kt",
+            )
     }
 }

@@ -128,11 +128,11 @@ internal fun DialogCard(
                 .padding(FinoteTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
-        Text(text = title, style = FinoteTheme.typography.material.titleLarge, color = FinoteTheme.scheme.onSurface)
+        Text(text = title, style = FinoteTheme.typography.heading, color = FinoteTheme.scheme.onSurface)
         if (text != null) {
             Text(
                 text = text,
-                style = FinoteTheme.typography.material.bodyMedium,
+                style = FinoteTheme.typography.body,
                 color = FinoteTheme.scheme.onSurfaceVariant,
             )
         }

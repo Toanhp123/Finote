@@ -21,10 +21,12 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
+import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.SkeletonSurface
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteForm
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavItem
@@ -42,6 +44,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 private const val SKELETON_HALFWAY = 0.5f
 private const val EXTRA_ROWS = 6
+private const val FORM_GROUPS = 2
 
 @PreviewTest
 @FinotePreviews
@@ -226,6 +229,48 @@ private fun FinoteScreenNoBottomBarPreview() {
                     onAction = {},
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+            }
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun FinoteFormLightPreview() {
+    SampleForm()
+}
+
+@PreviewTest
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun FinoteFormDarkPreview() {
+    SampleForm()
+}
+
+/** At 200% the fields grow and the footer keeps its place under them. */
+@PreviewTest
+@Preview(name = "Large font", device = PHONE, fontScale = 2f)
+@Composable
+private fun FinoteFormLargeFontPreview() {
+    SampleForm()
+}
+
+/** A full-screen form: two groups of two fields, `xl` apart, with Save pinned under them. */
+@Composable
+private fun SampleForm() {
+    FinoteTheme {
+        FinoteScaffold(topBar = { FinoteTopBar(title = "New account", onBack = {}) }) { padding ->
+            FinoteForm(
+                contentPadding = padding.page,
+                footer = { FinoteButton(text = "Save", onClick = {}, modifier = Modifier.fillMaxWidth()) },
+            ) {
+                repeat(FORM_GROUPS) { group ->
+                    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+                        FinoteTextField(value = "Name ${group + 1}", onValueChange = {}, label = "Name")
+                        FinoteTextField(value = "", onValueChange = {}, label = "Note", placeholder = "Optional")
+                    }
+                }
             }
         }
     }

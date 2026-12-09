@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
@@ -40,6 +42,28 @@ private fun FinoteBottomSheetOpenPreview() {
                 style = FinoteTheme.typography.material.titleLarge,
                 color = FinoteTheme.scheme.onSurface,
             )
+        }
+    }
+}
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun FinoteBottomSheetTitleFooterPreview() {
+    ScreenBehind {
+        FinoteBottomSheet(
+            isVisible = true,
+            onDismiss = {},
+            title = "Choose account",
+            footer = {
+                FinoteButton(
+                    text = "Save",
+                    onClick = {},
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+        ) {
+            Text("Sheet content", color = FinoteTheme.scheme.onSurface)
         }
     }
 }

@@ -20,7 +20,7 @@ Code outside `ui/common/theme/` reads tokens through `FinoteTheme`. It never cal
 | Disabled alpha | `color/FinoteColors.kt` | `FinoteTheme.colors.disabledAlpha` (0.38) |
 | Muted alpha | `color/FinoteColors.kt` | `FinoteTheme.colors.mutedAlpha` (0.6; usable but de-emphasized) |
 | Dark flag | `FinoteTheme.kt` | `FinoteTheme.isDark` |
-| Text styles | `FinoteTypography.kt` | `FinoteTheme.typography.material.bodyLarge` (Material roles, all Inter), `.largeTitle` 29/36 bold, `.rowTitle` 15/21 medium, `.rowSubtitle` 13/19, `.sectionLabel` 13/18 semibold, `.amountLarge` 35/42, `.amountMedium` 20/28, `.amountSmall` 15/20 |
+| Text styles | `FinoteTypography.kt` | `FinoteTheme.typography.material.bodyLarge` (Material roles, all Inter; a feature uses a role token, see Text roles), `.heading`, `.fieldLabel`, `.fieldText`, `.body`, `.bodyLong`, `.caption` (role tokens, each an alias of a Material style), `.largeTitle` 29/36 bold, `.rowTitle` 15/21 medium, `.rowSubtitle` 13/19, `.sectionLabel` 13/18 semibold, `.amountLarge` 35/42, `.amountMedium` 20/28, `.amountSmall` 15/20 |
 | Dong sign | `FinoteTypography.kt` | `FinoteTheme.typography.currencySign`: a `SpanStyle` at 0.6em that `MoneyText` puts on the dong sign of an amount at `amountMedium` or larger |
 | Spacing | `FinoteSpacing.kt` | `FinoteTheme.spacing.none` 0, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32 |
 | Sizes | `FinoteSizes.kt` | `FinoteTheme.sizes.touchTarget`, `.iconMd`, `.avatar` 40, `.barHeight` 6 (progress bar), `.chartStroke` 2.5, `.chartDot` 8, `.chartColumnRadius` 4, `.navBarHeight` 64 (a minimum: the bar grows with the font scale), `.navItemHeight` 32 (the selected pill), `.snackbarMinHeight` 40, `.badgeDot` 8dp, `.badgeRing` 2dp (ring width around the dot, added on every side), and more |
@@ -46,8 +46,8 @@ All are in `ui/common/component/<group>/`, one main component per file; a small 
 |---|---|
 | `control/` | Input and actions: `FinoteButton`, `FinoteIconButton`, `FinoteTextField`, `FinoteSearchField`, `FinoteSwitch`, `FinoteSwitchRow`, `FinoteChip`, `FinoteSegmented`, `PickerRow`, `ColorPicker`, `ReorderHandle`, `MonthSwitcher`. `FinoteButtonStyle` is in `FinoteButton.kt` |
 | `overlay/` | Layers and messages: `FinoteModalHost`, `FinoteBottomSheet`, `FinoteDialog`, `TagEditDialog`, `FinoteDatePicker`, `FinoteSnackbar` with its state in the same file, helpers `DatePickerDates`, `requestFocusAfterOpen` |
-| `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteLargeTopBar` with `FinoteTitleCollapse`, `FinoteNavBar` (`FinoteNavItem` is in the same file) |
-| `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteCardInset`, `FinoteSection`, `FinoteListRow`, `FinoteRowIcon`, `FinoteListDivider`, `FinoteRowList` (with `finoteRowItems`), `FinoteEmptyState`, `FinoteSkeleton`, `FinoteLineChart` (`ChartSeries`, `ChartLine` are in the same file), `FinoteColumnChart` (`ChartColumn` is in the same file), `FinoteProgressBar` (`ProgressTone` is in the same file), helpers `ListRowLayout`, `ChartGrid` |
+| `layout/` | Screen frame: `FinoteScaffold`, `FinoteTopBar`, `FinoteLargeTopBar` with `FinoteTitleCollapse`, `FinoteNavBar` (`FinoteNavItem` is in the same file), `FinoteForm`, `ScaffoldPadding` |
+| `display/` | Generic display with no finance meaning: `FinoteCard`, `FinoteCardInset`, `FinoteSection`, `FinoteListRow`, `FinoteRowIcon`, `FinoteListDivider`, `FinoteRowList` (with `finoteRowItems`), `FinoteEmptyState`, `FinoteErrorState`, `FinoteSkeleton`, `FinoteSkeletonList`, `FinoteLineChart` (`ChartSeries`, `ChartLine` are in the same file), `FinoteColumnChart` (`ChartColumn` is in the same file), `FinoteProgressBar` (`ProgressTone` is in the same file), helpers `ListRowLayout`, `ChartGrid` |
 | `finance/` | Finance widgets: `BalanceHeroCard`, `NetWorthChangeLine`, `TransactionRow`, `transactionDays` (in `TransactionDays.kt`), `DayHeader`, `MerchantMonogram`, `MoneyText` (with `moneyString`), `CategoryIcon` |
 | `preview/` | Preview infrastructure: `FinotePreviews` (holds `FinotePreviewSurface`) |
 
@@ -55,12 +55,14 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 
 | Component | Signature | Use when |
 |---|---|---|
-| `FinoteScaffold` | `(modifier, topBar, bottomBar?, snackbarState, content: (PaddingValues) -> Unit)` | Root of every screen: a column of `topBar`, the content, then `bottomBar`. The content ends where the bar starts. Its padding is only the system nav bar when `bottomBar` is null |
+| `FinoteScaffold` | `(modifier, topBar, bottomBar?, isBottomBarVisible = bottomBar != null, snackbarState, content: (ScaffoldPadding) -> Unit)` | Root of every screen: a column of `topBar`, the content, then `bottomBar`. The content always fills the frame; `bottomBar` draws over its bottom. Flipping `isBottomBarVisible` fades the bar and resizes nothing, so a list scrolled to its end does not jump. The snackbar draws above the bar while it is visible |
+| `ScaffoldPadding` | `(bar, page, list)`: `PaddingValues` | What `FinoteScaffold` hands to its `content`. `bar`: bottom bar plus `lg` (a tab root). `page`: only the system bar (a pushed screen; the `contentPadding` of `FinoteForm`). `list`: a pushed list screen, `sm` top and `sm` + system bar bottom (see Screen frame) |
 | `FinoteTopBar` | `(title, modifier, onBack?, actions)` | Screen title, back button, right-side actions. Every screen that is not a tab root |
 | `FinoteLargeTopBar` | `(title, collapse: FinoteTitleCollapse, modifier, actions)` | The four tab roots only (Overview, Transactions, Budget, Settings): a small title row over a large title (`largeTitle`) that scrolls away as the list scrolls. Get `collapse` from `rememberFinoteTitleCollapse()` and hang `collapse.connection` on the screen root with `nestedScroll`. Only one of the two titles is a heading for a screen reader |
 | `FinoteNavBar` | `(items: List<FinoteNavItem>, selectedIndex, onSelect, modifier)` | Bottom navigation, fixed under the content: a `raised` fill with a top hairline, a label under every icon, the selected tab on a `primaryContainer` pill (`navItemHeight`). At least `navBarHeight` high; it grows with the font scale. Pass it as `bottomBar`. `FinoteNavItem(iconRes, label, hasBadge = false)`: `hasBadge` draws a small dot (`colors.badge`, `sizes.badgeDot`, inside a `colors.badgeRing` ring of `sizes.badgeRing`) at the icon's top-end and the content description becomes "label, new" (`nav_item_new_cd`). See the badge rule below |
+| `FinoteForm` | `(contentPadding: PaddingValues, modifier, footer: (@Composable () -> Unit)? = null, content: ColumnScope)` | A full-screen form: a scrolling column, `lg` side margin, `xl` between groups, `footer` pinned under it. Pass `padding.page` as `contentPadding`: the form pads itself with it and consumes its insets, so the footer sits on the keyboard. Never inside a sheet. See Forms |
 | `FinoteModalHost` | `(modifier, content)` | Wrap the screen once per window. See Overlays |
-| `FinoteBottomSheet` | `(isVisible, onDismiss, modifier, onDismissComplete, footer?, content)` | Pick or edit something without leaving the screen. `onDismissComplete` runs each time the sheet has settled hidden while `isVisible` is false (also on a hidden first composition), never in previews. `footer` is pinned under the scrolled `content`, for a Save button that must stay visible |
+| `FinoteBottomSheet` | `(isVisible, onDismiss, modifier, title: String? = null, onDismissComplete, footer?, content)` | Pick or edit something without leaving the screen. `title` is drawn as a heading (`typography.heading`) that scrolls with the content; a sheet never draws its own title `Text` (see Sheets). `onDismissComplete` runs each time the sheet has settled hidden while `isVisible` is false (also on a hidden first composition), never in previews. `footer` is pinned under the scrolled `content`, for a Save button that must stay visible; the sheet draws the `sm` gap above it, so a footer adds no top padding |
 | `FinoteDialog` | `(isVisible, title, confirmText, onConfirm, onDismiss, modifier, text?, isDestructive, dismissText, content?)` | Confirm a destructive or irreversible action. It draws the Cancel and confirm buttons; Back dismisses it; `isDestructive` makes the confirm button red. `content` is one extra control between the text and the buttons, such as a checkbox row |
 | `TagEditDialog` | `(isVisible, title, name, color, errorText?, onNameChange, onColorPick, onSave, onDismiss, modifier)` | Name and color a tag. Stateless and free of `domain/tag`: the caller keeps the draft and maps a refusal or a storage failure to `errorText`. Built on `FinoteDialog`; the content scrolls so the field and every swatch stay reachable at a large font |
 | `FinoteDatePicker` | `(isVisible, selected: LocalDate, onConfirm: (LocalDate), onDismiss, modifier, onDismissComplete)` | Date input. Never expose `DatePickerState` |
@@ -85,7 +87,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteRowList` | `(items, modifier, hasLeading = true, indent: ((T) -> Dp)? = null, isShown: (T) -> Boolean = { true }, row)` | A column of rows with a divider between them, none before the first or after the last shown row. `indent` gives the indent of an item's row, so the divider above it starts at that row's title. An item with `isShown` false is not drawn; when that flips, its row and the divider above it grow or fold (`motion.expandEnter` / `expandExit`). Pass the whole list and `isShown`, not a filtered list, or the fold cannot animate. Use it for every list of rows in a card |
 | `finoteRowItems` | `LazyListScope.(items, hasLeading = true, key?, indent?, row)` | `FinoteRowList` for a `LazyColumn` |
 | `FinoteRowIcon` | `(iconRes, tint, modifier)` | A leading icon for a row, centered in a `sizes.avatar` (40dp) box. Use it for every leading icon that is not a `CategoryIcon`, so the titles of one list line up |
-| `PickerRow` | `(title, isSelected, onClick, modifier, icon: Int? = null, colorArgb: Int = 0, indent: Dp = spacing.none, reserveLeading: Boolean = false)` | A pick in a list: the chosen row shows a check and `selected` semantics. `reserveLeading = true` keeps an empty `sizes.avatar` slot for a row without an icon (a "none" pick), so its title lines up with the other rows |
+| `PickerRow` | `(title, isSelected, onClick, modifier, subtitle: String? = null, icon: Int? = null, colorArgb: Int = 0, indent: Dp = spacing.none, reserveLeading: Boolean = false)` | A pick in a list: the chosen row shows a check and `selected` semantics. `subtitle` is a second line in `rowSubtitle` (a "hidden" mark). `reserveLeading = true` keeps an empty `sizes.avatar` slot for a row without an icon (a "none" pick), so its title lines up with the other rows |
 | `TransactionRow` | `(title, subtitle, amount, kind, iconRes, colorArgb, modifier, fee: Long = 0, isMuted: Boolean = false, onClick?)` | One transaction in a list. It draws no card: `transactionDays` or the caller supplies the surface. A 40dp leading tile, title, secondary subtitle, amount right-aligned |
 | `transactionDays` | `LazyListScope.(days: List<TransactionDay>, today, showNet, row)` | A transaction list grouped by day: one lazy item per day, a `DayHeader` and under it the day's rows in one `FinoteCard` with dividers. The list must not space its items; a day after the first gets `xl` above its header, the header and the card sit `md` apart. Transactions and Search use it. The Report list groups its rows by day the same way (`byDay` in `ReportDay.kt`), with no per-day net |
 | `DayHeader` | `(date: LocalDate, today: LocalDate, net: Long?, modifier)` | The heading of one day in a list, `sectionLabel` style: "Today", "Yesterday" or the date, and the day's net as `MoneyText` when `net` is not null (the Report list passes null). It pads its own sides and is a heading for a screen reader |
@@ -94,7 +96,9 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. `moneyString(amount, kind): String` in the same file is its twin for an amount inside a translated sentence, where word order differs per locale (P2); the two are the only callers of `formatMoney`. From `amountMedium` up the dong sign is small (`currencySign`) and in `onSurfaceVariant`; `amountSmall` keeps it full size. `shrinkToFit` shrinks down to 50% for large balances; past that floor the text clips |
 | `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action |
 | `FinoteEmptyState` | `(iconRes, title, modifier, message?, action?)` | A list or screen with no data |
+| `FinoteErrorState` | `(onRetry, modifier)` | A load that failed: `FinoteEmptyState` with `ic_error`, the text `load_error` and a Retry button (`action_retry`). Every screen that can fail to load uses it |
 | `FinoteSkeleton` | `(modifier, shape)` | Placeholder block while data loads |
+| `FinoteSkeletonList` | `(contentPadding: PaddingValues, modifier, rows: Int = 5, itemHeight: Dp = sizes.avatar + spacing.md * 2)` | Loading placeholder for a list: full-width blocks, `md` apart. `contentPadding` is required and is the side padding of the list it stands in for (see Screen frame); the list draws no margin of its own. See Loading, empty, and error states |
 | `FinoteProgressBar` | `(fraction: Float, tone: ProgressTone, modifier, marker: Float? = null)` | A 6dp rounded bar on a `fill` track for a share of a limit. `fraction` is clamped to 0..1. `marker` (0..1) draws a thin "today" tick across the bar that overhangs it by `xs` top and bottom and takes no layout space: a parent must not clip it. `ProgressTone`: `Normal` (`scheme.primary`), `Warning` (`colors.warning`), `Over` (`scheme.error`). It has no semantics: the row that holds it says the state in words |
 | `FinoteLineChart` | `(series: List<ChartSeries>, dayCount, contentDescription, modifier, today: Int? = null)` | Pace over a month, on Vico. The `Primary` line is a 2.5dp accent line with an area fading from 22% to 0; the `Muted` line is dashed, no fill. Three hairline grid lines, no axes, no amount drawn. `today` (day of month, current month only) draws a dot on the primary line and a "Today" label with Compose over the plot; the label flips left of the dot at the right edge. Name the two lines in text under the chart: line style is never the only signal. The Y range is fixed so grid and dot are exact |
 | `FinoteColumnChart` | `(columns: List<ChartColumn>, contentDescription, modifier)` | A column per period, on Vico. `ChartColumn.isCurrent` is the accent (red when negative); the rest are `chartMuted`. The end away from zero is rounded (4dp): the top of a positive column, the bottom of a negative one. A zero line and three hairlines run across; X labels thin out. No amount drawn |
@@ -104,6 +108,14 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 - Icons are vector drawables named `ic_<name>.xml`. `material-icons-extended` is not used.
 - A component used by one feature only (the cash-entry keypad: digit keys on `fill`, operator keys on `primaryContainer` with accent text, Save is the primary button, no borders) lives in `ui/<feature>/component/` and still uses tokens. When a second feature needs it, move it to the matching group in `ui/common/component/`.
 - Internal helpers (`FinoteSnackbar`, `raisedSurface`, `hairlineBorder`, `InlineOverlay`, `CountAsOpenOverlay`, `SheetSurface`, `DialogCard`, `DatePickerContent`, `SnackbarCard`) are not API. Do not call them from a feature.
+
+Badge rule: a nav tab flags "something new" only with `FinoteNavItem.hasBadge`, a dot with no number. The dot is never the only signal: the tab's content description gets the "new" suffix, and the screen the tab opens says what is new in text. Clear it when the user opens what it points to. Every badge dot, in the nav bar or a row, is `colors.badge` inside a `colors.badgeRing` ring.
+
+Every component must also:
+- Show every relevant state: normal, pressed, disabled, error, loading.
+- Keep a 48dp touch target, the right `Role`, and a `contentDescription` from `strings.xml`.
+- Survive font scale 200%. No clipped amount, no hidden title.
+- Fit a word: a one-word label shrinks to its cell (`fitAutoSize`, floor half the style size) instead of breaking mid-word, and a multi-word label wraps at the spaces (`fitMaxLines`). Never let a word break in the middle (G2).
 
 ## Usage rules
 
@@ -119,11 +131,12 @@ Konsist enforces these in `DesignSystemKonsistTest`, inside `testDebugUnitTest`:
 | 6 | No `formatMoney(` call. An amount is drawn by `MoneyText`, or put into a sentence by `moneyString`, so the app lock (step 28) masks them in one file | `ui/`, except `finance/MoneyText.kt` and `common/format/MoneyFormat.kt` (its declaration) |
 | 7 | `scheme.outline` appears only in `FinoteSwitch`. The Material date picker reads `outline` through `MaterialTheme.colorScheme`, not through our code, so it needs no exception. `outlineVariant` is not covered | `ui/` |
 | 8 | `FinoteLargeTopBar(` is called only from `OverviewScreen`, `TransactionListScreen`, `BudgetScreen`, `SettingsScreen` and files in `ui/common/`. Every other screen uses `FinoteTopBar`. Comments are ignored, so a KDoc may name it | `ui/` |
+| 9 | `typography.material.` does not appear in `ui/` outside `ui/common/`. A feature names a role (Text roles) | `ui/`, not `ui/common/`. Allowlist in `DesignSystemKonsistTest`, emptied by the screen branches; `cashentry/component/CashKeypad.kt` stays (out of scope) |
 
 Rule 2 scans comments and strings too. `import` and `package` lines are skipped.
 
 Only `reviewer` can check these. They are also in `docs/architecture.md`:
-- D1, D2, and D3 below.
+- D1, D2, D3, and every item of the Screen checklist at the end of this doc.
 - A `raised` surface (`raisedSurface`) is only for what floats above or sits under the content: the nav bar, sheets, dialogs, the snackbar. Never for content cards, which use `card`.
 - Group labels and headings are sentence case.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
@@ -135,6 +148,42 @@ Only `reviewer` can check these. They are also in `docs/architecture.md`:
 - **P3. Today's dot and label on the line chart are drawn with Compose over Vico**, because Vico's marker cannot flip its label to the left at the edge. The chart's Y range is fixed, so the overlay maps a value to a height exactly.
 - **P4. Report list is grouped by day.** It uses `DayHeader` and one card per day like Transactions, without the day's net.
 
+### Text roles
+
+A feature picks a role, never a Material style (rule 9). Each token on `FinoteTypography` aliases a Material style. A line may change size or weight a little when it moves to its role.
+
+| Role | Token | Maps to | Color | Used for |
+|---|---|---|---|---|
+| Screen title (top bar) | in `FinoteTopBar` | `titleLarge` | `onSurface` | every pushed screen |
+| Heading inside content | `typography.heading` | `titleLarge` | `onSurface` | form title, sheet title, page title |
+| Section label | `typography.sectionLabel` | 13/18 semibold | `onSurfaceVariant` | above a card or a group: `FinoteSection`, `DayHeader` |
+| Field label | `typography.fieldLabel` | `labelMedium` | `onSurfaceVariant` | above a non-text control in a form: chips, a picker |
+| Field text | `typography.fieldText` | `bodyLarge` | `onSurface` | text in or imitating a field: `FinoteTextField`, `FinoteSearchField` |
+| Body | `typography.body` | `bodyMedium` | `onSurfaceVariant` | dialog text (`FinoteDialog`), notices, sheet text |
+| Long read | `typography.bodyLong` | `bodyLarge` | `onSurface` | onboarding only (`SetupScreen`) |
+| Caption | `typography.caption` | `bodySmall` | `onSurfaceVariant` | hints, footnotes, chart legends, small print |
+| Row title, row subtitle | `rowTitle`, `rowSubtitle` | | `onSurface`, `onSurfaceVariant` | every row, a log row too |
+| Amounts | `amountLarge`, `amountMedium`, `amountSmall` | | by `MoneyKind` | inside `MoneyText` |
+| Empty state, chip, button, tab label | in the component | | | a component's own style stays a Material name (`ui/common/` is exempt) |
+
+- Close roles: a label that names the control right under it is `fieldLabel`; any other small secondary text is `caption`.
+- A use that fits no row is a finding for the owner, not a new token.
+- A shared component that draws a role a feature also draws (the field label, the fee line of `TransactionRow`) uses the role token, so a role changes in one place.
+
+### Text colors
+
+| Meaning | Color |
+|---|---|
+| Primary text | `scheme.onSurface` |
+| Secondary text (labels, captions, subtitles) | `scheme.onSurfaceVariant` |
+| A de-emphasized row (hidden, archived) | its normal colors at `colors.mutedAlpha`, on the whole row |
+| Disabled | `colors.disabledAlpha` (components handle it) |
+| An error message (a field error, a form error line) | `colors.expense`, the red `FinoteTextField` uses |
+| A status with a bar (over a limit) | the tone of its bar: `scheme.error` for `Over`, `colors.warning` for `Warning` |
+| A status with no bar (spending pace up or down) | `colors.expense` when bad, `colors.income` when good, always with words or a sign |
+| Accent text (a link-like action, an "open" hint, a highlighted count) | `scheme.primary` |
+| Money | by `MoneyKind`, inside `MoneyText` only |
+
 ### Spacing tiers (D3)
 
 Binds every screen. Use the token of the tier, not the nearest number.
@@ -145,15 +194,26 @@ Binds every screen. Use the token of the tier, not the nearest number.
 | Inside one row or card | `sm` 8 / `md` 12 | elements stacked in a card (8), icon and text (12), row padding (12), card padding (12) |
 | Between separate cards in a list | `md` 12 | inbox items. Budget rows and net worth months are rows inside one card each (`FinoteRowList`), not a card per row |
 | A day header and its card; between day groups | `md` 12; `xl` 24 | `transactionDays` (Transactions, Search) |
-| Between sections | `xl` 24 | Settings groups, Overview blocks |
+| Between sections | `xl` 24 | Settings groups, Overview blocks, Budget total and category blocks |
+| A top control (`MonthSwitcher`) and the first content below it | `xl` 24 | Overview, Budget |
 | Screen side margin | `lg` 16 | every screen |
-| Section heading and its card | `sm` 8 | `FinoteSection` |
+| Section heading and its card | `sm` 8 | `FinoteSection`, Budget categories |
+| Field label and its control | `xs` 4 | "Category" label over chips |
+| Between fields of one form group | `lg` 16 | every form screen and form sheet |
+| Between groups of a form (the fields, a section of rows, a danger action) | `xl` 24 | `FinoteForm` spaces its children at this tier |
+| Children of a dialog's `content` slot | `md` 12 | the gap `FinoteDialog` puts between its own parts |
+| Between stacked buttons of one group | `sm` 8 | Save and Cancel |
+| Sheet title and the sheet content | `sm` 8 | drawn by `FinoteBottomSheet` (`title`) |
+| Sheet content and its footer | `sm` 8 | drawn by `FinoteBottomSheet` · no caller value. It comes after the `lg` bottom padding of the scrolled content, so the pick list and the footer button are `lg` + `sm` apart |
+| Top of a list under a top bar | `sm` 8 | pushed screens: `ScaffoldPadding.list` |
+| Top of a form under a top bar | `sm` 8 | drawn by `FinoteForm`; with no `footer` it also draws `sm` under the last group |
+| Bottom of a list | pushed screen: `sm` 8 + system bar; tab root: nav bar + `lg` 16 (already in `bar`) | every scrolled screen |
+| Blocks of a long-read page | `xl` 24 between blocks, `sm` 8 inside a block | `SetupScreen` |
 
 ### Press feedback (D1)
 
 - Every clickable surface shows the Material ripple, clipped to its own shape and reaching its edge. Press never scales or moves the surface: no `scale`, no size change.
 - The ripple matches what the user sees. A round swatch has a round ripple. When the touch target is larger than the visible pill (nav item, chip), keep the 48dp target on the outer box and draw the indication on the pill through a shared `MutableInteractionSource`.
-- A row in a `LazyColumn` keeps its side margin inside the row, after `clickable`, not as `contentPadding` of the list.
 
 ### Lists of rows (D2)
 
@@ -162,17 +222,65 @@ Binds every screen. Use the token of the tier, not the nearest number.
 - A list of rows is always drawn by `FinoteRowList` or `finoteRowItems`. They draw the dividers from the list of items, so no screen can forget one. Never wrap rows in a hand-made `Column` with dividers.
 - A `FinoteSection` card has zero content padding. Non-row content in the same card (text, a field, a button) goes in `FinoteCardInset`.
 - A sheet or dialog that pads its content lets its rows break out of that padding, or drops the padding for the row list. Breaking out is `Modifier.escapeSidePadding(<the parent's side padding>)` on the list, plus `indent = <side padding> - md` on every row and in the list's `indent`, so the row titles line up with the text around them.
-- In a form sheet or form screen whose content can outgrow the screen, Save sits outside the scrolled area (`FinoteBottomSheet` `footer`) and stays visible.
+- In a form sheet or form screen whose content can outgrow the screen, Save sits outside the scrolled area (the sheet `footer` or the `FinoteForm` `footer`) and stays visible.
 
-For checks this doc does not cover, use `ui-ux-pro-max`.
+### Sheets
 
-Badge rule: a nav tab flags "something new" only with `FinoteNavItem.hasBadge`, a dot with no number. The dot is never the only signal: the tab's content description gets the "new" suffix, and the screen the tab opens says what is new in text. Clear it when the user opens what it points to. Every badge dot, in the nav bar or a row, is `colors.badge` inside a `colors.badgeRing` ring.
+- `FinoteBottomSheet(title = ...)` draws the title as a `typography.heading` heading, `sm` above the content, and scrolls with it. A sheet never draws its own title `Text`.
+- A sheet whose header holds more than a title (the paged cash-entry sheet, a back arrow, an action in the header row) keeps its own header row, but its title is `typography.heading` and sits `sm` above the content.
+- An action that ends the sheet (Save, Apply, Clear, Done) goes in `footer`, with no top padding of its own: the sheet draws the `sm` above it. Content holds only what the user picks or edits.
+- A form in a sheet (BudgetEdit) uses `title` and `footer`, never `FinoteForm`: the sheet already scrolls and pads, and a scrolling column inside it crashes. Its `footer` is null while `isLoading`, so Save cannot write defaults over an edit.
+- A pick is a `PickerRow` (`subtitle` for a mark such as "hidden"; no hand-drawn check). Rows that break out of the side padding follow D2.
 
-Every component must also:
-- Show every relevant state: normal, pressed, disabled, error, loading.
-- Keep a 48dp touch target, the right `Role`, and a `contentDescription` from `strings.xml`.
-- Survive font scale 200%. No clipped amount, no hidden title.
-- Fit a word: a one-word label shrinks to its cell (`fitAutoSize`, floor half the style size) instead of breaking mid-word, and a multi-word label wraps at the spaces (`fitMaxLines`). Never let a word break in the middle (G2).
+### Screen frame
+
+- Navigation picks the padding: the entry of a pushed list screen passes `padding.list` where it passed `padding.page`. The screen takes `PaddingValues` and adds no `sm` of its own.
+- The side margin `lg` is drawn exactly once: by the row (inside it, after `clickable`, so the ripple reaches the edge; D1) or by the list `contentPadding` (a list of cards, whose card clips its own ripple), never both and never by the screen around them. A skeleton list takes the same side padding as the rows or cards it stands in for.
+- A sticky header has an opaque `colors.background`.
+
+### Loading, empty, and error states
+
+| State | Rule |
+|---|---|
+| Loading | `FinoteSkeletonList`: 5 rows by default, 3 under a hero or chart skeleton. A list of cards passes the card height; every skeleton list passes the side padding its real rows or cards draw (`PaddingValues(horizontal = lg)` for a row list; none when it sits inside a list whose `contentPadding` already holds the margin); Budget uses row blocks (its categories are rows in one card). A screen whose first block is not a row (a chart, a hero card) draws its own block skeleton first. A form keeps one block per field, not a list |
+| Empty | `FinoteEmptyState`. In a `LazyColumn` it is one item; outside a list it is centered in the space left |
+| Load error | `FinoteErrorState(onRetry)`: always with Retry, text `load_error` in all four `strings.xml`. A retry restarts the load as Budget does (a `retry` flow re-collected). No per-screen error string |
+| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action |
+| Load fails, new key (a new month or filter) | `FinoteErrorState`, never the old key's data under the new title |
+
+| Screens | Today | The screen branch |
+|---|---|---|
+| Budget, NetWorth, Overview, Transactions | retry already | move to `FinoteErrorState` |
+| Search, Report, Tags | show an error with no retry | get a retry intent (Tags also gets the same-key snackbar) |
+| Accounts, Categories, Inbox, Capture, KeywordRules, Logs | swallow the failure and show the empty state | get an error state and a retry intent |
+| CashEntry (closes on failure), BudgetEdit (hides), KeywordRuleEdit (closes), Settings (loads only hints) | exempt | none |
+
+A ViewModel that loads from storage and is in none of these lists is a finding. Each screen branch adds a ViewModel test for the retry.
+
+### Forms
+
+| Case | Rule |
+|---|---|
+| A full-screen form | `FinoteForm`: pass `padding.page` as `contentPadding`; the form consumes it. `xl` between groups, `lg` between the fields of a group. Save and the main action go in `footer`. `AccountEditScreen`, `CategoryEditScreen` |
+| The form error line (it belongs to no single field) | In the footer, above Save, so 200% font never scrolls it off |
+| A danger action (Delete, Archive) | The last child of the content, `xl` above it |
+| A form that ends in a long pick list (`KeywordRuleEditScreen`, a `LazyColumn`) | Keeps its `LazyColumn` with the same tiers, Save in a pinned bar under the list, Delete in the top bar. A named exception: no other form puts Delete there |
+| `CategoryEditScreen` reorder mode | Has its own Done button; the `FinoteForm` footer is hidden in that mode |
+| A form in a sheet | Sheets, never `FinoteForm` |
+| A form title inside content | `typography.heading` |
+
+### Buttons
+
+| Case | Rule |
+|---|---|
+| In a form footer or a sheet footer | full width |
+| In an empty or error state, in a row, in a card | wrap width; in a row or card `Ghost` or `Secondary` |
+| Two stacked buttons | primary on top, the other below, `sm` apart |
+| A danger action | `Danger` style, last, `xl` above it, never in a footer next to Save |
+
+### Icons
+
+An icon in content that is not a row leading icon is `sizes.iconMd`; in a chip or a small badge, `sizes.iconSm`. An empty leading slot is `Spacer(sizes.avatar)` (or `PickerRow(reserveLeading = true)`).
 
 ## Add a token or a component
 
@@ -242,3 +350,25 @@ Every amount on the UI goes through `MoneyText`, which calls `formatMoney(amount
 
 - Reference PNGs were made on Windows. Layoutlib on Linux (GitHub Actions `quality-gate`) may render text a few pixels differently, and `testDebugScreenshotTestDefaultTestSuite` would fail on the first CI run. If it fails only for that reason, decide with the owner: allow a small difference threshold, or generate the references on CI. This is not yet checked on CI.
 - The AGP test suite API (`testOptions.screenshotTests`, engine `0.0.1-alpha16`, flag `android.experimental.enableScreenshotTest`) is experimental. A new AGP version can change the DSL or the task names.
+
+## Screen checklist
+
+`reviewer` runs this on every screen a branch touches; `coder` runs it before reporting done. Every line is yes or no. A no is a finding.
+
+- Text: every `Text` uses a role token from Text roles; no `typography.material.` in feature code.
+- Colors: every text color is a row of Text colors; an error message is `colors.expense`; money goes through `MoneyText`.
+- Spacing: every gap is the token of its tier in Spacing tiers (D3); the side margin is `lg`, drawn once (Screen frame). A gap with no D3 row is a finding for the owner, not a guess.
+- Press and rows (D1, D2): every clickable surface keeps its ripple; every list of rows is `FinoteRowList` or `finoteRowItems`.
+- Sheets: the title is `title`; an action that ends the sheet is in `footer`; a pick is a `PickerRow`.
+- Frame: a pushed list screen gets `padding.list`; a sticky header has an opaque `colors.background`.
+- States: loading is `FinoteSkeletonList` (or its own block first), empty is `FinoteEmptyState`, a load error is `FinoteErrorState` with Retry; a same-key reload failure keeps data and shows the snackbar.
+- Forms: a full-screen form is `FinoteForm`; Save and the error line are in the footer; Delete is last (or in the top bar only for a long pick list).
+- Buttons: width, style, and order follow Buttons; a danger action is `Danger`, last.
+- Icons: content icons are `iconMd` (`iconSm` in a chip or badge); an empty leading slot is `sizes.avatar`.
+- Strings: no hardcoded text; a new string is in all four `strings.xml`.
+- Font scale 200%: no clipped amount or title, Save still visible.
+- Accessibility: touch targets 48dp, a `contentDescription` on every icon-only button, `heading()` semantics on page and sheet titles.
+- Dark mode: every new state is checked in the Dark screenshot.
+- Screenshots updated and opened.
+
+For checks this doc does not cover, use `ui-ux-pro-max`.

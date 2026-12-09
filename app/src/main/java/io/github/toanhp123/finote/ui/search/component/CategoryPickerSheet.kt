@@ -47,7 +47,7 @@ fun CategoryPickerSheet(
             FinoteButton(
                 text = stringResource(R.string.search_clear),
                 onClick = onClear,
-                modifier = Modifier.fillMaxWidth().padding(top = FinoteTheme.spacing.sm),
+                modifier = Modifier.fillMaxWidth(),
                 style = FinoteButtonStyle.Secondary,
             )
         },

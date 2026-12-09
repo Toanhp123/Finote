@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Immutable
 
 /**
- * The bottom padding a screen gives its content. [bar] clears the bottom bar (which draws under the system bar);
- * [page] clears only the system bar. A screen keeps one of the two for its whole life, so it never changes size
- * while the bar comes or goes.
+ * The padding a screen gives its content. [bar] clears the bottom bar (which draws under the system bar): a tab
+ * root's bottom. [page] clears only the system bar: a pushed screen's bottom, and what [FinoteForm] takes as its
+ * `contentPadding`. [list] is for a list that is the whole page: `sm` above, and `sm` plus the system bar below.
+ * A screen keeps one of the three for its whole life, so it never changes size while the bar comes or goes.
  */
 @Immutable
 data class ScaffoldPadding(
     val bar: PaddingValues,
     val page: PaddingValues,
+    val list: PaddingValues,
 )

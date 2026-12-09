@@ -49,7 +49,7 @@ fun FinoteSearchField(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     val focus = if (focusRequester == null) Modifier else Modifier.focusRequester(focusRequester)
-    val textStyle = FinoteTheme.typography.material.bodyLarge
+    val textStyle = FinoteTheme.typography.fieldText
     BasicTextField(
         value = value,
         onValueChange = onValueChange,

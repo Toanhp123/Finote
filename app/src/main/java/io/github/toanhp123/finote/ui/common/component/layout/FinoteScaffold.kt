@@ -52,9 +52,14 @@ fun FinoteScaffold(
         if (barHeightPx > 0) with(density) { barHeightPx.toDp() } else FinoteTheme.sizes.navBarHeight + systemBar
     // A gap past the bar, so the last block does not sit flush against it.
     val barGap = FinoteTheme.spacing.lg
+    val gap = FinoteTheme.spacing.sm
     val padding =
-        remember(barHeight, barGap, systemBar) {
-            ScaffoldPadding(PaddingValues(bottom = barHeight + barGap), PaddingValues(bottom = systemBar))
+        remember(barHeight, barGap, systemBar, gap) {
+            ScaffoldPadding(
+                bar = PaddingValues(bottom = barHeight + barGap),
+                page = PaddingValues(bottom = systemBar),
+                list = PaddingValues(top = gap, bottom = systemBar + gap),
+            )
         }
     Column(
         modifier =

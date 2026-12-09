@@ -60,14 +60,14 @@ fun FinoteTextField(
         Text(
             text = label,
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.fieldLabel,
         )
         BasicTextField(
             value = value,
             onValueChange = { onValueChange(if (maxLength == null) it else it.take(maxLength)) },
             modifier = Modifier.fillMaxWidth(),
             textStyle =
-                FinoteTheme.typography.material.bodyLarge
+                FinoteTheme.typography.fieldText
                     .copy(color = FinoteTheme.scheme.onSurface),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
@@ -81,7 +81,7 @@ fun FinoteTextField(
                         Text(
                             text = placeholder,
                             color = FinoteTheme.scheme.onSurfaceVariant,
-                            style = FinoteTheme.typography.material.bodyLarge,
+                            style = FinoteTheme.typography.fieldText,
                         )
                     }
                     innerTextField()
@@ -121,13 +121,13 @@ private fun FieldFooter(
             text = errorText.orEmpty(),
             modifier = Modifier.weight(1f),
             color = FinoteTheme.colors.expense.color,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
         )
         if (counter != null) {
             Text(
                 text = counter,
                 color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
+                style = FinoteTheme.typography.caption,
             )
         }
     }

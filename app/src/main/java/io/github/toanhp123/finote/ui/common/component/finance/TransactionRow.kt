@@ -71,12 +71,12 @@ private fun RowAmount(
             Text(
                 text = stringResource(R.string.transaction_row_fee),
                 color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
+                style = FinoteTheme.typography.caption,
             )
             MoneyText(
                 amount = fee,
                 kind = MoneyKind.Expense,
-                style = FinoteTheme.typography.material.bodySmall,
+                style = FinoteTheme.typography.caption,
                 shrinkToFit = true,
             )
         }

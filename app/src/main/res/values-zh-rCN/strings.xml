@@ -489,4 +489,5 @@
     <string name="search_empty_hint">输入商户名、备注或金额</string>
     <string name="search_no_results">未找到交易</string>
     <string name="cd_clear">清除</string>
+    <string name="load_error">无法加载，请重试。</string>
 </resources>

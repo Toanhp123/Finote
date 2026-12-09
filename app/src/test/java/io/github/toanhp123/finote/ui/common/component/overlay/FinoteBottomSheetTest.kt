@@ -3,11 +3,13 @@ package io.github.toanhp123.finote.ui.common.component.overlay
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,17 +17,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
@@ -252,6 +263,94 @@ class FinoteBottomSheetTest {
         }
 
         rule.onNodeWithText("Footer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `title is a heading above the content`() {
+        rule.setContent {
+            FinoteTheme {
+                FinoteModalHost {
+                    FinoteBottomSheet(isVisible = true, onDismiss = {}, title = "Sheet title") { Text("Body") }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Sheet title").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val titleBottom = rule.onNodeWithText("Sheet title").getBoundsInRoot().bottom
+        val bodyTop = rule.onNodeWithText("Body").getBoundsInRoot().top
+        assertTrue("title=$titleBottom body=$bodyTop", titleBottom <= bodyTop)
+    }
+
+    // The override must wrap the host: the sheet draws in its own window and reads the density of the host.
+    @Test
+    @Config(qualifiers = "+w360dp-h640dp")
+    fun `footer stays visible at font scale 2`() {
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                FinoteTheme {
+                    FinoteModalHost {
+                        FinoteBottomSheet(
+                            isVisible = true,
+                            onDismiss = {},
+                            title = "Sheet title",
+                            footer = { Text("Save") },
+                        ) {
+                            Column { repeat(30) { Text("Line $it") } }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Line 0").assertIsDisplayed()
+        rule.onNodeWithText("Save").assertIsDisplayed()
+    }
+
+    // The sheet draws the `sm` between the content and the footer (D3); a footer adds no top gap of its own.
+    @Test
+    fun `footer sits sm below short content`() {
+        rule.setContent {
+            FinoteTheme {
+                Box(Modifier.fillMaxSize()) {
+                    SheetSurface(
+                        Modifier.align(Alignment.BottomCenter),
+                        footer = { Box(Modifier.fillMaxWidth().height(48.dp).testTag("footer")) },
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(48.dp).testTag("content"))
+                    }
+                }
+            }
+        }
+
+        val contentBottom = rule.onNodeWithTag("content").getUnclippedBoundsInRoot().bottom
+        val footerTop = rule.onNodeWithTag("footer").getUnclippedBoundsInRoot().top
+        assertEquals(8f, (footerTop - contentBottom).value, 0.01f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `footer sits sm below the scrolled content`() {
+        rule.setContent {
+            FinoteTheme {
+                Box(Modifier.fillMaxSize()) {
+                    SheetSurface(
+                        Modifier.align(Alignment.BottomCenter),
+                        footer = { Box(Modifier.fillMaxWidth().height(48.dp).testTag("footer")) },
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(2000.dp).testTag("content"))
+                    }
+                }
+            }
+        }
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        rule.waitForIdle()
+
+        val contentBottom = rule.onNodeWithTag("content").getUnclippedBoundsInRoot().bottom
+        val footerTop = rule.onNodeWithTag("footer").getUnclippedBoundsInRoot().top
+        assertEquals(8f, (footerTop - contentBottom).value, 0.01f)
     }
 
     @Test

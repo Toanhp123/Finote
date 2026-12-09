@@ -1,10 +1,13 @@
 package io.github.toanhp123.finote.ui.common.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -22,11 +25,13 @@ import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteLineChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListDivider
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
@@ -540,4 +545,30 @@ private fun IconSheet() {
             }
         }
     }
+}
+
+private const val SKELETON_LIST_ROWS = 3
+
+/** The loading list: three row-high blocks, then two card-high blocks of the same list. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteSkeletonListPreview() {
+    // Not FinotePreviewSurface: the lists take the lg side margin through their own contentPadding, as a screen's would.
+    val sides = PaddingValues(horizontal = FinoteTheme.spacing.lg)
+    FinoteTheme {
+        Box(Modifier.background(FinoteTheme.colors.background).padding(vertical = FinoteTheme.spacing.lg)) {
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+                FinoteSkeletonList(sides, rows = SKELETON_LIST_ROWS)
+                FinoteSkeletonList(sides, rows = 2, itemHeight = FinoteTheme.sizes.chartHeight)
+            }
+        }
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteErrorStatePreview() {
+    FinotePreviewSurface { FinoteErrorState(onRetry = {}) }
 }

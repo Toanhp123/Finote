@@ -19,7 +19,7 @@ Your job is to find what is wrong, missing, or weaker than it could be, before i
 3. Invoke each skill that fits what you review, and check against it:
    - Compose state, effects, navigation: `compose-state-and-effects`.
    - Coroutines, `Flow`, `StateFlow`: `kotlin-concurrency-and-flow`.
-   - Anything under `ui/`: `ui-ux-pro-max:ui-ux-pro-max`, its checklist `references/pro-rules.md`, and the D1–D3 rules in `docs/design-system.md`.
+   - Anything under `ui/`: `ui-ux-pro-max:ui-ux-pro-max`, its checklist `references/pro-rules.md`, and the "Screen checklist" in `docs/design-system.md` on every screen touched.
 4. Read the sources of truth the work depends on, not the whole repo:
    - Spec: only the section that applies, with `offset` and `limit` (line map in CLAUDE.md).
    - `docs/architecture.md`, `docs/roadmap.md` (the foundations N1–N8 and the debt ledger), `docs/design-system.md` when UI is involved.

@@ -189,7 +189,8 @@ private fun BudgetList(
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+        // D3: items are sections (`xl`); a heading or hint sits with its card inside one item (`sm`).
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
         if (isBannerShown) item(key = "banner") { NotificationOffBanner(onEnable = onEnableAlerts, modifier = side) }
         stickyHeader(key = "month") {
@@ -267,42 +268,43 @@ private fun LazyListScope.cardItems(
 ) {
     state.total?.let { total ->
         item(key = "total") {
-            BudgetTotalCard(
-                status = total,
-                today = state.today,
-                isCurrentMonth = state.isLive,
-                onClick = { onIntent(BudgetIntent.TotalClicked) },
-                modifier = stale,
-                onEdit = editOf(state, onIntent, total.budget.id),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+                BudgetTotalCard(
+                    status = total,
+                    today = state.today,
+                    isCurrentMonth = state.isLive,
+                    onClick = { onIntent(BudgetIntent.TotalClicked) },
+                    modifier = stale,
+                    onEdit = editOf(state, onIntent, total.budget.id),
+                )
+                // No category rows: only the total card has a tick, so the hint stands alone under it.
+                if (state.rows.isEmpty() && state.isCurrentMonth) MarkerHint(side)
+            }
         }
-    }
-    if (state.rows.isNotEmpty()) {
-        item(key = "section") { SectionHeader(isMarkerHintShown = state.isCurrentMonth, modifier = side) }
-    } else if (state.total != null && state.isCurrentMonth) {
-        // No category rows: only the total card has a tick, so the hint stands alone under it.
-        item(key = "hint") { MarkerHint(side) }
     }
     if (state.rows.isNotEmpty()) {
         item(key = "rows") {
             val marker = todayMarkerOf(state.today, state.isLive)
-            FinoteCard(modifier = stale.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
-                FinoteRowList(items = state.rows, hasLeading = true) { row ->
-                    val category = row.category
-                    BudgetRow(
-                        status = row.status,
-                        title = displayName(category.name, category.nameKey),
-                        onClick = { onIntent(BudgetIntent.RowClicked(category.id)) },
-                        leading = {
-                            CategoryIcon(
-                                iconRes = iconRes(category.icon),
-                                colorArgb = category.color,
-                                contentDescription = null,
-                            )
-                        },
-                        marker = marker,
-                        onEdit = editOf(state, onIntent, row.status.budget.id),
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+                SectionHeader(isMarkerHintShown = state.isCurrentMonth, modifier = side)
+                FinoteCard(modifier = stale.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
+                    FinoteRowList(items = state.rows, hasLeading = true) { row ->
+                        val category = row.category
+                        BudgetRow(
+                            status = row.status,
+                            title = displayName(category.name, category.nameKey),
+                            onClick = { onIntent(BudgetIntent.RowClicked(category.id)) },
+                            leading = {
+                                CategoryIcon(
+                                    iconRes = iconRes(category.icon),
+                                    colorArgb = category.color,
+                                    contentDescription = null,
+                                )
+                            },
+                            marker = marker,
+                            onEdit = editOf(state, onIntent, row.status.budget.id),
+                        )
+                    }
                 }
             }
         }

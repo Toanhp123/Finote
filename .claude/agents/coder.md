@@ -27,7 +27,7 @@ You write code for the Finote Android app. Follow CLAUDE.md.
 - Soft delete through `deletedAt`. Balance changes run in one `@Transaction`.
 - Named regex groups for bank parsing.
 - Never log notification content, balances, or account numbers. Fixtures use made-up values.
-- Follow `docs/architecture.md` (layers, names, limits) and `docs/design-system.md` (UI tokens and components).
+- Follow `docs/architecture.md` (layers, names, limits) and `docs/design-system.md` (UI tokens and components). On every screen you touch, run the "Screen checklist" in `docs/design-system.md` before you report.
 - New user-facing strings go in every locale the app has.
 - Logic change: add or update a unit test first, see it fail, then make it pass.
 

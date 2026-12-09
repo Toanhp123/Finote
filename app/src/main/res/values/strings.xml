@@ -512,4 +512,5 @@
     <string name="search_empty_hint">Gõ tên cửa hàng, ghi chú hoặc số tiền</string>
     <string name="search_no_results">Không tìm thấy giao dịch</string>
     <string name="cd_clear">Xóa</string>
+    <string name="load_error">Không tải được. Thử lại.</string>
 </resources>

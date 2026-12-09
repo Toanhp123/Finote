@@ -26,11 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Scrim
 import com.composeunstyled.Sheet
 import com.composeunstyled.SheetDetent
 import com.composeunstyled.UnstyledModalBottomSheet
 import com.composeunstyled.rememberModalBottomSheetState
+import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.display.raisedSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -45,14 +48,16 @@ import kotlinx.coroutines.flow.first
  * calls [onDismiss]; the caller then sets [isVisible] to false. A hide the caller starts does not call [onDismiss].
  * [onDismissComplete] runs each time the sheet has settled hidden while [isVisible] is false, whoever started the hide,
  * including the first composition with [isVisible] false. It never runs in previews.
+ * A [title] is the first line of the scrolled content, so it scrolls away with it; it is not pinned.
  * [content] scrolls when it is taller than the screen. [footer] (a Save button) is pinned under it: it stays visible
- * and rises with the keyboard.
+ * and rises with the keyboard. The sheet draws the `sm` gap above the footer; a footer adds no top padding.
  */
 @Composable
 fun FinoteBottomSheet(
     isVisible: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String? = null,
     onDismissComplete: () -> Unit = {},
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -65,8 +70,17 @@ fun FinoteBottomSheet(
         modifier = modifier,
         contentPadding = PaddingValues(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
         footer = footer,
-        content = content,
-    )
+    ) {
+        title?.let {
+            Text(
+                text = it,
+                style = FinoteTheme.typography.heading,
+                color = FinoteTheme.scheme.onSurface,
+                modifier = Modifier.padding(bottom = spacing.sm).semantics { heading() },
+            )
+        }
+        content()
+    }
 }
 
 /** The sheet without the side padding, for content that is as wide as a phone screen (see [FinoteDatePicker]). */
@@ -178,7 +192,7 @@ internal fun SheetSurface(
                         .padding(contentPadding),
                 content = content,
             )
-            footer?.let { Box(Modifier.padding(contentPadding)) { it() } }
+            footer?.let { Box(Modifier.padding(contentPadding).padding(top = FinoteTheme.spacing.sm)) { it() } }
         }
     }
 }
@@ -187,8 +201,13 @@ internal fun SheetSurface(
 @Composable
 private fun FinoteBottomSheetPreview() {
     FinotePreviewSurface {
-        FinoteBottomSheet(isVisible = true, onDismiss = {}) {
-            Text("Sheet", style = FinoteTheme.typography.material.titleLarge, color = FinoteTheme.scheme.onSurface)
+        FinoteBottomSheet(
+            isVisible = true,
+            onDismiss = {},
+            title = "Sheet",
+            footer = { FinoteButton(text = "Save", onClick = {}, modifier = Modifier.fillMaxWidth()) },
+        ) {
+            Text("Content", color = FinoteTheme.scheme.onSurface)
         }
     }
 }

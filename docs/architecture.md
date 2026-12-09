@@ -263,6 +263,7 @@ Machines cannot enforce these. `reviewer` checks them on every branch.
 - D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface.
 - D2, lists of rows: rows in a list card fill the card edge to edge and pad themselves. Dividers come from `FinoteRowList` or `finoteRowItems`, never by hand.
 - D3, spacing tiers: spacing follows the tier table in `docs/design-system.md`.
+- Screen checklist: the yes/no list at the end of `docs/design-system.md` (text roles, colors, spacing, sheets, frame, states, forms, buttons, icons). `reviewer` runs it on every screen a branch touches.
 - A page of a multi-page screen lives in `component/`.
 - A feature `*Activity` exists only for entry from outside the app.
 - A test sits in the package of its subject.

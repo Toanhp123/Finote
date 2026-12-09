@@ -61,6 +61,16 @@ class FinoteTypographyTest {
     @Test
     fun `bodyLarge keeps the Material weight`() = assertEquals(FontWeight.Normal, material.bodyLarge.fontWeight)
 
+    @Test
+    fun `text roles alias the material styles`() {
+        assertEquals(material.titleLarge, typography.heading)
+        assertEquals(material.labelMedium, typography.fieldLabel)
+        assertEquals(material.bodyLarge, typography.fieldText)
+        assertEquals(material.bodyMedium, typography.body)
+        assertEquals(material.bodyLarge, typography.bodyLong)
+        assertEquals(material.bodySmall, typography.caption)
+    }
+
     private fun assertSize(
         style: TextStyle,
         size: Float,
