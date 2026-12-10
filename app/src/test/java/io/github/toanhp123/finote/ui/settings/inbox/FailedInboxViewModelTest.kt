@@ -159,7 +159,7 @@ class FailedInboxViewModelTest {
             runCurrent()
 
             val state = vm.state.value
-            assertTrue(state.isLoaded)
+            assertFalse(state.isLoading)
             assertEquals(listOf("a"), state.shown.map { it.id })
             assertEquals(listOf("h", "k"), state.hidden.map { it.id })
             assertEquals("Test Bank", state.bankNames[PKG])

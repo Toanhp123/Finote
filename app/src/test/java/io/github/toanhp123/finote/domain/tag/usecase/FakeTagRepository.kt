@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.domain.tag.usecase
 
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +19,14 @@ class FakeTagRepository(
     var writes = 0
         private set
 
-    override fun observeTags(): Flow<List<Tag>> = state.map { rows -> rows.values.filter { it.deletedAt == null } }
+    /** When set, every emission of [observeTags] throws it, as a Room error in a running query would. */
+    var observeFailure: StorageException? = null
+
+    override fun observeTags(): Flow<List<Tag>> =
+        state.map { rows ->
+            observeFailure?.let { throw it }
+            rows.values.filter { it.deletedAt == null }
+        }
 
     override suspend fun getTag(id: String): Tag? = state.value[id]
 

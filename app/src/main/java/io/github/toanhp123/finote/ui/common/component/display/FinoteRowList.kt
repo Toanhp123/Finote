@@ -15,7 +15,8 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * Draws [items] as rows with a [FinoteListDivider] between them, none before the first or after the last.
- * [indent] gives the indent of an item's row, so the divider above it starts at that row's title.
+ * [indent] gives the indent of an item's row, so the divider above it starts at that row's title. [endIndent] is the
+ * end inset every row shares, so the divider ends where the rows' content does.
  * An item with [isShown] false is not drawn; when that changes, its row and the divider above it grow or fold.
  */
 @Composable
@@ -24,6 +25,7 @@ fun <T> FinoteRowList(
     modifier: Modifier = Modifier,
     hasLeading: Boolean = true,
     indent: ((T) -> Dp)? = null,
+    endIndent: Dp = FinoteTheme.spacing.none,
     isShown: (T) -> Boolean = { true },
     row: @Composable (T) -> Unit,
 ) {
@@ -40,7 +42,7 @@ fun <T> FinoteRowList(
                 exit = FinoteTheme.motion.expandExit,
             ) {
                 Column {
-                    if (hasDivider) FinoteListDivider(hasLeading, indent = indent.of(item))
+                    if (hasDivider) FinoteListDivider(hasLeading, indent = indent.of(item), endIndent = endIndent)
                     row(item)
                 }
             }
@@ -48,17 +50,24 @@ fun <T> FinoteRowList(
     }
 }
 
-/** [FinoteRowList] for a lazy list. [key] is the item key, as in `items`. */
+/** [FinoteRowList] for a lazy list. [key] is the item key, as in `items`. A null [endIndent] is none. */
 fun <T> LazyListScope.finoteRowItems(
     items: List<T>,
     hasLeading: Boolean = true,
     key: ((T) -> Any)? = null,
     indent: ((T) -> Dp)? = null,
+    endIndent: Dp? = null,
     row: @Composable (T) -> Unit,
 ) {
     itemsIndexed(items, key = key?.let { k -> { _, item -> k(item) } }) { index, item ->
         Column {
-            if (index > 0) FinoteListDivider(hasLeading, indent = indent.of(item))
+            if (index > 0) {
+                FinoteListDivider(
+                    hasLeading,
+                    indent = indent.of(item),
+                    endIndent = endIndent ?: FinoteTheme.spacing.none,
+                )
+            }
             row(item)
         }
     }

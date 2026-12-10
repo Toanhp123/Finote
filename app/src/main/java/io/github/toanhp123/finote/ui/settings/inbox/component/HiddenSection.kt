@@ -51,7 +51,7 @@ fun HiddenSection(
             text = stringResource(R.string.inbox_hidden_header, count),
             modifier = Modifier.weight(1f).semantics { heading() },
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.sectionLabel,
         )
         Icon(
             painter = painterResource(R.drawable.ic_chevron_right),

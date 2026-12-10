@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.PHONE
@@ -162,8 +163,14 @@ private fun FinoteEmptyStatePreview() {
                 title = "No transactions yet",
                 message = "Add one or let Finote read your bank notifications.",
                 action = { FinoteButton(text = "Add", onClick = {}, leadingIcon = R.drawable.ic_add) },
+                // The state fills the space it is given, so each one gets a height to share the preview.
+                modifier = Modifier.height(400.dp),
             )
-            FinoteEmptyState(iconRes = R.drawable.ic_receipt_long, title = "Nothing here")
+            FinoteEmptyState(
+                iconRes = R.drawable.ic_receipt_long,
+                title = "Nothing here",
+                modifier = Modifier.height(240.dp),
+            )
         }
     }
 }

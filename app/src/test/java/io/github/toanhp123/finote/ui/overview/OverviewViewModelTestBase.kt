@@ -8,6 +8,7 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
@@ -21,7 +22,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Rule
-import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -101,15 +101,4 @@ open class OverviewViewModelTestBase {
             listOf(closing(november.minusMonths(1), 1_000_000), closing(november, 1_500_000)),
         )
     }
-}
-
-class MutableClock(
-    var now: Instant,
-    private val zone: ZoneId,
-) : Clock() {
-    override fun getZone(): ZoneId = zone
-
-    override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
-
-    override fun instant(): Instant = now
 }

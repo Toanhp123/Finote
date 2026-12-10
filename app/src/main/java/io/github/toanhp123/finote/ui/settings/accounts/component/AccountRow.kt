@@ -69,7 +69,7 @@ private fun SuggestionStrip(
             text = stringResource(R.string.accounts_suggestion_text, partnerName),
             modifier = Modifier.weight(1f),
             color = FinoteTheme.scheme.primary,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
         )
         FinoteButton(
             text = stringResource(R.string.accounts_suggestion_review),

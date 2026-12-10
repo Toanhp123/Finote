@@ -12,6 +12,7 @@ import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
@@ -21,11 +22,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class CheckBudgetAlertsUseCaseTest {
     private val nov = YearMonth.of(2026, 11)
@@ -214,14 +212,4 @@ class CheckBudgetAlertsUseCaseTest {
             assertEquals("food", alert.categoryId)
             assertFalse(alert.toString().contains("Secret"))
         }
-}
-
-private class MutableClock(
-    var now: Instant,
-) : Clock() {
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId): Clock = this
-
-    override fun instant(): Instant = now
 }

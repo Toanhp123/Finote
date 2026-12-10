@@ -51,7 +51,8 @@ fun ReorderList(
             PaddingValues(
                 start = FinoteTheme.spacing.lg,
                 end = FinoteTheme.spacing.lg,
-                bottom = FinoteTheme.spacing.lg + contentPadding.calculateBottomPadding(),
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
             ),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {

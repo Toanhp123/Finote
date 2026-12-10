@@ -20,9 +20,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * A list row for a pick: the chosen one shows a check, which also marks it for a screen reader.
- * [indent] moves the content, not the click area, as in [FinoteListRow]. A row without an [icon] (a "none" pick in a
- * list whose other rows have one) sets [reserveLeading] so its title starts where the others do. A [subtitle] sits
- * under the title.
+ * [indent] and [endIndent] move the content, not the click area, as in [FinoteListRow]. A row without an [icon] (a
+ * "none" pick in a list whose other rows have one) sets [reserveLeading] so its title starts where the others do. A
+ * [subtitle] sits under the title.
  */
 @Composable
 fun PickerRow(
@@ -35,6 +35,7 @@ fun PickerRow(
     colorArgb: Int = 0,
     indent: Dp = FinoteTheme.spacing.none,
     reserveLeading: Boolean = false,
+    endIndent: Dp = FinoteTheme.spacing.none,
 ) {
     FinoteListRow(
         title = title,
@@ -62,6 +63,7 @@ fun PickerRow(
             },
         onClick = onClick,
         indent = indent,
+        endIndent = endIndent,
     )
 }
 

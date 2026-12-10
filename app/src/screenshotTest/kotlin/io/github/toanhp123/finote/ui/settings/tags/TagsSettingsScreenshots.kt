@@ -1,14 +1,18 @@
 package io.github.toanhp123.finote.ui.settings.tags
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.tag.error.TagError
 import io.github.toanhp123.finote.domain.tag.model.Tag
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -22,6 +26,7 @@ private fun tag(
 
 private val listed =
     TagsSettingsState(
+        isLoading = false,
         tags =
             listOf(
                 tag("1", "Du lịch", 0xFF1E88E5.toInt()),
@@ -40,7 +45,19 @@ private fun TagsSettingsListPreview() = Screen(listed)
 @PreviewTest
 @ScreenPreviews
 @Composable
-private fun TagsSettingsEmptyPreview() = Screen(TagsSettingsState())
+private fun TagsSettingsEmptyPreview() = Screen(TagsSettingsState(isLoading = false))
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TagsSettingsLoadingPreview() = Screen(TagsSettingsState())
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TagsSettingsErrorPreview() = Screen(TagsSettingsState(isLoading = false, hasError = true))
 
 @PreviewTest
 @ScreenPreviews
@@ -65,7 +82,14 @@ private fun TagsSettingsDeletePreview() = Screen(listed.copy(dialog = TagsDialog
 private fun Screen(state: TagsSettingsState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            TagsSettingsScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
+            TagsSettingsScreen(
+                state = state,
+                onIntent = {},
+                onBack = {},
+                modifier = Modifier.statusBarsPadding(),
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

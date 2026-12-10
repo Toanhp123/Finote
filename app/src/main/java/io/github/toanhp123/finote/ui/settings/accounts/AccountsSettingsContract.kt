@@ -6,9 +6,12 @@ import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
 /**
  * [items] are the live accounts as rows and [archived] the archived ones. [suggestions] maps an account id to the id
  * of the account it may duplicate. [expanded] holds the packages of the open groups. [reorder] is the draft order of
- * the top-level rows while the reorder mode is on, and null otherwise.
+ * the top-level rows while the reorder mode is on, and null otherwise. [isLoading] is true until the first result;
+ * [hasError] is a first load that failed (a reload that fails with the list on screen keeps it).
  */
 data class AccountsSettingsState(
+    val isLoading: Boolean = true,
+    val hasError: Boolean = false,
     val items: List<AccountListItem> = emptyList(),
     val archived: List<Account> = emptyList(),
     val suggestions: Map<String, String> = emptyMap(),
@@ -51,6 +54,12 @@ sealed interface AccountsSettingsIntent {
     data object ReorderDone : AccountsSettingsIntent
 
     data object ReorderCancelled : AccountsSettingsIntent
+
+    /** The user asked to load the list again after a storage error. */
+    data object RetryClicked : AccountsSettingsIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : AccountsSettingsIntent
 }
 
 sealed interface AccountsSettingsEffect {
@@ -62,4 +71,7 @@ sealed interface AccountsSettingsEffect {
 
     /** A write failed; the route shows a snackbar. */
     data object ActionFailed : AccountsSettingsEffect
+
+    /** A reload failed while the list on screen kept its data: the route offers a Retry in a snackbar. */
+    data object LoadFailed : AccountsSettingsEffect
 }

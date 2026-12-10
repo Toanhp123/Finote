@@ -1,10 +1,12 @@
 package io.github.toanhp123.finote.domain.notification.usecase
 
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.domain.notification.model.UserIgnoreKeyword
 import io.github.toanhp123.finote.domain.notification.repository.UserKeywordRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 /** Copies from the real repository: the keyword list, `add` and `remove`. Logs are set by tests. */
 class FakeUserKeywordRepository : UserKeywordRepository {
@@ -13,9 +15,17 @@ class FakeUserKeywordRepository : UserKeywordRepository {
     val logs = mutableListOf<NotificationLog>()
     val added = mutableListOf<Pair<UserIgnoreKeyword, List<String>>>()
 
-    override fun observeAll(): Flow<List<UserIgnoreKeyword>> = keywords
+    /** When set, every emission of [observeAll] throws it, as a Room error in a running query would. */
+    var observeFailure: StorageException? = null
+
+    override fun observeAll(): Flow<List<UserIgnoreKeyword>> =
+        keywords.map { value -> observeFailure?.let { throw it } ?: value }
+
+    /** When set, [remove] throws it, as a Room write error would. */
+    var removeFailure: StorageException? = null
 
     override suspend fun remove(keywordId: String): UserIgnoreKeyword? {
+        removeFailure?.let { throw it }
         val found = keywords.value.firstOrNull { it.id == keywordId } ?: return null
         removedIds += keywordId
         keywords.value = keywords.value - found

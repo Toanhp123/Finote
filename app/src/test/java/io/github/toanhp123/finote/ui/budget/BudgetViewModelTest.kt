@@ -15,6 +15,7 @@ import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.GatedCategories
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
@@ -31,7 +32,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -533,15 +533,4 @@ class BudgetViewModelTest {
             assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
             assertEquals(LocalDate.of(2026, 12, 1), vm.state.value.today)
         }
-}
-
-internal class MutableClock(
-    var now: Instant,
-    private val zone: ZoneId,
-) : Clock() {
-    override fun getZone(): ZoneId = zone
-
-    override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
-
-    override fun instant(): Instant = now
 }

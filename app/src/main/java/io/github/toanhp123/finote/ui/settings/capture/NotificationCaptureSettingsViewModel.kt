@@ -11,8 +11,9 @@ import io.github.toanhp123.finote.domain.notification.usecase.ObserveRuleCheckin
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveRuleUpdateStatusUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.SetRuleAutoUpdateUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.settings.logic.summarizeBanks
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -34,26 +35,50 @@ class NotificationCaptureSettingsViewModel
             NotificationCaptureSettingsIntent,
             NotificationCaptureSettingsEffect,
         >(NotificationCaptureSettingsState(), isDebuggable) {
+        private val retry = LoadRetry { sendEffect(NotificationCaptureSettingsEffect.LoadFailed) }
+
         init {
-            collectInto(observeStatus()) {
-                copy(isAutoUpdateEnabled = it.isAutoUpdateEnabled, lastCheck = it.lastCheck)
+            viewModelScope.launch {
+                // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
+                retry.collectRuns {
+                    combine(observeRules(), observeKeywords()) { rules, keywords ->
+                        summarizeBanks(rules) to keywords
+                    }.catchStorage {
+                        // Ends this run only; the user's Retry starts the next. Nothing is logged: rules are data.
+                        // The key is fixed, so a failure with the banks on screen is a reload failure (same-key
+                        // rule).
+                        if (isShown()) retry.loadFailed() else setState { copy(isLoading = false, hasError = true) }
+                    }.collect { (banks, keywords) ->
+                        setState { copy(isLoading = false, hasError = false, banks = banks, adKeywords = keywords) }
+                    }
+                }
             }
-            collectInto(observeChecking()) { copy(isChecking = it) }
-            collectInto(observeRules()) { copy(banks = summarizeBanks(it)) }
-            collectInto(observeKeywords()) { copy(adKeywords = it) }
+            // The two below are not part of the storage chain: a failure keeps their last value and is not a load
+            // failure. The status comes from preferences, so the switch moves whatever the banks do.
+            viewModelScope.launch {
+                observeStatus()
+                    // The defaults stay, but the switch shows: a skeleton that never resolves is worse than a default.
+                    .catchStorage { setState { copy(isStatusLoaded = true) } }
+                    .collect { status ->
+                        setState {
+                            copy(
+                                isStatusLoaded = true,
+                                isAutoUpdateEnabled = status.isAutoUpdateEnabled,
+                                lastCheck = status.lastCheck,
+                            )
+                        }
+                    }
+            }
+            // Only the spinner of the check button.
+            viewModelScope.launch {
+                observeChecking()
+                    .catchStorage {}
+                    .collect { value -> setState { copy(isChecking = value) } }
+            }
         }
 
-        private fun <T> collectInto(
-            flow: Flow<T>,
-            reduce: NotificationCaptureSettingsState.(T) -> NotificationCaptureSettingsState,
-        ) {
-            viewModelScope.launch {
-                flow
-                    .catchStorage {
-                        // The value keeps its last state. Nothing is logged: rules and checks are data.
-                    }.collect { value -> setState { reduce(value) } }
-            }
-        }
+        // The banks and keywords are on screen: not loading, not an error.
+        private fun isShown() = with(state.value) { !isLoading && !hasError }
 
         override fun onIntent(intent: NotificationCaptureSettingsIntent) {
             when (intent) {
@@ -70,13 +95,21 @@ class NotificationCaptureSettingsViewModel
                 }
 
                 is NotificationCaptureSettingsIntent.AdKeywordDeleteClicked -> {
-                    // shortcut: a failed delete leaves the row on screen with no message (this page has no snackbar);
-                    // the user taps again. Add a snackbar here if the failure shows up.
-                    launchCatching(onStorageError = {}) { deleteKeyword(intent.keywordId) }
+                    launchCatching(onStorageError = { sendEffect(NotificationCaptureSettingsEffect.ActionFailed) }) {
+                        deleteKeyword(intent.keywordId)
+                    }
                 }
 
                 NotificationCaptureSettingsIntent.BackClicked -> {
                     sendEffect(NotificationCaptureSettingsEffect.Close)
+                }
+
+                NotificationCaptureSettingsIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                NotificationCaptureSettingsIntent.Resumed -> {
+                    retry.restartIfFailed()
                 }
             }
         }

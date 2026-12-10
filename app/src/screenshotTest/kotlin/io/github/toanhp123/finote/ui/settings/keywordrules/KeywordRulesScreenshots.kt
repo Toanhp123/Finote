@@ -1,16 +1,20 @@
 package io.github.toanhp123.finote.ui.settings.keywordrules
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.model.KeywordMatchType
 import io.github.toanhp123.finote.domain.category.model.KeywordRule
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -75,6 +79,7 @@ private val system =
 
 private val listed =
     KeywordRulesState(
+        isLoading = false,
         user =
             listOf(
                 item("u1", "bun bo", food, "Bún bò Huế"),
@@ -92,13 +97,32 @@ private fun KeywordRulesListPreview() = Screen(listed)
 @PreviewTest
 @ScreenPreviews
 @Composable
-private fun KeywordRulesEmptyPreview() = Screen(KeywordRulesState(system = system))
+private fun KeywordRulesEmptyPreview() = Screen(KeywordRulesState(isLoading = false, system = system))
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun KeywordRulesLoadingPreview() = Screen(KeywordRulesState())
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun KeywordRulesErrorPreview() = Screen(KeywordRulesState(isLoading = false, hasError = true))
 
 @Composable
 private fun Screen(state: KeywordRulesState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            KeywordRulesScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
+            KeywordRulesScreen(
+                state = state,
+                onIntent = {},
+                onBack = {},
+                modifier = Modifier.statusBarsPadding(),
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

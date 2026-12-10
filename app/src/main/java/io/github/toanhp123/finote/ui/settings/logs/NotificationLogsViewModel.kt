@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveNotificationLogsUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveParserRulesUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.settings.logic.summarizeBanks
 import io.github.toanhp123.finote.ui.settings.logs.logic.corpusSampleJson
 import kotlinx.coroutines.flow.Flow
@@ -23,10 +24,30 @@ class NotificationLogsViewModel
             NotificationLogsState(),
             isDebuggable,
         ) {
+        private val retry = LoadRetry { sendEffect(NotificationLogsEffect.LoadFailed) }
+
         init {
-            collectInto(observeLogs()) { logs ->
-                // The open sheet follows its log through list changes and closes when the log is gone.
-                copy(logs = logs, selected = selected?.let { open -> logs.firstOrNull { it.id == open.id } })
+            viewModelScope.launch {
+                // Each Retry restarts the chain, so a cold source that failed is subscribed again.
+                retry.collectRuns {
+                    observeLogs()
+                        .catchStorage {
+                            // Ends this run only; the user's Retry starts the next. Nothing is logged: notifications
+                            // are private. The key is fixed, so a failure with the list on screen is a reload
+                            // failure (same-key rule).
+                            if (isShown()) retry.loadFailed() else setState { copy(isLoading = false, hasError = true) }
+                        }.collect { logs ->
+                            setState {
+                                // The open sheet follows its log through list changes and closes when it is gone.
+                                copy(
+                                    isLoading = false,
+                                    hasError = false,
+                                    logs = logs,
+                                    selected = selected?.let { open -> logs.firstOrNull { it.id == open.id } },
+                                )
+                            }
+                        }
+                }
             }
             collectInto(observeRules()) { rules ->
                 copy(bankNames = summarizeBanks(rules).associate { it.packageName to it.bankName })
@@ -40,10 +61,13 @@ class NotificationLogsViewModel
             viewModelScope.launch {
                 flow
                     .catchStorage {
-                        // The value keeps its last state. Nothing is logged: notifications are private.
+                        // A bank without a name shows its package. Nothing is logged: rules are data.
                     }.collect { value -> setState { reduce(value) } }
             }
         }
+
+        // The list is on screen: not loading, not an error.
+        private fun isShown() = with(state.value) { !isLoading && !hasError }
 
         override fun onIntent(intent: NotificationLogsIntent) {
             when (intent) {
@@ -64,6 +88,14 @@ class NotificationLogsViewModel
 
                 NotificationLogsIntent.BackClicked -> {
                     sendEffect(NotificationLogsEffect.Close)
+                }
+
+                NotificationLogsIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                NotificationLogsIntent.Resumed -> {
+                    retry.restartIfFailed()
                 }
             }
         }

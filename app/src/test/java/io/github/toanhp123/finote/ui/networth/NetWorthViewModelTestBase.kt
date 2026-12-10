@@ -3,10 +3,10 @@ package io.github.toanhp123.finote.ui.networth
 import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import org.junit.Rule
-import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -41,15 +41,4 @@ open class NetWorthViewModelTestBase {
         val november = YearMonth.of(2026, 11)
         accounts.setBalanceSnapshots(List(count) { row(november.minusMonths((count - 1 - it).toLong()), it + 1L) })
     }
-}
-
-class MutableClock(
-    var now: Instant,
-    private val zone: ZoneId,
-) : Clock() {
-    override fun getZone(): ZoneId = zone
-
-    override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
-
-    override fun instant(): Instant = now
 }

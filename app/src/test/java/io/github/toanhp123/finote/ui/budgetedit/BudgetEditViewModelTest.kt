@@ -16,6 +16,7 @@ import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
@@ -29,11 +30,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BudgetEditViewModelTest {
@@ -313,14 +311,4 @@ class BudgetEditViewModelTest {
             vm.onIntent(BudgetEditIntent.LimitChanged("12345678901234567"))
             assertEquals("1234567890123", vm.state.value.limitText)
         }
-}
-
-private class MutableClock(
-    var now: Instant,
-) : Clock() {
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId): Clock = this
-
-    override fun instant(): Instant = now
 }

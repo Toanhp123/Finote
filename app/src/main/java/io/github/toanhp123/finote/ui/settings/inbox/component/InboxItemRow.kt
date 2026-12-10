@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,34 +47,53 @@ fun InboxItemRow(
     val locale = LocalConfiguration.current.locales[0]
     val time = remember(item.postTime, locale) { formatShortDateTime(item.postTime, ZoneId.systemDefault(), locale) }
     val muted = FinoteTheme.scheme.onSurfaceVariant
-    FinoteCard(modifier = modifier.fillMaxWidth(), onClick = if (actions.isBookable) onBook else null) {
-        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-            ) {
-                Text(
-                    text = bankName,
-                    modifier = Modifier.weight(1f),
-                    color = muted,
-                    style = FinoteTheme.typography.material.labelLarge,
-                )
-                item.parsed?.takeIf { it.amount > 0 }?.let {
-                    MoneyText(
-                        amount = it.amount,
-                        kind = moneyKindOf(it.type),
+    // The card pads `md` on three sides. Under a Ghost button it pads nothing: the button's 48dp target already
+    // leaves more than `md` under its label. A filled Restore button shows its edge, so `md` stays under it.
+    val bottom = if (actions.isRestorable) FinoteTheme.spacing.md else FinoteTheme.spacing.none
+    FinoteCard(
+        modifier = modifier.fillMaxWidth(),
+        onClick = if (actions.isBookable) onBook else null,
+        contentPadding = FinoteTheme.spacing.none,
+    ) {
+        // D3: the text lines are one block (`xs`); the buttons are another element of the card (`sm`).
+        Column(
+            modifier =
+                Modifier.padding(
+                    start = FinoteTheme.spacing.md,
+                    top = FinoteTheme.spacing.md,
+                    end = FinoteTheme.spacing.md,
+                    bottom = bottom,
+                ),
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+                ) {
+                    Text(
+                        text = bankName,
+                        modifier = Modifier.weight(1f),
+                        color = muted,
+                        style = FinoteTheme.typography.caption,
                     )
+                    item.parsed?.takeIf { it.amount > 0 }?.let {
+                        MoneyText(
+                            amount = it.amount,
+                            kind = moneyKindOf(it.type),
+                        )
+                    }
                 }
+                Text(
+                    text = item.title.ifBlank { item.content },
+                    color = FinoteTheme.scheme.onSurface,
+                    style = FinoteTheme.typography.rowTitle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(text = time, color = muted, style = FinoteTheme.typography.caption)
             }
-            Text(
-                text = item.title.ifBlank { item.content },
-                color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(text = time, color = muted, style = FinoteTheme.typography.material.bodySmall)
             InboxActions(actions, onDismiss, onAd, onRestore)
         }
     }

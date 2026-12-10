@@ -5,14 +5,16 @@ import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 
 /**
  * [items] are every inbox item, newest first; [shown] and [hidden] split them. [bankNames] maps a package to its bank
- * name. [isLoaded] is false until the first list arrives, so the empty state does not flash. The hidden section starts
- * collapsed. [adSheet] is the open "this is an ad" sheet, null when closed. The state holds [FailedInboxItem] itself,
- * so its `toString()` stays free of notification text.
+ * name. [isLoading] is true until the first list arrives, so the empty state does not flash; [hasError] is a first
+ * load that failed (a reload that fails with the list on screen keeps it). The hidden section starts collapsed.
+ * [adSheet] is the open "this is an ad" sheet, null when closed. The state holds [FailedInboxItem] itself, so its
+ * `toString()` stays free of notification text.
  */
 data class FailedInboxState(
     val items: List<FailedInboxItem> = emptyList(),
     val bankNames: Map<String, String> = emptyMap(),
-    val isLoaded: Boolean = false,
+    val isLoading: Boolean = true,
+    val hasError: Boolean = false,
     val isHiddenExpanded: Boolean = false,
     val adSheet: AdSheet? = null,
 ) {
@@ -64,6 +66,12 @@ sealed interface FailedInboxIntent {
     data object HiddenToggled : FailedInboxIntent
 
     data object BackClicked : FailedInboxIntent
+
+    /** The user asked to load the inbox again after a storage error. */
+    data object RetryClicked : FailedInboxIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : FailedInboxIntent
 }
 
 sealed interface FailedInboxEffect {
@@ -81,6 +89,9 @@ sealed interface FailedInboxEffect {
     data object ShowAlreadyHandled : FailedInboxEffect
 
     data object ShowActionFailed : FailedInboxEffect
+
+    /** A reload failed while the list on screen kept its items: the route offers a Retry in a snackbar. */
+    data object LoadFailed : FailedInboxEffect
 
     data object Close : FailedInboxEffect
 }

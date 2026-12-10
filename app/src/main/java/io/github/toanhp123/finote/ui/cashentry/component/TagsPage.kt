@@ -40,7 +40,6 @@ fun TagsPage(
                 FinoteEmptyState(
                     iconRes = R.drawable.ic_label,
                     title = stringResource(R.string.tag_empty),
-                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 LazyColumn(

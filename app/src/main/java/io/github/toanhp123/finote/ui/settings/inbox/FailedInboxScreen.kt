@@ -1,22 +1,26 @@
 package io.github.toanhp123.finote.ui.settings.inbox
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -41,6 +45,8 @@ fun FailedInboxRoute(
     val failed = stringResource(R.string.inbox_snack_failed)
     val adLearned = stringResource(R.string.inbox_snack_ad_learned)
     val undo = stringResource(R.string.inbox_snack_undo)
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is FailedInboxEffect.OpenBooking -> {
@@ -66,7 +72,18 @@ fun FailedInboxRoute(
             FailedInboxEffect.Close -> {
                 onClose()
             }
+
+            FailedInboxEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(FailedInboxIntent.RetryClicked)
+                }
+            }
         }
+    }
+    // A page over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(FailedInboxIntent.Resumed)
+        onPauseOrDispose {}
     }
     FailedInboxScreen(state, viewModel::onIntent, modifier, contentPadding)
 }
@@ -83,17 +100,49 @@ fun FailedInboxScreen(
             title = stringResource(R.string.settings_inbox_title),
             onBack = { onIntent(FailedInboxIntent.BackClicked) },
         )
-        if (state.isLoaded && state.items.isEmpty()) {
-            FinoteEmptyState(
-                iconRes = R.drawable.ic_inbox,
-                title = stringResource(R.string.inbox_empty_title),
-                message = stringResource(R.string.inbox_empty_message),
-            )
-        } else if (state.isLoaded) {
-            InboxList(state, onIntent, contentPadding)
+        when {
+            state.isLoading -> {
+                val side = FinoteTheme.spacing.lg
+                FinoteSkeletonList(
+                    PaddingValues(start = side, top = contentPadding.calculateTopPadding(), end = side),
+                    itemHeight = itemCardHeight(),
+                )
+            }
+
+            state.hasError -> {
+                FinoteErrorState(onRetry = { onIntent(FailedInboxIntent.RetryClicked) })
+            }
+
+            state.items.isEmpty() -> {
+                FinoteEmptyState(
+                    iconRes = R.drawable.ic_inbox,
+                    title = stringResource(R.string.inbox_empty_title),
+                    message = stringResource(R.string.inbox_empty_message),
+                )
+            }
+
+            else -> {
+                InboxList(state, onIntent, contentPadding)
+            }
         }
     }
     AdKeywordSheet(state.adSheet, onIntent)
+}
+
+/**
+ * The height of an inbox card with one line of title, from the parts it stacks: its top padding, the bank line, the
+ * title and the time (`xs` apart), and the button row (`sm` below). A Ghost button's target is the card's bottom edge,
+ * so there is no bottom padding. The text lines follow the font scale, so the skeleton does not jump at a large font.
+ */
+@Composable
+private fun itemCardHeight(): Dp {
+    val spacing = FinoteTheme.spacing
+    val typography = FinoteTheme.typography
+    val lines =
+        with(LocalDensity.current) {
+            typography.caption.lineHeight.toDp() * 2 + typography.rowTitle.lineHeight.toDp()
+        }
+    return spacing.md + lines + spacing.xs * 2 + spacing.sm + FinoteTheme.sizes.touchTarget
 }
 
 @Composable
@@ -102,26 +151,29 @@ private fun InboxList(
     onIntent: (FailedInboxIntent) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val spacing = FinoteTheme.spacing
+    val shown = state.shown
     val hidden = state.hidden
-    LazyColumn(
-        contentPadding =
-            PaddingValues(
-                top = FinoteTheme.spacing.sm,
-                bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding(),
-            ),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-    ) {
-        items(state.shown, key = { it.id }) { item -> ItemRow(item, state, onIntent) }
+    // The list spaces nothing itself: the gap above a card (`md`) or under the hidden header (`sm`, D3: a section
+    // heading and its card) is the item's own top padding, so the two tiers do not add up.
+    LazyColumn(contentPadding = contentPadding) {
+        itemsIndexed(shown, key = { _, item -> item.id }) { index, item ->
+            ItemRow(item, state, onIntent, Modifier.padding(top = if (index == 0) spacing.none else spacing.md))
+        }
         if (hidden.isNotEmpty()) {
             item(key = HIDDEN_HEADER_KEY) {
                 HiddenSection(
                     count = hidden.size,
                     isExpanded = state.isHiddenExpanded,
                     onToggle = { onIntent(FailedInboxIntent.HiddenToggled) },
+                    modifier = Modifier.padding(top = if (shown.isEmpty()) spacing.none else spacing.md),
                 )
             }
             if (state.isHiddenExpanded) {
-                items(hidden, key = { it.id }) { item -> ItemRow(item, state, onIntent, Modifier.animateItem()) }
+                itemsIndexed(hidden, key = { _, item -> item.id }) { index, item ->
+                    val top = if (index == 0) spacing.sm else spacing.md
+                    ItemRow(item, state, onIntent, Modifier.animateItem().padding(top = top))
+                }
             }
         }
     }

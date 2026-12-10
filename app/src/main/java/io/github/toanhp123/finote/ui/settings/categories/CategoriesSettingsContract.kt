@@ -8,8 +8,12 @@ import io.github.toanhp123.finote.ui.settings.categories.logic.CategoryTree
 /**
  * [type] is the selected tab and [tree] its categories. [expanded] holds the ids of the open top-level rows.
  * [reorder] is the draft order of the visible top-level rows while the reorder mode is on, and null otherwise.
+ * [isLoading] is true until the first result; [hasError] is a first load that failed (a reload that fails with the
+ * list on screen keeps it).
  */
 data class CategoriesSettingsState(
+    val isLoading: Boolean = true,
+    val hasError: Boolean = false,
     val type: CategoryType = CategoryType.EXPENSE,
     val tree: CategoryTree = CategoryTree(emptyList(), emptyList()),
     val expanded: Set<String> = emptySet(),
@@ -51,6 +55,12 @@ sealed interface CategoriesSettingsIntent {
     data object ReorderDone : CategoriesSettingsIntent
 
     data object ReorderCancelled : CategoriesSettingsIntent
+
+    /** The user asked to load the list again after a storage error. */
+    data object RetryClicked : CategoriesSettingsIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : CategoriesSettingsIntent
 }
 
 sealed interface CategoriesSettingsEffect {
@@ -60,4 +70,7 @@ sealed interface CategoriesSettingsEffect {
 
     /** A write failed; the route shows a snackbar. */
     data object ActionFailed : CategoriesSettingsEffect
+
+    /** A reload failed while the list on screen kept its data: the route offers a Retry in a snackbar. */
+    data object LoadFailed : CategoriesSettingsEffect
 }

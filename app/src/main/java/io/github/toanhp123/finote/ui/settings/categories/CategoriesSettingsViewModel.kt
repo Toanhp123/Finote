@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.domain.category.usecase.SetCategoryHiddenUseCa
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.navigation.EditCategory
 import io.github.toanhp123.finote.ui.settings.categories.logic.buildTree
 import kotlinx.coroutines.launch
@@ -29,17 +30,27 @@ class CategoriesSettingsViewModel
         // All live categories of both tabs, so a tab switch rebuilds the tree without a new read.
         private var all: List<Category> = emptyList()
 
+        private val retry = LoadRetry { sendEffect(CategoriesSettingsEffect.LoadFailed) }
+
         init {
             viewModelScope.launch {
-                observeCategories()
-                    .catchStorage {
-                        // The list keeps its last state.
-                    }.collect { loaded ->
-                        all = loaded
-                        setState { copy(tree = buildTree(loaded, type)) }
-                    }
+                // Each Retry restarts the chain, so a cold source that failed is subscribed again.
+                retry.collectRuns {
+                    observeCategories()
+                        .catchStorage {
+                            // Ends this run only; the user's Retry starts the next. The key is fixed (the tab only
+                            // filters), so a failure with the list on screen is a reload failure (same-key rule).
+                            if (isShown()) retry.loadFailed() else setState { copy(isLoading = false, hasError = true) }
+                        }.collect { loaded ->
+                            all = loaded
+                            setState { copy(isLoading = false, hasError = false, tree = buildTree(loaded, type)) }
+                        }
+                }
             }
         }
+
+        // The list is on screen: not loading, not an error.
+        private fun isShown() = with(state.value) { !isLoading && !hasError }
 
         override fun onIntent(intent: CategoriesSettingsIntent) {
             when (intent) {
@@ -83,6 +94,14 @@ class CategoriesSettingsViewModel
 
                 CategoriesSettingsIntent.ReorderCancelled -> {
                     setState { copy(reorder = null) }
+                }
+
+                CategoriesSettingsIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                CategoriesSettingsIntent.Resumed -> {
+                    retry.restartIfFailed()
                 }
             }
         }

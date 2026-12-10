@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.tag.model.Tag
@@ -25,8 +26,10 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -51,11 +54,29 @@ fun TagsSettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val failed = stringResource(R.string.category_snack_failed)
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            TagsSettingsEffect.ActionFailed -> scope.launch { snackbarState.show(failed) }
-            is TagsSettingsEffect.OpenSearch -> onOpenSearch(effect.tagId)
+            TagsSettingsEffect.ActionFailed -> {
+                scope.launch { snackbarState.show(failed) }
+            }
+
+            is TagsSettingsEffect.OpenSearch -> {
+                onOpenSearch(effect.tagId)
+            }
+
+            TagsSettingsEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(TagsSettingsIntent.RetryClicked)
+                }
+            }
         }
+    }
+    // A page over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(TagsSettingsIntent.Resumed)
+        onPauseOrDispose {}
     }
     TagsSettingsScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
 }
@@ -83,7 +104,38 @@ fun TagsSettingsScreen(
                     )
                 },
             )
-            TagList(state, onIntent, contentPadding, onMore = { actionsId = it })
+            when {
+                state.isLoading -> {
+                    val side = FinoteTheme.spacing.lg
+                    FinoteSkeletonList(
+                        PaddingValues(start = side, top = contentPadding.calculateTopPadding(), end = side),
+                    )
+                }
+
+                state.hasError -> {
+                    FinoteErrorState(onRetry = { onIntent(TagsSettingsIntent.RetryClicked) })
+                }
+
+                // Its own branch, not a child of the scroll column: a scrolling parent gives no height to center in.
+                state.tags.isEmpty() -> {
+                    FinoteEmptyState(
+                        iconRes = R.drawable.ic_label,
+                        title = stringResource(R.string.tag_empty),
+                        modifier = Modifier.padding(contentPadding),
+                        action = {
+                            FinoteButton(
+                                text = stringResource(R.string.tag_add),
+                                onClick = { onIntent(TagsSettingsIntent.AddClicked) },
+                                leadingIcon = R.drawable.ic_add,
+                            )
+                        },
+                    )
+                }
+
+                else -> {
+                    TagList(state, onIntent, contentPadding, onMore = { actionsId = it })
+                }
+            }
         }
         TagActionsSheet(
             tag = state.tags.firstOrNull { it.id == actionsId },
@@ -108,40 +160,18 @@ private fun TagList(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(
-                    start = spacing.lg,
-                    end = spacing.lg,
-                    bottom = spacing.lg + contentPadding.calculateBottomPadding(),
-                ),
+                .padding(contentPadding)
+                .padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
-        if (state.tags.isEmpty()) {
-            // A failed first read must not look like "no tags": the user would add duplicates.
-            if (state.isLoadFailed) {
-                FinoteEmptyState(iconRes = R.drawable.ic_label, title = stringResource(R.string.tag_load_failed))
-            } else {
-                FinoteEmptyState(
-                    iconRes = R.drawable.ic_label,
-                    title = stringResource(R.string.tag_empty),
-                    action = {
-                        FinoteButton(
-                            text = stringResource(R.string.tag_add),
-                            onClick = { onIntent(TagsSettingsIntent.AddClicked) },
-                            leadingIcon = R.drawable.ic_add,
-                        )
-                    },
-                )
+        if (state.live.isNotEmpty()) {
+            FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = spacing.none) {
+                TagRows(state.live, onIntent, onMore)
             }
-        } else {
-            if (state.live.isNotEmpty()) {
-                FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = spacing.none) {
-                    TagRows(state.live, onIntent, onMore)
-                }
-            }
-            if (state.archived.isNotEmpty()) {
-                FinoteSection(title = stringResource(R.string.tag_archived_section)) {
-                    TagRows(state.archived, onIntent, onMore)
-                }
+        }
+        if (state.archived.isNotEmpty()) {
+            FinoteSection(title = stringResource(R.string.tag_archived_section)) {
+                TagRows(state.archived, onIntent, onMore)
             }
         }
     }
@@ -169,6 +199,7 @@ private fun TagsSettingsScreenPreview() {
         TagsSettingsScreen(
             state =
                 TagsSettingsState(
+                    isLoading = false,
                     tags =
                         listOf(
                             Tag(

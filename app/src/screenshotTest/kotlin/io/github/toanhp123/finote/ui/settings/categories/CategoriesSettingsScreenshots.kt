@@ -1,14 +1,18 @@
 package io.github.toanhp123.finote.ui.settings.categories
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -64,7 +68,7 @@ private val tree =
         hidden = listOf(CategoryNode(home, emptyList())),
     )
 
-private val listed = CategoriesSettingsState(tree = tree, expanded = setOf("food"))
+private val listed = CategoriesSettingsState(isLoading = false, tree = tree, expanded = setOf("food"))
 
 @PreviewTest
 @ScreenPreviews
@@ -81,11 +85,30 @@ private fun CategoriesHiddenExpandedPreview() = Screen(listed.copy(isHiddenExpan
 @Composable
 private fun CategoriesReorderPreview() = Screen(listed.copy(reorder = tree.shown.map { it.category }))
 
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CategoriesLoadingPreview() = Screen(CategoriesSettingsState())
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CategoriesErrorPreview() = Screen(CategoriesSettingsState(isLoading = false, hasError = true))
+
 @Composable
 private fun Screen(state: CategoriesSettingsState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            CategoriesSettingsScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
+            CategoriesSettingsScreen(
+                state = state,
+                onIntent = {},
+                onBack = {},
+                modifier = Modifier.statusBarsPadding(),
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

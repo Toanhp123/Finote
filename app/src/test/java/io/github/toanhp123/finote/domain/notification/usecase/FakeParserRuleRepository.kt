@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.domain.notification.usecase
 
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.model.ParserRule
 import io.github.toanhp123.finote.domain.notification.repository.ParserRuleRepository
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,9 @@ class FakeParserRuleRepository(
     val applied = mutableListOf<ParserRule>()
     val stored = MutableStateFlow<List<ParserRule>>(emptyList())
 
+    /** When set, every emission of [observeRules] throws it, as a Room error in a running query would. */
+    var observeFailure: StorageException? = null
+
     override suspend fun applyRules(rules: List<ParserRule>): Int {
         error?.let { throw it }
         applied += rules
@@ -24,5 +28,8 @@ class FakeParserRuleRepository(
     }
 
     override fun observeRules(): Flow<List<ParserRule>> =
-        stored.map { rules -> rules.sortedWith(compareBy({ it.packageName }, { it.priority }, { it.id })) }
+        stored.map { rules ->
+            observeFailure?.let { throw it }
+            rules.sortedWith(compareBy({ it.packageName }, { it.priority }, { it.id }))
+        }
 }

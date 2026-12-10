@@ -1,14 +1,12 @@
 package io.github.toanhp123.finote.ui.settings.keywordrules.component
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import io.github.toanhp123.finote.R
-import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitch
+import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitchRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.format.displayName
@@ -54,17 +52,13 @@ fun KeywordRuleRow(
             onClick = { onIntent(KeywordRulesIntent.RuleClicked(rule.id)) },
         )
     } else {
-        FinoteListRow(
+        FinoteSwitchRow(
             title = rule.keyword,
-            modifier =
-                modifier.toggleable(
-                    value = rule.isActive,
-                    role = Role.Switch,
-                    onValueChange = { onIntent(KeywordRulesIntent.SystemRuleToggled(rule.id, it)) },
-                ),
+            checked = rule.isActive,
+            onCheckedChange = { onIntent(KeywordRulesIntent.SystemRuleToggled(rule.id, it)) },
+            modifier = modifier,
             subtitle = subtitle,
             leading = leading,
-            trailing = { FinoteSwitch(checked = rule.isActive, onCheckedChange = null) },
         )
     }
 }

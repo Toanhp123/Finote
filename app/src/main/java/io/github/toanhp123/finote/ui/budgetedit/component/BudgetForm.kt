@@ -66,6 +66,7 @@ fun BudgetForm(
             onCheckedChange = { onIntent(BudgetEditIntent.RolloverChanged(it)) },
             modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
+            endIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
         )
         ThresholdChips(selected = state.threshold, onPick = { onIntent(BudgetEditIntent.ThresholdPicked(it)) })
         state.formError?.let {

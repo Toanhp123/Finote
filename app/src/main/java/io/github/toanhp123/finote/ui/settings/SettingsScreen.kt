@@ -89,7 +89,7 @@ fun SettingsScreen(
                 PaddingValues(
                     start = FinoteTheme.spacing.lg,
                     end = FinoteTheme.spacing.lg,
-                    bottom = FinoteTheme.spacing.lg + contentPadding.calculateBottomPadding(),
+                    bottom = contentPadding.calculateBottomPadding(),
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
         ) {

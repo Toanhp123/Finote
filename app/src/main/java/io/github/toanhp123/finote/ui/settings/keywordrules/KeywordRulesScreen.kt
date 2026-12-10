@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
@@ -22,8 +23,10 @@ import io.github.toanhp123.finote.domain.category.model.KeywordRule
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -47,11 +50,29 @@ fun KeywordRulesRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val failed = stringResource(R.string.category_snack_failed)
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is KeywordRulesEffect.OpenEditRule -> onOpenRule(effect.key)
-            KeywordRulesEffect.ActionFailed -> scope.launch { snackbarState.show(failed) }
+            is KeywordRulesEffect.OpenEditRule -> {
+                onOpenRule(effect.key)
+            }
+
+            KeywordRulesEffect.ActionFailed -> {
+                scope.launch { snackbarState.show(failed) }
+            }
+
+            KeywordRulesEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(KeywordRulesIntent.RetryClicked)
+                }
+            }
         }
+    }
+    // A page over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(KeywordRulesIntent.Resumed)
+        onPauseOrDispose {}
     }
     KeywordRulesScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
 }
@@ -77,29 +98,49 @@ fun KeywordRulesScreen(
                 )
             },
         )
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = spacing.lg,
-                        end = spacing.lg,
-                        bottom = spacing.lg + contentPadding.calculateBottomPadding(),
-                    ),
-            verticalArrangement = Arrangement.spacedBy(spacing.xl),
-        ) {
-            if (state.user.isEmpty()) {
-                FinoteEmptyState(
-                    iconRes = R.drawable.ic_bolt,
-                    title = stringResource(R.string.keyword_rules_empty_title),
-                    message = stringResource(R.string.keyword_rules_empty_message),
-                )
-            } else {
-                RuleSection(R.string.keyword_rules_section_user, state.user, onIntent)
+        when {
+            state.isLoading -> {
+                val side = spacing.lg
+                FinoteSkeletonList(PaddingValues(start = side, top = contentPadding.calculateTopPadding(), end = side))
             }
-            if (state.system.isNotEmpty()) RuleSection(R.string.keyword_rules_section_system, state.system, onIntent)
+
+            state.hasError -> {
+                FinoteErrorState(onRetry = { onIntent(KeywordRulesIntent.RetryClicked) })
+            }
+
+            else -> {
+                RuleList(state, onIntent, contentPadding, Modifier.weight(1f))
+            }
         }
+    }
+}
+
+@Composable
+private fun RuleList(
+    state: KeywordRulesState,
+    onIntent: (KeywordRulesIntent) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = FinoteTheme.spacing
+    Column(
+        modifier =
+            modifier
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(horizontal = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.xl),
+    ) {
+        if (state.user.isEmpty()) {
+            FinoteEmptyState(
+                iconRes = R.drawable.ic_bolt,
+                title = stringResource(R.string.keyword_rules_empty_title),
+                message = stringResource(R.string.keyword_rules_empty_message),
+            )
+        } else {
+            RuleSection(R.string.keyword_rules_section_user, state.user, onIntent)
+        }
+        if (state.system.isNotEmpty()) RuleSection(R.string.keyword_rules_section_system, state.system, onIntent)
     }
 }
 
@@ -122,6 +163,7 @@ private fun KeywordRulesScreenPreview() {
         KeywordRulesScreen(
             state =
                 KeywordRulesState(
+                    isLoading = false,
                     user = listOf(KeywordRuleItem(previewRule("u", "grab", "Grab", isUserDefined = true), food)),
                     system = listOf(KeywordRuleItem(previewRule("s", "highlands", null, isUserDefined = false), food)),
                 ),

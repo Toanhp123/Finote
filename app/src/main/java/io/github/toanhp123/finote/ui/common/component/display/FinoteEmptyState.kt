@@ -3,7 +3,7 @@ package io.github.toanhp123.finote.ui.common.component.display
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -19,7 +19,11 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** A centered icon, [title], optional [message] and optional [action], for a list with nothing to show. */
+/**
+ * A centered icon, [title], optional [message] and optional [action], for a list with nothing to show.
+ * It fills the space it is given and centers its block in it. A scrolling parent or a lazy item gives no height to
+ * fill, so there it wraps its block and sits at the top.
+ */
 @Composable
 fun FinoteEmptyState(
     @DrawableRes iconRes: Int,
@@ -30,7 +34,7 @@ fun FinoteEmptyState(
 ) {
     val muted = FinoteTheme.scheme.onSurfaceVariant
     Column(
-        modifier = modifier.fillMaxWidth().padding(FinoteTheme.spacing.xl),
+        modifier = modifier.fillMaxSize().padding(FinoteTheme.spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm, Alignment.CenterVertically),
     ) {

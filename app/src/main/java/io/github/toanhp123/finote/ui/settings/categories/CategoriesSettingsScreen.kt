@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
@@ -24,7 +25,9 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryReorderList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -52,11 +55,31 @@ fun CategoriesSettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val failed = stringResource(R.string.category_snack_failed)
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is CategoriesSettingsEffect.OpenEditCategory -> onOpenCategory(effect.key)
-            CategoriesSettingsEffect.ActionFailed -> scope.launch { snackbarState.show(failed) }
+            is CategoriesSettingsEffect.OpenEditCategory -> {
+                onOpenCategory(effect.key)
+            }
+
+            CategoriesSettingsEffect.ActionFailed -> {
+                scope.launch { snackbarState.show(failed) }
+            }
+
+            CategoriesSettingsEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) {
+                        viewModel.onIntent(CategoriesSettingsIntent.RetryClicked)
+                    }
+                }
+            }
         }
+    }
+    // A page over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(CategoriesSettingsIntent.Resumed)
+        onPauseOrDispose {}
     }
     // Back leaves the reorder mode first, without saving.
     BackHandler(enabled = state.reorder != null) { viewModel.onIntent(CategoriesSettingsIntent.ReorderCancelled) }
@@ -72,17 +95,58 @@ fun CategoriesSettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val draft = state.reorder
+    val spacing = FinoteTheme.spacing
+    val tabLabels =
+        mapOf(
+            CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
+            CategoryType.INCOME to stringResource(R.string.categories_tab_income),
+        )
     Column(modifier = modifier.fillMaxSize()) {
         CategoriesTopBar(isReorder = draft != null, canReorder = state.tree.shown.size > 1, onIntent, onBack)
-        if (draft != null) {
-            CategoryReorderList(
-                rows = draft,
-                onMove = { from, to -> onIntent(CategoriesSettingsIntent.ReorderMoved(from, to)) },
-                modifier = Modifier.weight(1f).padding(horizontal = FinoteTheme.spacing.lg),
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        // The tabs stay above the skeleton, the error and the list, so the first row lands where the first loaded one
+        // does. The reorder mode has no tabs.
+        if (draft == null) {
+            FinoteSegmented(
+                options = CategoryType.entries,
+                selected = state.type,
+                onSelect = { onIntent(CategoriesSettingsIntent.TabSelected(it)) },
+                label = { tabLabels.getValue(it) },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = contentPadding.calculateTopPadding())
+                        .padding(horizontal = spacing.lg),
             )
-        } else {
-            CategoryList(state, onIntent, contentPadding, Modifier.weight(1f))
+        }
+        val body =
+            if (draft == null) {
+                PaddingValues(top = spacing.xl, bottom = contentPadding.calculateBottomPadding())
+            } else {
+                contentPadding
+            }
+        when {
+            state.isLoading -> {
+                FinoteSkeletonList(
+                    PaddingValues(start = spacing.lg, top = body.calculateTopPadding(), end = spacing.lg),
+                )
+            }
+
+            state.hasError -> {
+                FinoteErrorState(onRetry = { onIntent(CategoriesSettingsIntent.RetryClicked) })
+            }
+
+            draft != null -> {
+                CategoryReorderList(
+                    rows = draft,
+                    onMove = { from, to -> onIntent(CategoriesSettingsIntent.ReorderMoved(from, to)) },
+                    modifier = Modifier.weight(1f).padding(horizontal = spacing.lg),
+                    contentPadding = body,
+                )
+            }
+
+            else -> {
+                CategoryList(state, onIntent, body, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -142,29 +206,14 @@ private fun CategoryList(
     val spacing = FinoteTheme.spacing
     // A child row and the divider above it start at the same indent.
     val childIndent = { row: CategoryRow -> if (row is CategoryRow.Child) spacing.lg else spacing.none }
-    val tabLabels =
-        mapOf(
-            CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
-            CategoryType.INCOME to stringResource(R.string.categories_tab_income),
-        )
     Column(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(
-                    start = spacing.lg,
-                    end = spacing.lg,
-                    bottom = spacing.lg + contentPadding.calculateBottomPadding(),
-                ),
+                .padding(contentPadding)
+                .padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
-        FinoteSegmented(
-            options = CategoryType.entries,
-            selected = state.type,
-            onSelect = { onIntent(CategoriesSettingsIntent.TabSelected(it)) },
-            label = { tabLabels.getValue(it) },
-            modifier = Modifier.fillMaxWidth(),
-        )
         if (state.tree.shown.isEmpty()) {
             FinoteEmptyState(
                 iconRes = R.drawable.ic_category,
@@ -248,6 +297,7 @@ private fun CategoriesSettingsScreenPreview() {
         CategoriesSettingsScreen(
             state =
                 CategoriesSettingsState(
+                    isLoading = false,
                     tree =
                         CategoryTree(
                             shown =

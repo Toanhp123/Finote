@@ -119,7 +119,6 @@
     <string name="tag_action_delete">タグを削除</string>
     <string name="tag_delete_confirm">タグを削除しますか？取引はそのまま残ります。</string>
     <string name="tag_more_cd">%1$sのオプション</string>
-    <string name="tag_load_failed">タグを読み込めません</string>
     <string name="tab_overview">概要</string>
     <string name="tab_transactions">取引</string>
     <string name="tab_budget">予算</string>

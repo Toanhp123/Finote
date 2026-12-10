@@ -8,7 +8,10 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 
-/** The state of a screen whose load failed: a message and a Retry button that calls [onRetry]. */
+/**
+ * The state of a screen whose load failed: a message and a Retry button that calls [onRetry].
+ * It is placed as [FinoteEmptyState] is: centered in the space it is given.
+ */
 @Composable
 fun FinoteErrorState(
     onRetry: () -> Unit,

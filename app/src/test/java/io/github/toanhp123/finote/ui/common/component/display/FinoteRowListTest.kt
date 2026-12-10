@@ -16,10 +16,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,12 +38,13 @@ class FinoteRowListTest {
         items: List<String>,
         direction: LayoutDirection = LayoutDirection.Ltr,
         isShown: (String) -> Boolean = { true },
+        endIndent: Dp = 0.dp,
     ) {
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 FinoteTheme {
                     Box(Modifier.width(300.dp).testTag("box")) {
-                        FinoteRowList(items = items, isShown = isShown) { Text(it) }
+                        FinoteRowList(items = items, endIndent = endIndent, isShown = isShown) { Text(it) }
                     }
                 }
             }
@@ -53,6 +56,26 @@ class FinoteRowListTest {
         showList(listOf("a", "b", "c"))
 
         rule.onAllNodesWithTag("finoteListDivider").assertCountEquals(2)
+    }
+
+    // A list that breaks out of side padding gives its rows an `endIndent`; the dividers end at the same inset.
+    @Test
+    fun `endIndent moves the end of the divider in`() {
+        val endIndent = 4.dp
+        showList(listOf("a", "b"), endIndent = endIndent)
+
+        val box = rule.onNodeWithTag("box").getUnclippedBoundsInRoot()
+        val divider = rule.onNodeWithTag("finoteListDivider").getUnclippedBoundsInRoot()
+        assertEquals(box.right - 12.dp - endIndent, divider.right)
+    }
+
+    @Test
+    fun `a divider ends md short of the edge by default`() {
+        showList(listOf("a", "b"))
+
+        val box = rule.onNodeWithTag("box").getUnclippedBoundsInRoot()
+        val divider = rule.onNodeWithTag("finoteListDivider").getUnclippedBoundsInRoot()
+        assertEquals(box.right - 12.dp, divider.right)
     }
 
     @Test

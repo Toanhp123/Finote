@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.settings.capture
 
 import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.model.RuleUpdateCheck
 import io.github.toanhp123.finote.domain.notification.model.RuleUpdateResult
 import io.github.toanhp123.finote.domain.notification.model.UserIgnoreKeyword
@@ -89,6 +90,20 @@ class NotificationCaptureSettingsViewModelTest {
             assertEquals(check, state.lastCheck)
             assertEquals(listOf(2, 1), state.banks.map { it.activeRuleCount })
             assertFalse(scheduler.isPeriodicEnabled)
+        }
+
+    // A status that cannot be read must not leave the skeleton in place for good: the switch shows with its defaults.
+    @Test
+    fun `a failing status flow still shows the switch with its defaults`() =
+        runTest(mainRule.dispatcher) {
+            settings.observeFailure = StorageException(IllegalStateException("prefs"))
+
+            val vm = viewModel()
+            runCurrent()
+
+            assertTrue(vm.state.value.isStatusLoaded)
+            assertFalse(vm.state.value.isAutoUpdateEnabled)
+            assertEquals(null, vm.state.value.lastCheck)
         }
 
     @Test

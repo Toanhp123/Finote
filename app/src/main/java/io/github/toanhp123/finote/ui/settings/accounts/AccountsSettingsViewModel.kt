@@ -10,6 +10,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ReorderAccountsUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
 import io.github.toanhp123.finote.ui.settings.accounts.logic.groupAccounts
 import io.github.toanhp123.finote.ui.settings.accounts.logic.reorderedIds
@@ -32,25 +33,42 @@ class AccountsSettingsViewModel
             AccountsSettingsState(),
             isDebuggable,
         ) {
+        private val retry = LoadRetry { sendEffect(AccountsSettingsEffect.LoadFailed) }
+
         init {
             viewModelScope.launch {
-                combine(observeAccounts(), observeBankApps(), observeSuggestions()) { accounts, apps, suggestions ->
-                    val names = apps.associate { it.packageName to it.bankName }
-                    val archived = accounts.filter { it.isArchived && it.deletedAt == null }
-                    AccountsSettingsState(
-                        items = groupAccounts(accounts, names),
-                        archived = archived.sortedBy { it.sortOrder },
-                        suggestions = suggestions,
-                    )
-                }.catchStorage {
-                    // The list keeps its last state. Nothing is logged: accounts and balances are private.
-                }.collect { loaded ->
-                    setState {
-                        copy(items = loaded.items, archived = loaded.archived, suggestions = loaded.suggestions)
+                // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
+                retry.collectRuns {
+                    combine(observeAccounts(), observeBankApps(), observeSuggestions()) { accounts, apps, suggestions ->
+                        val names = apps.associate { it.packageName to it.bankName }
+                        val archived = accounts.filter { it.isArchived && it.deletedAt == null }
+                        AccountsSettingsState(
+                            items = groupAccounts(accounts, names),
+                            archived = archived.sortedBy { it.sortOrder },
+                            suggestions = suggestions,
+                        )
+                    }.catchStorage {
+                        // Ends this run only; the user's Retry starts the next. Nothing is logged: accounts and
+                        // balances are private. The key is fixed, so a failure with the list on screen is a reload
+                        // failure (same-key rule).
+                        if (isShown()) retry.loadFailed() else setState { copy(isLoading = false, hasError = true) }
+                    }.collect { loaded ->
+                        setState {
+                            copy(
+                                isLoading = false,
+                                hasError = false,
+                                items = loaded.items,
+                                archived = loaded.archived,
+                                suggestions = loaded.suggestions,
+                            )
+                        }
                     }
                 }
             }
         }
+
+        // The list is on screen: not loading, not an error.
+        private fun isShown() = with(state.value) { !isLoading && !hasError }
 
         override fun onIntent(intent: AccountsSettingsIntent) {
             when (intent) {
@@ -92,6 +110,14 @@ class AccountsSettingsViewModel
 
                 AccountsSettingsIntent.ReorderCancelled -> {
                     setState { copy(reorder = null) }
+                }
+
+                AccountsSettingsIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                AccountsSettingsIntent.Resumed -> {
+                    retry.restartIfFailed()
                 }
             }
         }

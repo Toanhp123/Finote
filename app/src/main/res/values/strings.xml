@@ -119,7 +119,6 @@
     <string name="tag_action_delete">Xóa nhãn</string>
     <string name="tag_delete_confirm">Xóa nhãn? Giao dịch vẫn giữ nguyên.</string>
     <string name="tag_more_cd">Tùy chọn cho %1$s</string>
-    <string name="tag_load_failed">Không tải được nhãn</string>
     <string name="tab_overview">Tổng quan</string>
     <string name="tab_transactions">Giao dịch</string>
     <string name="tab_budget">Ngân sách</string>

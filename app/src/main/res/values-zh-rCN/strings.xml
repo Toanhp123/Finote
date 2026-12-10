@@ -119,7 +119,6 @@
     <string name="tag_action_delete">删除标签</string>
     <string name="tag_delete_confirm">删除标签？交易将保持不变。</string>
     <string name="tag_more_cd">%1$s的选项</string>
-    <string name="tag_load_failed">无法加载标签</string>
     <string name="tab_overview">概览</string>
     <string name="tab_transactions">交易</string>
     <string name="tab_budget">预算</string>

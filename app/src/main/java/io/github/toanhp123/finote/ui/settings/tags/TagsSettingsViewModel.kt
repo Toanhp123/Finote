@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.domain.tag.usecase.DeleteTagUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.SaveTagUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,15 +24,24 @@ class TagsSettingsViewModel
         private val deleteTag: DeleteTagUseCase,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<TagsSettingsState, TagsSettingsIntent, TagsSettingsEffect>(TagsSettingsState(), isDebuggable) {
+        private val retry = LoadRetry { sendEffect(TagsSettingsEffect.LoadFailed) }
+
         init {
             viewModelScope.launch {
-                observeTags()
-                    .catchStorage {
-                        // The list keeps its last state; the screen says so only when it has nothing to show.
-                        setState { copy(isLoadFailed = true) }
-                    }.collect { setState { copy(tags = it, isLoadFailed = false) } }
+                // Each Retry restarts the chain, so a cold source that failed is subscribed again.
+                retry.collectRuns {
+                    observeTags()
+                        .catchStorage {
+                            // Ends this run only; the user's Retry starts the next. The key is fixed, so a failure
+                            // with the list on screen is a reload failure (same-key rule).
+                            if (isShown()) retry.loadFailed() else setState { copy(isLoading = false, hasError = true) }
+                        }.collect { setState { copy(tags = it, isLoading = false, hasError = false) } }
+                }
             }
         }
+
+        // The list is on screen: not loading, not an error.
+        private fun isShown() = with(state.value) { !isLoading && !hasError }
 
         override fun onIntent(intent: TagsSettingsIntent) {
             when (intent) {
@@ -77,6 +87,14 @@ class TagsSettingsViewModel
 
                 TagsSettingsIntent.TagDraftSaved -> {
                     saveDraft()
+                }
+
+                TagsSettingsIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                TagsSettingsIntent.Resumed -> {
+                    retry.restartIfFailed()
                 }
             }
         }

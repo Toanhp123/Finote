@@ -51,5 +51,6 @@ private fun TrashOption(
         onCheckedChange = onCheckedChange,
         modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.xl),
         indent = FinoteTheme.spacing.xl - FinoteTheme.spacing.md,
+        endIndent = FinoteTheme.spacing.xl - FinoteTheme.spacing.md,
     )
 }

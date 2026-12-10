@@ -5,12 +5,14 @@ import io.github.toanhp123.finote.domain.tag.model.Tag
 
 /**
  * [tags] holds every live tag, archived ones included, in display order. [dialog] is the open dialog, if any.
- * [isLoadFailed] means the last read of the list failed in storage.
+ * [isLoading] is true until the first result; [hasError] is a first load that failed (a reload that fails with the
+ * list on screen keeps it).
  */
 data class TagsSettingsState(
     val tags: List<Tag> = emptyList(),
     val dialog: TagsDialog? = null,
-    val isLoadFailed: Boolean = false,
+    val isLoading: Boolean = true,
+    val hasError: Boolean = false,
 ) {
     val live get() = tags.filterNot { it.isArchived }
     val archived get() = tags.filter { it.isArchived }
@@ -79,6 +81,12 @@ sealed interface TagsSettingsIntent {
     data object TagDraftSaved : TagsSettingsIntent
 
     data object TagDraftDismissed : TagsSettingsIntent
+
+    /** The user asked to load the tags again after a storage error. */
+    data object RetryClicked : TagsSettingsIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : TagsSettingsIntent
 }
 
 sealed interface TagsSettingsEffect {
@@ -89,4 +97,7 @@ sealed interface TagsSettingsEffect {
     data class OpenSearch(
         val tagId: String,
     ) : TagsSettingsEffect
+
+    /** A reload failed while the list on screen kept its tags: the route offers a Retry in a snackbar. */
+    data object LoadFailed : TagsSettingsEffect
 }

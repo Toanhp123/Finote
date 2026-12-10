@@ -23,7 +23,7 @@ fun DestinationPage(
         FinoteEmptyState(
             iconRes = R.drawable.ic_swap_horiz,
             title = stringResource(R.string.cash_entry_no_destination),
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier,
         )
     } else {
         AccountList(

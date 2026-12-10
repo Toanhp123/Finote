@@ -1,15 +1,19 @@
 package io.github.toanhp123.finote.ui.settings.capture
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.notification.model.RuleUpdateCheck
 import io.github.toanhp123.finote.domain.notification.model.RuleUpdateResult
 import io.github.toanhp123.finote.domain.notification.model.UserIgnoreKeyword
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.logic.BankSummary
@@ -37,6 +41,8 @@ private fun adKeyword(
 private fun CaptureAdKeywordsPreview() =
     Frame(
         NotificationCaptureSettingsState(
+            isStatusLoaded = true,
+            isLoading = false,
             // No banks, so the page is short enough to show the list; the groups fall back to the package name.
             adKeywords =
                 mapOf(
@@ -55,7 +61,10 @@ private fun CaptureAdKeywordsPreview() =
 @ScreenPreviews
 @Composable
 private fun CaptureOffNeverCheckedPreview() =
-    Frame(NotificationCaptureSettingsState(banks = banks), isAccessEnabled = false)
+    Frame(
+        NotificationCaptureSettingsState(isStatusLoaded = true, isLoading = false, banks = banks),
+        isAccessEnabled = false,
+    )
 
 @PreviewTest
 @ScreenPreviews
@@ -63,6 +72,8 @@ private fun CaptureOffNeverCheckedPreview() =
 private fun CaptureOnCheckingPreview() =
     Frame(
         NotificationCaptureSettingsState(
+            isStatusLoaded = true,
+            isLoading = false,
             isAutoUpdateEnabled = true,
             isChecking = true,
             banks = banks,
@@ -76,10 +87,28 @@ private fun CaptureOnCheckingPreview() =
 private fun CaptureOnUpdatedPreview() =
     Frame(
         NotificationCaptureSettingsState(
+            isStatusLoaded = true,
+            isLoading = false,
             isAutoUpdateEnabled = true,
             lastCheck = RuleUpdateCheck(CHECKED_AT, RuleUpdateResult.Updated(2)),
             banks = banks,
         ),
+        isAccessEnabled = true,
+    )
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CaptureLoadingPreview() = Frame(NotificationCaptureSettingsState(), isAccessEnabled = true)
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CaptureErrorPreview() =
+    Frame(
+        NotificationCaptureSettingsState(isStatusLoaded = true, isLoading = false, hasError = true),
         isAccessEnabled = true,
     )
 
@@ -95,6 +124,8 @@ private fun Frame(
                 isAccessEnabled = isAccessEnabled,
                 onIntent = {},
                 zone = ZoneOffset.UTC,
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
             )
         }
     }

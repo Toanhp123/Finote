@@ -32,8 +32,8 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
     snackbarState: FinoteSnackbarState,
     scaffoldPadding: ScaffoldPadding,
 ) {
-    // The pages pushed on top of the tab never show the bar.
-    val padding = scaffoldPadding.page
+    // The pages pushed on top of the tab never show the bar; each is a list that is the whole page.
+    val padding = scaffoldPadding.list
     entry<Settings> {
         SettingsRoute(
             viewModel = hiltViewModel(),
@@ -77,6 +77,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
     entry<NotificationCaptureSettings> {
         NotificationCaptureSettingsRoute(
             viewModel = hiltViewModel(),
+            snackbarState = snackbarState,
             onClose = { backStack.removeLastOrNull() },
             contentPadding = padding,
         )
@@ -135,7 +136,7 @@ internal fun EntryProviderScope<NavKey>.categoryEditEntry(
 internal fun EntryProviderScope<NavKey>.keywordRuleEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
+    padding: ScaffoldPadding,
 ) {
     entry<KeywordRulesSettings> {
         KeywordRulesRoute(
@@ -143,7 +144,7 @@ internal fun EntryProviderScope<NavKey>.keywordRuleEntries(
             snackbarState = snackbarState,
             onOpenRule = { key -> openPage(backStack, key) },
             onClose = { backStack.removeLastOrNull() },
-            contentPadding = padding,
+            contentPadding = padding.list,
         )
     }
     entry<EditKeywordRule> { key ->
@@ -155,7 +156,7 @@ internal fun EntryProviderScope<NavKey>.keywordRuleEntries(
             snackbarState = snackbarState,
             onClose = { backStack.remove(key) },
             // The edit screen applies the keyboard inset itself, so the padding must say it already took the bar inset.
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier.padding(padding.page).consumeWindowInsets(padding.page),
         )
     }
 }
@@ -164,7 +165,7 @@ internal fun EntryProviderScope<NavKey>.keywordRuleEntries(
 internal fun EntryProviderScope<NavKey>.inboxEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
+    padding: ScaffoldPadding,
 ) {
     entry<FailedInbox> {
         FailedInboxRoute(
@@ -172,7 +173,7 @@ internal fun EntryProviderScope<NavKey>.inboxEntry(
             snackbarState = snackbarState,
             onOpenBooking = { itemId -> openBooking(backStack, itemId) },
             onClose = { backStack.removeLastOrNull() },
-            contentPadding = padding,
+            contentPadding = padding.list,
         )
     }
 }
@@ -181,14 +182,14 @@ internal fun EntryProviderScope<NavKey>.inboxEntry(
 internal fun EntryProviderScope<NavKey>.logsEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
+    padding: ScaffoldPadding,
 ) {
     entry<NotificationLogs> {
         NotificationLogsRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onClose = { backStack.removeLastOrNull() },
-            contentPadding = padding,
+            contentPadding = padding.list,
         )
     }
 }

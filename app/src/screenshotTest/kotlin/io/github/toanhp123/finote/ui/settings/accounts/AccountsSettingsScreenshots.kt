@@ -1,14 +1,18 @@
 package io.github.toanhp123.finote.ui.settings.accounts
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -59,6 +63,7 @@ private val suggested = mapOf("vcb1" to "vcb2", "vcb2" to "vcb1")
 
 private val listed =
     AccountsSettingsState(
+        isLoading = false,
         items = groupAccounts(everything, bankNames),
         archived = listOf(old, oldCard),
         suggestions = suggested,
@@ -84,11 +89,30 @@ private fun AccountsArchivedPreview() = Screen(listed.copy(isArchivedExpanded = 
 @Composable
 private fun AccountsReorderPreview() = Screen(listed.copy(reorder = listed.items))
 
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AccountsLoadingPreview() = Screen(AccountsSettingsState())
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AccountsErrorPreview() = Screen(AccountsSettingsState(isLoading = false, hasError = true))
+
 @Composable
 private fun Screen(state: AccountsSettingsState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            AccountsSettingsScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
+            AccountsSettingsScreen(
+                state = state,
+                onIntent = {},
+                onBack = {},
+                modifier = Modifier.statusBarsPadding(),
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

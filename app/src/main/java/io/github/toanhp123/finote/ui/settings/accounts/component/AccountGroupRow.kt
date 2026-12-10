@@ -51,7 +51,7 @@ fun AccountGroupRow(
                 Text(
                     text = stringResource(R.string.accounts_group_suggested),
                     color = FinoteTheme.scheme.primary,
-                    style = FinoteTheme.typography.material.bodySmall,
+                    style = FinoteTheme.typography.caption,
                 )
             }
         }

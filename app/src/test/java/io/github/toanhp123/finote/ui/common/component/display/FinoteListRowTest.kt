@@ -92,6 +92,29 @@ class FinoteListRowTest {
         assertEquals(box.left + md + indent, title.left)
     }
 
+    // A row that breaks out of side padding gets `endIndent` too, so the trailing content keeps the text's margin.
+    @Test
+    fun `endIndent moves the trailing content in but not the click area`() {
+        val endIndent = 4.dp
+        var md = 0.dp
+        showInSection {
+            md = FinoteTheme.spacing.md
+            FinoteListRow(
+                title = "Title",
+                modifier = Modifier.testTag("row"),
+                trailing = { Box(Modifier.size(20.dp).testTag("trailing")) },
+                onClick = {},
+                endIndent = endIndent,
+            )
+        }
+
+        val box = rule.onNodeWithTag("box").getUnclippedBoundsInRoot()
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        val trailing = rule.onNodeWithTag("trailing", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(box.right, row.right)
+        assertEquals(box.right - md - endIndent, trailing.right)
+    }
+
     @Test
     fun `subtitle wraps instead of ellipsizing`() {
         val long = "A long subtitle that cannot fit on one line at twice the font size"
@@ -111,6 +134,32 @@ class FinoteListRowTest {
         val oneLine: Dp = rule.onNodeWithText("Short").getUnclippedBoundsInRoot().height
         val wrapped: Dp = rule.onNodeWithText(long).getUnclippedBoundsInRoot().height
         assertTrue("wrapped height $wrapped must exceed one line $oneLine", wrapped > oneLine)
+    }
+
+    @Test
+    fun `subtitleMaxLines cuts a long subtitle to that many lines`() {
+        val long = "A long subtitle that cannot fit on one line at twice the font size"
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
+                FinoteTheme {
+                    Box(Modifier.width(300.dp)) {
+                        Column {
+                            FinoteListRow(title = "T", subtitle = long, modifier = Modifier.testTag("full"))
+                            FinoteListRow(
+                                title = "T",
+                                subtitle = long,
+                                subtitleMaxLines = 1,
+                                modifier = Modifier.testTag("limited"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val full = rule.onNodeWithTag("full").getUnclippedBoundsInRoot().height
+        val limited = rule.onNodeWithTag("limited").getUnclippedBoundsInRoot().height
+        assertTrue("limited height $limited must be under full height $full", limited < full)
     }
 
     @Test

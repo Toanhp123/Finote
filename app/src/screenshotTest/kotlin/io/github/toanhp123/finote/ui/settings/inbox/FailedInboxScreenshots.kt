@@ -1,17 +1,21 @@
 package io.github.toanhp123.finote.ui.settings.inbox
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.notification.model.AdKeywordPreview
 import io.github.toanhp123.finote.domain.notification.model.AdKeywordRefusal
 import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 import io.github.toanhp123.finote.domain.notification.model.ParsedFields
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
@@ -62,7 +66,8 @@ private val keywordHidden =
 
 private val bankNames = mapOf(PKG to "Test Bank")
 
-private val shown = FailedInboxState(items = listOf(settlementFailure, unread), bankNames = bankNames, isLoaded = true)
+private val shown =
+    FailedInboxState(items = listOf(settlementFailure, unread), bankNames = bankNames, isLoading = false)
 
 @PreviewTest
 @ScreenPreviews
@@ -83,7 +88,19 @@ private fun InboxHiddenExpandedPreview() =
 @PreviewTest
 @ScreenPreviews
 @Composable
-private fun InboxEmptyPreview() = Frame(FailedInboxState(isLoaded = true))
+private fun InboxEmptyPreview() = Frame(FailedInboxState(isLoading = false))
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun InboxLoadingPreview() = Frame(FailedInboxState())
+
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun InboxErrorPreview() = Frame(FailedInboxState(isLoading = false, hasError = true))
 
 @PreviewTest
 @ScreenPreviews
@@ -124,7 +141,12 @@ private fun InboxAdSheetRefusedPreview() =
 private fun Frame(state: FailedInboxState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background).statusBarsPadding()) {
-            FailedInboxScreen(state = state, onIntent = {})
+            FailedInboxScreen(
+                state = state,
+                onIntent = {},
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

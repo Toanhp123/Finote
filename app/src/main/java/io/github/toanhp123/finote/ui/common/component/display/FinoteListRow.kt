@@ -12,6 +12,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -20,8 +21,10 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 /**
  * A row at least as tall as a touch target. The title wraps, so a large font scale never hides it.
  * The row pads itself `md` on every side, so in a card it spans the card and its ripple reaches the card edge.
- * [indent] moves the content, not the click area. [trailing] keeps its full width next to the title.
+ * [indent] moves the content, not the click area; [endIndent] does the same at the end, so a row that breaks out of
+ * side padding keeps [trailing] at the same margin as the text. [trailing] keeps its full width next to the title.
  * When that would leave the title narrower than the theme minimum, [trailing] moves to its own line below the title.
+ * The subtitle wraps without limit; [subtitleMaxLines] cuts it with an ellipsis.
  */
 @Composable
 fun FinoteListRow(
@@ -32,6 +35,8 @@ fun FinoteListRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     indent: Dp = FinoteTheme.spacing.none,
+    subtitleMaxLines: Int = Int.MAX_VALUE,
+    endIndent: Dp = FinoteTheme.spacing.none,
 ) {
     val press = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     val metrics =
@@ -45,7 +50,7 @@ fun FinoteListRow(
     Layout(
         content = {
             if (leading != null) Box(Modifier.layoutId(ListRowSlot.Leading)) { leading() }
-            RowText(title = title, subtitle = subtitle, modifier = Modifier.layoutId(ListRowSlot.Text))
+            RowText(title, subtitle, subtitleMaxLines, Modifier.layoutId(ListRowSlot.Text))
             if (trailing != null) Box(Modifier.layoutId(ListRowSlot.Trailing)) { trailing() }
         },
         modifier =
@@ -54,7 +59,7 @@ fun FinoteListRow(
                 .then(press)
                 .padding(
                     start = FinoteTheme.spacing.md + indent,
-                    end = FinoteTheme.spacing.md,
+                    end = FinoteTheme.spacing.md + endIndent,
                     top = FinoteTheme.spacing.md,
                     bottom = FinoteTheme.spacing.md,
                 ),
@@ -66,6 +71,7 @@ fun FinoteListRow(
 private fun RowText(
     title: String,
     subtitle: String?,
+    subtitleMaxLines: Int,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
@@ -79,6 +85,8 @@ private fun RowText(
                 text = subtitle,
                 color = FinoteTheme.scheme.onSurfaceVariant,
                 style = FinoteTheme.typography.rowSubtitle,
+                maxLines = subtitleMaxLines,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

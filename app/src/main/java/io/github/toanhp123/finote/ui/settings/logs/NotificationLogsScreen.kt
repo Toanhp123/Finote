@@ -4,37 +4,32 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.display.finoteRowItems
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -57,10 +52,24 @@ fun NotificationLogsRoute(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
     val copied = stringResource(R.string.logs_copied)
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             NotificationLogsEffect.Close -> {
                 onClose()
+            }
+
+            NotificationLogsEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(
+                            loadError,
+                            retryLabel,
+                        )
+                    ) {
+                        viewModel.onIntent(NotificationLogsIntent.RetryClicked)
+                    }
+                }
             }
 
             is NotificationLogsEffect.CopySample -> {
@@ -70,6 +79,11 @@ fun NotificationLogsRoute(
                 }
             }
         }
+    }
+    // A page over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(NotificationLogsIntent.Resumed)
+        onPauseOrDispose {}
     }
     NotificationLogsScreen(state, viewModel::onIntent, modifier, contentPadding)
 }
@@ -87,10 +101,25 @@ fun NotificationLogsScreen(
                 title = stringResource(R.string.settings_logs_title),
                 onBack = { onIntent(NotificationLogsIntent.BackClicked) },
             )
-            if (state.logs.isEmpty()) {
-                FinoteEmptyState(iconRes = R.drawable.ic_notifications, title = stringResource(R.string.logs_empty))
-            } else {
-                LogList(state, onIntent, contentPadding)
+            when {
+                state.isLoading -> {
+                    val side = FinoteTheme.spacing.lg
+                    FinoteSkeletonList(
+                        PaddingValues(start = side, top = contentPadding.calculateTopPadding(), end = side),
+                    )
+                }
+
+                state.hasError -> {
+                    FinoteErrorState(onRetry = { onIntent(NotificationLogsIntent.RetryClicked) })
+                }
+
+                state.logs.isEmpty() -> {
+                    FinoteEmptyState(iconRes = R.drawable.ic_notifications, title = stringResource(R.string.logs_empty))
+                }
+
+                else -> {
+                    LogList(state, onIntent, contentPadding)
+                }
             }
         }
         LogDetailSheet(state, onIntent)
@@ -103,9 +132,17 @@ private fun LogList(
     onIntent: (NotificationLogsIntent) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    // The rows are not in a card, so the row indent puts their titles at the screen margin `lg` (D2).
+    val indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
     LazyColumn(contentPadding = contentPadding) {
-        items(state.logs, key = { it.id }) { log ->
-            LogRow(log, state.bankNames[log.packageName] ?: log.packageName) {
+        finoteRowItems(
+            state.logs,
+            hasLeading = false,
+            key = { it.id },
+            indent = { indent },
+            endIndent = indent,
+        ) { log ->
+            LogRow(log, state.bankNames[log.packageName] ?: log.packageName, indent) {
                 onIntent(NotificationLogsIntent.LogClicked(log.id))
             }
         }
@@ -116,39 +153,23 @@ private fun LogList(
 private fun LogRow(
     log: NotificationLog,
     sourceName: String,
+    indent: Dp,
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val time = remember(log.receivedAt, locale) { formatShortDateTime(log.receivedAt, ZoneId.systemDefault(), locale) }
-    val muted = FinoteTheme.scheme.onSurfaceVariant
-    val small = FinoteTheme.typography.material.bodySmall
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-        ) {
-            Text(
-                text = sourceName,
-                modifier = Modifier.weight(1f),
-                color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyLarge,
-            )
-            log.parsed?.let { MoneyText(amount = it.amount, kind = moneyKindOf(it.type)) }
-        }
-        Text(text = stringResource(R.string.logs_row_meta, time, log.status.name), color = muted, style = small)
-        log.failureReason?.let { Text(text = it, color = muted, style = small) }
-        if (log.content.isNotBlank()) {
-            Text(text = log.content, color = muted, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    val meta = stringResource(R.string.logs_row_meta, time, log.status.name)
+    val lines = listOfNotNull(meta, log.failureReason, log.content.takeIf { it.isNotBlank() })
+    FinoteListRow(
+        title = sourceName,
+        subtitle = lines.joinToString("\n"),
+        trailing = log.parsed?.let { { MoneyText(amount = it.amount, kind = moneyKindOf(it.type)) } },
+        onClick = onClick,
+        indent = indent,
+        endIndent = indent,
+        // Meta, failure reason and one line of content, as before the rows moved to FinoteListRow.
+        subtitleMaxLines = 3,
+    )
 }
 
 private fun moneyKindOf(type: TransactionType) =

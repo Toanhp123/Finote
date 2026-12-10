@@ -105,9 +105,9 @@ fun FinoteNavHost(
                     settingsEntries(backStack, snackbarState, padding)
                     accountEditEntry(backStack, snackbarState, padding.page, scope)
                     categoryEditEntry(backStack, snackbarState, padding.page)
-                    keywordRuleEntries(backStack, snackbarState, padding.page)
-                    inboxEntry(backStack, snackbarState, padding.page)
-                    if (isToolsEnabled) logsEntry(backStack, snackbarState, padding.page)
+                    keywordRuleEntries(backStack, snackbarState, padding)
+                    inboxEntry(backStack, snackbarState, padding)
+                    if (isToolsEnabled) logsEntry(backStack, snackbarState, padding)
                     editorEntry(backStack)
                     bookingEntry(backStack) { scope.launch { snackbarState.show(handled) } }
                     entry<Setup> { key ->

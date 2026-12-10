@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxBannerUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.FakeFailedInboxRepository
@@ -34,7 +35,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Rule
-import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 
@@ -114,15 +114,4 @@ open class TransactionListViewModelTestBase {
         rows.forEach { fakeTx.stored[it.id] = it }
         fakeTx.transactionsFlow.value = rows.toList()
     }
-}
-
-class MutableClock(
-    var now: Instant,
-    private val zone: ZoneId,
-) : Clock() {
-    override fun getZone(): ZoneId = zone
-
-    override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
-
-    override fun instant(): Instant = now
 }

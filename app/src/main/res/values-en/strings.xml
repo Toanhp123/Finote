@@ -120,7 +120,6 @@
     <string name="tag_action_delete">Delete tag</string>
     <string name="tag_delete_confirm">Delete tag? Transactions stay as they are.</string>
     <string name="tag_more_cd">Options for %1$s</string>
-    <string name="tag_load_failed">Could not load tags</string>
     <string name="tab_overview">Overview</string>
     <string name="tab_transactions">Transactions</string>
     <string name="tab_budget">Budget</string>

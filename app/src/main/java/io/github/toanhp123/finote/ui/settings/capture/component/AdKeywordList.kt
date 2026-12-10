@@ -37,7 +37,7 @@ fun AdKeywordList(
                         text = banks.firstOrNull { it.packageName == packageName }?.bankName ?: packageName,
                         modifier = Modifier.semantics { heading() },
                         color = FinoteTheme.scheme.onSurfaceVariant,
-                        style = FinoteTheme.typography.material.labelMedium,
+                        style = FinoteTheme.typography.caption,
                     )
                 }
                 FinoteRowList(group, hasLeading = false) { keyword ->
