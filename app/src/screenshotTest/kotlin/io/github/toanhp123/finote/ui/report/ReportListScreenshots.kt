@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.report
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -96,11 +97,40 @@ private fun ReportListVietnamesePreview() =
 @Composable
 private fun ReportListEmptyPreview() = Frame(loaded(ReportFilter.ByCategory("sys_food")))
 
+// Loading: the month shows, then five row blocks inside the `lg` side margin.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun ReportListLoadingPreview() =
+    Frame(ReportListState(month = NOVEMBER, filter = ReportFilter.ByCategory("sys_food"), today = TODAY))
+
+// A failed load: the month stays, with the shared error state and its Retry.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun ReportListErrorPreview() =
+    Frame(
+        ReportListState(
+            isLoading = false,
+            hasError = true,
+            month = NOVEMBER,
+            filter = ReportFilter.ByCategory("sys_food"),
+            today = TODAY,
+        ),
+    )
+
 @Composable
 private fun Frame(state: ReportListState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            ReportListScreen(state = state, onIntent = {}, onBack = {}, modifier = Modifier.statusBarsPadding())
+            ReportListScreen(
+                state = state,
+                onIntent = {},
+                onBack = {},
+                modifier = Modifier.statusBarsPadding(),
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

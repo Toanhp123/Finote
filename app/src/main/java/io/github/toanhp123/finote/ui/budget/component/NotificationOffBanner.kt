@@ -29,7 +29,7 @@ fun NotificationOffBanner(
                 text = stringResource(R.string.budget_alerts_off),
                 modifier = Modifier.weight(1f),
                 color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyMedium,
+                style = FinoteTheme.typography.body,
             )
             FinoteButton(
                 text = stringResource(R.string.budget_alerts_on),

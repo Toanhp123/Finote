@@ -96,7 +96,7 @@ private fun Header(
             text = label,
             modifier = Modifier.weight(1f),
             color = color,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.caption,
         )
         if (onEdit != null) {
             FinoteIconButton(
@@ -142,6 +142,6 @@ private fun PerDayLine(perDay: Long) {
                 if (start >= 0) addStyle(stress, start, start + amount.length)
             },
         color = FinoteTheme.scheme.onSurfaceVariant,
-        style = FinoteTheme.typography.material.bodySmall,
+        style = FinoteTheme.typography.caption,
     )
 }

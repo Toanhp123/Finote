@@ -98,10 +98,10 @@ fun FinoteNavHost(
             entryProvider =
                 entryProvider<NavKey> {
                     // A tab keeps room for the bar and a pushed page does not, each for its whole life.
-                    overviewEntry(backStack, padding.bar)
-                    overviewPushedEntries(backStack, padding.page)
+                    overviewEntry(backStack, snackbarState, padding.bar)
+                    overviewPushedEntries(backStack, snackbarState, padding)
                     transactionsEntries(backStack, snackbarState, padding)
-                    budgetEntry(backStack, padding.bar)
+                    budgetEntry(backStack, snackbarState, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
                     accountEditEntry(backStack, snackbarState, padding.page, scope)
                     categoryEditEntry(backStack, snackbarState, padding.page)

@@ -2,85 +2,22 @@ package io.github.toanhp123.finote.ui.report
 
 import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
-import io.github.toanhp123.finote.domain.account.A
 import io.github.toanhp123.finote.domain.account.B
-import io.github.toanhp123.finote.domain.account.testAccount
-import io.github.toanhp123.finote.domain.account.tx
-import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
-import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
-import io.github.toanhp123.finote.domain.category.testCategory
-import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
-import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
-import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
-import io.github.toanhp123.finote.domain.report.usecase.ObserveReportRowsUseCase
-import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
-import io.github.toanhp123.finote.ui.common.MainDispatcherRule
-import io.github.toanhp123.finote.ui.report.logic.toNavKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ReportListViewModelTest {
-    @get:Rule
-    val mainRule = MainDispatcherRule()
-
-    private val november = YearMonth.of(2026, 11)
-    private val clock = Clock.fixed(Instant.parse("2026-12-07T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
-    private val at = Instant.parse("2026-11-03T05:00:00Z").toEpochMilli()
-    private val transactions = FakeTransactionRepository()
-    private val accounts = FakeAccountRepository()
-    private val categories = FakeCategoryRepository()
-
-    init {
-        accounts.stored[A] = testAccount(A)
-        accounts.stored[B] = testAccount(B).copy(isArchived = true)
-        categories.stored["cat-1"] = testCategory("cat-1")
-        categories.stored["cat-2"] = testCategory("cat-2", name = "Rent")
-    }
-
-    private fun TestScope.open(filter: ReportFilter): ReportListViewModel {
-        val input = ObserveReportInputUseCase(transactions, accounts, categories, clock)
-        val vm =
-            ReportListViewModel(
-                key = filter.toNavKey(november),
-                observeRows = ObserveReportRowsUseCase(input),
-                observeAccounts = ObserveAccountsUseCase(accounts),
-                observeCategories = ObserveCategoriesUseCase(categories),
-                clock = clock,
-                isDebuggable = true,
-            )
-        advanceUntilIdle()
-        return vm
-    }
-
-    private fun row(
-        id: String,
-        amount: Long,
-        category: String? = "cat-1",
-        type: TransactionType = TransactionType.EXPENSE,
-        account: String = A,
-        fee: Long = 0,
-    ): Transaction =
-        tx(type, amount, fee = fee, account = account, to = if (type == TransactionType.TRANSFER) B else null, at = at)
-            .copy(id = id, categoryId = category)
-
+class ReportListViewModelTest : ReportListViewModelTestBase() {
     @Test
     fun `shows rows and total of the filter`() =
         runTest(mainRule.dispatcher) {
@@ -158,6 +95,24 @@ class ReportListViewModelTest {
 
             assertTrue(state.hasError)
             assertFalse(state.isLoading)
+        }
+
+    @Test
+    fun `retry after a load failure shows the data`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(row("a", 10_000))
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open(ReportFilter.ByCategory("cat-1"))
+            assertTrue(vm.state.value.hasError)
+
+            transactions.failObserve = null
+            vm.onIntent(ReportListIntent.RetryClicked)
+            advanceUntilIdle()
+
+            val state = vm.state.value
+            assertFalse(state.hasError)
+            assertFalse(state.isLoading)
+            assertEquals(listOf("a"), state.rows.map { it.transaction.id })
         }
 
     @Test

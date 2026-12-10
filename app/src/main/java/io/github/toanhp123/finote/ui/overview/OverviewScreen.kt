@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,13 +34,16 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
@@ -49,6 +51,7 @@ import io.github.toanhp123.finote.ui.overview.component.BucketList
 import io.github.toanhp123.finote.ui.overview.component.MerchantList
 import io.github.toanhp123.finote.ui.overview.component.NetWorthFooter
 import io.github.toanhp123.finote.ui.overview.component.PaceCard
+import kotlinx.coroutines.launch
 import java.time.YearMonth
 
 private const val SKELETON_ROWS = 3
@@ -56,6 +59,7 @@ private const val SKELETON_ROWS = 3
 @Composable
 fun OverviewRoute(
     viewModel: OverviewViewModel,
+    snackbarState: FinoteSnackbarState,
     onOpenReport: (YearMonth, ReportFilter) -> Unit,
     onOpenNetWorth: () -> Unit,
     onAddTransaction: (TransactionType) -> Unit,
@@ -64,10 +68,24 @@ fun OverviewRoute(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is OverviewEffect.OpenReport -> onOpenReport(effect.month, effect.filter)
-            OverviewEffect.OpenNetWorth -> onOpenNetWorth()
+            is OverviewEffect.OpenReport -> {
+                onOpenReport(effect.month, effect.filter)
+            }
+
+            OverviewEffect.OpenNetWorth -> {
+                onOpenNetWorth()
+            }
+
+            OverviewEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(OverviewIntent.RetryClicked)
+                }
+            }
         }
     }
     // The month can change while the app is away; the ViewModel reads its clock again on each resume.
@@ -127,9 +145,10 @@ fun OverviewScreen(
 private enum class Content { Retry, Loading, Empty, Report }
 
 // A month the user moves to while the list is empty keeps the empty layout: the old report is still there to wait on.
+// A month that loads after an error shows the skeleton, not the error of the month before it.
 private fun contentOf(state: OverviewState): Content =
     when {
-        state.report == null && state.hasError -> Content.Retry
+        state.report == null && state.hasError && !state.isLoading -> Content.Retry
 
         state.hasTransactions == false && (!state.isLoading || state.report != null) -> Content.Empty
 
@@ -198,21 +217,11 @@ private fun OverviewList(
 }
 
 private fun LazyListScope.retryItem(onIntent: (OverviewIntent) -> Unit) {
-    item(key = "error") {
-        FinoteEmptyState(
-            iconRes = R.drawable.ic_receipt_long,
-            title = stringResource(R.string.transactions_error),
-            action = {
-                FinoteButton(
-                    text = stringResource(R.string.action_retry),
-                    onClick = { onIntent(OverviewIntent.RetryClicked) },
-                )
-            },
-        )
-    }
+    item(key = "error") { FinoteErrorState(onRetry = { onIntent(OverviewIntent.RetryClicked) }) }
 }
 
-// The hero card is drawn invisibly under its skeleton, so the placeholder is as tall as the card that replaces it.
+// The hero card is drawn invisibly under its skeleton, so the block is as tall as the card that replaces it, whatever
+// its net worth row and font scale. The rows under it take the side margin the cards draw (`side`).
 private fun LazyListScope.loadingItems(
     state: OverviewState,
     side: Modifier,
@@ -223,7 +232,9 @@ private fun LazyListScope.loadingItems(
             FinoteSkeleton(Modifier.matchParentSize(), FinoteTheme.shapes.xl)
         }
     }
-    item(key = "loading") { LoadingBlocks(side) }
+    item(key = "loading") {
+        FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg), rows = SKELETON_ROWS)
+    }
 }
 
 // No row at all: the card sits at zero, and nothing offers a second action next to the one the state has.
@@ -369,13 +380,5 @@ private fun ActionButtons(
                 placeables[1].place(0, placeables[0].height + gapPx)
             }
         }
-    }
-}
-
-@Composable
-private fun LoadingBlocks(modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-        FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.chartHeight))
-        repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
     }
 }

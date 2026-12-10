@@ -156,11 +156,6 @@ class DesignSystemKonsistTest {
         /** Paths relative to `ui/`. Screen branches remove their entries as they move to text roles. */
         val materialStyleAllowlist: Set<String> =
             setOf(
-                "budget/BudgetScreen.kt",
-                "budget/component/BudgetRow.kt",
-                "budget/component/BudgetSmallPrint.kt",
-                "budget/component/BudgetTotalCard.kt",
-                "budget/component/NotificationOffBanner.kt",
                 "budgetedit/component/BudgetForm.kt",
                 "budgetedit/component/ThresholdChips.kt",
                 "cashentry/component/AmountDisplay.kt",
@@ -173,11 +168,6 @@ class DesignSystemKonsistTest {
                 "cashentry/component/RuleOfferPage.kt",
                 "cashentry/component/Selectors.kt",
                 "cashentry/component/SourceNotificationBlock.kt",
-                "networth/component/NetWorthMonthRow.kt",
-                "overview/component/BucketList.kt",
-                "overview/component/NetWorthFooter.kt",
-                "overview/component/PaceCard.kt",
-                "report/ReportListScreen.kt",
                 "search/component/AccountPickerSheet.kt",
                 "search/component/CategoryPickerSheet.kt",
                 "search/component/SearchTotalLine.kt",

@@ -108,6 +108,17 @@ class BudgetScreenTest {
     }
 
     @Test
+    fun `a load error shows the shared error text and Retry sends the intent`() {
+        val intents = mutableListOf<BudgetIntent>()
+        show(start.copy(isLoading = false, hasError = true), onIntent = { intents += it })
+
+        rule.onNodeWithText(text(R.string.load_error)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.action_retry)).performClick()
+
+        assertEquals(listOf(BudgetIntent.RetryClicked), intents)
+    }
+
+    @Test
     fun `month change keeps the total card`() {
         show(populated.copy(isLoading = true))
 

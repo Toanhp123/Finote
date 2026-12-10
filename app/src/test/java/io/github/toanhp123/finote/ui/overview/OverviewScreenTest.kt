@@ -169,6 +169,40 @@ class OverviewScreenTest {
     }
 
     @Test
+    fun `load error shows the shared error text and Retry sends RetryClicked`() {
+        val intents = mutableListOf<OverviewIntent>()
+        show(start.copy(isLoading = false, hasError = true), onIntent = { intents += it })
+
+        rule.onNodeWithText(text(R.string.load_error)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.action_retry)).performClick()
+
+        assertEquals(listOf<OverviewIntent>(OverviewIntent.RetryClicked), intents)
+    }
+
+    @Test
+    fun `first load shows the hero skeleton and three rows, all inside the side margin`() {
+        var inset = Dp.Unspecified
+        rule.setContent {
+            FinoteTheme {
+                inset = FinoteTheme.spacing.lg
+                OverviewScreen(state = populated.copy(report = null, isLoading = true), onIntent = {})
+            }
+        }
+
+        val skeletons = rule.onAllNodesWithTag(SKELETON_TAG)
+        skeletons.assertCountEquals(4)
+        repeat(4) { assertEquals(inset.value, skeletons[it].getUnclippedBoundsInRoot().left.value, 0.5f) }
+    }
+
+    @Test
+    fun `moving from an error to another month shows the skeleton until it answers`() {
+        show(start.copy(isLoading = true, hasError = true, hasTransactions = true))
+
+        rule.onNodeWithText(text(R.string.load_error)).assertDoesNotExist()
+        rule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(4)
+    }
+
+    @Test
     fun `month change keeps the hero card`() {
         show(populated.copy(isLoading = true))
 
@@ -184,7 +218,7 @@ class OverviewScreenTest {
         var state by mutableStateOf(populated.copy(report = null, isLoading = true))
         rule.setContent {
             FinoteTheme {
-                inset = FinoteTheme.spacing.lg
+                inset = FinoteTheme.spacing.md
                 OverviewScreen(state = state, onIntent = {})
             }
         }

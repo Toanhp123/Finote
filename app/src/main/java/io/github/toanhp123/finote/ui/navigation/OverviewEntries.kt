@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.networth.NetWorthRoute
 import io.github.toanhp123.finote.ui.overview.OverviewRoute
 import io.github.toanhp123.finote.ui.report.ReportListRoute
@@ -14,11 +16,13 @@ import io.github.toanhp123.finote.ui.report.logic.toNavKey
 /** The Overview tab. A tap on a bucket or merchant opens the rows behind that number. */
 internal fun EntryProviderScope<NavKey>.overviewEntry(
     backStack: MutableList<NavKey>,
+    snackbarState: FinoteSnackbarState,
     padding: PaddingValues,
 ) {
     entry<Overview> {
         OverviewRoute(
             viewModel = hiltViewModel(),
+            snackbarState = snackbarState,
             // A second tap while a report list is on top does nothing, so a double tap cannot stack it.
             onOpenReport = { month, filter ->
                 if (backStack.lastOrNull() !is ReportList) backStack.add(filter.toNavKey(month))
@@ -36,16 +40,18 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
 /** The screens pushed on top of Overview. One call keeps `FinoteNavHost` inside its line limit. */
 internal fun EntryProviderScope<NavKey>.overviewPushedEntries(
     backStack: MutableList<NavKey>,
-    padding: PaddingValues,
+    snackbarState: FinoteSnackbarState,
+    padding: ScaffoldPadding,
 ) {
-    reportListEntry(backStack, padding)
-    netWorthEntry(backStack, padding)
+    reportListEntry(backStack, snackbarState, padding)
+    netWorthEntry(backStack, snackbarState, padding)
 }
 
 /** The rows behind one Overview amount, pushed on top of Overview; a row opens the edit sheet. */
 private fun EntryProviderScope<NavKey>.reportListEntry(
     backStack: MutableList<NavKey>,
-    padding: PaddingValues,
+    snackbarState: FinoteSnackbarState,
+    padding: ScaffoldPadding,
 ) {
     entry<ReportList>(clazzContentKey = { it.contentKey() }) { key ->
         ReportListRoute(
@@ -53,9 +59,10 @@ private fun EntryProviderScope<NavKey>.reportListEntry(
                 hiltViewModel<ReportListViewModel, ReportListViewModel.Factory>(
                     creationCallback = { it.create(key) },
                 ),
+            snackbarState = snackbarState,
             onOpenEditor = { id -> openEditor(backStack, id) },
             onClose = { backStack.remove(key) },
-            contentPadding = padding,
+            contentPadding = padding.list,
         )
     }
 }
@@ -63,13 +70,15 @@ private fun EntryProviderScope<NavKey>.reportListEntry(
 /** The net worth screen, pushed on top of Overview. */
 private fun EntryProviderScope<NavKey>.netWorthEntry(
     backStack: MutableList<NavKey>,
-    padding: PaddingValues,
+    snackbarState: FinoteSnackbarState,
+    padding: ScaffoldPadding,
 ) {
     entry<NetWorth> {
         NetWorthRoute(
             viewModel = hiltViewModel(),
+            snackbarState = snackbarState,
             onClose = { backStack.remove(NetWorth) },
-            contentPadding = padding,
+            contentPadding = padding.list,
         )
     }
 }

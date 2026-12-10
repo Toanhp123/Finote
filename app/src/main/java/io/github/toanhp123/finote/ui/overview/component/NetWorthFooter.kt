@@ -62,7 +62,7 @@ private fun ShownRow(
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .padding(FinoteTheme.spacing.lg),
+                .padding(FinoteTheme.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically,
@@ -70,7 +70,7 @@ private fun ShownRow(
         Text(
             text = stringResource(R.string.net_worth_title),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.caption,
         )
         MoneyText(amount = total, kind = MoneyKind.Neutral, shrinkToFit = true)
         // Compact: the label already says what the figure is, and one line keeps the row as tall as its placeholder.
@@ -92,7 +92,7 @@ private fun Placeholder(modifier: Modifier = Modifier) {
                 .testTag(NET_WORTH_PLACEHOLDER_TAG)
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .padding(FinoteTheme.spacing.lg),
+                .padding(FinoteTheme.spacing.md),
     ) {
         FinoteSkeleton(Modifier.fillMaxWidth(PLACEHOLDER_WIDTH).height(line))
     }

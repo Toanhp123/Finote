@@ -499,7 +499,6 @@
     <string name="net_worth_range_12">12 tháng</string>
     <string name="net_worth_range_all">Tất cả</string>
     <string name="net_worth_chart_cd">Tài sản ròng từ %1$s đến %2$s</string>
-    <string name="net_worth_error">Không tải được tài sản ròng</string>
     <string name="net_worth_empty">Chưa có tài khoản nào được tính vào tài sản ròng</string>
     <string name="search_title">Tìm giao dịch</string>
     <string name="search_time">Thời gian</string>

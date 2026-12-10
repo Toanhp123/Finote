@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.networth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -80,7 +81,13 @@ private fun NetWorthVietnamesePreview() = Frame(loaded(series(LONG_MONTHS) { 40_
 private fun Frame(state: NetWorthState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            NetWorthScreen(state = state, onIntent = {}, modifier = Modifier.statusBarsPadding())
+            NetWorthScreen(
+                state = state,
+                onIntent = {},
+                modifier = Modifier.statusBarsPadding(),
+                // What `ScaffoldPadding.list` hands a pushed list screen.
+                contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
+            )
         }
     }
 }

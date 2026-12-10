@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.B
 import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -101,6 +102,28 @@ class ReportListScreenTest {
         // The summary total and the row both read 3.300.
         rule.onAllNodesWithText("3.300", substring = true).assertCountEquals(2)
         rule.onAllNodesWithText("500.000", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a category name stays in the title after a reload failure`() {
+        val food = testCategory("cat-1", name = "Food")
+        show(
+            state(row("a", today)).copy(
+                hasError = true,
+                filter = ReportFilter.ByCategory("cat-1"),
+                categoriesById = mapOf(food.id to food),
+            ),
+        )
+
+        rule.onNodeWithText("Food").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.transactions_uncategorized)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a first load that failed shows no category title`() {
+        show(state().copy(hasError = true, filter = ReportFilter.ByCategory("cat-1")))
+
+        rule.onNodeWithText(context.getString(R.string.transactions_uncategorized)).assertDoesNotExist()
     }
 
     @Test

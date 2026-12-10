@@ -115,9 +115,9 @@ private fun OverviewNetWorthNegativePreview() =
 @Composable
 private fun OverviewNetWorthLoadingPreview() = Frame(populated().copy(netWorth = NetWorthCardUi.Loading))
 
-// The first load: no figure yet, so the card and the blocks are skeletons under the month header.
+// The first load: no figure yet, so the hero card and three rows are skeletons under the month header.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
 private fun OverviewLoadingPreview() =
     Frame(OverviewState(month = NOVEMBER, currentMonth = NOVEMBER, hasTransactions = true))
@@ -128,9 +128,9 @@ private fun OverviewLoadingPreview() =
 @Composable
 private fun OverviewMonthChangePreview() = Frame(populated().copy(isLoading = true, month = NOVEMBER.minusMonths(1)))
 
-// A storage error before the first answer: only the month header and Retry.
+// A storage error before the first answer: only the month header and the error state with Retry.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
 private fun OverviewFirstErrorPreview() =
     Frame(OverviewState(isLoading = false, hasError = true, month = NOVEMBER, currentMonth = NOVEMBER))

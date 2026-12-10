@@ -70,4 +70,7 @@ sealed interface BudgetEffect {
     data class OpenEditor(
         val key: EditBudget,
     ) : BudgetEffect
+
+    /** A reload failed while the month on screen kept its data: the screen offers a Retry in a snackbar. */
+    data object LoadFailed : BudgetEffect
 }

@@ -168,7 +168,7 @@ private fun StateWord(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Text(text = text, modifier = modifier, color = color, style = FinoteTheme.typography.material.labelLarge)
+    Text(text = text, modifier = modifier, color = color, style = FinoteTheme.typography.rowSubtitle)
 }
 
 @Composable

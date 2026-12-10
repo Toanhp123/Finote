@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.PHONE
+import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
@@ -75,9 +76,15 @@ private fun BudgetBannerPreview() = Frame(state(rows = listOf(food(spent = 900_0
 private fun BudgetEmptyPreview() = Frame(state(rows = emptyList(), total = null, isAddEnabled = true))
 
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@ScreenPreviews
 @Composable
 private fun BudgetLoadingPreview() = Frame(BudgetState(NOVEMBER, NOVEMBER, TODAY))
+
+// A failed first load: the month switcher stays, the shared error state with Retry fills the rest.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun BudgetErrorPreview() = Frame(BudgetState(NOVEMBER, NOVEMBER, TODAY, isLoading = false, hasError = true))
 
 // A past month: no add button, no edit buttons, the next-month button is on.
 @PreviewTest

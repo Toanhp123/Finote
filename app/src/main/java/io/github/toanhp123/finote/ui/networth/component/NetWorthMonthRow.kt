@@ -37,7 +37,7 @@ fun NetWorthMonthRow(
         Text(
             text = formatMonthYear(month.month, locale),
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyLarge,
+            style = FinoteTheme.typography.rowTitle,
         )
         MoneyText(amount = month.total, kind = MoneyKind.Neutral)
         month.change?.let { NetWorthChangeLine(change = it, isCompact = true) }

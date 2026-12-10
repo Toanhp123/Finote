@@ -94,7 +94,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `MerchantMonogram` | `(name, modifier)` | A round 40dp tile with the first letter or digit of a merchant name, uppercase; a name that starts with neither shows the store icon. The color is a `CategoryPalette` color picked by a stable hash of the lowercased name, tile and letter derived like `CategoryIcon` so dark mode works. Only for merchants (Overview's top merchants); a transaction row keeps its category or type icon. The row title names the merchant, so the tile has no description |
 | `CategoryIcon` | `(iconRes, colorArgb, contentDescription?, modifier)` | Category or account tile |
 | `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. `moneyString(amount, kind): String` in the same file is its twin for an amount inside a translated sentence, where word order differs per locale (P2); the two are the only callers of `formatMoney`. From `amountMedium` up the dong sign is small (`currencySign`) and in `onSurfaceVariant`; `amountSmall` keeps it full size. `shrinkToFit` shrinks down to 50% for large balances; past that floor the text clips |
-| `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action |
+| `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action. A snackbar without an action is short; one with an action (the load-error Retry) stays until the user acts or leaves the screen |
 | `FinoteEmptyState` | `(iconRes, title, modifier, message?, action?)` | A list or screen with no data |
 | `FinoteErrorState` | `(onRetry, modifier)` | A load that failed: `FinoteEmptyState` with `ic_error`, the text `load_error` and a Retry button (`action_retry`). Every screen that can fail to load uses it |
 | `FinoteSkeleton` | `(modifier, shape)` | Placeholder block while data loads |
@@ -199,6 +199,7 @@ Binds every screen. Use the token of the tier, not the nearest number.
 | Screen side margin | `lg` 16 | every screen |
 | Section heading and its card | `sm` 8 | `FinoteSection`, Budget categories |
 | Field label and its control | `xs` 4 | "Category" label over chips |
+| Chart legend | `md` 12 between entries; `xs` 4 from swatch to label and between wrapped rows | `PaceCard` |
 | Between fields of one form group | `lg` 16 | every form screen and form sheet |
 | Between groups of a form (the fields, a section of rows, a danger action) | `xl` 24 | `FinoteForm` spaces its children at this tier |
 | Children of a dialog's `content` slot | `md` 12 | the gap `FinoteDialog` puts between its own parts |
@@ -245,13 +246,13 @@ Binds every screen. Use the token of the tier, not the nearest number.
 | Loading | `FinoteSkeletonList`: 5 rows by default, 3 under a hero or chart skeleton. A list of cards passes the card height; every skeleton list passes the side padding its real rows or cards draw (`PaddingValues(horizontal = lg)` for a row list; none when it sits inside a list whose `contentPadding` already holds the margin); Budget uses row blocks (its categories are rows in one card). A screen whose first block is not a row (a chart, a hero card) draws its own block skeleton first. A form keeps one block per field, not a list |
 | Empty | `FinoteEmptyState`. In a `LazyColumn` it is one item; outside a list it is centered in the space left |
 | Load error | `FinoteErrorState(onRetry)`: always with Retry, text `load_error` in all four `strings.xml`. A retry restarts the load as Budget does (a `retry` flow re-collected). No per-screen error string |
-| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action |
+| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action; it stays until the user acts or leaves the screen (M3: a snackbar with an action never times out). Every screen with a same-key reload applies it: Budget, Overview, NetWorth, Report (a fixed key: its failure after the first load is a reload), Transactions, Tags |
 | Load fails, new key (a new month or filter) | `FinoteErrorState`, never the old key's data under the new title |
 
 | Screens | Today | The screen branch |
 |---|---|---|
-| Budget, NetWorth, Overview, Transactions | retry already | move to `FinoteErrorState` |
-| Search, Report, Tags | show an error with no retry | get a retry intent (Tags also gets the same-key snackbar) |
+| Budget, NetWorth, Overview, Transactions | retry already | move to `FinoteErrorState`; Budget, NetWorth, Overview also get the same-key snackbar |
+| Search, Report, Tags | show an error with no retry | get a retry intent (Report and Tags also get the same-key snackbar) |
 | Accounts, Categories, Inbox, Capture, KeywordRules, Logs | swallow the failure and show the empty state | get an error state and a retry intent |
 | CashEntry (closes on failure), BudgetEdit (hides), KeywordRuleEdit (closes), Settings (loads only hints) | exempt | none |
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -24,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,13 +47,15 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.notification.areBudgetAlertsEnabled
@@ -62,12 +64,14 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
 import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
+import kotlinx.coroutines.launch
 
 private const val SKELETON_ROWS = 3
 
 @Composable
 fun BudgetRoute(
     viewModel: BudgetViewModel,
+    snackbarState: FinoteSnackbarState,
     onOpenReport: (ReportList) -> Unit,
     onOpenEditor: (EditBudget) -> Unit,
     modifier: Modifier = Modifier,
@@ -76,11 +80,25 @@ fun BudgetRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     var isAlertsEnabled by remember { mutableStateOf(areBudgetAlertsEnabled(context)) }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is BudgetEffect.OpenReport -> onOpenReport(effect.key)
-            is BudgetEffect.OpenEditor -> onOpenEditor(effect.key)
+            is BudgetEffect.OpenReport -> {
+                onOpenReport(effect.key)
+            }
+
+            is BudgetEffect.OpenEditor -> {
+                onOpenEditor(effect.key)
+            }
+
+            BudgetEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(BudgetIntent.RetryClicked)
+                }
+            }
         }
     }
     // The day can change and the user can flip the alert setting while the app is away.
@@ -204,7 +222,7 @@ private fun BudgetList(
             )
         }
         when (contentOf(state, hasAnswer)) {
-            Content.Loading -> loadingItems(side)
+            Content.Loading -> loadingItems()
             Content.Retry -> retryItem(onIntent)
             Content.Empty -> emptyItem(state, onIntent)
             Content.Cards -> cardItems(state, onIntent, side, side.graphicsLayer { alpha = staleAlpha.value })
@@ -213,18 +231,7 @@ private fun BudgetList(
 }
 
 private fun LazyListScope.retryItem(onIntent: (BudgetIntent) -> Unit) {
-    item(key = "error") {
-        FinoteEmptyState(
-            iconRes = R.drawable.ic_pie_chart,
-            title = stringResource(R.string.transactions_error),
-            action = {
-                FinoteButton(
-                    text = stringResource(R.string.action_retry),
-                    onClick = { onIntent(BudgetIntent.RetryClicked) },
-                )
-            },
-        )
-    }
+    item(key = "error") { FinoteErrorState(onRetry = { onIntent(BudgetIntent.RetryClicked) }) }
 }
 
 private fun LazyListScope.emptyItem(
@@ -251,11 +258,10 @@ private fun LazyListScope.emptyItem(
     }
 }
 
-private fun LazyListScope.loadingItems(side: Modifier) {
+// The cards draw the side margin `lg` themselves, so the skeleton rows take it too.
+private fun LazyListScope.loadingItems() {
     item(key = "loading") {
-        Column(modifier = side, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-            repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
-        }
+        FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg), rows = SKELETON_ROWS)
     }
 }
 
@@ -343,6 +349,6 @@ private fun MarkerHint(modifier: Modifier = Modifier) {
         text = stringResource(R.string.budget_marker_hint),
         modifier = modifier,
         color = FinoteTheme.scheme.onSurfaceVariant,
-        style = FinoteTheme.typography.material.labelSmall,
+        style = FinoteTheme.typography.caption,
     )
 }

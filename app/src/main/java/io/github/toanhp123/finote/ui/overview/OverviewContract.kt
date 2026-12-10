@@ -73,4 +73,7 @@ sealed interface OverviewEffect {
         val month: YearMonth,
         val filter: ReportFilter,
     ) : OverviewEffect
+
+    /** A reload failed while the month on screen kept its data: the screen offers a Retry in a snackbar. */
+    data object LoadFailed : OverviewEffect
 }

@@ -28,7 +28,7 @@ fun BudgetSmallPrint(
     between: (@Composable () -> Unit)? = null,
 ) {
     val gap = Arrangement.spacedBy(FinoteTheme.spacing.xs)
-    val label = FinoteTheme.typography.material.labelSmall
+    val label = FinoteTheme.typography.caption
     val color = FinoteTheme.scheme.onSurfaceVariant
     // An amount at the size of its label, so a line of small print does not mix two sizes.
     val amount =

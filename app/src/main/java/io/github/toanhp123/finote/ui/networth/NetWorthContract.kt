@@ -46,4 +46,7 @@ sealed interface NetWorthIntent {
 
 sealed interface NetWorthEffect {
     data object Close : NetWorthEffect
+
+    /** A reload failed while the series on screen kept its data: the screen offers a Retry in a snackbar. */
+    data object LoadFailed : NetWorthEffect
 }

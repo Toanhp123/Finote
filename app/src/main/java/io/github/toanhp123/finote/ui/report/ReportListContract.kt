@@ -32,6 +32,12 @@ data class ReportListState(
 }
 
 sealed interface ReportListIntent {
+    /** The screen came to the front; a rebuild may have cancelled the Retry snackbar of a failed reload. */
+    data object Resumed : ReportListIntent
+
+    /** The user asked to load the list again after a storage error. */
+    data object RetryClicked : ReportListIntent
+
     data class RowClicked(
         val id: String,
     ) : ReportListIntent
@@ -41,4 +47,7 @@ sealed interface ReportListEffect {
     data class OpenEditor(
         val id: String,
     ) : ReportListEffect
+
+    /** A reload failed while the rows on screen kept their data: the screen offers a Retry in a snackbar. */
+    data object LoadFailed : ReportListEffect
 }

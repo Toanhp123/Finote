@@ -54,7 +54,7 @@ fun BalanceHeroCard(
                 .hairlineBorder(FinoteTheme.shapes.xl),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.lg),
+            modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         ) {
             Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)

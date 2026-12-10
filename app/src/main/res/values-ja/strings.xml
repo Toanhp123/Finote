@@ -476,7 +476,6 @@
     <string name="net_worth_range_12">12か月</string>
     <string name="net_worth_range_all">すべて</string>
     <string name="net_worth_chart_cd">純資産(%1$s〜%2$s)</string>
-    <string name="net_worth_error">純資産を読み込めませんでした</string>
     <string name="net_worth_empty">純資産に含まれる口座がありません</string>
     <string name="search_title">取引を検索</string>
     <string name="search_time">期間</string>

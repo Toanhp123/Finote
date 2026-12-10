@@ -61,7 +61,7 @@ fun BucketList(
                 Text(
                     text = stringResource(R.string.overview_buckets_empty),
                     color = FinoteTheme.scheme.onSurfaceVariant,
-                    style = FinoteTheme.typography.material.bodyMedium,
+                    style = FinoteTheme.typography.body,
                 )
             }
         } else {
@@ -127,7 +127,7 @@ private fun BucketRow(
                         Text(
                             text = stringResource(R.string.overview_share, share),
                             color = FinoteTheme.scheme.onSurfaceVariant,
-                            style = FinoteTheme.typography.material.labelSmall,
+                            style = FinoteTheme.typography.caption,
                         )
                     }
                 }

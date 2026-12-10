@@ -476,7 +476,6 @@
     <string name="net_worth_range_12">12 个月</string>
     <string name="net_worth_range_all">全部</string>
     <string name="net_worth_chart_cd">净资产(%1$s至%2$s)</string>
-    <string name="net_worth_error">无法加载净资产</string>
     <string name="net_worth_empty">没有计入净资产的账户</string>
     <string name="search_title">搜索交易</string>
     <string name="search_time">时间</string>

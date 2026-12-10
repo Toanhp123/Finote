@@ -9,8 +9,10 @@ import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
+import io.github.toanhp123.finote.domain.category.usecase.GatedCategories
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
@@ -47,9 +49,12 @@ class BudgetViewModelTest {
     private val categories = FakeCategoryRepository()
     private val transactions = FakeTransactionRepository()
 
-    private fun TestScope.open(handle: SavedStateHandle = SavedStateHandle()): BudgetViewModel {
+    private fun TestScope.open(
+        handle: SavedStateHandle = SavedStateHandle(),
+        categoryRepository: CategoryRepository = categories,
+    ): BudgetViewModel {
         val reportInput =
-            ObserveReportInputUseCase(transactions, FakeAccountRepository(), categories, clock)
+            ObserveReportInputUseCase(transactions, FakeAccountRepository(), categoryRepository, clock)
         return BudgetViewModel(
             savedStateHandle = handle,
             observeBudgetMonth =
@@ -59,7 +64,7 @@ class BudgetViewModelTest {
                     reportInput,
                     clock,
                 ),
-            observeCategories = ObserveCategoriesUseCase(categories),
+            observeCategories = ObserveCategoriesUseCase(categoryRepository),
             clock = clock,
             isDebuggable = true,
         ).also { advanceUntilIdle() }
@@ -237,6 +242,282 @@ class BudgetViewModelTest {
 
             assertFalse(vm.state.value.hasError)
             assertEquals(1, vm.state.value.rows.size)
+        }
+
+    // The day rolls on inside the same month, so the resume subscribes the month again and storage fails.
+    private fun TestScope.failSameMonthReload(vm: BudgetViewModel) {
+        transactions.failObserve = StorageException(SQLiteException("disk"))
+        clock.now = Instant.parse("2026-11-16T05:00:00Z")
+        vm.onIntent(BudgetIntent.Resumed)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `failed load of a new month shows the error state, not the old month`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+            assertEquals(1, vm.state.value.rows.size)
+
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            vm.onIntent(BudgetIntent.PreviousMonth)
+            advanceUntilIdle()
+
+            assertEquals(october, vm.state.value.month)
+            assertTrue(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+            assertTrue(
+                vm.state.value.rows
+                    .isEmpty(),
+            )
+            vm.effects.test { expectNoEvents() }
+        }
+
+    @Test
+    fun `same-month reload failure keeps the data and sends LoadFailed`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+
+                assertEquals(1, vm.state.value.rows.size)
+                assertFalse(vm.state.value.hasError)
+                assertFalse(vm.state.value.isLoading)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+            }
+        }
+
+    @Test
+    fun `categories flow failure after data keeps the rows`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                categories.failObserve = StorageException(SQLiteException("disk"))
+                categories.notifyChanged()
+                advanceUntilIdle()
+
+                assertEquals(1, vm.state.value.rows.size)
+                assertFalse(vm.state.value.hasError)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+            }
+        }
+
+    @Test
+    fun `snackbar retry after LoadFailed re-subscribes and shows fresh data`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+                assertEquals(1, vm.state.value.rows.size)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+                val subscriptions = transactions.observedAccountIds.size
+
+                transactions.failObserve = null
+                categories.stored["rent"] = testCategory("rent")
+                budgets.stored["b2"] = testBudget("b2", november, "rent")
+                vm.onIntent(BudgetIntent.RetryClicked)
+                advanceUntilIdle()
+
+                assertTrue(transactions.observedAccountIds.size > subscriptions)
+                assertEquals(2, vm.state.value.rows.size)
+                assertFalse(vm.state.value.hasError)
+                assertFalse(vm.state.value.isLoading)
+            }
+        }
+
+    @Test
+    fun `snackbar retry that fails again keeps the data and sends LoadFailed`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+
+                // Storage still fails: the Retry runs again, and the rows on screen must stay.
+                vm.onIntent(BudgetIntent.RetryClicked)
+                advanceUntilIdle()
+
+                assertEquals(1, vm.state.value.rows.size)
+                assertFalse(vm.state.value.hasError)
+                assertFalse(vm.state.value.isLoading)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+            }
+        }
+
+    @Test
+    fun `resume after an unused LoadFailed restarts the load and shows fresh data`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+
+                // A page opened over the screen cancelled the snackbar; the user comes back with no Retry pressed.
+                transactions.failObserve = null
+                categories.stored["rent"] = testCategory("rent")
+                budgets.stored["b2"] = testBudget("b2", november, "rent")
+                vm.onIntent(BudgetIntent.Resumed)
+                advanceUntilIdle()
+
+                assertEquals(2, vm.state.value.rows.size)
+                assertFalse(vm.state.value.hasError)
+                assertFalse(vm.state.value.isLoading)
+            }
+        }
+
+    @Test
+    fun `resume restart that fails again keeps the data and sends LoadFailed`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+
+                // Storage still fails when the user comes back.
+                vm.onIntent(BudgetIntent.Resumed)
+                advanceUntilIdle()
+
+                assertEquals(1, vm.state.value.rows.size)
+                assertFalse(vm.state.value.hasError)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+            }
+        }
+
+    @Test
+    fun `moving to another month after a kept-data failure shows that month, not the old rows`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            categories.stored["rent"] = testCategory("rent")
+            setUp(november, "b1" to "food")
+            setUp(october, "b2" to "rent")
+            val vm = open()
+
+            vm.effects.test {
+                categories.failObserve = StorageException(SQLiteException("disk"))
+                categories.notifyChanged()
+                advanceUntilIdle()
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+
+                categories.failObserve = null
+                vm.onIntent(BudgetIntent.PreviousMonth)
+                advanceUntilIdle()
+
+                assertEquals(october, vm.state.value.month)
+                assertFalse(vm.state.value.isLoading)
+                assertFalse(vm.state.value.hasError)
+                assertEquals(
+                    listOf("rent"),
+                    vm.state.value.rows
+                        .map { it.category.id },
+                )
+            }
+        }
+
+    @Test
+    fun `moving to another month after a failed first load shows that month`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["rent"] = testCategory("rent")
+            setUp(october, "b2" to "rent")
+            categories.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            categories.failObserve = null
+            vm.onIntent(BudgetIntent.PreviousMonth)
+            advanceUntilIdle()
+
+            assertEquals(october, vm.state.value.month)
+            assertFalse(vm.state.value.isLoading)
+            assertFalse(vm.state.value.hasError)
+            assertEquals(
+                listOf("rent"),
+                vm.state.value.rows
+                    .map { it.category.id },
+            )
+        }
+
+    @Test
+    fun `a new attempt that fails after an unused LoadFailed sends LoadFailed again`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+
+                // The snackbar timed out: no Retry. The next day re-subscribes the month and storage still fails.
+                clock.now = Instant.parse("2026-11-17T05:00:00Z")
+                vm.onIntent(BudgetIntent.Resumed)
+                advanceUntilIdle()
+
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+            }
+        }
+
+    @Test
+    fun `one failure that reaches both catches sends LoadFailed once`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val gated = GatedCategories(categories)
+            val vm = open(categoryRepository = gated)
+            // [0] is the screen's own list, [1] the one read inside the budget month.
+            assertEquals(2, gated.failures.size)
+
+            vm.effects.test {
+                // The budget month fails first and the screen's list after it: the order that used to send two.
+                gated.failures[1].complete(Unit)
+                advanceUntilIdle()
+                gated.failures[0].complete(Unit)
+                advanceUntilIdle()
+
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `a categories change after LoadFailed keeps the snackbar retry working`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.effects.test {
+                failSameMonthReload(vm)
+                assertEquals(BudgetEffect.LoadFailed, awaitItem())
+
+                categories.stored["rent"] = testCategory("rent")
+                categories.notifyChanged()
+                advanceUntilIdle()
+                transactions.failObserve = null
+                budgets.stored["b2"] = testBudget("b2", november, "rent")
+                vm.onIntent(BudgetIntent.RetryClicked)
+                advanceUntilIdle()
+
+                assertEquals(2, vm.state.value.rows.size)
+            }
         }
 
     @Test

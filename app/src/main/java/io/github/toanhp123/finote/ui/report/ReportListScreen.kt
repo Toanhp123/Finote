@@ -5,18 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
@@ -24,12 +25,14 @@ import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
 import io.github.toanhp123.finote.ui.common.format.iconRes
@@ -39,24 +42,38 @@ import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
 import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
-
-private const val SKELETON_ROWS = 4
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReportListRoute(
     viewModel: ReportListViewModel,
+    snackbarState: FinoteSnackbarState,
     onOpenEditor: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is ReportListEffect.OpenEditor -> {
                 onOpenEditor(effect.id)
             }
+
+            ReportListEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(ReportListIntent.RetryClicked)
+                }
+            }
         }
+    }
+    // A rebuild cancels the snackbar above; the ViewModel restarts a load that ended on a kept-data failure.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(ReportListIntent.Resumed)
+        onPauseOrDispose {}
     }
     ReportListScreen(
         state = state,
@@ -78,14 +95,16 @@ fun ReportListScreen(
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(title = state.title(), onBack = onBack)
         // In the list the summary is its first item, so it scrolls away with the rows at a large font.
-        if (state.isLoading || state.hasError || state.rows.isEmpty()) Summary(state)
+        if (state.isLoading || state.hasError || state.rows.isEmpty()) {
+            Summary(state, Modifier.padding(top = contentPadding.calculateTopPadding()))
+        }
         when {
             state.isLoading -> {
-                LoadingRows()
+                FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg))
             }
 
             state.hasError -> {
-                FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.transactions_error))
+                FinoteErrorState(onRetry = { onIntent(ReportListIntent.RetryClicked) })
             }
 
             state.rows.isEmpty() -> {
@@ -103,13 +122,10 @@ fun ReportListScreen(
 private fun ReportListState.title(): String =
     when (val shown = filter) {
         is ReportFilter.ByCategory -> {
-            // Until the categories load there is no name yet; the uncategorized fallback would read as a wrong title.
-            if (isLoading) {
-                ""
-            } else {
-                categoriesById[shown.categoryId]?.let { displayName(it.name, it.nameKey) }
-                    ?: stringResource(R.string.transactions_uncategorized)
-            }
+            // A name the state holds stays through a reload failure. With none yet (loading, or a first load that
+            // failed) the title is blank: the uncategorized fallback would read as a wrong title.
+            categoriesById[shown.categoryId]?.let { displayName(it.name, it.nameKey) }
+                ?: if (isLoading || hasError) "" else stringResource(R.string.transactions_uncategorized)
         }
 
         ReportFilter.Uncategorized -> {
@@ -134,18 +150,21 @@ private fun ReportListState.title(): String =
  * neither squeezes the other.
  */
 @Composable
-private fun Summary(state: ReportListState) {
+private fun Summary(
+    state: ReportListState,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
-                .padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm),
+                .padding(start = FinoteTheme.spacing.lg, end = FinoteTheme.spacing.lg, bottom = FinoteTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
         Text(
             text = formatMonthYear(state.month, LocalConfiguration.current.locales[0]),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyMedium,
+            style = FinoteTheme.typography.body,
         )
         if (!state.isLoading && !state.hasError) {
             val (amount, kind) = moneyOf(state.total)
@@ -156,16 +175,6 @@ private fun Summary(state: ReportListState) {
                 shrinkToFit = true,
             )
         }
-    }
-}
-
-@Composable
-private fun LoadingRows() {
-    Column(
-        modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-    ) {
-        repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
     }
 }
 
@@ -181,9 +190,7 @@ private fun RowList(
             state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
         }
     // The list does not space its items: a day after the first gets `xl` above its header, as in `transactionDays`.
-    LazyColumn(
-        contentPadding = PaddingValues(bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding()),
-    ) {
+    LazyColumn(contentPadding = contentPadding) {
         item(key = "summary") { Summary(state) }
         state.days.forEachIndexed { index, day ->
             item(key = "day-${day.date}") {

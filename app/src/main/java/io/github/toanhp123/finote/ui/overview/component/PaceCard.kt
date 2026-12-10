@@ -55,7 +55,7 @@ fun PaceCard(
             )
             // The same colors and line styles as the chart lines, see FinoteLineChart.
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
                 verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
             ) {
                 LegendEntry(
@@ -75,7 +75,7 @@ fun PaceCard(
                 Text(
                     text = stringResource(R.string.overview_pace_future_note),
                     color = FinoteTheme.scheme.onSurfaceVariant,
-                    style = FinoteTheme.typography.material.bodySmall,
+                    style = FinoteTheme.typography.caption,
                 )
             }
         }
@@ -108,7 +108,7 @@ private fun LegendEntry(
         Text(
             text = label,
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.caption,
         )
     }
 }
@@ -123,5 +123,5 @@ private fun PaceText(percent: Int) {
             percent < 0 -> stringResource(R.string.overview_pace_down, abs(percent)) to colors.income.color
             else -> stringResource(R.string.overview_pace_flat) to FinoteTheme.scheme.onSurfaceVariant
         }
-    Text(text = text, color = color, style = FinoteTheme.typography.material.titleSmall)
+    Text(text = text, color = color, style = FinoteTheme.typography.body)
 }
