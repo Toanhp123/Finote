@@ -170,7 +170,6 @@ class DesignSystemKonsistTest {
                 "cashentry/component/SourceNotificationBlock.kt",
                 "search/component/AccountPickerSheet.kt",
                 "search/component/CategoryPickerSheet.kt",
-                "search/component/SearchTotalLine.kt",
                 "search/component/TagPickerSheet.kt",
                 "search/component/TimePickerSheet.kt",
                 "settings/accountedit/component/AccountFormSection.kt",
@@ -192,11 +191,7 @@ class DesignSystemKonsistTest {
                 "settings/logs/component/LogDetailSheet.kt",
                 "settings/tags/component/TagActionsSheet.kt",
                 "setup/SetupScreen.kt",
-                "transactions/component/BalanceDriftBanner.kt",
-                "transactions/component/FailedInboxBanner.kt",
-                "transactions/component/ListenerOffBanner.kt",
                 "transactions/component/ReconcileSheet.kt",
-                "transactions/component/SearchEntry.kt",
             )
     }
 }

@@ -11,15 +11,13 @@ import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCa
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportRowsUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.navigation.ReportList
 import io.github.toanhp123.finote.ui.report.logic.byDay
 import io.github.toanhp123.finote.ui.report.logic.toFilter
 import io.github.toanhp123.finote.ui.report.logic.yearMonth
 import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -44,15 +42,12 @@ class ReportListViewModel
             fun create(key: ReportList): ReportListViewModel
         }
 
-        private val retry = MutableStateFlow(0)
-
-        // Set with LoadFailed, so the snackbar's Retry can restart a chain that ended while the rows stayed on screen.
-        private var needsRetry = false
+        private val retry = LoadRetry { sendEffect(ReportListEffect.LoadFailed) }
 
         init {
             viewModelScope.launch {
                 // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
-                retry.collectLatest {
+                retry.collectRuns {
                     combine(
                         observeRows(state.value.month, state.value.filter),
                         observeAccounts(),
@@ -63,8 +58,7 @@ class ReportListViewModel
                         // Ends this run only; the user's Retry starts the next. No message or cause is logged.
                         // The key is fixed, so a failure with the rows on screen is a reload failure (same-key rule).
                         if (isShown()) {
-                            needsRetry = true
-                            sendEffect(ReportListEffect.LoadFailed)
+                            retry.loadFailed()
                         } else {
                             setState { copy(isLoading = false, hasError = true) }
                         }
@@ -92,22 +86,12 @@ class ReportListViewModel
         override fun onIntent(intent: ReportListIntent) {
             when (intent) {
                 ReportListIntent.Resumed -> {
-                    // A rebuild (rotation, locale, dark mode) cancelled the snackbar, so a chain that ended on a
-                    // kept-data failure would never restart: coming back restarts it. The rows stay on screen.
-                    if (needsRetry) {
-                        needsRetry = false
-                        retry.update { it + 1 }
-                    }
+                    // A rebuild (rotation, locale, dark mode) cancelled the snackbar. The rows stay on screen.
+                    retry.restartIfFailed()
                 }
 
                 ReportListIntent.RetryClicked -> {
-                    if (state.value.hasError || needsRetry) {
-                        needsRetry = false
-                        // Only an error screen shows the loading again. With rows on screen they stay, so a Retry that
-                        // fails again is a reload failure (snackbar), not an error.
-                        if (state.value.hasError) setState { copy(isLoading = true, hasError = false) }
-                        retry.update { it + 1 }
-                    }
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
                 }
 
                 is ReportListIntent.RowClicked -> {

@@ -94,7 +94,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `MerchantMonogram` | `(name, modifier)` | A round 40dp tile with the first letter or digit of a merchant name, uppercase; a name that starts with neither shows the store icon. The color is a `CategoryPalette` color picked by a stable hash of the lowercased name, tile and letter derived like `CategoryIcon` so dark mode works. Only for merchants (Overview's top merchants); a transaction row keeps its category or type icon. The row title names the merchant, so the tile has no description |
 | `CategoryIcon` | `(iconRes, colorArgb, contentDescription?, modifier)` | Category or account tile |
 | `MoneyText` | `(amount: Long, kind: MoneyKind, modifier, style, shrinkToFit)` | Every amount on the UI. `moneyString(amount, kind): String` in the same file is its twin for an amount inside a translated sentence, where word order differs per locale (P2); the two are the only callers of `formatMoney`. From `amountMedium` up the dong sign is small (`currencySign`) and in `onSurfaceVariant`; `amountSmall` keeps it full size. `shrinkToFit` shrinks down to 50% for large balances; past that floor the text clips |
-| `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action. A snackbar without an action is short; one with an action (the load-error Retry) stays until the user acts or leaves the screen |
+| `FinoteSnackbarState` | `rememberFinoteSnackbarState()`, then `suspend show(message, actionLabel?): Boolean` | Transient message. Pass the state to `FinoteScaffold`. `show` returns true when the user pressed the action. A snackbar without an action is short; one with an action (the load-error Retry) stays until the user acts or leaves the screen. While one shows, `FinoteScaffold` grows the bottom of `ScaffoldPadding.bar` and `.list` by the card's measured height (never `.page`: forms keep their size) and an `md` above and below it, so the last row scrolls clear; the card rests above the larger of the keyboard and the bar or page, so the keyboard never covers it. A screen does nothing for either |
 | `FinoteEmptyState` | `(iconRes, title, modifier, message?, action?)` | A list or screen with no data |
 | `FinoteErrorState` | `(onRetry, modifier)` | A load that failed: `FinoteEmptyState` with `ic_error`, the text `load_error` and a Retry button (`action_retry`). Every screen that can fail to load uses it |
 | `FinoteSkeleton` | `(modifier, shape)` | Placeholder block while data loads |
@@ -161,6 +161,7 @@ A feature picks a role, never a Material style (rule 9). Each token on `FinoteTy
 | Field text | `typography.fieldText` | `bodyLarge` | `onSurface` | text in or imitating a field: `FinoteTextField`, `FinoteSearchField` |
 | Body | `typography.body` | `bodyMedium` | `onSurfaceVariant` | dialog text (`FinoteDialog`), notices, sheet text |
 | Long read | `typography.bodyLong` | `bodyLarge` | `onSurface` | onboarding only (`SetupScreen`) |
+| Banner text | `typography.body` | `bodyMedium` | `onSurface` | `FailedInboxBanner`, `ListenerOffBanner`, `BalanceDriftBanner`. A named exception to the Body color: a banner is a message, not secondary text (the small line under a banner message is still `caption`) |
 | Caption | `typography.caption` | `bodySmall` | `onSurfaceVariant` | hints, footnotes, chart legends, small print |
 | Row title, row subtitle | `rowTitle`, `rowSubtitle` | | `onSurface`, `onSurfaceVariant` | every row, a log row too |
 | Amounts | `amountLarge`, `amountMedium`, `amountSmall` | | by `MoneyKind` | inside `MoneyText` |
@@ -193,9 +194,11 @@ Binds every screen. Use the token of the tier, not the nearest number.
 | Inside one text block | `xs` 4 | title and subtitle, amount and fee line, amount and share % |
 | Inside one row or card | `sm` 8 / `md` 12 | elements stacked in a card (8), icon and text (12), row padding (12), card padding (12) |
 | Between separate cards in a list | `md` 12 | inbox items. Budget rows and net worth months are rows inside one card each (`FinoteRowList`), not a card per row |
-| A day header and its card; between day groups | `md` 12; `xl` 24 | `transactionDays` (Transactions, Search) |
+| A day header and its card; between day groups | `md` 12; `xl` 24 | `transactionDays` (Transactions, Search) and the Report list; the Report summary card to the first day header is also `xl`. `DayHeader` pads only its sides: the list draws these gaps and nothing is added to them |
+| Search entry or a banner and the filter chips under it | `md` 12 | Transactions: the entry and the banners are stacked `md` apart, and the chips follow at `md`. Search: the field to the chips is `md` |
+| Search total line and the first day header | `sm` + list top `sm` = 16 | Search: the bottom padding of the total line, plus the top of `padding.list`; `DayHeader` adds none |
 | Between sections | `xl` 24 | Settings groups, Overview blocks, Budget total and category blocks |
-| A top control (`MonthSwitcher`) and the first content below it | `xl` 24 | Overview, Budget |
+| A top control (`MonthSwitcher`, the filter chips) and the first content below it | `xl` 24 | Overview, Budget, Transactions, Search |
 | Screen side margin | `lg` 16 | every screen |
 | Section heading and its card | `sm` 8 | `FinoteSection`, Budget categories |
 | Field label and its control | `xs` 4 | "Category" label over chips |
@@ -243,16 +246,16 @@ Binds every screen. Use the token of the tier, not the nearest number.
 
 | State | Rule |
 |---|---|
-| Loading | `FinoteSkeletonList`: 5 rows by default, 3 under a hero or chart skeleton. A list of cards passes the card height; every skeleton list passes the side padding its real rows or cards draw (`PaddingValues(horizontal = lg)` for a row list; none when it sits inside a list whose `contentPadding` already holds the margin); Budget uses row blocks (its categories are rows in one card). A screen whose first block is not a row (a chart, a hero card) draws its own block skeleton first. A form keeps one block per field, not a list |
+| Loading | `FinoteSkeletonList`: 5 rows by default, 3 under a hero or chart skeleton. A list of cards passes the card height; every skeleton list passes the side padding its real rows or cards draw (`PaddingValues(horizontal = lg)` for a row list; none when it sits inside a list whose `contentPadding` already holds the margin); Budget uses row blocks (its categories are rows in one card). A screen whose first block is not a row (a chart, a hero card) draws its own block skeleton first. A list of day cards (Transactions, Search) puts `DayHeaderSpacer` before its skeleton rows, so the first card lands where the first block was. A form keeps one block per field, not a list |
 | Empty | `FinoteEmptyState`. In a `LazyColumn` it is one item; outside a list it is centered in the space left |
 | Load error | `FinoteErrorState(onRetry)`: always with Retry, text `load_error` in all four `strings.xml`. A retry restarts the load as Budget does (a `retry` flow re-collected). No per-screen error string |
-| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action; it stays until the user acts or leaves the screen (M3: a snackbar with an action never times out). Every screen with a same-key reload applies it: Budget, Overview, NetWorth, Report (a fixed key: its failure after the first load is a reload), Transactions, Tags |
+| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action; it stays until the user acts or leaves the screen (M3: a snackbar with an action never times out). Every screen with a same-key reload applies it: Budget, Overview, NetWorth, Report (a fixed key: its failure after the first load is a reload), Transactions, Search (the query plus its chips), Tags |
 | Load fails, new key (a new month or filter) | `FinoteErrorState`, never the old key's data under the new title |
 
 | Screens | Today | The screen branch |
 |---|---|---|
-| Budget, NetWorth, Overview, Transactions | retry already | move to `FinoteErrorState`; Budget, NetWorth, Overview also get the same-key snackbar |
-| Search, Report, Tags | show an error with no retry | get a retry intent (Report and Tags also get the same-key snackbar) |
+| Budget, NetWorth, Overview, Transactions | retry already | move to `FinoteErrorState`; all four also get the same-key snackbar |
+| Search, Report, Tags | show an error with no retry | get a retry intent (Search, Report and Tags also get the same-key snackbar) |
 | Accounts, Categories, Inbox, Capture, KeywordRules, Logs | swallow the failure and show the empty state | get an error state and a retry intent |
 | CashEntry (closes on failure), BudgetEdit (hides), KeywordRuleEdit (closes), Settings (loads only hints) | exempt | none |
 

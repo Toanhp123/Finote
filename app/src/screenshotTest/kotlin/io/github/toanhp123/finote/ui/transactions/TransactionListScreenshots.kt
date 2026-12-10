@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.transactions
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ private fun TransactionListEmptyAccountPreview() =
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun TransactionListErrorPreview() = Frame(populated().copy(days = emptyList(), hasError = true))
 
@@ -108,6 +110,7 @@ private fun TransactionListDriftPreview() =
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun TransactionListInboxBannerPreview() = Frame(populated().copy(inboxBannerCount = 3))
 

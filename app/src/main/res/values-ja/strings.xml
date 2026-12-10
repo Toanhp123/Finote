@@ -137,7 +137,6 @@
     <string name="transaction_row_fee">手数料</string>
     <string name="transactions_empty">取引はまだありません</string>
     <string name="transactions_empty_account">この口座の取引はありません</string>
-    <string name="transactions_error">取引を読み込めませんでした</string>
     <string name="reimbursement_title">立替</string>
     <string name="reimbursement_normal">通常</string>
     <string name="reimbursement_pending">返済待ち</string>

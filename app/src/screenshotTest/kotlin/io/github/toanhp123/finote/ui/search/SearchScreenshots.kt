@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.search
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -91,6 +92,7 @@ private fun SearchLoadingPreview() = Frame(base(SearchFilter(text = "an")).copy(
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SearchErrorPreview() = Frame(base(SearchFilter(text = "an")).copy(hasError = true, result = null))
 

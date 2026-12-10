@@ -143,6 +143,8 @@ class TransactionListScreenTest {
         val intents = mutableListOf<TransactionListIntent>()
         show(loaded.copy(hasError = true), onIntent = { intents += it })
 
+        // The shared error text, as on every screen: no per-screen string.
+        rule.onNodeWithText(text(R.string.load_error)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.action_retry)).performClick()
 
         assertEquals(listOf<TransactionListIntent>(TransactionListIntent.RetryClicked), intents)

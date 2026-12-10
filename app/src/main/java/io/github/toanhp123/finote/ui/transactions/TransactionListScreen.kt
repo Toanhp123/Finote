@@ -1,13 +1,10 @@
 package io.github.toanhp123.finote.ui.transactions
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,6 +18,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
@@ -30,7 +28,9 @@ import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.finance.DayHeaderSpacer
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
@@ -41,6 +41,7 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarStat
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
+import io.github.toanhp123.finote.ui.common.theme.FinoteSpacing
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.transactions.component.BalanceDriftBanner
 import io.github.toanhp123.finote.ui.transactions.component.DeleteAdjustmentDialog
@@ -55,8 +56,6 @@ import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 import kotlinx.coroutines.launch
-
-private const val SKELETON_ROWS = 6
 
 @Composable
 fun TransactionListRoute(
@@ -74,6 +73,8 @@ fun TransactionListRoute(
     val scope = rememberCoroutineScope()
     val deleteError = stringResource(R.string.transactions_delete_error)
     val reconcileError = stringResource(R.string.reconcile_error)
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is TransactionListEffect.OpenEditor -> {
@@ -91,7 +92,19 @@ fun TransactionListRoute(
             TransactionListEffect.ReconcileFailed -> {
                 scope.launch { snackbarState.show(reconcileError) }
             }
+
+            TransactionListEffect.LoadFailed -> {
+                scope.launch {
+                    val isRetried = snackbarState.show(loadError, retryLabel)
+                    if (isRetried) viewModel.onIntent(TransactionListIntent.RetryClicked)
+                }
+            }
         }
+    }
+    // A page over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(TransactionListIntent.Resumed)
+        onPauseOrDispose {}
     }
     TransactionListScreen(
         state = state,
@@ -174,9 +187,9 @@ private fun TransactionList(
         }
     // A row on an archived or ignored account stays read-only.
     val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
-    val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg, vertical = FinoteTheme.spacing.sm)
+    val spacing = FinoteTheme.spacing
     LazyColumn(state = listState, contentPadding = contentPadding) {
-        headerItems(state, onIntent, side, isListenerOff, onOpenSetup, onOpenSearch)
+        headerItems(state, onIntent, spacing, isListenerOff, onOpenSetup, onOpenSearch)
         bodyItems(state, onIntent, onAddTransaction, accountNames, openableAccountIds)
     }
 }
@@ -184,27 +197,30 @@ private fun TransactionList(
 private fun LazyListScope.headerItems(
     state: TransactionListState,
     onIntent: (TransactionListIntent) -> Unit,
-    side: Modifier,
+    spacing: FinoteSpacing,
     isListenerOff: Boolean,
     onOpenSetup: () -> Unit,
     onOpenSearch: () -> Unit,
 ) {
-    item(key = "search") { SearchEntry(onClick = onOpenSearch, modifier = side) }
-    if (isListenerOff) item(key = "listener-off") { ListenerOffBanner(onClick = onOpenSetup, modifier = side) }
+    // D3: the entry and the banners are separate surfaces in a list (`md` apart); the chips are a top control, so the
+    // first content sits `xl` under them. The `lg` side margin is drawn here, once, as the chips draw their own.
+    val stacked = Modifier.padding(start = spacing.lg, end = spacing.lg, bottom = spacing.md)
+    item(key = "search") { SearchEntry(onClick = onOpenSearch, modifier = stacked.padding(top = spacing.sm)) }
+    if (isListenerOff) item(key = "listener-off") { ListenerOffBanner(onClick = onOpenSetup, modifier = stacked) }
     if (state.inboxBannerCount > 0) {
         item(key = "inbox") {
             FailedInboxBanner(
                 count = state.inboxBannerCount,
                 onReview = { onIntent(TransactionListIntent.InboxBannerClicked) },
                 onClose = { onIntent(TransactionListIntent.InboxBannerClosed) },
-                modifier = side,
+                modifier = stacked,
             )
         }
     }
     // No item without a banner: an empty one would still take its place in the list.
-    if (state.shownDrifts().isNotEmpty()) item(key = "drift") { DriftBanners(state, onIntent, side) }
+    if (state.shownDrifts().isNotEmpty()) item(key = "drift") { DriftBanners(state, onIntent, stacked) }
     item(key = "chips") {
-        TransactionFilterChips(state, onIntent, Modifier.padding(vertical = FinoteTheme.spacing.sm))
+        TransactionFilterChips(state, onIntent, Modifier.padding(bottom = spacing.xl))
     }
 }
 
@@ -217,11 +233,11 @@ private fun LazyListScope.bodyItems(
 ) {
     when {
         state.isLoading -> {
-            item(key = "loading") { LoadingRows() }
+            item(key = "loading") { LoadingRows(hasNet = !state.isPendingOnly) }
         }
 
         state.hasError -> {
-            item(key = "error") { ErrorItem(onIntent) }
+            item(key = "error") { FinoteErrorState(onRetry = { onIntent(TransactionListIntent.RetryClicked) }) }
         }
 
         state.days.isEmpty() -> {
@@ -246,20 +262,6 @@ private fun LazyListScope.bodyItems(
             }
         }
     }
-}
-
-@Composable
-private fun ErrorItem(onIntent: (TransactionListIntent) -> Unit) {
-    FinoteEmptyState(
-        iconRes = R.drawable.ic_receipt_long,
-        title = stringResource(R.string.transactions_error),
-        action = {
-            FinoteButton(
-                text = stringResource(R.string.action_retry),
-                onClick = { onIntent(TransactionListIntent.RetryClicked) },
-            )
-        },
-    )
 }
 
 // A list of rows awaiting repayment is empty by the user's own doing, so it offers nothing to add.
@@ -316,13 +318,13 @@ private fun TransactionListState.emptyTitle(): Int =
         else -> R.string.transactions_empty_account
     }
 
+// The day cards draw the side margin `lg` themselves, so the skeleton rows take it too. The spacer holds the first day
+// header's place, so the first loaded card lands where the first block was.
 @Composable
-private fun LoadingRows() {
-    Column(
-        modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-    ) {
-        repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
+private fun LoadingRows(hasNet: Boolean) {
+    Column {
+        DayHeaderSpacer(hasNet)
+        FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg))
     }
 }
 

@@ -19,7 +19,7 @@ fun ListenerOffBanner(
         Text(
             text = stringResource(R.string.transactions_listener_off),
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyMedium,
+            style = FinoteTheme.typography.body,
         )
     }
 }

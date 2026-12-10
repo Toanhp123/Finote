@@ -37,7 +37,7 @@ fun SearchEntry(
                 .fieldSurface()
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) {}
-                .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),
+                .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -50,7 +50,7 @@ fun SearchEntry(
         Text(
             text = stringResource(R.string.search_title),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyLarge,
+            style = FinoteTheme.typography.fieldText,
         )
     }
 }

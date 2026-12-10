@@ -1,11 +1,8 @@
 package io.github.toanhp123.finote.ui.search
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,11 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
@@ -27,10 +26,13 @@ import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.finance.DayHeaderSpacer
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -45,24 +47,38 @@ import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
-
-private const val SKELETON_ROWS = 6
+import kotlinx.coroutines.launch
 
 @Composable
 fun SearchRoute(
     viewModel: SearchViewModel,
+    snackbarState: FinoteSnackbarState,
     onOpenEditor: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val loadError = stringResource(R.string.load_error)
+    val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is SearchEffect.OpenEditor -> {
                 onOpenEditor(effect.id)
             }
+
+            SearchEffect.LoadFailed -> {
+                scope.launch {
+                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(SearchIntent.RetryClicked)
+                }
+            }
         }
+    }
+    // The editor over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(SearchIntent.Resumed)
+        onPauseOrDispose {}
     }
     SearchScreen(
         state = state,
@@ -73,7 +89,7 @@ fun SearchRoute(
     )
 }
 
-/** [contentPadding] keeps the last row clear of the system bar. The field takes focus when the screen opens. */
+/** [contentPadding] is the pushed-list padding of the result list. The field takes focus when the screen opens. */
 @Composable
 fun SearchScreen(
     state: SearchState,
@@ -84,19 +100,19 @@ fun SearchScreen(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    Column(
-        modifier = modifier.fillMaxSize().imePadding(),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
-    ) {
+    val spacing = FinoteTheme.spacing
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
         FinoteTopBar(title = stringResource(R.string.search_title), onBack = onBack)
+        // D3: `sm` under the top bar, `md` between the field and the chips; the chips are a top control, so the first
+        // content sits `xl` under them. The gaps are set here, not by the Column, so the `xl` is not added to an `md`.
         FinoteSearchField(
             value = state.filter.text,
             onValueChange = { onIntent(SearchIntent.TextChanged(it)) },
             placeholder = stringResource(R.string.search_title),
-            modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
+            modifier = Modifier.padding(start = spacing.lg, top = spacing.sm, end = spacing.lg),
             focusRequester = focusRequester,
         )
-        SearchFilterChips(state, onIntent)
+        SearchFilterChips(state, onIntent, Modifier.padding(top = spacing.md, bottom = spacing.xl))
         SearchBody(state, onIntent, contentPadding)
     }
     SearchPickers(state, onIntent)
@@ -111,7 +127,7 @@ private fun SearchBody(
     val result = state.result
     when {
         state.hasError -> {
-            FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.transactions_error))
+            FinoteErrorState(onRetry = { onIntent(SearchIntent.RetryClicked) })
         }
 
         // Nothing typed, or only punctuation, and no chip: the screen explains itself instead of listing everything.
@@ -120,7 +136,10 @@ private fun SearchBody(
         }
 
         state.isLoading -> {
-            LoadingRows()
+            // The day cards draw the side margin `lg` themselves, so the skeleton rows take it too. The spacer holds
+            // the first day header's place.
+            DayHeaderSpacer(hasNet = false)
+            FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg))
         }
 
         result == null || result.days.isEmpty() -> {
@@ -128,19 +147,10 @@ private fun SearchBody(
         }
 
         else -> {
-            SearchTotalLine(result.totals)
+            // D3: the total line to the first day header is `sm`; the header adds no padding of its own.
+            SearchTotalLine(result.totals, Modifier.padding(bottom = FinoteTheme.spacing.sm))
             ResultList(state, result, onIntent, contentPadding)
         }
-    }
-}
-
-@Composable
-private fun LoadingRows() {
-    Column(
-        modifier = Modifier.padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
-    ) {
-        repeat(SKELETON_ROWS) { FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget)) }
     }
 }
 
@@ -157,9 +167,7 @@ private fun ResultList(
             state.accounts.associate { it.id to resources.displayName(it.name, it.nameKey) }
         }
     val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
-    LazyColumn(
-        contentPadding = PaddingValues(bottom = FinoteTheme.spacing.sm + contentPadding.calculateBottomPadding()),
-    ) {
+    LazyColumn(contentPadding = contentPadding) {
         transactionDays(result.days, state.today, showNet = false) { transaction ->
             SearchRow(
                 transaction = transaction,

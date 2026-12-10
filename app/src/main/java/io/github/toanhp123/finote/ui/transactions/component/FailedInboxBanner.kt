@@ -34,7 +34,7 @@ fun FailedInboxBanner(
                 text = pluralStringResource(R.plurals.inbox_banner_message, count, count),
                 modifier = Modifier.weight(1f),
                 color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyMedium,
+                style = FinoteTheme.typography.body,
             )
             FinoteIconButton(
                 iconRes = R.drawable.ic_close,

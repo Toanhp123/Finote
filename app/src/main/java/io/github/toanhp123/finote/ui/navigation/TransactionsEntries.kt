@@ -35,9 +35,10 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
                 hiltViewModel<SearchViewModel, SearchViewModel.Factory>(
                     creationCallback = { it.create(key.tagId) },
                 ),
+            snackbarState = snackbarState,
             onOpenEditor = { id -> openEditor(backStack, id) },
             onClose = { backStack.remove(key) },
-            contentPadding = padding.page,
+            contentPadding = padding.list,
         )
     }
 }

@@ -10,17 +10,16 @@ import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
 import io.github.toanhp123.finote.ui.navigation.ReportListKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
@@ -47,18 +46,9 @@ class BudgetViewModel
         // The use case copies the current month forward on subscribe, so a new day resubscribes it.
         private val today = MutableStateFlow(LocalDate.now(clock))
 
-        private val retry = MutableStateFlow(0)
-
-        // Set with LoadFailed, so the snackbar's Retry can restart a chain that ended while the data stayed on screen.
-        private var needsRetry = false
-
-        // One LoadFailed per attempt: an attempt starts with each month subscription and each retry run, so the two
-        // catches of one failure count once, and a later failure (a new day, a retry) can send again.
-        private var attempt = 0
-        private var failedAttempt = -1
-
-        // The last month result collected: a categories change re-pairs it, which must not count as a fresh load.
-        private var lastShown: Shown? = null
+        // An attempt starts with each month subscription and each retry run, so the two catches of one failure (the
+        // month reads the category list too) send one LoadFailed.
+        private val retry = LoadRetry { sendEffect(BudgetEffect.LoadFailed) }
 
         init {
             // The month lives in the handle only, so it survives process death.
@@ -69,30 +59,26 @@ class BudgetViewModel
             @OptIn(ExperimentalCoroutinesApi::class)
             val budgets =
                 combine(months.distinctUntilChanged(), today) { month, _ -> month }.flatMapLatest { month ->
-                    attempt++
+                    retry.startAttempt()
                     observeBudgetMonth(month)
                         .map<BudgetMonth, Shown> { Shown(month, it) }
-                        .catchStorage { if (isShown(month)) loadFailed() else emit(Shown(month, null)) }
+                        .catchStorage { if (isShown(month)) retry.loadFailed() else emit(Shown(month, null)) }
                 }
             viewModelScope.launch {
                 // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
-                retry.collectLatest {
-                    attempt++
+                retry.collectRuns {
                     combine(budgets, observeCategories()) { shown, categoryList -> shown to categoryList }
                         .catchStorage {
                             // Ends this run only; the user's Retry starts the next. No cause is logged.
                             if (isShown(savedMonth(savedStateHandle, clock))) {
-                                loadFailed()
+                                retry.loadFailed()
                             } else {
                                 setState { copy(isLoading = false, hasError = true, total = null, rows = emptyList()) }
                             }
                         }.collect { (shown, categoryList) ->
                             // A result of the month the user just left can still arrive once; the new one follows.
                             if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
-                            if (shown !== lastShown) {
-                                lastShown = shown
-                                needsRetry = false
-                            }
+                            retry.resultCollected(shown)
                             setState { shownState(shown, categoryList) }
                         }
                 }
@@ -101,14 +87,6 @@ class BudgetViewModel
 
         // Data of this month is on screen: not loading, not an error.
         private fun isShown(month: YearMonth) = with(state.value) { this.month == month && !isLoading && !hasError }
-
-        private fun loadFailed() {
-            needsRetry = true
-            // One failure can reach both catches (the month reads the category list too): one snackbar is enough.
-            if (failedAttempt == attempt) return
-            failedAttempt = attempt
-            sendEffect(BudgetEffect.LoadFailed)
-        }
 
         private fun BudgetState.shownState(
             shown: Shown,
@@ -139,12 +117,7 @@ class BudgetViewModel
                 BudgetIntent.Resumed -> {
                     today.value = LocalDate.now(clock)
                     setState { copy(currentMonth = YearMonth.now(clock), today = LocalDate.now(clock)) }
-                    // A page opened over the screen cancelled the snackbar, so a chain that ended on a kept-data
-                    // failure would never restart: coming back restarts it.
-                    if (needsRetry) {
-                        needsRetry = false
-                        retry.update { it + 1 }
-                    }
+                    retry.restartIfFailed()
                 }
 
                 BudgetIntent.PreviousMonth -> {
@@ -170,13 +143,7 @@ class BudgetViewModel
                 }
 
                 BudgetIntent.RetryClicked -> {
-                    if (state.value.hasError || needsRetry) {
-                        needsRetry = false
-                        // Only an error screen shows the loading again. With data on screen the data stays, so a
-                        // Retry that fails again is a reload failure of the same month (snackbar), not an error.
-                        if (state.value.hasError) setState { copy(isLoading = true, hasError = false) }
-                        retry.update { it + 1 }
-                    }
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
                 }
 
                 BudgetIntent.AddClicked -> {
@@ -188,17 +155,12 @@ class BudgetViewModel
         private fun openReport(key: ReportList) = sendEffect(BudgetEffect.OpenReport(key))
 
         // The header moves at once and the body loads, so it never names the old month over the new one's wait.
-        private fun moveTo(month: YearMonth) {
-            // A chain that ended (a kept-data failure or a failed first load) would never load this month.
-            val isChainEnded = needsRetry || state.value.hasError
-            // Loading first: a result of the new month cannot slip in between and then be overwritten by loading.
-            setState { copy(month = month, isLoading = true, isAddEnabled = false) }
-            savedStateHandle[MONTH_KEY] = month.toString()
-            if (isChainEnded) {
-                needsRetry = false
-                retry.update { it + 1 }
+        private fun moveTo(month: YearMonth) =
+            retry.restartAfter(state.value.hasError) {
+                // Loading first: a result of the new month cannot slip in between and then be overwritten by loading.
+                setState { copy(month = month, isLoading = true, isAddEnabled = false) }
+                savedStateHandle[MONTH_KEY] = month.toString()
             }
-        }
 
         /** The budgets of [month]; a null [result] is a failed month. */
         private data class Shown(

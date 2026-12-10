@@ -65,6 +65,9 @@ sealed interface TransactionListIntent {
 
     /** Subscribes every source of the screen again; does nothing unless the list failed. */
     data object RetryClicked : TransactionListIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : TransactionListIntent
 }
 
 sealed interface TransactionListEffect {
@@ -77,4 +80,7 @@ sealed interface TransactionListEffect {
     data object DeleteFailed : TransactionListEffect
 
     data object ReconcileFailed : TransactionListEffect
+
+    /** A reload of the list on screen failed; the rows stay and the screen offers a Retry. */
+    data object LoadFailed : TransactionListEffect
 }

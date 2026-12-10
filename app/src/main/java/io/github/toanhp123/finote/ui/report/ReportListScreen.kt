@@ -158,7 +158,7 @@ private fun Summary(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = FinoteTheme.spacing.lg, end = FinoteTheme.spacing.lg, bottom = FinoteTheme.spacing.sm),
+                .padding(start = FinoteTheme.spacing.lg, end = FinoteTheme.spacing.lg, bottom = FinoteTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
         Text(

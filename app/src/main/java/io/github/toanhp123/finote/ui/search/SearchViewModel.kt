@@ -7,18 +7,23 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
+import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.search.model.SearchFilter
 import io.github.toanhp123.finote.domain.search.model.SearchResult
 import io.github.toanhp123.finote.domain.search.model.SearchTime
 import io.github.toanhp123.finote.domain.search.usecase.ObserveSearchResultsUseCase
+import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.search.logic.isOpenableFromSearch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -65,45 +70,66 @@ class SearchViewModel
         /** The filter the shown result was computed for, so a new filter with no rows yet reads as loading. */
         private var resultFor: SearchFilter? = null
 
+        // The key is the applied filter. An attempt starts with each filter subscription and each retry run, so one
+        // failure sends one LoadFailed.
+        private val retry = LoadRetry { sendEffect(SearchEffect.LoadFailed) }
+
         init {
             @OptIn(ExperimentalCoroutinesApi::class)
             val answers =
                 applied.flatMapLatest { filter ->
+                    retry.startAttempt()
                     observeResults(filter)
                         .map<SearchResult, Pair<SearchFilter, SearchResult?>> { filter to it }
-                        // A failed query ends only this filter's flow, so the next filter retries.
-                        .catchStorage { emit(filter to null) }
+                        // A failed query ends only this filter's flow, so the next filter retries. The rows of the
+                        // same filter stay on screen (same-key rule); a first or new filter shows the error.
+                        .catchStorage { if (isShown(filter)) retry.loadFailed() else emit(filter to null) }
                 }
+            val lists = combine(observeAccounts(), observeCategories(), observeTags()) { a, c, t -> Triple(a, c, t) }
+            // Each Retry restarts the whole run: a storage error ends a collector for good.
             viewModelScope.launch {
-                answers.collect { (filter, result) ->
-                    resultFor = filter
+                retry.collectRuns {
+                    coroutineScope {
+                        launch { showResults(answers) }
+                        launch { showLists(lists) }
+                    }
+                }
+            }
+        }
+
+        // Rows of this filter are on screen: a result is held, and it was computed for it.
+        private fun isShown(filter: SearchFilter) = resultFor == filter && state.value.result != null
+
+        private suspend fun showResults(answers: Flow<Pair<SearchFilter, SearchResult?>>) {
+            answers.collect { (filter, result) ->
+                resultFor = filter
+                if (result != null) retry.resultCollected(result)
+                setState {
+                    copy(
+                        isLoading = false,
+                        hasError = result == null,
+                        result = result,
+                        today = LocalDate.now(clock),
+                    )
+                }
+            }
+        }
+
+        private suspend fun showLists(lists: Flow<Triple<List<Account>, List<Category>, List<Tag>>>) {
+            lists
+                // The lists only fill the chips and pickers; a failed flow leaves them as they were.
+                .catchStorage { }
+                .collect { (accountList, categoryList, tagList) ->
                     setState {
                         copy(
-                            isLoading = false,
-                            hasError = result == null,
-                            result = result,
-                            today = LocalDate.now(clock),
+                            accounts = accountList,
+                            categories = categoryList,
+                            tags = tagList,
+                            // Same rule as the transaction list: an archived or ignored account is read-only.
+                            openableAccountIds = accountList.filter(Account::isUsable).mapTo(mutableSetOf()) { it.id },
                         )
                     }
                 }
-            }
-            viewModelScope.launch {
-                combine(observeAccounts(), observeCategories(), observeTags()) { a, c, t -> Triple(a, c, t) }
-                    // The lists only fill the chips and pickers; a failed flow leaves them as they were.
-                    .catchStorage { }
-                    .collect { (accountList, categoryList, tagList) ->
-                        setState {
-                            copy(
-                                accounts = accountList,
-                                categories = categoryList,
-                                tags = tagList,
-                                // Same rule as the transaction list: an archived or ignored account is read-only.
-                                openableAccountIds =
-                                    accountList.filter(Account::isUsable).mapTo(mutableSetOf()) { it.id },
-                            )
-                        }
-                    }
-            }
         }
 
         override fun onIntent(intent: SearchIntent) {
@@ -144,6 +170,14 @@ class SearchViewModel
 
                 is SearchIntent.RowClicked -> {
                     openRow(intent.id)
+                }
+
+                SearchIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                SearchIntent.Resumed -> {
+                    retry.restartIfFailed()
                 }
             }
         }

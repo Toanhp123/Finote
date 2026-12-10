@@ -46,7 +46,7 @@ fun SearchTotalLine(
         Text(
             text = stringResource(R.string.search_total_note),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
         )
     }
 }
@@ -63,7 +63,7 @@ private fun TotalPart(
         Text(
             text = label,
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyMedium,
+            style = FinoteTheme.typography.body,
         )
         MoneyText(amount = amount, kind = MoneyKind.Neutral, style = FinoteTheme.typography.amountMedium)
     }

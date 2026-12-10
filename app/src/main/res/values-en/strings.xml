@@ -138,7 +138,6 @@
     <string name="transaction_row_fee">Fee</string>
     <string name="transactions_empty">No transactions yet</string>
     <string name="transactions_empty_account">No transactions in this account</string>
-    <string name="transactions_error">Couldn\'t load transactions</string>
     <string name="reimbursement_title">Reimbursable</string>
     <string name="reimbursement_normal">Normal</string>
     <string name="reimbursement_pending">Pending</string>

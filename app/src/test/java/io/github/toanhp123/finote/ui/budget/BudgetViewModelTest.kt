@@ -535,7 +535,7 @@ class BudgetViewModelTest {
         }
 }
 
-private class MutableClock(
+internal class MutableClock(
     var now: Instant,
     private val zone: ZoneId,
 ) : Clock() {

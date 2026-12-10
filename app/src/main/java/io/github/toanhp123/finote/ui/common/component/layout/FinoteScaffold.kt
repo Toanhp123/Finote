@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,14 +56,21 @@ fun FinoteScaffold(
     // A gap past the bar, so the last block does not sit flush against it.
     val barGap = FinoteTheme.spacing.lg
     val gap = FinoteTheme.spacing.sm
+    val margin = FinoteTheme.spacing.md
+    // The card as measured, and an `md` above and below it, so the last row stops `md` short of the card. Nothing
+    // while no snackbar shows: the host is empty then and measures 0.
+    var snackbarPx by remember { mutableIntStateOf(0) }
+    val reserve = if (snackbarPx > 0) with(density) { snackbarPx.toDp() } + margin * 2 else FinoteTheme.spacing.none
     val padding =
-        remember(barHeight, barGap, systemBar, gap) {
+        remember(barHeight, barGap, systemBar, gap, reserve) {
             ScaffoldPadding(
-                bar = PaddingValues(bottom = barHeight + barGap),
+                bar = PaddingValues(bottom = barHeight + barGap + reserve),
                 page = PaddingValues(bottom = systemBar),
-                list = PaddingValues(top = gap, bottom = systemBar + gap),
+                list = PaddingValues(top = gap, bottom = systemBar + gap + reserve),
             )
         }
+    // Where the card rests: above the bar, or above the page's system bar.
+    val restBottom = if (bottomBar != null && isBottomBarVisible) barHeight + barGap else systemBar
     Column(
         modifier =
             modifier
@@ -84,8 +94,10 @@ fun FinoteScaffold(
                     modifier =
                         Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(FinoteTheme.spacing.md)
-                            .padding(if (bottomBar != null && isBottomBarVisible) padding.bar else padding.page),
+                            .padding(margin)
+                            // The larger of the keyboard and the rest position: the keyboard covers the bar.
+                            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets(bottom = restBottom)))
+                            .onSizeChanged { snackbarPx = it.height },
                 )
             }
         }

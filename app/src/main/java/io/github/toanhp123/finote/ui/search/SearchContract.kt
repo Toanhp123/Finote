@@ -66,10 +66,19 @@ sealed interface SearchIntent {
     data class RowClicked(
         val id: String,
     ) : SearchIntent
+
+    /** Subscribes the query again; does nothing unless the search failed. */
+    data object RetryClicked : SearchIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : SearchIntent
 }
 
 sealed interface SearchEffect {
     data class OpenEditor(
         val id: String,
     ) : SearchEffect
+
+    /** A reload of the results on screen failed; the rows stay and the screen offers a Retry. */
+    data object LoadFailed : SearchEffect
 }
