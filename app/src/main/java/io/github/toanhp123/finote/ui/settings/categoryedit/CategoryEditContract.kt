@@ -13,7 +13,9 @@ import io.github.toanhp123.finote.ui.settings.categoryedit.logic.parentOptions
  * [draft] is the form: filled once from the first stored value (or the create defaults, where [stored] is null and
  * stays null), then owned by the screen. [stored] and [categories] follow the database. [stored] turns null when the
  * category is gone, and the screen closes. [type] is the stored type, or the type of the category being created.
- * [delete] is the open delete sheet, if any.
+ * [delete] is the open delete sheet, if any. [hasError] is a load that failed before the form showed (the form loads
+ * once, so a later failure keeps what is on screen). [isCreate] comes from the key, so a create that failed to load
+ * still says "new".
  */
 data class CategoryEditState(
     val type: CategoryType,
@@ -23,6 +25,8 @@ data class CategoryEditState(
     val categories: List<Category> = emptyList(),
     val delete: DeleteSheet? = null,
     val isSaving: Boolean = false,
+    val hasError: Boolean = false,
+    val isCreate: Boolean = false,
 ) {
     /** A system category keeps its parent, and so does a parent with live children (a child cannot have children). */
     val isParentLocked: Boolean
@@ -77,6 +81,9 @@ sealed interface CategoryEditIntent {
     data object DeleteConfirmed : CategoryEditIntent
 
     data object DeleteDismissed : CategoryEditIntent
+
+    /** The user asked to load the categories again after the load failed. */
+    data object RetryClicked : CategoryEditIntent
 }
 
 sealed interface CategoryEditEffect {

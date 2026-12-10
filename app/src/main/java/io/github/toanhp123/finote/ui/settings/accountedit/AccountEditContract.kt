@@ -12,7 +12,8 @@ import io.github.toanhp123.finote.ui.settings.accountedit.logic.AccountDraft
  * [draft] is the form: filled once from the first stored value (or empty in create mode, where [stored] is null and
  * stays null), then owned by the screen. [stored], [identifiers] and [bankApps] follow the database. [stored] turns
  * null when the account is gone. [dialog] is the open confirmation or input, if any. [loadedStart] is the stored start
- * the draft was filled from: Save sends a start only when the draft differs from it.
+ * the draft was filled from: Save sends a start only when the draft differs from it. [hasError] is a load of the
+ * stored account that failed before the form showed (the form loads once, so a later failure keeps what is on screen).
  */
 data class AccountEditState(
     val draft: AccountDraft? = null,
@@ -22,6 +23,7 @@ data class AccountEditState(
     val dialog: AccountEditDialog? = null,
     val isSaving: Boolean = false,
     val loadedStart: Long? = null,
+    val hasError: Boolean = false,
 ) {
     // The loaded start stays out of logs and crash reports.
     override fun toString() = "AccountEditState(isSaving=$isSaving)"
@@ -130,6 +132,9 @@ sealed interface AccountEditIntent {
     data object MergeConfirmed : AccountEditIntent
 
     data object DialogDismissed : AccountEditIntent
+
+    /** The user asked to load the account again after the load failed. */
+    data object RetryClicked : AccountEditIntent
 }
 
 sealed interface AccountEditEffect {

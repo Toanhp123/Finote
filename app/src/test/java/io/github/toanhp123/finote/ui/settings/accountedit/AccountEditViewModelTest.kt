@@ -28,6 +28,7 @@ import io.github.toanhp123.finote.domain.account.usecase.SaveAccountUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SetAccountIgnoredUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SetPrimaryAccountUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
@@ -651,5 +652,72 @@ class AccountEditViewModelTest {
 
             assertNull(vm.state.value.dialog)
             assertEquals(bank("a").toDraft(), vm.state.value.draft)
+        }
+
+    @Test
+    fun `load failure shows the error state`() =
+        runTest(mainRule.dispatcher) {
+            repo.observeFailure = StorageException(IllegalStateException("disk"))
+            val vm = viewModel("a", null, bank("a"))
+            runCurrent()
+
+            vm.effects.test {
+                assertTrue(vm.state.value.hasError)
+                assertNull(vm.state.value.draft)
+                // The screen stays open for the error state and its Retry: no Close, no snackbar.
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `retry after a load failure shows the form`() =
+        runTest(mainRule.dispatcher) {
+            repo.observeFailure = StorageException(IllegalStateException("disk"))
+            val vm = viewModel("a", null, bank("a"))
+            runCurrent()
+
+            repo.observeFailure = null
+            vm.onIntent(AccountEditIntent.RetryClicked)
+            assertFalse(vm.state.value.hasError)
+            runCurrent()
+
+            assertEquals(bank("a").toDraft(), vm.state.value.draft)
+            assertEquals(
+                "a",
+                vm.state.value.stored
+                    ?.id,
+            )
+            assertFalse(vm.state.value.hasError)
+        }
+
+    @Test
+    fun `retry that fails again shows the error state again`() =
+        runTest(mainRule.dispatcher) {
+            repo.observeFailure = StorageException(IllegalStateException("disk"))
+            val vm = viewModel("a", null, bank("a"))
+            runCurrent()
+
+            vm.onIntent(AccountEditIntent.RetryClicked)
+            runCurrent()
+
+            assertTrue(vm.state.value.hasError)
+            assertNull(vm.state.value.draft)
+        }
+
+    @Test
+    fun `a reload failure after the form showed keeps the form and sends ShowStorageFailed`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel("a", null, bank("a"))
+            runCurrent()
+
+            val effect =
+                effectOf(vm) {
+                    repo.observeFailure = StorageException(IllegalStateException("disk"))
+                    repo.notifyChanged()
+                }
+
+            assertEquals(AccountEditEffect.ShowStorageFailed, effect)
+            assertFalse(vm.state.value.hasError)
+            assertNotNull(vm.state.value.draft)
         }
 }

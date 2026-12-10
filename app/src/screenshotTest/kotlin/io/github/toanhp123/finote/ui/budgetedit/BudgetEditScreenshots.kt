@@ -12,7 +12,6 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.budgetedit.component.DeleteBudgetDialog
-import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 private const val TALL_PHONE = "spec:width=360dp,height=800dp"
@@ -74,9 +73,7 @@ private fun BudgetEditLoadingPreview() = Sheet(BudgetEditState(id = "b1"))
 private fun Sheet(state: BudgetEditState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
-            FinoteBottomSheet(isVisible = true, onDismiss = {}) {
-                BudgetEditScreen(state = state, onIntent = {})
-            }
+            BudgetEditScreen(state = state, onIntent = {})
             // Called last, as the route does, so its inline scrim covers the sheet.
             DeleteBudgetDialog(isVisible = state.isDeleteDialogShown, onConfirm = {}, onDismiss = {})
         }

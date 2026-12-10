@@ -76,6 +76,7 @@ fun CategoryParentRow(
             }
         },
         onClick = { onIntent(CategoriesSettingsIntent.CategoryClicked(category.id)) },
+        isTrailingTouchTarget = true,
     )
 }
 

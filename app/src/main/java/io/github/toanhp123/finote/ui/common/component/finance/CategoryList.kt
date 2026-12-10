@@ -42,16 +42,6 @@ fun CategoryList(
     }
 }
 
-/** [categoryItems] with [indent] at the start and no inset at the end. */
-fun LazyListScope.categoryItems(
-    categories: List<Category>,
-    selectedId: String?,
-    onPick: (String?) -> Unit,
-    isNoneShown: Boolean,
-    indent: Dp,
-    step: Dp,
-) = categoryItems(categories, selectedId, onPick, isNoneShown, PaddingValues(start = indent), step)
-
 /**
  * An optional flat "no category" row ([isNoneShown]), then each top-level category with its children indented below it.
  * [insets] moves every row in at the start and the end, and the dividers end at its end inset too: for a list that

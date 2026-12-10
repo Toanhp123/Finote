@@ -42,7 +42,7 @@ class KeywordRuleEditViewModel
         private val applyRule: ApplyRuleToPastUseCase,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<KeywordRuleEditState, KeywordRuleEditIntent, KeywordRuleEditEffect>(
-            KeywordRuleEditState(),
+            KeywordRuleEditState(isCreate = key.id == null),
             isDebuggable,
         ) {
         @AssistedFactory

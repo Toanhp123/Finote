@@ -41,7 +41,7 @@ class CategoryEditViewModel
     @AssistedInject
     constructor(
         @Assisted private val key: EditCategory,
-        observeCategories: ObserveCategoriesUseCase,
+        private val observeCategories: ObserveCategoriesUseCase,
         private val createCategory: CreateCategoryUseCase,
         private val updateCategory: UpdateCategoryUseCase,
         private val deleteCategory: DeleteCategoryUseCase,
@@ -50,7 +50,7 @@ class CategoryEditViewModel
         private val setHidden: SetCategoryHiddenUseCase,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<CategoryEditState, CategoryEditIntent, CategoryEditEffect>(
-            CategoryEditState(type = key.type),
+            CategoryEditState(type = key.type, isCreate = key.id == null),
             isDebuggable,
         ) {
         @AssistedFactory
@@ -61,14 +61,24 @@ class CategoryEditViewModel
         private var isClosed = false
 
         init {
+            load()
+        }
+
+        // The form loads once: with it on screen a failure keeps it and says so; without it, the error state offers
+        // a Retry. A failed collection has ended, so a Retry never runs two.
+        private fun load() {
             viewModelScope.launch {
                 observeCategories()
                     .catchStorage {
-                        sendStorageFailed()
-                        // Nothing was ever shown, so there is nothing to keep.
-                        if (state.value.draft == null) close()
+                        if (state.value.draft == null) setState { copy(hasError = true) } else sendStorageFailed()
                     }.collect(::onCategories)
             }
+        }
+
+        private fun retry() {
+            if (!state.value.hasError) return
+            setState { copy(hasError = false) }
+            load()
         }
 
         override fun onIntent(intent: CategoryEditIntent) {
@@ -107,6 +117,10 @@ class CategoryEditViewModel
 
                 CategoryEditIntent.DeleteDismissed -> {
                     setState { copy(delete = null) }
+                }
+
+                CategoryEditIntent.RetryClicked -> {
+                    retry()
                 }
             }
         }

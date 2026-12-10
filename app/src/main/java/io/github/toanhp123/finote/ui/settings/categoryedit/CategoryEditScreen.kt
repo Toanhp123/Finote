@@ -4,13 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,9 +27,12 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
+import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryReorderList
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteForm
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.displayName
@@ -45,6 +46,8 @@ import io.github.toanhp123.finote.ui.settings.categoryedit.logic.CategoryDraft
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.messageRes
 import kotlinx.coroutines.launch
 
+private const val SKELETON_FIELDS = 4
+
 /**
  * [onClose] runs when the screen should leave: after a save or a delete, when the category is gone, or on Back.
  * [onOpenCategory] opens another category screen (a new subcategory, or a child of this one).
@@ -56,6 +59,7 @@ fun CategoryEditRoute(
     onClose: () -> Unit,
     onOpenCategory: (EditCategory) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -81,9 +85,14 @@ fun CategoryEditRoute(
         onBack = onClose,
         onOpenChild = { onOpenCategory(EditCategory(id = it.id, type = it.type)) },
         modifier = modifier,
+        contentPadding = contentPadding,
     )
 }
 
+/**
+ * [contentPadding] is `padding.page`: [FinoteForm] pads itself with it, so the Save footer sits on the keyboard.
+ * Reorder mode is no form: it has its own Done and Cancel buttons and takes the same padding itself.
+ */
 @Composable
 fun CategoryEditScreen(
     state: CategoryEditState,
@@ -91,39 +100,61 @@ fun CategoryEditScreen(
     onBack: () -> Unit,
     onOpenChild: (Category) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val draft = state.draft
     var isReordering by rememberSaveable { mutableStateOf(false) }
     // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().imePadding()) {
-            val isCreate = state.stored == null && draft != null
+        Column(modifier = Modifier.fillMaxSize()) {
             FinoteTopBar(
                 title =
                     stringResource(
-                        if (isCreate) R.string.category_edit_title_new else R.string.category_edit_title_edit,
+                        if (state.isCreate) R.string.category_edit_title_new else R.string.category_edit_title_edit,
                     ),
                 onBack = onBack,
             )
-            if (draft != null && isReordering) {
-                ReorderBody(state.children, onIntent) { isReordering = false }
-            } else if (draft != null) {
-                FormBody(state, draft, onIntent, onOpenChild, onReorder = { isReordering = true })
-                FinoteButton(
-                    text = stringResource(R.string.cash_entry_save),
-                    onClick = { onIntent(CategoryEditIntent.SaveClicked) },
-                    modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.lg),
-                    enabled = state.isSaveEnabled,
-                    isLoading = state.isSaving,
-                )
+            when {
+                state.hasError -> {
+                    FinoteErrorState(onRetry = { onIntent(CategoryEditIntent.RetryClicked) })
+                }
+
+                // Loading: one block per field, no footer.
+                draft == null -> {
+                    FinoteForm(contentPadding = contentPadding) { FieldSkeletons(SKELETON_FIELDS) }
+                }
+
+                isReordering -> {
+                    Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+                        ReorderBody(state.children, onIntent) { isReordering = false }
+                    }
+                }
+
+                else -> {
+                    FinoteForm(
+                        contentPadding = contentPadding,
+                        footer = {
+                            FinoteButton(
+                                text = stringResource(R.string.cash_entry_save),
+                                onClick = { onIntent(CategoryEditIntent.SaveClicked) },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = state.isSaveEnabled,
+                                isLoading = state.isSaving,
+                            )
+                        },
+                    ) {
+                        FormGroups(state, draft, onIntent, onOpenChild, onReorder = { isReordering = true })
+                    }
+                }
             }
         }
         DeleteOverlays(state, onIntent)
     }
 }
 
+/** The groups of the form, `xl` apart: the fields, the subcategories, hide, and Delete last. */
 @Composable
-private fun ColumnScope.FormBody(
+private fun ColumnScope.FormGroups(
     state: CategoryEditState,
     draft: CategoryDraft,
     onIntent: (CategoryEditIntent) -> Unit,
@@ -131,41 +162,32 @@ private fun ColumnScope.FormBody(
     onReorder: () -> Unit,
 ) {
     val stored = state.stored
-    Column(
-        modifier =
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
-    ) {
-        CategoryFormSection(
-            draft = draft,
-            stored = stored,
-            parents = state.parents,
-            isParentLocked = state.isParentLocked,
-            onDraftChange = { onIntent(CategoryEditIntent.DraftChanged(it)) },
-        )
-        if (stored != null) {
-            // A child has no children, and a parent change that is not saved yet would make the list lie.
-            if (stored.parentId == null && draft.parentId == null) {
-                SubcategorySection(
-                    children = state.children,
-                    onOpen = onOpenChild,
-                    onAdd = { onIntent(CategoryEditIntent.AddSubcategoryClicked) },
-                    onReorder = onReorder,
-                )
-            }
-            HideRow(stored, state.isHiddenByParent, onIntent)
-            // A system category cannot be deleted; a category being created has nothing to delete.
-            if (!stored.isSystemDefault) {
-                FinoteButton(
-                    text = stringResource(R.string.category_edit_delete),
-                    onClick = { onIntent(CategoryEditIntent.DeleteClicked) },
-                    modifier = Modifier.fillMaxWidth(),
-                    style = FinoteButtonStyle.Danger,
-                )
-            }
+    CategoryFormSection(
+        draft = draft,
+        stored = stored,
+        parents = state.parents,
+        isParentLocked = state.isParentLocked,
+        onDraftChange = { onIntent(CategoryEditIntent.DraftChanged(it)) },
+    )
+    if (stored != null) {
+        // A child has no children, and a parent change that is not saved yet would make the list lie.
+        if (stored.parentId == null && draft.parentId == null) {
+            SubcategorySection(
+                children = state.children,
+                onOpen = onOpenChild,
+                onAdd = { onIntent(CategoryEditIntent.AddSubcategoryClicked) },
+                onReorder = onReorder,
+            )
+        }
+        HideRow(stored, state.isHiddenByParent, onIntent)
+        // A system category cannot be deleted; a category being created has nothing to delete.
+        if (!stored.isSystemDefault) {
+            FinoteButton(
+                text = stringResource(R.string.category_edit_delete),
+                onClick = { onIntent(CategoryEditIntent.DeleteClicked) },
+                modifier = Modifier.fillMaxWidth(),
+                style = FinoteButtonStyle.Danger,
+            )
         }
     }
 }

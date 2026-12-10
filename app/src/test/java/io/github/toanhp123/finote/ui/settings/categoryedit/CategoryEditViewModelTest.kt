@@ -15,6 +15,7 @@ import io.github.toanhp123.finote.domain.category.usecase.ReorderCategoriesUseCa
 import io.github.toanhp123.finote.domain.category.usecase.SetCategoryHiddenUseCase
 import io.github.toanhp123.finote.domain.category.usecase.UpdateCategoryUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 import io.github.toanhp123.finote.ui.navigation.EditCategory
@@ -89,6 +90,13 @@ class CategoryEditViewModelTest {
 
             assertEquals(CategoryDraft("", null, "more_horiz", CategoryPaletteArgb.first()), vm.state.value.draft)
             assertNull(vm.state.value.stored)
+        }
+
+    @Test
+    fun `isCreate is true for a key with no id and stays so before the load`() =
+        runTest(mainRule.dispatcher) {
+            assertTrue(viewModel(EditCategory()).state.value.isCreate)
+            assertFalse(viewModel(EditCategory(id = "a"), testCategory(id = "a")).state.value.isCreate)
         }
 
     @Test
@@ -452,5 +460,68 @@ class CategoryEditViewModelTest {
             assertEquals(CategoryEditEffect.ActionFailed(CategoryError.InvalidParent), effect)
             assertEquals("ghost", checkNotNull(vm.state.value.draft).parentId)
             assertFalse(vm.state.value.isSaving)
+        }
+
+    @Test
+    fun `load failure shows the error state`() =
+        runTest(mainRule.dispatcher) {
+            repo.failObserve = StorageException(IllegalStateException("disk"))
+            val vm = loaded(EditCategory(id = "a"), testCategory(id = "a"))
+
+            vm.effects.test {
+                assertTrue(vm.state.value.hasError)
+                assertNull(vm.state.value.draft)
+                // The screen stays open for the error state and its Retry: no Close, no snackbar.
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `retry after a load failure shows the form`() =
+        runTest(mainRule.dispatcher) {
+            repo.failObserve = StorageException(IllegalStateException("disk"))
+            val vm = loaded(EditCategory(id = "a"), testCategory(id = "a"))
+
+            repo.failObserve = null
+            vm.onIntent(CategoryEditIntent.RetryClicked)
+            assertFalse(vm.state.value.hasError)
+            runCurrent()
+
+            assertEquals(
+                "a",
+                vm.state.value.stored
+                    ?.id,
+            )
+            assertNotNull(vm.state.value.draft)
+            assertFalse(vm.state.value.hasError)
+        }
+
+    @Test
+    fun `retry that fails again shows the error state again`() =
+        runTest(mainRule.dispatcher) {
+            repo.failObserve = StorageException(IllegalStateException("disk"))
+            val vm = loaded(EditCategory(id = "a"), testCategory(id = "a"))
+
+            vm.onIntent(CategoryEditIntent.RetryClicked)
+            runCurrent()
+
+            assertTrue(vm.state.value.hasError)
+            assertNull(vm.state.value.draft)
+        }
+
+    @Test
+    fun `a reload failure after the form showed keeps the form and sends ActionFailed`() =
+        runTest(mainRule.dispatcher) {
+            val vm = loaded(EditCategory(id = "a"), testCategory(id = "a"))
+
+            val effect =
+                effectOf(vm) {
+                    repo.failObserve = StorageException(IllegalStateException("disk"))
+                    repo.notifyChanged()
+                }
+
+            assertEquals(CategoryEditEffect.ActionFailed(null), effect)
+            assertFalse(vm.state.value.hasError)
+            assertNotNull(vm.state.value.draft)
         }
 }

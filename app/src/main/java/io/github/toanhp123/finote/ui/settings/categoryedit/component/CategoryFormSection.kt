@@ -123,7 +123,7 @@ private fun Labeled(
         Text(
             text = stringResource(labelRes),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.fieldLabel,
         )
         content()
     }

@@ -16,6 +16,8 @@ internal data class ListRowMetrics(
     val stackGap: Dp,
     val minTitleWidth: Dp,
     val minHeight: Dp,
+    val verticalPadding: Dp,
+    val isTrailingTouchTarget: Boolean,
 )
 
 /** The three slots of a [FinoteListRow], found by their layout id. Text is always there. */
@@ -56,10 +58,16 @@ internal fun MeasureScope.measureListRow(
         } else {
             stackedPlacement(slots, loose, textArea, metrics.stackGap.roundToPx())
         }
-    val height = maxOf(metrics.minHeight.roundToPx(), leading?.height ?: 0, placement.height)
+    val padding = metrics.verticalPadding.roundToPx()
+    // A touch target beside the text is not padded: the row's padding is its margin.
+    val isTouch = metrics.isTrailingTouchTarget && placement.isInline
+    val inner = if (isTouch) placement.text.height else placement.height
+    val content = maxOf(metrics.minHeight.roundToPx(), leading?.height ?: 0, inner)
+    val height = maxOf(content + 2 * padding, if (isTouch) placement.trailingHeight else 0)
     return layout(constraints.maxWidth, constraints.constrainHeight(height)) {
         leading?.placeRelative(0, (height - leading.height) / 2)
-        placement.place(this, textStart, textArea, height)
+        // The touch box overlaps the end padding, so its picture ends where other trailing content does.
+        placement.place(this, textStart, textArea, height, trailingOverlap = if (isTouch) padding else 0)
     }
 }
 
@@ -69,7 +77,9 @@ private class ListRowPlacement(
     val trailing: Placeable?,
     val stackGap: Int?,
 ) {
-    private val trailingHeight = trailing?.height ?: 0
+    val trailingHeight = trailing?.height ?: 0
+
+    val isInline = stackGap == null
 
     /** Height of text and trailing content together. */
     val height = if (stackGap == null) maxOf(text.height, trailingHeight) else text.height + stackGap + trailingHeight
@@ -79,12 +89,16 @@ private class ListRowPlacement(
         textStart: Int,
         textArea: Int,
         rowHeight: Int,
+        trailingOverlap: Int,
     ) {
         val top = (rowHeight - height) / 2
         with(scope) {
             if (stackGap == null) {
                 text.placeRelative(textStart, (rowHeight - text.height) / 2)
-                trailing?.placeRelative(textStart + textArea - trailing.width, (rowHeight - trailing.height) / 2)
+                trailing?.placeRelative(
+                    textStart + textArea - trailing.width + trailingOverlap,
+                    (rowHeight - trailing.height) / 2,
+                )
             } else {
                 text.placeRelative(textStart, top)
                 trailing?.placeRelative(textStart + textArea - trailing.width, top + text.height + stackGap)

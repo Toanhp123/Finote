@@ -96,6 +96,7 @@ private fun ReorderableCollectionItemScope.ReorderRow(
                     )
                 }
             },
+            isTrailingTouchTarget = true,
         )
     }
 }

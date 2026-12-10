@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
@@ -17,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.ui.common.component.display.SKELETON_TAG
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.keywordruleedit.logic.KeywordRuleDraft
 import org.junit.Rule
@@ -61,6 +64,40 @@ class KeywordRuleEditScreenTest {
         rule.onNodeWithText(save).assertIsDisplayed()
     }
 
+    @Test
+    fun `loading shows field skeleton blocks and no footer`() {
+        rule.setContent {
+            FinoteTheme {
+                KeywordRuleEditScreen(
+                    state = KeywordRuleEditState(),
+                    onIntent = {},
+                    onBack = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        rule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(FIELD_BLOCKS)
+        rule.onNodeWithText(save).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a create form that is still loading already says new rule`() {
+        rule.setContent {
+            FinoteTheme {
+                KeywordRuleEditScreen(
+                    state = KeywordRuleEditState(isCreate = true),
+                    onIntent = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        rule.onNodeWithText(title(R.string.keyword_rule_edit_title_new)).assertIsDisplayed()
+    }
+
+    private fun title(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
     private fun category(
         name: String,
         index: Int,
@@ -82,5 +119,6 @@ class KeywordRuleEditScreenTest {
 
     private companion object {
         const val CATEGORY_COUNT = 30
+        const val FIELD_BLOCKS = 3
     }
 }

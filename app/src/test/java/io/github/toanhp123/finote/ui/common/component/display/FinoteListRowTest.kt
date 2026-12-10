@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -20,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -160,6 +163,40 @@ class FinoteListRowTest {
         val full = rule.onNodeWithTag("full").getUnclippedBoundsInRoot().height
         val limited = rule.onNodeWithTag("limited").getUnclippedBoundsInRoot().height
         assertTrue("limited height $limited must be under full height $full", limited < full)
+    }
+
+    // The 48dp box of an icon button sits in the row's md padding: the row is not 72dp, and the button keeps its size.
+    @Test
+    fun `a trailing touch target fits the row padding and keeps its 48dp`() {
+        var target = 0.dp
+        var md = 0.dp
+        showInSection {
+            target = FinoteTheme.sizes.touchTarget
+            md = FinoteTheme.spacing.md
+            FinoteListRow(
+                title = "Title",
+                modifier = Modifier.testTag("row"),
+                trailing = {
+                    FinoteIconButton(
+                        iconRes = R.drawable.ic_close,
+                        contentDescription = "Remove",
+                        onClick = {},
+                        modifier = Modifier.testTag("button"),
+                    )
+                },
+                isTrailingTouchTarget = true,
+            )
+        }
+
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        val button = rule.onNodeWithTag("button", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(target.value, row.height.value, 0.01f)
+        assertEquals(target.value, button.height.value, 0.01f)
+        assertTrue("button $button must sit inside row $row", button.top >= row.top && button.bottom <= row.bottom)
+        // The box overlaps the row's end padding, so the icon ends where a chevron or an amount does.
+        val icon = rule.onNodeWithContentDescription("Remove", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals((row.right - md).value, icon.right.value, 0.01f)
+        assertTrue("button $button must sit inside row $row", button.right <= row.right)
     }
 
     @Test

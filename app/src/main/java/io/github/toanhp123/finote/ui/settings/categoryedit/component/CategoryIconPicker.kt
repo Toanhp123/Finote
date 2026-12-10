@@ -42,19 +42,28 @@ fun CategoryIconPicker(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
         CategoryIconGroups.forEach { (group, names) ->
             val label = stringResource(group.labelRes())
-            Text(
-                text = label,
-                modifier = Modifier.semantics { heading() },
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.labelSmall,
-            )
-            FlowRow(
-                modifier = Modifier.selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
-            ) {
-                names.forEachIndexed { index, name ->
-                    IconTile(name, group = label, number = index + 1, isSelected = name == selected, onPick = onPick)
+            // A group label and its tiles are a field label and its control: `xs` apart (D3).
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+                Text(
+                    text = label,
+                    modifier = Modifier.semantics { heading() },
+                    color = FinoteTheme.scheme.onSurfaceVariant,
+                    style = FinoteTheme.typography.fieldLabel,
+                )
+                FlowRow(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+                ) {
+                    names.forEachIndexed { index, name ->
+                        IconTile(
+                            name,
+                            group = label,
+                            number = index + 1,
+                            isSelected = name == selected,
+                            onPick = onPick,
+                        )
+                    }
                 }
             }
         }

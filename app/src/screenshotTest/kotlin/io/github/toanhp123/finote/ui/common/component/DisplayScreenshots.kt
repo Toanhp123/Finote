@@ -25,6 +25,7 @@ import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
+import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
@@ -550,6 +551,14 @@ private fun IconSheet() {
 }
 
 private const val SKELETON_LIST_ROWS = 3
+
+/** The loading state of a form: three field blocks, `lg` apart. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FieldSkeletonsPreview() {
+    FinotePreviewSurface { FieldSkeletons(count = 3) }
+}
 
 /** The loading list: three row-high blocks, then two card-high blocks of the same list. */
 @PreviewTest

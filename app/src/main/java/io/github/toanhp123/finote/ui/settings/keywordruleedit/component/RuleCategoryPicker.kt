@@ -27,11 +27,11 @@ fun RuleCategoryPicker(
             CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
             CategoryType.INCOME to stringResource(R.string.categories_tab_income),
         )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
         Text(
             text = stringResource(R.string.keyword_rule_edit_category),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.fieldLabel,
         )
         FinoteSegmented(
             options = CategoryType.entries,

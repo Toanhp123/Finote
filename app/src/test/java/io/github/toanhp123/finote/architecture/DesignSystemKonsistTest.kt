@@ -156,8 +156,6 @@ class DesignSystemKonsistTest {
         /** Paths relative to `ui/`. Screen branches remove their entries as they move to text roles. */
         val materialStyleAllowlist: Set<String> =
             setOf(
-                "budgetedit/component/BudgetForm.kt",
-                "budgetedit/component/ThresholdChips.kt",
                 "cashentry/component/AmountDisplay.kt",
                 // The keypad is outside the design system v3 scope (spec non-goal).
                 "cashentry/component/CashKeypad.kt",
@@ -172,15 +170,10 @@ class DesignSystemKonsistTest {
                 "search/component/CategoryPickerSheet.kt",
                 "search/component/TagPickerSheet.kt",
                 "search/component/TimePickerSheet.kt",
-                "settings/accountedit/component/AccountFormSection.kt",
-                "settings/accountedit/component/IdentifierSection.kt",
                 "settings/accountedit/component/MergeTargetPickerSheet.kt",
-                "settings/categoryedit/component/CategoryFormSection.kt",
-                "settings/categoryedit/component/CategoryIconPicker.kt",
                 "settings/categoryedit/component/DeleteMoveSheet.kt",
                 "settings/categoryedit/component/ParentPickerSheet.kt",
                 "settings/inbox/component/AdKeywordSheet.kt",
-                "settings/keywordruleedit/component/RuleCategoryPicker.kt",
                 "settings/logs/component/LogDetailSheet.kt",
                 "settings/tags/component/TagActionsSheet.kt",
                 "setup/SetupScreen.kt",

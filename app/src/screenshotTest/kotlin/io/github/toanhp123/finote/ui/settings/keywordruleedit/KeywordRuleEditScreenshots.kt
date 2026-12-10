@@ -64,7 +64,7 @@ private val stored =
         updatedAt = 0L,
     )
 
-private val blank = KeywordRuleEditState(draft = KeywordRuleDraft(), categories = categories)
+private val blank = KeywordRuleEditState(draft = KeywordRuleDraft(), categories = categories, isCreate = true)
 
 private val editing =
     KeywordRuleEditState(
@@ -99,6 +99,11 @@ private fun KeywordRuleErrorPreview() =
 @Preview(name = "Large font short", device = PHONE, fontScale = 2f)
 @Composable
 private fun KeywordRuleEditLargeFontShortPreview() = Screen(editing)
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun KeywordRuleLoadingPreview() = Screen(KeywordRuleEditState())
 
 @PreviewTest
 @ScreenPreviews

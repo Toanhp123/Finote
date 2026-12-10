@@ -53,8 +53,8 @@ class AccountEditViewModel
         @Assisted("id") private val id: String?,
         // Not null: open the merge dialog with this account as target once the account loads (a list suggestion).
         @Assisted("mergeTarget") mergeTargetId: String?,
-        observeAccounts: ObserveAccountsUseCase,
-        observeIdentifiers: ObserveAccountIdentifiersUseCase,
+        private val observeAccounts: ObserveAccountsUseCase,
+        private val observeIdentifiers: ObserveAccountIdentifiersUseCase,
         observeBankApps: ObserveBankAppsUseCase,
         private val createAccount: CreateAccountUseCase,
         private val saveAccount: SaveAccountUseCase,
@@ -96,16 +96,25 @@ class AccountEditViewModel
                         // The bank list stays as it was. Nothing is logged.
                     }.collect { apps -> setState { copy(bankApps = apps) } }
             }
-            if (id != null) {
-                viewModelScope.launch {
-                    combine(observeAccounts(), observeIdentifiers(id)) { list, masks -> list to masks }
-                        .catchStorage {
-                            sendStorageFailed()
-                            // Nothing was ever shown, so there is nothing to keep.
-                            if (state.value.draft == null) close(CloseReason.GONE)
-                        }.collect { (list, masks) -> onAccounts(list, masks) }
-                }
+            if (id != null) load(id)
+        }
+
+        // The form loads once: with it on screen a failure keeps it and says so; without it, the error state offers
+        // a Retry. A failed collection has ended, so a Retry never runs two.
+        private fun load(id: String) {
+            viewModelScope.launch {
+                combine(observeAccounts(), observeIdentifiers(id)) { list, masks -> list to masks }
+                    .catchStorage {
+                        if (state.value.draft == null) setState { copy(hasError = true) } else sendStorageFailed()
+                    }.collect { (list, masks) -> onAccounts(list, masks) }
             }
+        }
+
+        private fun retry() {
+            val id = id ?: return
+            if (!state.value.hasError) return
+            setState { copy(hasError = false) }
+            load(id)
         }
 
         override fun onIntent(intent: AccountEditIntent) {
@@ -130,6 +139,7 @@ class AccountEditViewModel
                 AccountEditIntent.MergeClicked -> askMergeTarget()
                 is AccountEditIntent.MergeTargetPicked -> askMerge(intent.targetId)
                 AccountEditIntent.MergeConfirmed -> confirmMerge()
+                AccountEditIntent.RetryClicked -> retry()
             }
         }
 

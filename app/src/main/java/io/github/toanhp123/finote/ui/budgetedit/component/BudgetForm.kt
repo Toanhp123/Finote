@@ -1,6 +1,5 @@
 package io.github.toanhp123.finote.ui.budgetedit.component
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,14 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
-import io.github.toanhp123.finote.ui.budgetedit.BudgetEditError
 import io.github.toanhp123.finote.ui.budgetedit.BudgetEditIntent
 import io.github.toanhp123.finote.ui.budgetedit.BudgetEditState
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -34,63 +29,49 @@ import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** The create and edit form of one budget. The category is picked in create mode and shown locked in edit mode. */
+/**
+ * The fields of one budget, and Delete last in edit mode. The title, the form error and Save are the sheet's (see
+ * `BudgetEditScreen`). The category is picked in create mode and shown locked in edit mode.
+ */
 @Composable
 fun BudgetForm(
     state: BudgetEditState,
     onIntent: (BudgetEditIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = FinoteTheme.spacing
     // The limit is the only budget error with a field; the view model keeps it at InvalidLimit.
     val limitError = stringResource(R.string.budget_error_limit).takeIf { state.limitError != null }
     val locale = LocalConfiguration.current.locales[0]
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-        Text(
-            text = stringResource(if (state.isEditing) R.string.budget_edit_title else R.string.budget_add),
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
-        CategoryChoices(state = state, onPick = { onIntent(BudgetEditIntent.CategoryPicked(it)) })
-        FinoteTextField(
-            value = state.limitText,
-            onValueChange = { onIntent(BudgetEditIntent.LimitChanged(it)) },
-            label = stringResource(R.string.budget_edit_limit),
-            modifier = Modifier.fillMaxWidth(),
-            errorText = limitError,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            visualTransformation = remember(locale) { GroupedDigitsTransformation(locale) },
-        )
-        FinoteSwitchRow(
-            title = stringResource(R.string.budget_edit_rollover),
-            checked = state.isRollover,
-            onCheckedChange = { onIntent(BudgetEditIntent.RolloverChanged(it)) },
-            modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
-            indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
-            endIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
-        )
-        ThresholdChips(selected = state.threshold, onPick = { onIntent(BudgetEditIntent.ThresholdPicked(it)) })
-        state.formError?.let {
-            // Above Save, inside the sheet: the sheet is its own window, so nothing outside it can be seen.
-            Text(
-                text = stringResource(it.messageRes()),
-                color = FinoteTheme.colors.expense.color,
-                style = FinoteTheme.typography.material.bodySmall,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    // Groups `xl` apart: the fields, then the danger action. Fields `lg` apart.
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.xl)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+            CategoryChoices(state = state, onPick = { onIntent(BudgetEditIntent.CategoryPicked(it)) })
+            FinoteTextField(
+                value = state.limitText,
+                onValueChange = { onIntent(BudgetEditIntent.LimitChanged(it)) },
+                label = stringResource(R.string.budget_edit_limit),
+                modifier = Modifier.fillMaxWidth(),
+                errorText = limitError,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                visualTransformation = remember(locale) { GroupedDigitsTransformation(locale) },
             )
+            FinoteSwitchRow(
+                title = stringResource(R.string.budget_edit_rollover),
+                checked = state.isRollover,
+                onCheckedChange = { onIntent(BudgetEditIntent.RolloverChanged(it)) },
+                modifier = Modifier.escapeSidePadding(spacing.lg),
+                indent = spacing.lg - spacing.md,
+                endIndent = spacing.lg - spacing.md,
+            )
+            ThresholdChips(selected = state.threshold, onPick = { onIntent(BudgetEditIntent.ThresholdPicked(it)) })
         }
-        FinoteButton(
-            text = stringResource(R.string.budget_edit_save),
-            onClick = { onIntent(BudgetEditIntent.SaveClicked) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isSaving,
-            isLoading = state.isSaving,
-        )
         if (state.isEditing) {
             FinoteButton(
                 text = stringResource(R.string.action_delete),
                 onClick = { onIntent(BudgetEditIntent.DeleteClicked) },
                 modifier = Modifier.fillMaxWidth(),
-                style = FinoteButtonStyle.Secondary,
+                style = FinoteButtonStyle.Danger,
                 enabled = !state.isSaving,
             )
         }
@@ -108,7 +89,7 @@ private fun CategoryChoices(
         Text(
             text = stringResource(R.string.cash_entry_category),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.fieldLabel,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
             state.choices.forEach { category ->
@@ -130,12 +111,4 @@ private fun nameOf(category: Category?): String =
         stringResource(R.string.budget_total_title)
     } else {
         displayName(category.name, category.nameKey)
-    }
-
-@StringRes
-private fun BudgetEditError.messageRes(): Int =
-    when (this) {
-        BudgetEditError.DUPLICATE -> R.string.budget_error_duplicate
-        BudgetEditError.INVALID_CATEGORY -> R.string.budget_error_invalid_category
-        BudgetEditError.FAILED -> R.string.budget_error_failed
     }

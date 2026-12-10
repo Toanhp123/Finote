@@ -29,5 +29,6 @@ fun TagRow(
             )
         },
         onClick = onClick,
+        isTrailingTouchTarget = true,
     )
 }

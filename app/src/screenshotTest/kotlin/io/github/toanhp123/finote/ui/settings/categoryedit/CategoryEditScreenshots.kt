@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.CategoryDraft
@@ -51,6 +52,7 @@ private val create =
         type = CategoryType.EXPENSE,
         draft = CategoryDraft(name = "", parentId = null, icon = "restaurant", color = red),
         categories = all,
+        isCreate = true,
     )
 
 private val editing =
@@ -73,6 +75,16 @@ private fun CategoryEditSystemLockedPreview() {
     val system = category("sys", "Bills", isSystemDefault = true)
     Screen(editing.copy(draft = system.toDraft(), stored = system, categories = all + system))
 }
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun CategoryEditLoadErrorPreview() = Screen(CategoryEditState(type = CategoryType.EXPENSE, hasError = true))
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun CategoryEditLoadingPreview() = Screen(CategoryEditState(type = CategoryType.EXPENSE))
 
 @Composable
 private fun Screen(state: CategoryEditState) {

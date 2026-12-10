@@ -50,6 +50,7 @@ fun AdKeywordList(
                                 onClick = { onDelete(keyword.id) },
                             )
                         },
+                        isTrailingTouchTarget = true,
                     )
                 }
             }

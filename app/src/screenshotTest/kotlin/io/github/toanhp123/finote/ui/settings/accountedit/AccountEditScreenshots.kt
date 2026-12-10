@@ -118,6 +118,29 @@ private fun AccountEditLargeFontShortPreview() = Screen(editing(initialized, mas
 private fun AccountEditAddIdentifierPreview() =
     Screen(editing(initialized, masks("1234"), dialog = AccountEditDialog.AddIdentifier))
 
+// The dialog has trashable transactions and the option ticked: the switch row breaks out of the dialog padding.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun AccountEditIgnoreDialogPreview() =
+    Screen(
+        editing(
+            initialized,
+            masks("1234"),
+            dialog = AccountEditDialog.Ignore(trashableCount = 3, shouldTrash = true),
+        ),
+    )
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun AccountEditLoadErrorPreview() = Screen(AccountEditState(hasError = true))
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun AccountEditLoadingPreview() = Screen(AccountEditState())
+
 @Composable
 private fun Screen(state: AccountEditState) {
     FinoteTheme {

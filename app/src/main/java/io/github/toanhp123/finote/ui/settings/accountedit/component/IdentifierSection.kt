@@ -77,6 +77,7 @@ private fun IdentifierRow(
                     )
                 }
             },
+        isTrailingTouchTarget = true,
     )
 }
 
@@ -97,7 +98,7 @@ private fun Hint(
         Text(
             text = stringResource(textRes),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyMedium,
+            style = FinoteTheme.typography.body,
         )
     }
 }

@@ -51,6 +51,7 @@ fun CategoryChildRow(
         },
         onClick = { onIntent(CategoriesSettingsIntent.CategoryClicked(category.id)) },
         indent = indent,
+        isTrailingTouchTarget = true,
     )
 }
 

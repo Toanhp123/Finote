@@ -80,6 +80,7 @@ private fun ReorderableCollectionItemScope.ReorderRow(
                     onMoveDown = if (!isLast) ({ onMove(index, index + 1) }) else null,
                 )
             },
+            isTrailingTouchTarget = true,
         )
     }
 }

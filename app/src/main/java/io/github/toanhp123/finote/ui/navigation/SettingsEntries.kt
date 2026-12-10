@@ -105,8 +105,7 @@ internal fun EntryProviderScope<NavKey>.accountEditEntry(
                 backStack.remove(key)
                 if (message != null) scope.launch { snackbarState.show(message) }
             },
-            // The edit screen applies the keyboard inset itself, so the padding must say it already took the bar inset.
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            contentPadding = padding,
         )
     }
 }
@@ -126,8 +125,7 @@ internal fun EntryProviderScope<NavKey>.categoryEditEntry(
             snackbarState = snackbarState,
             onClose = { backStack.remove(key) },
             onOpenCategory = { openPage(backStack, it) },
-            // The edit screen applies the keyboard inset itself, so the padding must say it already took the bar inset.
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            contentPadding = padding,
         )
     }
 }

@@ -2,23 +2,17 @@ package io.github.toanhp123.finote.ui.settings.accountedit
 
 import android.content.res.Resources
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
@@ -30,11 +24,14 @@ import io.github.toanhp123.finote.domain.account.model.defaultKind
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
+import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
+import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteForm
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -53,6 +50,8 @@ import io.github.toanhp123.finote.ui.settings.accountedit.logic.messageRes
 import io.github.toanhp123.finote.ui.transactions.component.ReconcileSheet
 import kotlinx.coroutines.launch
 
+private const val SKELETON_FIELDS = 4
+
 /**
  * [onClose] runs when the screen should leave. A non-null message says why (the account was deleted, merged or gone):
  * the host shows it, because the message must outlive this screen.
@@ -63,6 +62,7 @@ fun AccountEditRoute(
     snackbarState: FinoteSnackbarState,
     onClose: (message: String?) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -90,34 +90,45 @@ fun AccountEditRoute(
             }
         }
     }
-    AccountEditScreen(state, viewModel::onIntent, onBack = { onClose(null) }, modifier)
+    AccountEditScreen(state, viewModel::onIntent, onBack = { onClose(null) }, modifier, contentPadding)
 }
 
+/** [contentPadding] is `padding.page`: [FinoteForm] pads itself with it, so the Save footer sits on the keyboard. */
 @Composable
 fun AccountEditScreen(
     state: AccountEditState,
     onIntent: (AccountEditIntent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val draft = state.draft
     val isCreate = state.stored == null && draft != null
     // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             FinoteTopBar(
                 title =
                     stringResource(if (isCreate) R.string.account_edit_title_new else R.string.account_edit_title_edit),
                 onBack = onBack,
             )
-            if (draft != null) {
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = FinoteTheme.spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
+            if (state.hasError) {
+                FinoteErrorState(onRetry = { onIntent(AccountEditIntent.RetryClicked) })
+            } else if (draft == null) {
+                // Loading: one block per field, no footer.
+                FinoteForm(contentPadding = contentPadding) { FieldSkeletons(SKELETON_FIELDS) }
+            } else {
+                FinoteForm(
+                    contentPadding = contentPadding,
+                    footer = {
+                        FinoteButton(
+                            text = stringResource(R.string.cash_entry_save),
+                            onClick = { onIntent(AccountEditIntent.SaveClicked) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = draft.name.isNotBlank(),
+                            isLoading = state.isSaving,
+                        )
+                    },
                 ) {
                     AccountFormSection(
                         draft = draft,
@@ -127,33 +138,27 @@ fun AccountEditScreen(
                     )
                     state.stored?.let { EditSections(state, it, onIntent) }
                 }
-                FinoteButton(
-                    text = stringResource(R.string.cash_entry_save),
-                    onClick = { onIntent(AccountEditIntent.SaveClicked) },
-                    modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.lg),
-                    enabled = draft.name.isNotBlank(),
-                    isLoading = state.isSaving,
-                )
             }
         }
         AccountEditOverlays(state, onIntent)
     }
 }
 
-/** What an existing account adds to the form: balance, star, masked numbers and the actions on the account. */
+/**
+ * What an existing account adds to the form, each block a group of the form (`xl` apart): balance, star, masked
+ * numbers and the actions on the account. Delete comes last.
+ */
 @Composable
-private fun EditSections(
+private fun ColumnScope.EditSections(
     state: AccountEditState,
     stored: Account,
     onIntent: (AccountEditIntent) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl)) {
-        BalanceAndStar(stored, onIntent)
-        if (stored.type != AccountType.CASH) {
-            IdentifierSection(stored = stored, identifiers = state.identifiers, onIntent = onIntent)
-        }
-        AccountActions(stored, onIntent)
+    BalanceAndStar(stored, onIntent)
+    if (stored.type != AccountType.CASH) {
+        IdentifierSection(stored = stored, identifiers = state.identifiers, onIntent = onIntent)
     }
+    AccountActions(stored, onIntent)
 }
 
 @Composable
@@ -212,31 +217,29 @@ private fun StarIcon() {
 }
 
 @Composable
-private fun AccountActions(
+private fun ColumnScope.AccountActions(
     stored: Account,
     onIntent: (AccountEditIntent) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-        // Only an account with a bank key can have a twin to merge with or notifications to ignore.
-        val rows =
-            buildList {
-                if (stored.bankPackageName != null) {
-                    add(ActionRow.Merge)
-                    add(if (stored.isIgnored) ActionRow.FollowAgain else ActionRow.Ignore)
-                }
-                add(ActionRow.Archive)
+    // Only an account with a bank key can have a twin to merge with or notifications to ignore.
+    val rows =
+        buildList {
+            if (stored.bankPackageName != null) {
+                add(ActionRow.Merge)
+                add(if (stored.isIgnored) ActionRow.FollowAgain else ActionRow.Ignore)
             }
-        FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
-            FinoteRowList(rows, hasLeading = false) { row -> ActionRowItem(row, stored, onIntent) }
+            add(ActionRow.Archive)
         }
-        if (stored.id != SYSTEM_CASH_ACCOUNT_ID) {
-            FinoteButton(
-                text = stringResource(R.string.account_edit_delete),
-                onClick = { onIntent(AccountEditIntent.DeleteClicked) },
-                modifier = Modifier.fillMaxWidth(),
-                style = FinoteButtonStyle.Danger,
-            )
-        }
+    FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
+        FinoteRowList(rows, hasLeading = false) { row -> ActionRowItem(row, stored, onIntent) }
+    }
+    if (stored.id != SYSTEM_CASH_ACCOUNT_ID) {
+        FinoteButton(
+            text = stringResource(R.string.account_edit_delete),
+            onClick = { onIntent(AccountEditIntent.DeleteClicked) },
+            modifier = Modifier.fillMaxWidth(),
+            style = FinoteButtonStyle.Danger,
+        )
     }
 }
 

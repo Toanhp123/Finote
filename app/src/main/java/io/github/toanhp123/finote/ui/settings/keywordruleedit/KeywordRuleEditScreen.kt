@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.settings.keywordruleedit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -25,6 +26,7 @@ import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
+import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.finance.categoryItems
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.BulkApplyDialog
@@ -37,6 +39,7 @@ import io.github.toanhp123.finote.ui.settings.keywordruleedit.logic.messageRes
 import kotlinx.coroutines.launch
 
 private const val NAME_MAX_LENGTH = 40
+private const val SKELETON_FIELDS = 3
 
 /** [onClose] runs when the screen should leave: after a save or a delete, when the rule is gone, or on Back. */
 @Composable
@@ -69,11 +72,14 @@ fun KeywordRuleEditScreen(
     // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
-            val isCreate = state.stored == null && draft != null
             FinoteTopBar(
                 title =
                     stringResource(
-                        if (isCreate) R.string.keyword_rule_edit_title_new else R.string.keyword_rule_edit_title_edit,
+                        if (state.isCreate) {
+                            R.string.keyword_rule_edit_title_new
+                        } else {
+                            R.string.keyword_rule_edit_title_edit
+                        },
                     ),
                 onBack = onBack,
                 actions = {
@@ -86,7 +92,18 @@ fun KeywordRuleEditScreen(
                     }
                 },
             )
-            if (draft != null) {
+            if (draft == null) {
+                // Loading: one block per field (the two fields and the category choice), `sm` under the top bar.
+                FieldSkeletons(
+                    count = SKELETON_FIELDS,
+                    modifier =
+                        Modifier.padding(
+                            start = FinoteTheme.spacing.lg,
+                            top = FinoteTheme.spacing.sm,
+                            end = FinoteTheme.spacing.lg,
+                        ),
+                )
+            } else {
                 RuleForm(state, draft, onIntent, modifier = Modifier.weight(1f))
                 // Pinned under the scrolled form, above the keyboard (the Column's imePadding).
                 FinoteButton(
@@ -125,23 +142,26 @@ private fun RuleForm(
     var type by rememberSaveable {
         mutableStateOf(state.categories.firstOrNull { it.id == draft.categoryId }?.type ?: CategoryType.EXPENSE)
     }
-    LazyColumn(modifier = modifier) {
+    // `sm` under the top bar, as `FinoteForm` draws it.
+    LazyColumn(modifier = modifier, contentPadding = PaddingValues(top = spacing.sm)) {
         item(key = "fields") { Fields(state, draft, onIntent) }
         item(key = "category_picker") {
             RuleCategoryPicker(
                 type = type,
                 onTypeChange = { type = it },
                 modifier =
-                    Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.md, bottom = spacing.sm),
+                    Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.xl, bottom = spacing.sm),
             )
         }
-        // A rule needs a category, so there is no "none" row. The rows reach the edge: only their content is indented.
+        // A rule needs a category, so there is no "none" row. The rows reach the edge: only their content is indented,
+        // at both ends, so the check and the dividers end at the side margin.
+        val breakout = spacing.lg - spacing.md
         categoryItems(
             categories = state.categories.filter { it.type == type },
             selectedId = draft.categoryId,
             onPick = { id -> id?.let { onIntent(KeywordRuleEditIntent.DraftChanged(draft.copy(categoryId = it))) } },
             isNoneShown = false,
-            indent = spacing.lg - spacing.md,
+            insets = PaddingValues(start = breakout, end = breakout),
             step = spacing.xl,
         )
     }
@@ -155,7 +175,7 @@ private fun Fields(
 ) {
     Column(
         modifier = Modifier.padding(start = FinoteTheme.spacing.lg, end = FinoteTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
     ) {
         FinoteTextField(
             value = draft.keyword,

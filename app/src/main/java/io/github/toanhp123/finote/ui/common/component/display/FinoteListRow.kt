@@ -25,6 +25,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * side padding keeps [trailing] at the same margin as the text. [trailing] keeps its full width next to the title.
  * When that would leave the title narrower than the theme minimum, [trailing] moves to its own line below the title.
  * The subtitle wraps without limit; [subtitleMaxLines] cuts it with an ellipsis.
+ * [isTrailingTouchTarget] is for a [trailing] that is a 48dp touch box around a smaller picture (an icon button): the
+ * row pads `md` around its text and leading, and the box uses that padding as its margin instead of adding to it, so
+ * the row is as tall as one with a 24dp icon and the box keeps its full size.
  */
 @Composable
 fun FinoteListRow(
@@ -37,6 +40,7 @@ fun FinoteListRow(
     indent: Dp = FinoteTheme.spacing.none,
     subtitleMaxLines: Int = Int.MAX_VALUE,
     endIndent: Dp = FinoteTheme.spacing.none,
+    isTrailingTouchTarget: Boolean = false,
 ) {
     val press = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     val metrics =
@@ -46,6 +50,9 @@ fun FinoteListRow(
             minTitleWidth = FinoteTheme.sizes.titleMinWidth * LocalDensity.current.fontScale,
             // The row's padding counts toward the touch target, so the inner minimum is what is left.
             minHeight = FinoteTheme.sizes.touchTarget - FinoteTheme.spacing.md * 2,
+            // Drawn by the layout, not a modifier, so a touch target in [trailing] can use it as its margin.
+            verticalPadding = FinoteTheme.spacing.md,
+            isTrailingTouchTarget = isTrailingTouchTarget,
         )
     Layout(
         content = {
@@ -60,8 +67,6 @@ fun FinoteListRow(
                 .padding(
                     start = FinoteTheme.spacing.md + indent,
                     end = FinoteTheme.spacing.md + endIndent,
-                    top = FinoteTheme.spacing.md,
-                    bottom = FinoteTheme.spacing.md,
                 ),
         measurePolicy = { measurables, constraints -> measureListRow(measurables, constraints, metrics) },
     )
