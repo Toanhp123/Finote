@@ -1,13 +1,9 @@
 package io.github.toanhp123.finote.ui.search.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.search.model.SearchTime
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -33,6 +29,7 @@ fun TimePickerSheet(
         isVisible = isVisible,
         onDismiss = onDismiss,
         modifier = modifier,
+        title = stringResource(R.string.search_time),
         footer = {
             FinoteButton(
                 text = stringResource(R.string.search_clear),
@@ -42,12 +39,6 @@ fun TimePickerSheet(
             )
         },
     ) {
-        Text(
-            text = stringResource(R.string.search_time),
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
         // The rows escape the sheet padding, then indent so their titles sit at the sheet content edge.
         val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
         FinoteRowList(
@@ -55,12 +46,14 @@ fun TimePickerSheet(
             modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             hasLeading = false,
             indent = { rowIndent },
+            endIndent = rowIndent,
         ) { time ->
             PickerRow(
                 title = stringResource(time.labelRes()),
                 isSelected = time == selected,
                 onClick = { onPick(time) },
                 indent = rowIndent,
+                endIndent = rowIndent,
             )
         }
     }

@@ -1,10 +1,16 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
@@ -47,9 +53,34 @@ class ParentPickerSheetTest {
         assertEquals(sheet.right, row.right)
     }
 
+    @Test
+    fun `hidden parent shows its subtitle and the selected check`() {
+        val hiddenLabel = ApplicationProvider.getApplicationContext<Context>().getString(R.string.category_hidden_label)
+        rule.setContent {
+            FinoteTheme {
+                FinoteModalHost {
+                    ParentPickerSheet(
+                        isVisible = true,
+                        parents = listOf(parent("food", "Food"), parent("trip", "Trip", isHidden = true)),
+                        selectedId = "trip",
+                        onPick = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        // The hidden label is the row's subtitle, and only the picked row has `selected` semantics (the check).
+        rule.onNodeWithText(hiddenLabel).assertIsDisplayed()
+        rule.onNodeWithText("Trip").assertIsSelected()
+        rule.onNodeWithText("Food").assertIsNotSelected()
+    }
+
     private fun parent(
         id: String,
         name: String,
+        isHidden: Boolean = false,
     ) = Category(
         id = id,
         name = name,
@@ -59,7 +90,7 @@ class ParentPickerSheetTest {
         type = CategoryType.EXPENSE,
         parentId = null,
         isSystemDefault = false,
-        isHidden = false,
+        isHidden = isHidden,
         sortOrder = 0,
         createdAt = 0L,
         updatedAt = 0L,

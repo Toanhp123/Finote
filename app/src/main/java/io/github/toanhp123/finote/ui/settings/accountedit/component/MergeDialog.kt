@@ -70,11 +70,13 @@ private fun MergeBalances(
         modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.xl),
         hasLeading = false,
         indent = { rowIndent },
+        endIndent = rowIndent,
     ) { account ->
         FinoteListRow(
             title = displayName(account.name, account.nameKey),
             trailing = { MoneyText(amount = account.currentBalance, kind = MoneyKind.Neutral) },
             indent = rowIndent,
+            endIndent = rowIndent,
         )
     }
 }

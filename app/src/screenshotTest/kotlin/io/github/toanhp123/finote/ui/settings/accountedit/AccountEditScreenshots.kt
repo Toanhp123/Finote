@@ -131,6 +131,33 @@ private fun AccountEditIgnoreDialogPreview() =
         ),
     )
 
+private val savings = account("sv1", "Savings", 3_000_000L, AccountType.CASH, bank = null)
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun AccountEditMergeTargetPickerPreview() =
+    Screen(
+        editing(
+            initialized,
+            masks("1234"),
+            dialog = AccountEditDialog.MergeTargetPicker(listOf(savings, cash)),
+        ),
+    )
+
+// Both balances sit in rows that break out of the dialog padding; the dropped start balance adds the warning.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun AccountEditMergeDialogPreview() =
+    Screen(
+        editing(
+            initialized,
+            masks("1234"),
+            dialog = AccountEditDialog.Merge(initialized, savings, count = 12, droppedStart = 500_000L),
+        ),
+    )
+
 @PreviewTest
 @ScreenPreviews
 @Composable

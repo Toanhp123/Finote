@@ -15,6 +15,7 @@ import io.github.toanhp123.finote.domain.notification.model.NotificationStatus
 import io.github.toanhp123.finote.domain.notification.model.ParsedFields
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.PHONE
+import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 @PreviewTest
@@ -56,6 +57,21 @@ private fun LogsLoadedPreview() =
             bankNames = mapOf(SAMPLE_PACKAGE to "Sample Bank"),
         ),
     )
+
+// The detail sheet of a parsed log: every field, the Copy action and its note.
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun LogsDetailSheetPreview() {
+    val log =
+        sampleLog(
+            id = "1",
+            status = NotificationStatus.CONFIRMED,
+            content = "Sample Bank: account ending 0000 changed by -50,000 VND at Sample Store.",
+            parsed = ParsedFields(50_000, TransactionType.EXPENSE, "0000", 1_200_000, "Sample Store", "Sample note"),
+        )
+    Screen(NotificationLogsState(isLoading = false, logs = listOf(log), selected = log))
+}
 
 private const val SAMPLE_PACKAGE = "com.example.samplebank"
 

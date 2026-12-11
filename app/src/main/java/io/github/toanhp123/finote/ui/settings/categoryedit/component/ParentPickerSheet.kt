@@ -1,24 +1,13 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
-import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.control.PickerRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
-import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -41,13 +30,12 @@ fun ParentPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FinoteBottomSheet(isVisible = isVisible, onDismiss = onDismiss, modifier = modifier) {
-        Text(
-            text = stringResource(R.string.category_edit_parent),
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
+    FinoteBottomSheet(
+        isVisible = isVisible,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        title = stringResource(R.string.category_edit_parent),
+    ) {
         // The null entry is the "None" row, first in the list. The rows escape the sheet padding, then indent so their
         // titles sit at the sheet content edge.
         val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
@@ -55,59 +43,31 @@ fun ParentPickerSheet(
             items = listOf(null) + parents,
             modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             indent = { rowIndent },
+            endIndent = rowIndent,
         ) { parent ->
             if (parent == null) {
-                ParentRow(
+                PickerRow(
                     title = stringResource(R.string.category_edit_parent_none),
                     isSelected = selectedId == null,
                     onClick = { onPick(null) },
-                    leading = { Spacer(Modifier.size(FinoteTheme.sizes.avatar)) },
                     indent = rowIndent,
+                    reserveLeading = true,
+                    endIndent = rowIndent,
                 )
             } else {
-                ParentRow(
+                PickerRow(
                     title = displayName(parent.name, parent.nameKey),
                     isSelected = parent.id == selectedId,
                     onClick = { onPick(parent.id) },
                     subtitle = if (parent.isHidden) stringResource(R.string.category_hidden_label) else null,
-                    leading = { CategoryIcon(iconRes(parent.icon), parent.color, contentDescription = null) },
+                    icon = iconRes(parent.icon),
+                    colorArgb = parent.color,
                     indent = rowIndent,
+                    endIndent = rowIndent,
                 )
             }
         }
     }
-}
-
-@Composable
-private fun ParentRow(
-    title: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    indent: Dp = FinoteTheme.spacing.none,
-) {
-    FinoteListRow(
-        title = title,
-        modifier = Modifier.semantics { selected = isSelected },
-        subtitle = subtitle,
-        leading = leading,
-        trailing =
-            if (isSelected) {
-                {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null,
-                        modifier = Modifier.size(FinoteTheme.sizes.iconMd),
-                        tint = FinoteTheme.scheme.primary,
-                    )
-                }
-            } else {
-                null
-            },
-        onClick = onClick,
-        indent = indent,
-    )
 }
 
 @FinotePreviews

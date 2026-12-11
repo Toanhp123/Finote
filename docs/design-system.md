@@ -62,7 +62,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteNavBar` | `(items: List<FinoteNavItem>, selectedIndex, onSelect, modifier)` | Bottom navigation, fixed under the content: a `raised` fill with a top hairline, a label under every icon, the selected tab on a `primaryContainer` pill (`navItemHeight`). At least `navBarHeight` high; it grows with the font scale. Pass it as `bottomBar`. `FinoteNavItem(iconRes, label, hasBadge = false)`: `hasBadge` draws a small dot (`colors.badge`, `sizes.badgeDot`, inside a `colors.badgeRing` ring of `sizes.badgeRing`) at the icon's top-end and the content description becomes "label, new" (`nav_item_new_cd`). See the badge rule below |
 | `FinoteForm` | `(contentPadding: PaddingValues, modifier, footer: (@Composable () -> Unit)? = null, content: ColumnScope)` | A full-screen form: a scrolling column, `lg` side margin, `xl` between groups, `footer` pinned under it. Pass `padding.page` as `contentPadding`: the form pads itself with it and consumes its insets, so the footer sits on the keyboard. Never inside a sheet. See Forms |
 | `FinoteModalHost` | `(modifier, content)` | Wrap the screen once per window. See Overlays |
-| `FinoteBottomSheet` | `(isVisible, onDismiss, modifier, title: String? = null, onDismissComplete, footer?, content)` | Pick or edit something without leaving the screen. `title` is drawn as a heading (`typography.heading`) that scrolls with the content; a sheet never draws its own title `Text` (see Sheets). `onDismissComplete` runs each time the sheet has settled hidden while `isVisible` is false (also on a hidden first composition), never in previews. `footer` is pinned under the scrolled `content`, for a Save button that must stay visible; the sheet draws the `sm` gap above it, so a footer adds no top padding |
+| `FinoteBottomSheet` | `(isVisible, onDismiss, modifier, title: String? = null, onDismissComplete, footer?, content)` | Pick or edit something without leaving the screen. `title` is drawn as a heading (`typography.heading`) that scrolls with the content; a sheet never draws its own title `Text` (see Sheets). `onDismissComplete` runs each time the sheet has settled hidden while `isVisible` is false (also on a hidden first composition), never in previews. `footer` is pinned under the scrolled `content`, for a Save button that must stay visible; the sheet draws a `lg` gap above it (as `FinoteForm` does) and drops the content's bottom padding, so a footer adds no top padding |
 | `FinoteDialog` | `(isVisible, title, confirmText, onConfirm, onDismiss, modifier, text?, isDestructive, dismissText, content?)` | Confirm a destructive or irreversible action. It draws the Cancel and confirm buttons; Back dismisses it; `isDestructive` makes the confirm button red. `content` is one extra control between the text and the buttons, such as a checkbox row |
 | `TagEditDialog` | `(isVisible, title, name, color, errorText?, onNameChange, onColorPick, onSave, onDismiss, modifier)` | Name and color a tag. Stateless and free of `domain/tag`: the caller keeps the draft and maps a refusal or a storage failure to `errorText`. Built on `FinoteDialog`; the content scrolls so the field and every swatch stay reachable at a large font |
 | `FinoteDatePicker` | `(isVisible, selected: LocalDate, onConfirm: (LocalDate), onDismiss, modifier, onDismissComplete)` | Date input. Never expose `DatePickerState` |
@@ -203,13 +203,15 @@ Binds every screen. Use the token of the tier, not the nearest number.
 | Screen side margin | `lg` 16 | every screen |
 | Section heading and its card | `sm` 8 | `FinoteSection`, Budget categories |
 | Field label and its control | `xs` 4 | "Category" label over chips |
+| Helper line under its control | `xs` 4 | the field's error or counter line, the "N other items hidden" line under the ad keyword field, the Copy note under the Copy button |
+| Lines of one amount summary | `sm` 8 | `ReconcileSheet`: the in-app balance, the typed amount (with its label), the difference |
 | Chart legend | `md` 12 between entries; `xs` 4 from swatch to label and between wrapped rows | `PaceCard` |
 | Between fields of one form group | `lg` 16 | every form screen and form sheet |
 | Between groups of a form (the fields, a section of rows, a danger action) | `xl` 24 | `FinoteForm` spaces its children at this tier |
 | Children of a dialog's `content` slot | `md` 12 | the gap `FinoteDialog` puts between its own parts |
 | Between stacked buttons of one group | `sm` 8 | Save and Cancel |
 | Sheet title and the sheet content | `sm` 8 | drawn by `FinoteBottomSheet` (`title`) |
-| Sheet content and its footer | `sm` 8 | drawn by `FinoteBottomSheet` · no caller value. It comes after the `lg` bottom padding of the scrolled content, so the pick list and the footer button are `lg` + `sm` apart |
+| Sheet content and its footer | `lg` 16 | drawn by `FinoteBottomSheet` · no caller value. With a footer the scrolled content has no bottom padding and the footer is padded `lg` on top, so the pick list and the footer button are 16 apart, as in `FinoteForm` |
 | Top of a list under a top bar | `sm` 8 | pushed screens: `ScaffoldPadding.list` |
 | Top of a form under a top bar | `sm` 8 | drawn by `FinoteForm`; with no `footer` it also draws `sm` under the last group |
 | Bottom of a list | pushed screen: `sm` 8 + system bar; tab root: nav bar + `lg` 16 (already in `bar`) | every scrolled screen |
@@ -233,7 +235,7 @@ Binds every screen. Use the token of the tier, not the nearest number.
 
 - `FinoteBottomSheet(title = ...)` draws the title as a `typography.heading` heading, `sm` above the content, and scrolls with it. A sheet never draws its own title `Text`.
 - A sheet whose header holds more than a title (the paged cash-entry sheet, a back arrow, an action in the header row) keeps its own header row, but its title is `typography.heading` and sits `sm` above the content.
-- An action that ends the sheet (Save, Apply, Clear, Done) goes in `footer`, with no top padding of its own: the sheet draws the `sm` above it. Content holds only what the user picks or edits.
+- An action that ends the sheet (Save, Apply, Clear, Done) goes in `footer`, with no top padding of its own: the sheet draws the `lg` above it. Content holds only what the user picks or edits.
 - A form in a sheet (BudgetEdit) uses `title` and `footer`, never `FinoteForm`: the sheet already scrolls and pads, and a scrolling column inside it crashes. Its `footer` holds the form error line (`caption`, `colors.expense`) `sm` above Save, and is null while `isLoading`, so Save cannot write defaults over an edit. The fields sit `lg` apart, and a danger action comes last in the content, `xl` above it.
 - A pick is a `PickerRow` (`subtitle` for a mark such as "hidden"; no hand-drawn check). Rows that break out of the side padding follow D2.
 

@@ -4,6 +4,7 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -309,14 +310,16 @@ class FinoteBottomSheetTest {
         rule.onNodeWithText("Save").assertIsDisplayed()
     }
 
-    // The sheet draws the `sm` between the content and the footer (D3); a footer adds no top gap of its own.
+    // With a footer the sheet drops the content's bottom padding and pads the footer's top `lg`, as `FinoteForm`
+// does: the content and the footer are 16dp apart (D3). The padding below is what `FinoteBottomSheet` passes.
     @Test
-    fun `footer sits sm below short content`() {
+    fun `footer sits lg below short content`() {
         rule.setContent {
             FinoteTheme {
                 Box(Modifier.fillMaxSize()) {
                     SheetSurface(
                         Modifier.align(Alignment.BottomCenter),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         footer = { Box(Modifier.fillMaxWidth().height(48.dp).testTag("footer")) },
                     ) {
                         Box(Modifier.fillMaxWidth().height(48.dp).testTag("content"))
@@ -327,17 +330,18 @@ class FinoteBottomSheetTest {
 
         val contentBottom = rule.onNodeWithTag("content").getUnclippedBoundsInRoot().bottom
         val footerTop = rule.onNodeWithTag("footer").getUnclippedBoundsInRoot().top
-        assertEquals(8f, (footerTop - contentBottom).value, 0.01f)
+        assertEquals(16f, (footerTop - contentBottom).value, 0.01f)
     }
 
     @Test
     @Config(qualifiers = "w360dp-h640dp")
-    fun `footer sits sm below the scrolled content`() {
+    fun `footer sits lg below the scrolled content`() {
         rule.setContent {
             FinoteTheme {
                 Box(Modifier.fillMaxSize()) {
                     SheetSurface(
                         Modifier.align(Alignment.BottomCenter),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         footer = { Box(Modifier.fillMaxWidth().height(48.dp).testTag("footer")) },
                     ) {
                         Box(Modifier.fillMaxWidth().height(2000.dp).testTag("content"))
@@ -350,7 +354,7 @@ class FinoteBottomSheetTest {
 
         val contentBottom = rule.onNodeWithTag("content").getUnclippedBoundsInRoot().bottom
         val footerTop = rule.onNodeWithTag("footer").getUnclippedBoundsInRoot().top
-        assertEquals(8f, (footerTop - contentBottom).value, 0.01f)
+        assertEquals(16f, (footerTop - contentBottom).value, 0.01f)
     }
 
     @Test

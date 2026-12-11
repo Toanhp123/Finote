@@ -137,8 +137,9 @@ fun CashEntryScreen(
     val density = LocalDensity.current
     // Before the keypad is measured (for example a restore on a picker page) use a share of the screen.
     // Save sits in the sheet footer, outside the keypad page: the sub-pages leave room for it. It is 0 until measured.
-    // The sheet draws `sm` above the footer and `lg` under it.
-    val footerGapPx = with(density) { (FinoteTheme.spacing.sm + FinoteTheme.spacing.lg).roundToPx() }
+    // With a footer the sheet draws no bottom padding under the content and `lg` above the footer; with none it draws
+    // `lg` under the content. The sub-page covers the difference, so the sheet keeps its height.
+    val footerGapPx = with(density) { FinoteTheme.spacing.lg.roundToPx() }
     val pinnedExtraPx = pinnedSaveHeightPx + footerGapPx
     val isMeasured = keypadHeightPx > 0
     val baseHeightPx =

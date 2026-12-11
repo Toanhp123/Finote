@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.search.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -43,6 +44,7 @@ fun CategoryPickerSheet(
         isVisible = isVisible,
         onDismiss = onDismiss,
         modifier = modifier,
+        title = stringResource(R.string.cash_entry_category),
         footer = {
             FinoteButton(
                 text = stringResource(R.string.search_clear),
@@ -52,14 +54,11 @@ fun CategoryPickerSheet(
             )
         },
     ) {
-        Text(
-            text = stringResource(R.string.cash_entry_category),
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
-        groups.forEach { (type, rows) ->
-            if (rows.isNotEmpty()) CategoryGroup(type, rows, selectedId, onPick)
+        // Groups are separate sections, so they sit `xl` apart; the first one starts right under the title.
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl)) {
+            groups.forEach { (type, rows) ->
+                if (rows.isNotEmpty()) CategoryGroup(type, rows, selectedId, onPick)
+            }
         }
     }
 }
@@ -74,9 +73,9 @@ private fun CategoryGroup(
     Column {
         Text(
             text = stringResource(type.groupLabelRes()),
-            modifier = Modifier.padding(vertical = FinoteTheme.spacing.sm).semantics { heading() },
+            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.titleSmall,
+            style = FinoteTheme.typography.sectionLabel,
         )
         val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
         val childIndent = rowIndent + FinoteTheme.spacing.lg
@@ -85,23 +84,20 @@ private fun CategoryGroup(
             items = rows,
             modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             indent = indentOf,
+            endIndent = rowIndent,
         ) { category ->
             PickerRow(
-                title = categoryTitle(category),
+                title = displayName(category.name, category.nameKey),
+                subtitle = if (category.isHidden) stringResource(R.string.category_hidden_label) else null,
                 isSelected = category.id == selectedId,
                 onClick = { onPick(category.id) },
                 icon = iconRes(category.icon),
                 colorArgb = category.color,
                 indent = indentOf(category),
+                endIndent = rowIndent,
             )
         }
     }
-}
-
-@Composable
-private fun categoryTitle(category: Category): String {
-    val name = displayName(category.name, category.nameKey)
-    return if (category.isHidden) "$name · ${stringResource(R.string.category_hidden_label)}" else name
 }
 
 private val GROUP_TYPES = listOf(CategoryType.EXPENSE, CategoryType.INCOME)

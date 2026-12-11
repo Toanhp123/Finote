@@ -93,6 +93,18 @@ private fun TransactionListPendingEmptyPreview() =
 @Composable
 private fun TransactionListDeleteAdjustmentPreview() = Frame(populated().copy(deletingId = "t4"))
 
+// The reconcile sheet over the list: title, account, amounts and keypad scroll; Cancel and Save stay pinned.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Large font", device = PHONE, fontScale = 2f)
+@Composable
+private fun TransactionListReconcilePreview() {
+    val account = bank.copy(currentBalance = 12_500_000)
+    val state = populated()
+    // The other accounts stay, so the rows behind the scrim keep their names.
+    Frame(state.copy(reconcilingAccountId = account.id, accountsById = state.accountsById + (account.id to account)))
+}
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable

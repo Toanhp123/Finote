@@ -166,18 +166,7 @@ class DesignSystemKonsistTest {
                 "cashentry/component/RuleOfferPage.kt",
                 "cashentry/component/Selectors.kt",
                 "cashentry/component/SourceNotificationBlock.kt",
-                "search/component/AccountPickerSheet.kt",
-                "search/component/CategoryPickerSheet.kt",
-                "search/component/TagPickerSheet.kt",
-                "search/component/TimePickerSheet.kt",
-                "settings/accountedit/component/MergeTargetPickerSheet.kt",
-                "settings/categoryedit/component/DeleteMoveSheet.kt",
-                "settings/categoryedit/component/ParentPickerSheet.kt",
-                "settings/inbox/component/AdKeywordSheet.kt",
-                "settings/logs/component/LogDetailSheet.kt",
-                "settings/tags/component/TagActionsSheet.kt",
                 "setup/SetupScreen.kt",
-                "transactions/component/ReconcileSheet.kt",
             )
     }
 }

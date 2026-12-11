@@ -1,16 +1,15 @@
 package io.github.toanhp123.finote.ui.settings.inbox.component
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
@@ -31,43 +30,47 @@ import io.github.toanhp123.finote.ui.settings.inbox.FailedInboxIntent
 fun AdKeywordSheet(
     sheet: AdSheet?,
     onIntent: (FailedInboxIntent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // The sheet keeps its content while it slides out.
     val shown = rememberLastNonNull(sheet)
     FinoteBottomSheet(
         isVisible = sheet != null,
         onDismiss = { onIntent(FailedInboxIntent.AdSheetDismissed) },
+        modifier = modifier,
+        title = stringResource(R.string.inbox_ad_title),
+        footer =
+            shown?.let { current ->
+                @Composable {
+                    FinoteButton(
+                        text = stringResource(R.string.inbox_ad_save),
+                        onClick = { onIntent(FailedInboxIntent.AdSaveClicked) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = current.preview?.refusal == null && current.keyword.isNotBlank(),
+                    )
+                }
+            },
     ) {
         shown?.let { AdKeywordContent(it, onIntent) }
     }
 }
 
 @Composable
-private fun ColumnScope.AdKeywordContent(
+private fun AdKeywordContent(
     sheet: AdSheet,
     onIntent: (FailedInboxIntent) -> Unit,
 ) {
-    val spacing = FinoteTheme.spacing
     val refusal = sheet.preview?.refusal
-    Text(
-        text = stringResource(R.string.inbox_ad_title),
-        modifier = Modifier.padding(bottom = spacing.md).semantics { heading() },
-        color = FinoteTheme.scheme.onSurface,
-        style = FinoteTheme.typography.material.titleLarge,
-    )
-    FinoteTextField(
-        value = sheet.keyword,
-        onValueChange = { onIntent(FailedInboxIntent.AdKeywordChanged(it)) },
-        label = stringResource(R.string.inbox_ad_field),
-        errorText = refusal?.let { stringResource(it.messageRes()) },
-    )
-    if (refusal == null) sheet.preview?.let { PreviewLine(it.otherHiddenCount) }
-    FinoteButton(
-        text = stringResource(R.string.inbox_ad_save),
-        onClick = { onIntent(FailedInboxIntent.AdSaveClicked) },
-        modifier = Modifier.fillMaxWidth().padding(top = spacing.lg),
-        enabled = refusal == null && sheet.keyword.isNotBlank(),
-    )
+    // The line under the field is its helper text, so it sits `xs` under it, like the field's own error line.
+    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+        FinoteTextField(
+            value = sheet.keyword,
+            onValueChange = { onIntent(FailedInboxIntent.AdKeywordChanged(it)) },
+            label = stringResource(R.string.inbox_ad_field),
+            errorText = refusal?.let { stringResource(it.messageRes()) },
+        )
+        if (refusal == null) sheet.preview?.let { PreviewLine(it.otherHiddenCount) }
+    }
 }
 
 @Composable
@@ -81,7 +84,7 @@ private fun PreviewLine(count: Int) {
             },
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = FinoteTheme.scheme.onSurfaceVariant,
-        style = FinoteTheme.typography.material.bodyMedium,
+        style = FinoteTheme.typography.body,
     )
 }
 

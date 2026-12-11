@@ -16,6 +16,7 @@ import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.settings.tags.component.TagActionsSheet
 
 private fun tag(
     id: String,
@@ -78,8 +79,18 @@ private fun TagsSettingsNameTakenPreview() =
 @Composable
 private fun TagsSettingsDeletePreview() = Screen(listed.copy(dialog = TagsDialog.Delete("2")))
 
+// The actions sheet keeps its tag in screen-local state, so it is drawn over the screen as the route would.
+@PreviewTest
+@ScreenPreviews
 @Composable
-private fun Screen(state: TagsSettingsState) {
+private fun TagsSettingsActionsSheetPreview() =
+    Screen(listed) { TagActionsSheet(tag = listed.tags[1], onIntent = {}, onDismiss = {}) }
+
+@Composable
+private fun Screen(
+    state: TagsSettingsState,
+    overlay: @Composable () -> Unit = {},
+) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             TagsSettingsScreen(
@@ -90,6 +101,8 @@ private fun Screen(state: TagsSettingsState) {
                 // What `ScaffoldPadding.list` hands a pushed list screen.
                 contentPadding = PaddingValues(vertical = FinoteTheme.spacing.sm),
             )
+            // Called last, as the screen does, so its inline scrim covers the list.
+            overlay()
         }
     }
 }

@@ -1,14 +1,12 @@
 package io.github.toanhp123.finote.ui.settings.tags.component
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -31,26 +29,32 @@ fun TagActionsSheet(
 ) {
     // The sheet keeps its content while it slides out.
     val shown = rememberLastNonNull(tag)
-    FinoteBottomSheet(isVisible = tag != null, onDismiss = onDismiss, modifier = modifier) {
+    FinoteBottomSheet(
+        isVisible = tag != null,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        title = shown?.name,
+    ) {
         if (shown == null) return@FinoteBottomSheet
-        Text(
-            text = shown.name,
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
         val archiveText = if (shown.isArchived) R.string.tag_action_unarchive else R.string.tag_action_archive
-        Action(R.string.tag_edit_title, FinoteButtonStyle.Secondary) {
-            onIntent(TagsSettingsIntent.EditClicked(shown.id))
-            onDismiss()
-        }
-        Action(archiveText, FinoteButtonStyle.Secondary) {
-            onIntent(TagsSettingsIntent.ArchiveClicked(shown.id))
-            onDismiss()
-        }
-        Action(R.string.tag_action_delete, FinoteButtonStyle.Danger) {
-            onIntent(TagsSettingsIntent.DeleteClicked(shown.id))
-            onDismiss()
+        // The actions are the sheet's content (a menu), not a footer: a footer under empty content would leave the
+        // sheet holding only a title. Stacked buttons of one group sit `sm` apart; the danger action is its
+        // own group, `xl` below.
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl)) {
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+                Action(R.string.tag_edit_title, FinoteButtonStyle.Secondary) {
+                    onIntent(TagsSettingsIntent.EditClicked(shown.id))
+                    onDismiss()
+                }
+                Action(archiveText, FinoteButtonStyle.Secondary) {
+                    onIntent(TagsSettingsIntent.ArchiveClicked(shown.id))
+                    onDismiss()
+                }
+            }
+            Action(R.string.tag_action_delete, FinoteButtonStyle.Danger) {
+                onIntent(TagsSettingsIntent.DeleteClicked(shown.id))
+                onDismiss()
+            }
         }
     }
 }
@@ -64,7 +68,7 @@ private fun Action(
     FinoteButton(
         text = stringResource(textRes),
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = FinoteTheme.spacing.sm),
+        modifier = Modifier.fillMaxWidth(),
         style = style,
     )
 }

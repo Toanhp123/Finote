@@ -1,13 +1,9 @@
 package io.github.toanhp123.finote.ui.search.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -36,6 +32,7 @@ fun TagPickerSheet(
         isVisible = isVisible,
         onDismiss = onDismiss,
         modifier = modifier,
+        title = stringResource(R.string.tag_label),
         footer = {
             FinoteButton(
                 text = stringResource(R.string.search_clear),
@@ -45,25 +42,22 @@ fun TagPickerSheet(
             )
         },
     ) {
-        Text(
-            text = stringResource(R.string.tag_label),
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
         val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
         FinoteRowList(
             items = tags,
             modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             indent = { rowIndent },
+            endIndent = rowIndent,
         ) { tag ->
             PickerRow(
-                title = if (tag.isArchived) stringResource(R.string.tag_archived_row, tag.name) else tag.name,
+                title = tag.name,
+                subtitle = if (tag.isArchived) stringResource(R.string.tag_archived_section) else null,
                 isSelected = tag.id in selectedIds,
                 onClick = { onToggle(tag.id) },
                 icon = R.drawable.ic_label,
                 colorArgb = tag.color,
                 indent = rowIndent,
+                endIndent = rowIndent,
             )
         }
     }

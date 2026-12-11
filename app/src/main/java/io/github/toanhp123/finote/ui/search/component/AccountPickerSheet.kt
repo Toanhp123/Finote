@@ -1,13 +1,9 @@
 package io.github.toanhp123.finote.ui.search.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -38,6 +34,7 @@ fun AccountPickerSheet(
         isVisible = isVisible,
         onDismiss = onDismiss,
         modifier = modifier,
+        title = stringResource(R.string.cash_entry_account),
         footer = {
             FinoteButton(
                 text = stringResource(R.string.search_clear),
@@ -47,17 +44,12 @@ fun AccountPickerSheet(
             )
         },
     ) {
-        Text(
-            text = stringResource(R.string.cash_entry_account),
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
         val rowIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
         FinoteRowList(
             items = accounts,
             modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
             indent = { rowIndent },
+            endIndent = rowIndent,
         ) { account ->
             PickerRow(
                 title = displayName(account.name, account.nameKey),
@@ -66,6 +58,7 @@ fun AccountPickerSheet(
                 icon = iconRes(account.icon),
                 colorArgb = account.color,
                 indent = rowIndent,
+                endIndent = rowIndent,
             )
         }
     }

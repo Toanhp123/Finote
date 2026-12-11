@@ -9,10 +9,14 @@ import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.category.model.DeleteImpact
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.settings.categoryedit.component.ParentPickerSheet
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.CategoryDraft
+import io.github.toanhp123.finote.ui.settings.categoryedit.logic.DeleteChoice
+import io.github.toanhp123.finote.ui.settings.categoryedit.logic.DeleteSheet
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.toDraft
 
 private val red = 0xFFE53935.toInt()
@@ -22,6 +26,7 @@ private fun category(
     name: String,
     parentId: String? = null,
     isSystemDefault: Boolean = false,
+    isHidden: Boolean = false,
 ) = Category(
     id = id,
     name = name,
@@ -31,7 +36,7 @@ private fun category(
     type = CategoryType.EXPENSE,
     parentId = parentId,
     isSystemDefault = isSystemDefault,
-    isHidden = false,
+    isHidden = isHidden,
     sortOrder = 0,
     createdAt = 0L,
     updatedAt = 0L,
@@ -86,8 +91,45 @@ private fun CategoryEditLoadErrorPreview() = Screen(CategoryEditState(type = Cat
 @Composable
 private fun CategoryEditLoadingPreview() = Screen(CategoryEditState(type = CategoryType.EXPENSE))
 
+// The parent field keeps its sheet state in the screen, so the sheet is drawn over the screen as the form would.
+// A hidden parent shows its subtitle; it is the picked one, so it also shows the check.
+@PreviewTest
+@ScreenPreviews
 @Composable
-private fun Screen(state: CategoryEditState) {
+private fun CategoryEditParentPickerPreview() {
+    val hidden = category("old", "Old subscriptions", isHidden = true)
+    val parents = listOf(category("ride", "Transport"), category("shop", "Shopping"), hidden)
+    Screen(create) {
+        ParentPickerSheet(isVisible = true, parents = parents, selectedId = hidden.id, onPick = {}, onDismiss = {})
+    }
+}
+
+// Everything the delete touches. A child target sits after its parent target, so its row names that parent.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun CategoryEditDeleteMovePreview() =
+    Screen(
+        editing.copy(
+            delete =
+                DeleteSheet(
+                    impact = DeleteImpact(transactions = 12, rules = 3, budgets = 1),
+                    targets =
+                        listOf(
+                            category("ride", "Transport"),
+                            category("dining", "Dining out"),
+                            category("lunch", "Lunch", parentId = "dining"),
+                        ),
+                    choice = DeleteChoice.Into("ride"),
+                ),
+        ),
+    )
+
+@Composable
+private fun Screen(
+    state: CategoryEditState,
+    overlay: @Composable () -> Unit = {},
+) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             CategoryEditScreen(
@@ -97,6 +139,8 @@ private fun Screen(state: CategoryEditState) {
                 onOpenChild = {},
                 modifier = Modifier.statusBarsPadding(),
             )
+            // Called last, as the form does, so its inline scrim covers the screen.
+            overlay()
         }
     }
 }

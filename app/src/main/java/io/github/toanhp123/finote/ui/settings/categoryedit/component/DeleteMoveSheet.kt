@@ -1,29 +1,21 @@
 package io.github.toanhp123.finote.ui.settings.categoryedit.component
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.model.DeleteImpact
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
-import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.control.PickerRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
-import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -52,53 +44,53 @@ fun DeleteMoveSheet(
     modifier: Modifier = Modifier,
 ) {
     val shown = rememberLastNonNull(sheet)
-    FinoteBottomSheet(isVisible = sheet != null, onDismiss = onDismiss, modifier = modifier) {
+    FinoteBottomSheet(
+        isVisible = sheet != null,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        title = stringResource(R.string.category_delete_title, name),
+        footer =
+            shown?.let { current ->
+                @Composable {
+                    FinoteButton(
+                        text = stringResource(R.string.action_delete),
+                        onClick = onConfirm,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = FinoteButtonStyle.Danger,
+                        enabled = current.choice != DeleteChoice.Unset,
+                    )
+                }
+            },
+    ) {
         if (shown == null) return@FinoteBottomSheet
-        Text(
-            text = stringResource(R.string.category_delete_title, name),
-            modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
-        val impact = shown.impact
+        Notices(shown.impact, hasChildren)
+        TargetRows(shown, onPick)
+    }
+}
+
+/** What the delete touches, one line each. The lines are one text block, so they sit `xs` apart. */
+@Composable
+private fun Notices(
+    impact: DeleteImpact,
+    hasChildren: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
         if (impact.transactions > 0) {
-            Text(
-                text =
-                    pluralStringResource(R.plurals.category_delete_move_text, impact.transactions, impact.transactions),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodyMedium,
-            )
+            Notice(pluralStringResource(R.plurals.category_delete_move_text, impact.transactions, impact.transactions))
         }
         if (impact.rules > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.category_delete_rules_text, impact.rules, impact.rules),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodyMedium,
-            )
+            Notice(pluralStringResource(R.plurals.category_delete_rules_text, impact.rules, impact.rules))
         }
         if (impact.budgets > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.category_delete_budgets_text, impact.budgets, impact.budgets),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodyMedium,
-            )
+            Notice(pluralStringResource(R.plurals.category_delete_budgets_text, impact.budgets, impact.budgets))
         }
-        if (hasChildren) {
-            Text(
-                text = stringResource(R.string.category_delete_branch_note),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodyMedium,
-            )
-        }
-        TargetRows(shown, onPick)
-        FinoteButton(
-            text = stringResource(R.string.action_delete),
-            onClick = onConfirm,
-            modifier = Modifier.fillMaxWidth().padding(top = FinoteTheme.spacing.lg),
-            style = FinoteButtonStyle.Danger,
-            enabled = shown.choice != DeleteChoice.Unset,
-        )
+        if (hasChildren) Notice(stringResource(R.string.category_delete_branch_note))
     }
+}
+
+@Composable
+private fun Notice(text: String) {
+    Text(text = text, color = FinoteTheme.scheme.onSurfaceVariant, style = FinoteTheme.typography.body)
 }
 
 /** The "no category" option first, then every category the content can move into. */
@@ -113,60 +105,32 @@ private fun TargetRows(
         items = listOf(null) + shown.targets,
         modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
         indent = { rowIndent },
+        endIndent = rowIndent,
     ) { target ->
         if (target == null) {
-            TargetRow(
+            PickerRow(
                 title = stringResource(R.string.category_delete_none_option),
                 isSelected = shown.choice == DeleteChoice.Uncategorized,
                 onClick = { onPick(DeleteChoice.Uncategorized) },
-                leading = { Spacer(Modifier.size(FinoteTheme.sizes.avatar)) },
                 indent = rowIndent,
+                reserveLeading = true,
+                endIndent = rowIndent,
             )
         } else {
             val parent = shown.targets.firstOrNull { it.id == target.parentId }
-            TargetRow(
+            PickerRow(
                 title = displayName(target.name, target.nameKey),
                 isSelected = shown.choice == DeleteChoice.Into(target.id),
                 onClick = { onPick(DeleteChoice.Into(target.id)) },
                 // A child alone is ambiguous ("Gas" under which parent?), so it names its parent.
                 subtitle = parent?.let { displayName(it.name, it.nameKey) },
-                leading = { CategoryIcon(iconRes(target.icon), target.color, contentDescription = null) },
+                icon = iconRes(target.icon),
+                colorArgb = target.color,
                 indent = rowIndent,
+                endIndent = rowIndent,
             )
         }
     }
-}
-
-@Composable
-private fun TargetRow(
-    title: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    indent: Dp = FinoteTheme.spacing.none,
-) {
-    FinoteListRow(
-        title = title,
-        modifier = Modifier.semantics { selected = isSelected },
-        subtitle = subtitle,
-        leading = leading,
-        trailing =
-            if (isSelected) {
-                {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null,
-                        modifier = Modifier.size(FinoteTheme.sizes.iconMd),
-                        tint = FinoteTheme.scheme.primary,
-                    )
-                }
-            } else {
-                null
-            },
-        onClick = onClick,
-        indent = indent,
-    )
 }
 
 @FinotePreviews

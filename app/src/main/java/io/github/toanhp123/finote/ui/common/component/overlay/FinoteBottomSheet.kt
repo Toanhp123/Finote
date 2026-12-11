@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import com.composeunstyled.Scrim
 import com.composeunstyled.Sheet
 import com.composeunstyled.SheetDetent
@@ -50,7 +53,8 @@ import kotlinx.coroutines.flow.first
  * including the first composition with [isVisible] false. It never runs in previews.
  * A [title] is the first line of the scrolled content, so it scrolls away with it; it is not pinned.
  * [content] scrolls when it is taller than the screen. [footer] (a Save button) is pinned under it: it stays visible
- * and rises with the keyboard. The sheet draws the `sm` gap above the footer; a footer adds no top padding.
+ * and rises with the keyboard. With a footer the content keeps no bottom padding and the sheet pads the footer's top
+ * `lg`, as `FinoteForm` does, so the two are 16dp apart; a footer adds no top padding of its own.
  */
 @Composable
 fun FinoteBottomSheet(
@@ -182,6 +186,8 @@ internal fun SheetSurface(
         // The outer navigationBarsPadding consumed the bar inset, so the keyboard adds only what is above it.
         // The footer sits in the same imePadding column, so it rises with the keyboard; the scroll takes what is left.
         Column(modifier = Modifier.imePadding()) {
+            // The footer's own `lg` top replaces the content's bottom padding, so the gap is 16dp as in `FinoteForm`.
+            val scrolledPadding = if (footer == null) contentPadding else contentPadding.withoutBottom()
             Column(
                 modifier =
                     Modifier
@@ -189,13 +195,20 @@ internal fun SheetSurface(
                             1f,
                             fill = false,
                         ).verticalScroll(rememberScrollState())
-                        .padding(contentPadding),
+                        .padding(scrolledPadding),
                 content = content,
             )
-            footer?.let { Box(Modifier.padding(contentPadding).padding(top = FinoteTheme.spacing.sm)) { it() } }
+            footer?.let { Box(Modifier.padding(contentPadding).padding(top = FinoteTheme.spacing.lg)) { it() } }
         }
     }
 }
+
+private fun PaddingValues.withoutBottom(): PaddingValues =
+    PaddingValues(
+        start = calculateStartPadding(LayoutDirection.Ltr),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(LayoutDirection.Ltr),
+    )
 
 @FinotePreviews
 @Composable
