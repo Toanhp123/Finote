@@ -25,6 +25,9 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 /**
  * The typed [expression], its [result] as a big amount, and one error line, right-aligned above a keypad. Only an
  * invalid result or a failed save ([saveErrorRes]) shows text; a result that is not positive is just unfinished.
+ * The expression line keeps its height while empty ([reserveExpressionLine]), so the keypad of cash entry does not
+ * jump on the first key. Reconcile has a field label right above and drops the empty line, so the label stays by
+ * the amount.
  */
 @Composable
 fun AmountDisplay(
@@ -33,6 +36,7 @@ fun AmountDisplay(
     kind: MoneyKind,
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    reserveExpressionLine: Boolean = true,
     @StringRes saveErrorRes: Int? = null,
 ) {
     Column(
@@ -40,16 +44,19 @@ fun AmountDisplay(
         verticalArrangement = verticalArrangement,
         horizontalAlignment = Alignment.End,
     ) {
-        Text(
-            text = expression,
-            color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.StartEllipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 1,
-        )
+        // `minLines` keeps the line while empty, so a keypad under it does not jump on the first key.
+        if (reserveExpressionLine || expression.isNotEmpty()) {
+            Text(
+                text = expression,
+                color = FinoteTheme.scheme.onSurfaceVariant,
+                style = FinoteTheme.typography.body,
+                maxLines = 1,
+                overflow = TextOverflow.StartEllipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 1,
+            )
+        }
         MoneyText(
             amount = result.valueOrNull() ?: 0L,
             kind = kind,
@@ -61,7 +68,7 @@ fun AmountDisplay(
             text = errorText(result, saveErrorRes),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = FinoteTheme.colors.expense.color,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
             minLines = 1,
         )
     }

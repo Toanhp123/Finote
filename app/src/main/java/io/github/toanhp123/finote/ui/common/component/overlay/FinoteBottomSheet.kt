@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.composeunstyled.Scrim
 import com.composeunstyled.Sheet
@@ -53,8 +54,9 @@ import kotlinx.coroutines.flow.first
  * including the first composition with [isVisible] false. It never runs in previews.
  * A [title] is the first line of the scrolled content, so it scrolls away with it; it is not pinned.
  * [content] scrolls when it is taller than the screen. [footer] (a Save button) is pinned under it: it stays visible
- * and rises with the keyboard. With a footer the content keeps no bottom padding and the sheet pads the footer's top
- * `lg`, as `FinoteForm` does, so the two are 16dp apart; a footer adds no top padding of its own.
+ * and rises with the keyboard. With a footer the scrolled content keeps only `xs` of bottom padding, which holds the
+ * touch margin of a control under 48dp that ends it, and the sheet pads the footer's top `lg - xs`, as `FinoteForm`
+ * does, so the two are 16dp apart; a footer adds no top padding of its own.
  */
 @Composable
 fun FinoteBottomSheet(
@@ -167,6 +169,7 @@ internal fun SheetSurface(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val spacing = FinoteTheme.spacing
     Column(
         modifier =
             modifier
@@ -186,8 +189,9 @@ internal fun SheetSurface(
         // The outer navigationBarsPadding consumed the bar inset, so the keyboard adds only what is above it.
         // The footer sits in the same imePadding column, so it rises with the keyboard; the scroll takes what is left.
         Column(modifier = Modifier.imePadding()) {
-            // The footer's own `lg` top replaces the content's bottom padding, so the gap is 16dp as in `FinoteForm`.
-            val scrolledPadding = if (footer == null) contentPadding else contentPadding.withoutBottom()
+            // With a footer the scroll pads `xs` (the touch margin of a control under 48dp that ends the content) and
+            // the footer pads `lg - xs`, so the gap is 16dp as in `FinoteForm`.
+            val scrolledPadding = if (footer == null) contentPadding else contentPadding.withBottom(spacing.xs)
             Column(
                 modifier =
                     Modifier
@@ -198,16 +202,17 @@ internal fun SheetSurface(
                         .padding(scrolledPadding),
                 content = content,
             )
-            footer?.let { Box(Modifier.padding(contentPadding).padding(top = FinoteTheme.spacing.lg)) { it() } }
+            footer?.let { Box(Modifier.padding(contentPadding).padding(top = spacing.lg - spacing.xs)) { it() } }
         }
     }
 }
 
-private fun PaddingValues.withoutBottom(): PaddingValues =
+private fun PaddingValues.withBottom(bottom: Dp): PaddingValues =
     PaddingValues(
         start = calculateStartPadding(LayoutDirection.Ltr),
         top = calculateTopPadding(),
         end = calculateEndPadding(LayoutDirection.Ltr),
+        bottom = bottom,
     )
 
 @FinotePreviews

@@ -256,7 +256,7 @@ private fun SelectorRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) CategoryIcon(iconRes = icon, colorArgb = colorArgb, contentDescription = null)
-        val style = FinoteTheme.typography.material.bodyMedium
+        val style = FinoteTheme.typography.fieldText
         Text(
             text = text,
             modifier = Modifier.weight(1f),

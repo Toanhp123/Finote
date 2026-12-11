@@ -29,12 +29,12 @@ fun CoveredNotice(
                 .clip(FinoteTheme.shapes.lg)
                 .background(FinoteTheme.colors.fill)
                 .padding(FinoteTheme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
     ) {
         Text(
             text = stringResource(R.string.cash_entry_covered_text),
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyMedium,
+            style = FinoteTheme.typography.body,
         )
         FinoteButton(
             text = stringResource(R.string.inbox_action_dismiss),

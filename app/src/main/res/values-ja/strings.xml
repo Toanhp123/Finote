@@ -103,7 +103,6 @@
     <string name="tag_add">タグを追加</string>
     <string name="tag_name">タグ名</string>
     <string name="tag_empty">タグはまだありません</string>
-    <string name="tag_archived_row">%1$s · アーカイブ済み</string>
     <plurals name="tag_count">
         <item quantity="other">%d 件のタグ</item>
     </plurals>

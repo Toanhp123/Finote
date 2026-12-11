@@ -2,9 +2,6 @@ package io.github.toanhp123.finote.ui.settings.accounts.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,7 +13,6 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
-import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -47,13 +43,12 @@ fun AccountRow(
             indent = indent,
         )
         if (partner != null) {
-            FinoteCardInset(Modifier.padding(start = indent)) {
-                SuggestionStrip(
-                    partnerName = displayName(partner.name, partner.nameKey),
-                    onReview = { onIntent(AccountsSettingsIntent.SuggestionClicked(account.id)) },
-                    onDismiss = { onIntent(AccountsSettingsIntent.SuggestionDismissed(account.id)) },
-                )
-            }
+            SuggestionStrip(
+                partnerName = displayName(partner.name, partner.nameKey),
+                onReview = { onIntent(AccountsSettingsIntent.SuggestionClicked(account.id)) },
+                onDismiss = { onIntent(AccountsSettingsIntent.SuggestionDismissed(account.id)) },
+                indent = indent,
+            )
         }
     }
 }
@@ -63,23 +58,27 @@ private fun SuggestionStrip(
     partnerName: String,
     onReview: () -> Unit,
     onDismiss: () -> Unit,
+    indent: Dp,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(R.string.accounts_suggestion_text, partnerName),
-            modifier = Modifier.weight(1f),
-            color = FinoteTheme.scheme.primary,
-            style = FinoteTheme.typography.caption,
-        )
-        FinoteButton(
-            text = stringResource(R.string.accounts_suggestion_review),
-            onClick = onReview,
-            style = FinoteButtonStyle.Ghost,
-        )
-        FinoteIconButton(
-            iconRes = R.drawable.ic_close,
-            contentDescription = stringResource(R.string.accounts_suggestion_dismiss),
-            onClick = onDismiss,
-        )
-    }
+    // A hint with two actions, so its touch targets sit in the row padding: 48dp for one line of text, not 72dp.
+    FinoteListRow(
+        title = stringResource(R.string.accounts_suggestion_text, partnerName),
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FinoteButton(
+                    text = stringResource(R.string.accounts_suggestion_review),
+                    onClick = onReview,
+                    style = FinoteButtonStyle.Ghost,
+                )
+                FinoteIconButton(
+                    iconRes = R.drawable.ic_close,
+                    contentDescription = stringResource(R.string.accounts_suggestion_dismiss),
+                    onClick = onDismiss,
+                )
+            }
+        },
+        indent = indent,
+        isTrailingTouchTarget = true,
+        isAccentCaption = true,
+    )
 }

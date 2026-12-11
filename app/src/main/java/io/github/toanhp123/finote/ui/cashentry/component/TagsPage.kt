@@ -32,7 +32,8 @@ fun TagsPage(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The list escapes the sheet's side padding, so the rows indent to put their titles at the sheet content edge.
+    // The list escapes the sheet's side padding, so the rows indent at both ends to put their titles and checks at the
+    // sheet content edge.
     val listIndent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -46,14 +47,16 @@ fun TagsPage(
                     modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg).fillMaxSize(),
                     contentPadding = PaddingValues(bottom = FinoteTheme.spacing.sm),
                 ) {
-                    finoteRowItems(tags, key = { it.id }, indent = { listIndent }) { tag ->
+                    finoteRowItems(tags, key = { it.id }, indent = { listIndent }, endIndent = listIndent) { tag ->
                         PickerRow(
-                            title = tagTitle(tag),
+                            title = tag.name,
+                            subtitle = if (tag.isArchived) stringResource(R.string.tag_archived_section) else null,
                             isSelected = tag.id in selectedIds,
                             onClick = { onToggle(tag.id) },
                             icon = R.drawable.ic_label,
                             colorArgb = tag.color,
                             indent = listIndent,
+                            endIndent = listIndent,
                         )
                     }
                 }
@@ -68,7 +71,3 @@ fun TagsPage(
         )
     }
 }
-
-@Composable
-private fun tagTitle(tag: Tag): String =
-    if (tag.isArchived) stringResource(R.string.tag_archived_row, tag.name) else tag.name

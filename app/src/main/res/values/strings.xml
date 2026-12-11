@@ -103,7 +103,6 @@
     <string name="tag_add">Thêm nhãn</string>
     <string name="tag_name">Tên nhãn</string>
     <string name="tag_empty">Chưa có nhãn</string>
-    <string name="tag_archived_row">%1$s · Đã lưu trữ</string>
     <plurals name="tag_count">
         <item quantity="other">%d nhãn</item>
     </plurals>

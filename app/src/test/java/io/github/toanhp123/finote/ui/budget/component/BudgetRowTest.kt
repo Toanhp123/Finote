@@ -7,6 +7,7 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -140,6 +142,32 @@ class BudgetRowTest {
         rule.onNodeWithTag("card").performTouchInput { click(Offset(2f, centerY)) }
 
         assertEquals(1, opened)
+    }
+
+    // The 48dp edit button sits in the row's md padding like a FinoteListRow trailing touch target: a 64dp top line
+    // beside a 40dp icon, not 72dp, and the icon ends md from the row edge.
+    @Test
+    fun `edit button uses the row padding as its margin`() {
+        rule.setContent {
+            FinoteTheme {
+                BudgetRow(
+                    status = status(spent = 400),
+                    title = "Food",
+                    onClick = {},
+                    modifier = Modifier.testTag("card"),
+                    leading = { Box(Modifier.size(FinoteTheme.sizes.avatar)) },
+                    onEdit = {},
+                )
+            }
+        }
+
+        val row = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val cd = context.getString(R.string.budget_edit_cd, "Food")
+        val button = rule.onNodeWithContentDescription(cd).getUnclippedBoundsInRoot()
+        assertEquals("button center below row top", 32f, (button.top + button.height / 2 - row.top).value, 0.5f)
+        assertEquals("button height", 48f, button.height.value, 0.01f)
+        // The 24dp icon is centered in the 48dp box, so the box ends at the row edge when the icon ends 12dp from it.
+        assertEquals("button end", row.right.value, button.right.value, 0.5f)
     }
 
     @Test

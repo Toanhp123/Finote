@@ -5,8 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -29,32 +29,32 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.color.CategoryPalette
 import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 
-/** A radio group over [CategoryPalette]. [selected] is the ARGB int of the picked color; any other value picks none. */
+/**
+ * A radio group over [CategoryPalette]. [selected] is the ARGB int of the picked color; any other value picks none.
+ * A swatch lays out as the circle you see, like [FinoteChip], so a D3 gap is measured to its edge and the ripple is
+ * the circle. Its 48dp touch target is Compose's own minimum touch target.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColorPicker(
     selected: Int,
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Swatches are the chips of one group: `sm` between them in a row and between wrapped rows.
     FlowRow(
         modifier = modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
     ) {
         CategoryPalette.forEachIndexed { index, color ->
             val argb = color.toArgb()
-            val isSelected = argb == selected
-            val description = stringResource(R.string.color_swatch_cd, index + 1)
-            Box(
-                modifier =
-                    Modifier
-                        .size(FinoteTheme.sizes.touchTarget)
-                        .clip(FinoteTheme.shapes.full)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onPick(argb) })
-                        .semantics { contentDescription = description },
-                contentAlignment = Alignment.Center,
-            ) {
-                Swatch(color = color, isSelected = isSelected)
-            }
+            Swatch(
+                color = color,
+                isSelected = argb == selected,
+                description = stringResource(R.string.color_swatch_cd, index + 1),
+                onClick = { onPick(argb) },
+            )
         }
     }
 }
@@ -64,16 +64,20 @@ fun ColorPicker(
 private fun Swatch(
     color: Color,
     isSelected: Boolean,
+    description: String,
+    onClick: () -> Unit,
 ) {
     val ring = if (isSelected) FinoteTheme.scheme.onSurface else color
     Box(
+        // The clip comes first so the ripple of `selectable` follows the circle.
         modifier =
             Modifier
                 .size(FinoteTheme.sizes.avatar)
                 .clip(FinoteTheme.shapes.full)
                 .background(color)
                 .border(FinoteTheme.sizes.border * 2, ring, FinoteTheme.shapes.full)
-                .padding(FinoteTheme.spacing.xs),
+                .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+                .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         if (isSelected) {

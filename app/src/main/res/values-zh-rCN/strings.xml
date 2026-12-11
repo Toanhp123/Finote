@@ -103,7 +103,6 @@
     <string name="tag_add">添加标签</string>
     <string name="tag_name">标签名称</string>
     <string name="tag_empty">还没有标签</string>
-    <string name="tag_archived_row">%1$s · 已归档</string>
     <plurals name="tag_count">
         <item quantity="other">%d 个标签</item>
     </plurals>

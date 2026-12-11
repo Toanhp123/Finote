@@ -59,7 +59,7 @@ fun CategoryFormSection(
             CategoryIconPicker(draft.icon, onPick = { onDraftChange(draft.copy(icon = it)) })
         }
         Labeled(R.string.account_edit_color) {
-            ColorPicker(draft.color, onPick = { onDraftChange(draft.copy(color = it)) })
+            ColorPicker(selected = draft.color, onPick = { onDraftChange(draft.copy(color = it)) })
         }
     }
 }

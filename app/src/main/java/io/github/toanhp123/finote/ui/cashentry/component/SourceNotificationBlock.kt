@@ -58,13 +58,13 @@ fun SourceNotificationBlock(
         Text(
             text = stringResource(R.string.cash_entry_source_title),
             color = muted,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.sectionLabel,
         )
         if (source.title.isNotBlank()) {
             Text(
                 text = source.title,
                 color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.titleSmall,
+                style = FinoteTheme.typography.rowTitle,
                 maxLines = lines,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -72,14 +72,14 @@ fun SourceNotificationBlock(
         Text(
             text = source.content,
             color = muted,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = stringResource(toggle),
             color = FinoteTheme.scheme.primary,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.caption,
         )
     }
 }

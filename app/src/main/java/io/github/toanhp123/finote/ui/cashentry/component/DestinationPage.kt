@@ -18,6 +18,7 @@ fun DestinationPage(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
     indent: Dp = FinoteTheme.spacing.none,
+    endIndent: Dp = FinoteTheme.spacing.none,
 ) {
     if (accounts.isEmpty()) {
         FinoteEmptyState(
@@ -32,6 +33,7 @@ fun DestinationPage(
             onPick = onPick,
             modifier = modifier.fillMaxSize(),
             indent = indent,
+            endIndent = endIndent,
         )
     }
 }

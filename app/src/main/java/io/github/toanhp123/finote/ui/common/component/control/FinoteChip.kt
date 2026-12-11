@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -40,7 +41,9 @@ fun FinoteChip(
                 .clip(FinoteTheme.shapes.full)
                 .background(if (selected) FinoteTheme.scheme.onSurface else FinoteTheme.colors.fill)
                 .selectable(selected = selected, role = Role.Button, onClick = onClick)
-                .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
+                .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm)
+                // The icon is taller than a text line below font scale 1: one content height keeps every chip equal.
+                .heightIn(min = FinoteTheme.sizes.iconSm),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {

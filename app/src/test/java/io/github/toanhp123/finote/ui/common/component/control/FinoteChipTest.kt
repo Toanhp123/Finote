@@ -5,16 +5,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
@@ -136,5 +142,35 @@ class FinoteChipTest {
         rule.onNodeWithText("Food").performTouchInput { click(Offset(centerX, -4.dp.toPx())) }
 
         assertEquals(1, clicked)
+    }
+
+    // The text line is shorter than the 20dp icon below font scale 1, so the pill is sized by a minimum content height.
+    @Test
+    fun `chips with and without an icon are the same height below font scale 1`() {
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 0.85f)) {
+                FinoteTheme {
+                    Row {
+                        FinoteChip(
+                            text = "Total",
+                            selected = false,
+                            onClick = {},
+                            modifier = Modifier.testTag("plain"),
+                        )
+                        FinoteChip(
+                            text = "Food",
+                            selected = false,
+                            onClick = {},
+                            modifier = Modifier.testTag("icon"),
+                            iconRes = R.drawable.ic_restaurant,
+                        )
+                    }
+                }
+            }
+        }
+
+        val plain = rule.onNodeWithTag("plain").getUnclippedBoundsInRoot()
+        val icon = rule.onNodeWithTag("icon").getUnclippedBoundsInRoot()
+        assertEquals("chip height", plain.height.value, icon.height.value, 0.01f)
     }
 }

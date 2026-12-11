@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
+import io.github.toanhp123.finote.ui.common.component.textLayout
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -209,5 +212,31 @@ class FinoteListRowTest {
 
         val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
         assertEquals(target.value, row.height.value, 0.01f)
+    }
+
+    // A hint with actions in a row (the account merge suggestion): a caption in the accent color, not a row title.
+    @Test
+    fun `an accent caption title is a caption in the primary color, a plain title is a row title`() {
+        var caption: TextStyle? = null
+        var rowTitle: TextStyle? = null
+        var primary = Color.Unspecified
+        rule.setContent {
+            FinoteTheme {
+                caption = FinoteTheme.typography.caption
+                rowTitle = FinoteTheme.typography.rowTitle
+                primary = FinoteTheme.scheme.primary
+                Column {
+                    FinoteListRow(title = "Hint", isAccentCaption = true)
+                    FinoteListRow(title = "Plain")
+                }
+            }
+        }
+
+        val hint = rule.textLayout("Hint").layoutInput.style
+        val plain = rule.textLayout("Plain").layoutInput.style
+        assertEquals(checkNotNull(caption).fontSize, hint.fontSize)
+        assertEquals(primary, hint.color)
+        assertEquals(checkNotNull(rowTitle).fontSize, plain.fontSize)
+        assertTrue("plain title must not be the accent", plain.color != primary)
     }
 }

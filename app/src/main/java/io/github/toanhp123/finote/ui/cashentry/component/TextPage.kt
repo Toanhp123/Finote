@@ -41,7 +41,7 @@ fun TextPage(
         remember(locale, keyboardType) {
             if (keyboardType == KeyboardType.Number) GroupedDigitsTransformation(locale) else VisualTransformation.None
         }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
         FinoteTextField(
             value = value,
             onValueChange = onValueChange,

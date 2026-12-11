@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -69,7 +70,14 @@ private fun ColumnScope.TagFields(
     LaunchedEffect(focusRequester) { if (!isPreview) focusRequester.requestFocusAfterOpen() }
     Column(
         // Not fill: the buttons below keep their room when the content outgrows the dialog.
-        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+        modifier =
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                // The scroll clips at the last swatch row, which would cut the 4dp of its 48dp touch target below it.
+                // A dialog is not a form or a sheet, so it keeps its own `xs`. It also shows when the dialog does not
+                // scroll: accepted.
+                .padding(bottom = FinoteTheme.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
         FinoteTextField(

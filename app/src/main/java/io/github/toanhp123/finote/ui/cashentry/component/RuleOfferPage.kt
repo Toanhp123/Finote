@@ -46,18 +46,21 @@ fun RuleOfferPage(
         }
     val saveLabel =
         if (offer.existingRuleId == null) R.string.cash_entry_rule_create else R.string.cash_entry_rule_update
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-        Text(
-            text = stringResource(R.string.cash_entry_rule_title),
-            modifier = Modifier.semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-        )
-        Text(
-            text = stringResource(R.string.cash_entry_rule_text),
-            color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyMedium,
-        )
+    // The title and its text sit `sm` apart as in a sheet; then the fields and the buttons, `lg` apart.
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+            Text(
+                text = stringResource(R.string.cash_entry_rule_title),
+                modifier = Modifier.semantics { heading() },
+                color = FinoteTheme.scheme.onSurface,
+                style = FinoteTheme.typography.heading,
+            )
+            Text(
+                text = stringResource(R.string.cash_entry_rule_text),
+                color = FinoteTheme.scheme.onSurfaceVariant,
+                style = FinoteTheme.typography.body,
+            )
+        }
         FinoteTextField(
             value = offer.keyword,
             onValueChange = { onIntent(CashEntryIntent.RuleKeywordChanged(it)) },

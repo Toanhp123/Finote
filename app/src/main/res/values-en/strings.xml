@@ -103,7 +103,6 @@
     <string name="tag_add">Add tag</string>
     <string name="tag_name">Tag name</string>
     <string name="tag_empty">No tags yet</string>
-    <string name="tag_archived_row">%1$s · Archived</string>
     <plurals name="tag_count">
         <item quantity="one">%d tag</item>
         <item quantity="other">%d tags</item>

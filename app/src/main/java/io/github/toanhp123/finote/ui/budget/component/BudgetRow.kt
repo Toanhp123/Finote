@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +51,7 @@ private fun Modifier.limitWidth(share: Float) =
 /**
  * One budget as a row of a card list: it draws no card of its own. The row opens its report; [onEdit] (null in a
  * past month) is a separate button. [leading] is the icon in front of [title]. [marker] (0..1) is where today sits on
- * the bar.
+ * the bar. It is not a `FinoteListRow` because its small print and bar span under the icon, below the title line.
  */
 @Composable
 fun BudgetRow(
@@ -65,17 +64,19 @@ fun BudgetRow(
     onEdit: (() -> Unit)? = null,
 ) {
     val spacing = FinoteTheme.spacing
-    Column(
-        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = FinoteTheme.sizes.touchTarget),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            leading?.invoke()
-            NameAndState(title = title, status = status, modifier = Modifier.weight(1f))
+    // The `md` side padding is drawn by the children, not the column: the edit button's 48dp box takes the row's `md`
+    // top and bottom padding as its margin (as `FinoteListRow(isTrailingTouchTarget)` does) and ends at the row edge,
+    // so the row is 64dp beside a 40dp icon, not 72dp, and the icon ends `md` from the edge.
+    Column(modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f).padding(spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                leading?.invoke()
+                NameAndState(title = title, status = status, modifier = Modifier.weight(1f))
+            }
             if (onEdit != null) {
                 FinoteIconButton(
                     iconRes = R.drawable.ic_edit,
@@ -86,7 +87,10 @@ fun BudgetRow(
         }
         // The lines under the name start where the name does.
         val indent = if (leading != null) FinoteTheme.sizes.avatar + spacing.md else spacing.none
-        BudgetSmallPrint(status = status, modifier = Modifier.padding(start = indent)) {
+        BudgetSmallPrint(
+            status = status,
+            modifier = Modifier.padding(start = spacing.md + indent, end = spacing.md, bottom = spacing.md),
+        ) {
             FinoteProgressBar(fraction = fractionOf(status), tone = toneOf(status.state), marker = marker)
         }
     }

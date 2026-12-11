@@ -45,13 +45,16 @@ fun KeypadPage(
             )
         }
         AmountHeader(state)
-        Selectors(state, onIntent, onDateClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.DATE)) })
-        if (state.selectedAccountId == null && state.archivedAccountName != null) {
-            Text(
-                text = stringResource(R.string.cash_entry_archived_account, state.archivedAccountName),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
-            )
+        // The archived-account line is a helper under the account cell: `xs` below the cells.
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+            Selectors(state, onIntent, onDateClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.DATE)) })
+            if (state.selectedAccountId == null && state.archivedAccountName != null) {
+                Text(
+                    text = stringResource(R.string.cash_entry_archived_account, state.archivedAccountName),
+                    color = FinoteTheme.scheme.onSurfaceVariant,
+                    style = FinoteTheme.typography.caption,
+                )
+            }
         }
         if (state.isEditing && state.type == TransactionType.EXPENSE) {
             ReimbursementRow(

@@ -26,6 +26,8 @@ fun PickerPage(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // No gap of its own: the title is centered in the 48dp header, and that box's margin under it is the `sm` to the
+    // content, measured to the visible title.
     Column(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth().heightIn(min = FinoteTheme.sizes.touchTarget)) {
             FinoteIconButton(
@@ -42,7 +44,7 @@ fun PickerPage(
                         .padding(horizontal = FinoteTheme.sizes.touchTarget)
                         .semantics { heading() },
                 color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.titleLarge,
+                style = FinoteTheme.typography.heading,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

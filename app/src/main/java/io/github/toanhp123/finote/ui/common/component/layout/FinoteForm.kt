@@ -23,7 +23,9 @@ private const val PREVIEW_GROUPS = 3
 /**
  * A full-screen form: [content] scrolls, its children (groups of fields) `xl` apart, and [footer] (Save) is pinned
  * under it and rises with the keyboard. Never put it in a sheet, which already scrolls. It draws `sm` above the first
- * child, and under the last one when there is no [footer].
+ * child, and under the last one when there is no [footer]. With a [footer] the scroll pads `xs` under the last child,
+ * so a control under 48dp keeps its touch margin there, and the footer pads `lg - xs` over its content: the gap from
+ * the last child to the footer is `lg`.
  *
  * The caller passes `padding.page` as [contentPadding] and does nothing else: the form pads itself with it and
  * consumes its insets, so the footer sits right on the keyboard instead of a nav-bar height above it.
@@ -55,12 +57,23 @@ fun FinoteForm(
                         start = spacing.lg,
                         top = spacing.sm,
                         end = spacing.lg,
-                        bottom = if (footer == null) spacing.sm else spacing.none,
+                        // With a footer, `xs` keeps the touch margin of a control under 48dp that ends the content.
+                        bottom = if (footer == null) spacing.sm else spacing.xs,
                     ),
             verticalArrangement = Arrangement.spacedBy(spacing.xl),
             content = content,
         )
-        footer?.let { Column(Modifier.padding(spacing.lg)) { it() } }
+        // The footer's top is `lg - xs`: with the `xs` under the content, the visible gap is `lg`.
+        footer?.let {
+            Column(
+                Modifier.padding(
+                    start = spacing.lg,
+                    top = spacing.lg - spacing.xs,
+                    end = spacing.lg,
+                    bottom = spacing.lg,
+                ),
+            ) { it() }
+        }
     }
 }
 

@@ -153,20 +153,11 @@ class DesignSystemKonsistTest {
     private companion object {
         const val UNSTYLED = "com.composeunstyled"
 
-        /** Paths relative to `ui/`. Screen branches remove their entries as they move to text roles. */
+        /** Paths relative to `ui/`. Only the keypad is left. */
         val materialStyleAllowlist: Set<String> =
             setOf(
-                "cashentry/component/AmountDisplay.kt",
                 // The keypad is outside the design system v3 scope (spec non-goal).
                 "cashentry/component/CashKeypad.kt",
-                "cashentry/component/CoveredNotice.kt",
-                "cashentry/component/KeypadPage.kt",
-                "cashentry/component/PickerPage.kt",
-                "cashentry/component/ReimbursementRow.kt",
-                "cashentry/component/RuleOfferPage.kt",
-                "cashentry/component/Selectors.kt",
-                "cashentry/component/SourceNotificationBlock.kt",
-                "setup/SetupScreen.kt",
             )
     }
 }

@@ -14,6 +14,20 @@ detekt {
     config.setFrom("$rootDir/config/detekt/detekt.yml")
 }
 
+// BuildConfig is generated Java, which the plugin leaves off the typed classpath; without it detektDebug reports
+// compiler errors and runs with degraded type resolution. The plugin's classpath is a convention (the Kotlin classes
+// and the compile libraries), and any entry added here drops it, so the block restates both.
+tasks.withType<dev.detekt.gradle.Detekt>().matching { it.name == "detektDebug" }.configureEach {
+    val compileKotlin = project.tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>("compileDebugKotlin")
+    val compileJava = project.tasks.named<JavaCompile>("compileDebugJavaWithJavac")
+    // The provider carries the task dependency, so no separate dependsOn.
+    classpath.from(
+        compileKotlin.map { it.libraries },
+        compileKotlin.flatMap { it.destinationDirectory },
+        compileJava.flatMap { it.destinationDirectory },
+    )
+}
+
 spotless {
     kotlin {
         target("src/**/*.kt")

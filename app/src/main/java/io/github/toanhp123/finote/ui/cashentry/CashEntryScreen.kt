@@ -193,6 +193,8 @@ private fun PageContent(
     onIntent: (CashEntryIntent) -> Unit,
     onPageClose: () -> Unit,
 ) {
+    // The pick lists escape the sheet's side padding: the rows move in by the difference at both ends.
+    val breakout = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
     when (page) {
         CashEntryPage.ACCOUNT -> {
             AccountList(
@@ -200,7 +202,8 @@ private fun PageContent(
                 selectedId = state.selectedAccountId,
                 onPick = { onIntent(CashEntryIntent.AccountPicked(it)) },
                 modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg).fillMaxSize(),
-                indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
+                indent = breakout,
+                endIndent = breakout,
             )
         }
 
@@ -210,7 +213,8 @@ private fun PageContent(
                 selectedId = state.destinationId,
                 onPick = { onIntent(CashEntryIntent.DestinationPicked(it)) },
                 modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg),
-                indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
+                indent = breakout,
+                endIndent = breakout,
             )
         }
 
@@ -220,7 +224,8 @@ private fun PageContent(
                 selectedId = state.selectedCategoryIds[state.type],
                 onPick = { onIntent(CashEntryIntent.CategoryPicked(it)) },
                 modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg).fillMaxSize(),
-                indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md,
+                indent = breakout,
+                endIndent = breakout,
             )
         }
 

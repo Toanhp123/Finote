@@ -1,13 +1,18 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,20 +21,24 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
+import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val LONG_COUNT = 30
 private val NO_PADDING = PaddingValues()
 
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [37])
 class FinoteFormTest {
     @get:Rule
@@ -78,6 +87,44 @@ class FinoteFormTest {
         val formBottom = rule.onNodeWithTag("form").getUnclippedBoundsInRoot().bottom
         val lastBottom = rule.onNodeWithTag("row${LONG_COUNT - 1}").getUnclippedBoundsInRoot().bottom
         assertEquals(8f, (formBottom - lastBottom).value, 0.01f)
+    }
+
+    // The scroll pads `xs` under the last child and the footer pads `lg - xs` over its content, so the sum stays `lg`.
+    @Test
+    fun `the footer sits lg below the last child of scrolled content`() {
+        rule.setContent {
+            FinoteTheme {
+                FinoteForm(NO_PADDING, footer = { Box(Modifier.fillMaxWidth().height(48.dp).testTag("footer")) }) {
+                    Box(Modifier.fillMaxWidth().height(2000.dp).testTag("last"))
+                }
+            }
+        }
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        rule.waitForIdle()
+
+        val lastBottom = rule.onNodeWithTag("last").getUnclippedBoundsInRoot().bottom
+        val footerTop = rule.onNodeWithTag("footer").getUnclippedBoundsInRoot().top
+        assertEquals(16f, (footerTop - lastBottom).value, 0.01f)
+    }
+
+    // A control under 48dp ends the content: the scroll clips at the content, so it pads `xs` to keep the touch margin.
+    @Test
+    fun `a tap 3dp below a small last control, above the footer, hits it`() {
+        var clicked = 0
+        rule.setContent {
+            FinoteTheme {
+                FinoteForm(NO_PADDING, footer = { Text("Save") }) {
+                    Box(Modifier.fillMaxWidth().height(2000.dp))
+                    FinoteChip(text = "Food", selected = false, onClick = { clicked++ })
+                }
+            }
+        }
+        rule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Food").performTouchInput { click(Offset(centerX, height + 3.dp.toPx())) }
+
+        assertEquals(1, clicked)
     }
 
     // The form applies the padding itself: it is not drawn by the caller as well, and not twice.

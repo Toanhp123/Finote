@@ -105,6 +105,7 @@ private fun Amounts(
                 result = result,
                 kind = MoneyKind.Neutral,
                 verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+                reserveExpressionLine = false,
             )
         }
         differenceOf(result.valueOrNull(), appBalance)?.let { LabeledMoney(R.string.reconcile_difference, it) }

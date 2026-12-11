@@ -25,7 +25,7 @@ fun ReimbursementRow(
         Text(
             text = stringResource(R.string.reimbursement_title),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelLarge,
+            style = FinoteTheme.typography.fieldLabel,
         )
         FinoteSegmented(
             options = ReimbursementChoice.entries,

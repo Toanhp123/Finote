@@ -18,9 +18,10 @@ fun AccountList(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
     indent: Dp = FinoteTheme.spacing.none,
+    endIndent: Dp = FinoteTheme.spacing.none,
 ) {
     LazyColumn(modifier = modifier) {
-        finoteRowItems(accounts, key = { it.id }, indent = { indent }) { account ->
+        finoteRowItems(accounts, key = { it.id }, indent = { indent }, endIndent = endIndent) { account ->
             PickerRow(
                 title = displayName(account.name, account.nameKey),
                 isSelected = account.id == selectedId,
@@ -28,6 +29,7 @@ fun AccountList(
                 icon = iconRes(account.icon),
                 colorArgb = account.color,
                 indent = indent,
+                endIndent = endIndent,
             )
         }
     }

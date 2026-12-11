@@ -28,6 +28,8 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * [isTrailingTouchTarget] is for a [trailing] that is a 48dp touch box around a smaller picture (an icon button): the
  * row pads `md` around its text and leading, and the box uses that padding as its margin instead of adding to it, so
  * the row is as tall as one with a 24dp icon and the box keeps its full size.
+ * [isAccentCaption] draws the title as a hint, `caption` in `scheme.primary` instead of `rowTitle`, for a suggestion
+ * with actions.
  */
 @Composable
 fun FinoteListRow(
@@ -41,6 +43,7 @@ fun FinoteListRow(
     subtitleMaxLines: Int = Int.MAX_VALUE,
     endIndent: Dp = FinoteTheme.spacing.none,
     isTrailingTouchTarget: Boolean = false,
+    isAccentCaption: Boolean = false,
 ) {
     val press = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     val metrics =
@@ -57,7 +60,7 @@ fun FinoteListRow(
     Layout(
         content = {
             if (leading != null) Box(Modifier.layoutId(ListRowSlot.Leading)) { leading() }
-            RowText(title, subtitle, subtitleMaxLines, Modifier.layoutId(ListRowSlot.Text))
+            RowText(title, subtitle, subtitleMaxLines, isAccentCaption, Modifier.layoutId(ListRowSlot.Text))
             if (trailing != null) Box(Modifier.layoutId(ListRowSlot.Trailing)) { trailing() }
         },
         modifier =
@@ -77,13 +80,14 @@ private fun RowText(
     title: String,
     subtitle: String?,
     subtitleMaxLines: Int,
+    isAccentCaption: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         Text(
             text = title,
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.rowTitle,
+            color = if (isAccentCaption) FinoteTheme.scheme.primary else FinoteTheme.scheme.onSurface,
+            style = if (isAccentCaption) FinoteTheme.typography.caption else FinoteTheme.typography.rowTitle,
         )
         if (subtitle != null) {
             Text(
