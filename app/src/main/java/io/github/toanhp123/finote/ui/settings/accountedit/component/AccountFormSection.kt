@@ -80,6 +80,7 @@ fun AccountFormSection(
                 FlowRow(
                     modifier = Modifier.selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
                 ) {
                     CreatableTypes.forEach { type ->
                         FinoteChip(
@@ -157,7 +158,10 @@ private fun BankAppPicker(
                 )
             }
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+            ) {
                 FinoteChip(
                     text = stringResource(R.string.account_edit_bank_none),
                     selected = draft.bankPackageName == null,

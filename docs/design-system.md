@@ -73,7 +73,7 @@ A component file sits directly in one group. No group has a sub-group. `DesignSy
 | `FinoteSearchField` | `(value, onValueChange, placeholder, modifier, focusRequester: FocusRequester? = null)` | The text field of a search screen, same tonal look as `FinoteTextField`: search icon first, a clear button ("Clear") last once there is text, one line. The Search key drops the focus and closes the keyboard. Pass a `focusRequester` to focus it on open. Built on `BasicTextField`, so a feature never needs Material `TextField` |
 | `FinoteSwitch` | `(checked, onCheckedChange, modifier, enabled)` | On/off setting. `onCheckedChange = null` draws it only; a `toggleable` parent owns the tap and the label |
 | `FinoteSwitchRow` | `(title, checked, onCheckedChange, modifier, indent: Dp = spacing.none, subtitle: String? = null, leading: (@Composable () -> Unit)? = null, endIndent: Dp = spacing.none)` | A settings row with a title and a switch. The whole row is one `toggleable` target with `Role.Switch`. `indent`, `endIndent`, `subtitle` and `leading` as in `FinoteListRow`. The row pads `md` to the visible 32dp track, so it is 56dp tall, not 72dp: the 48dp box around the picture does not count toward the padding |
-| `FinoteChip` | `(text, selected, onClick, modifier, iconRes?)` | Filter or single choice in a row. Tonal `fill` pill; selected is `onSurface` fill with `background`-colored text, so it reads without a border in both modes |
+| `FinoteChip` | `(text, selected, onClick, modifier, iconRes?)` | Filter or single choice in a row. Tonal `fill` pill, as tall as it looks (about 36dp) with a 48dp touch target around it that does not count toward gaps; selected is `onSurface` fill with `background`-colored text, so it reads without a border in both modes |
 | `ReorderHandle` | `ReorderableCollectionItemScope.(title, onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?, modifier)` | The drag handle of a reorderable row, `sizes.touchTarget` wide. It also carries the "Move up" and "Move down" accessibility actions; null (first or last row) drops that action. The row merges its descendants so the actions reach it |
 | `ColorPicker` | `(selected, onPick, modifier)` | Pick one color of `CategoryPalette`; `selected` and `onPick` carry the ARGB int |
 | `FinoteSegmented` | `<T>(options, selected, onSelect, label, modifier)` | Pick one of 2-3 options (expense, income, transfer). A `fill` track with the chosen segment on `fillSelected` (lighter than the track in both modes), selected label semibold. A label wraps to 2 lines, and a word too wide shrinks to 75% instead of breaking mid-word. Four labels do not fit one row at a large font: use a `FlowRow` of `FinoteChip` inside `selectableGroup()` |
@@ -188,7 +188,7 @@ A feature picks a role, never a Material style (rule 9). Each token on `FinoteTy
 
 ### Spacing tiers (D3)
 
-Binds every screen. Use the token of the tier, not the nearest number.
+Binds every screen. Use the token of the tier, not the nearest number. A gap is measured to what the eye sees: the edge of the visible pill, track, or card, never the edge of an invisible 48dp touch box. A touch box may overlap the gap around it, so a control whose picture is lower than 48dp (a chip, a switch, a trailing icon button) takes the gap from its picture and keeps its touch target some other way (see Press feedback).
 
 | Tier | Token | Use |
 |---|---|---|
@@ -205,6 +205,7 @@ Binds every screen. Use the token of the tier, not the nearest number.
 | Field label and its control | `xs` 4 | "Category" label over chips |
 | Helper line under its control | `xs` 4 | the field's error or counter line, the "N other items hidden" line under the ad keyword field, the Copy note under the Copy button |
 | Lines of one amount summary | `sm` 8 | `ReconcileSheet`: the in-app balance, the typed amount (with its label), the difference |
+| Chips of one group | `sm` 8 | between chips on a line and between wrapped rows: a `FlowRow` sets both `horizontalArrangement` and `verticalArrangement`; a `LazyRow` of chips sets `horizontalArrangement` |
 | Chart legend | `md` 12 between entries; `xs` 4 from swatch to label and between wrapped rows | `PaceCard` |
 | Between fields of one form group | `lg` 16 | every form screen and form sheet |
 | Between groups of a form (the fields, a section of rows, a danger action) | `xl` 24 | `FinoteForm` spaces its children at this tier |
@@ -220,7 +221,7 @@ Binds every screen. Use the token of the tier, not the nearest number.
 ### Press feedback (D1)
 
 - Every clickable surface shows the Material ripple, clipped to its own shape and reaching its edge. Press never scales or moves the surface: no `scale`, no size change.
-- The ripple matches what the user sees. A round swatch has a round ripple. When the touch target is larger than the visible pill (nav item, chip), keep the 48dp target on the outer box and draw the indication on the pill through a shared `MutableInteractionSource`.
+- The ripple matches what the user sees. A round swatch has a round ripple. When the touch target is larger than the visible pill, there are two ways to keep it, and the gap around it is measured to the pill either way (D3). A nav item keeps the 48dp target on the outer box and draws the indication on the pill through a shared `MutableInteractionSource`. A chip lays out as the pill, with `selectable` after `clip`, so the ripple fills the pill; its 48dp target is Compose's own minimum touch target: a pointer node smaller than 48dp is hit in the margin around it (`ViewConfiguration.minimumTouchTargetSize`), through its parents too, unless a clipping parent (a `clip`, a card, the edge of a scroll view) cuts that margin. Do not wrap such a chip in a 48dp box again.
 
 ### Lists of rows (D2)
 

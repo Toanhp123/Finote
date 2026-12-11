@@ -91,7 +91,10 @@ private fun CategoryChoices(
             color = FinoteTheme.scheme.onSurfaceVariant,
             style = FinoteTheme.typography.fieldLabel,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        ) {
             state.choices.forEach { category ->
                 FinoteChip(
                     text = nameOf(category),

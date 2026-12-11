@@ -27,7 +27,10 @@ fun ThresholdChips(
             color = FinoteTheme.scheme.onSurfaceVariant,
             style = FinoteTheme.typography.fieldLabel,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        ) {
             BudgetRules.THRESHOLDS.forEach { mark ->
                 FinoteChip(
                     text = stringResource(R.string.overview_share, mark),
