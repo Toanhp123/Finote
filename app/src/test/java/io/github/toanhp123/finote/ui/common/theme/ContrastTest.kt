@@ -33,6 +33,14 @@ class ContrastTest {
         }
 
     @Test
+    fun `delta chip text reads on its container`() =
+        modes.forEach { (isDark, scheme) ->
+            val colors = finoteColors(scheme, isDark)
+            assertContrast(TEXT, colors.income.onContainer, colors.income.container, "income chip dark=$isDark")
+            assertContrast(TEXT, colors.expense.onContainer, colors.expense.container, "expense chip dark=$isDark")
+        }
+
+    @Test
     fun `accent reads on fill`() =
         modes.forEach { (isDark, scheme) ->
             assertContrast(TEXT, scheme.primary, finoteColors(scheme, isDark).fill, "primary on fill dark=$isDark")

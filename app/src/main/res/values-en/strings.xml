@@ -501,4 +501,14 @@
     <string name="search_no_results">No transactions found</string>
     <string name="cd_clear">Clear</string>
     <string name="load_error">Could not load. Try again.</string>
+    <string name="percent">%1$d%%</string>
+    <string name="delta_up_cd">Up %1$s</string>
+    <string name="delta_down_cd">Down %1$s</string>
+    <string name="delta_unchanged">No change</string>
+    <plurals name="delta_percent_cd">
+        <item quantity="one">%1$d percent</item>
+        <item quantity="other">%1$d percent</item>
+    </plurals>
+    <string name="delta_both_cd">%1$s, %2$s</string>
+    <string name="stat_no_value_cd">No data</string>
 </resources>

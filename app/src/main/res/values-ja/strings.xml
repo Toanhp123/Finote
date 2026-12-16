@@ -486,4 +486,13 @@
     <string name="search_no_results">取引が見つかりません</string>
     <string name="cd_clear">クリア</string>
     <string name="load_error">読み込めませんでした。もう一度お試しください。</string>
+    <string name="percent">%1$d%%</string>
+    <string name="delta_up_cd">%1$s増加</string>
+    <string name="delta_down_cd">%1$s減少</string>
+    <string name="delta_unchanged">変化なし</string>
+    <plurals name="delta_percent_cd">
+        <item quantity="other">%1$dパーセント</item>
+    </plurals>
+    <string name="delta_both_cd">%1$s、%2$s</string>
+    <string name="stat_no_value_cd">データなし</string>
 </resources>

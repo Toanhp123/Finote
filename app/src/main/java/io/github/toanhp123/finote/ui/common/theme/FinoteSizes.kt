@@ -39,6 +39,16 @@ data class FinoteSizes(
     val chartColumnRadius: Dp = 4.dp,
     /** Length of the line sample in a chart legend. */
     val legendSwatch: Dp = 16.dp,
-    /** Height of a share bar under a list row. */
+    /** Height of a progress bar. */
     val barHeight: Dp = 6.dp,
+    /** Height of a share bar, the stacked bar that splits a whole into colored parts. */
+    val shareBarHeight: Dp = 12.dp,
+    /** Gap between two parts of a share bar. */
+    val shareGap: Dp = 2.dp,
+    /** Least height of a delta chip. It grows with the font scale. */
+    val chipHeight: Dp = 24.dp,
+    /** Width of a sparkline, the small trend line beside a figure. */
+    val sparklineWidth: Dp = 56.dp,
+    /** Height of a sparkline. */
+    val sparklineHeight: Dp = 24.dp,
 )

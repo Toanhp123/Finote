@@ -25,22 +25,29 @@ import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
+import io.github.toanhp123.finote.ui.common.component.display.DeltaTone
 import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
+import io.github.toanhp123.finote.ui.common.component.display.FinoteDeltaChip
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteLineChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListDivider
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
+import io.github.toanhp123.finote.ui.common.component.display.FinoteShareBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSparkline
 import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
+import io.github.toanhp123.finote.ui.common.component.display.ShareSegment
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
+import io.github.toanhp123.finote.ui.common.component.finance.FinoteStatPair
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.NetWorthChangeLine
+import io.github.toanhp123.finote.ui.common.component.finance.StatItem
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
@@ -48,6 +55,7 @@ import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -59,6 +67,13 @@ private const val CHART_THIS_DAYS = 30
 private const val CHART_LAST_DAYS = 18
 private const val CHART_DAY_COUNT = 31
 private const val CHART_STEP = 50_000L
+
+private const val SPARKLINE_POINTS = 6
+
+private const val STAT_SPENT = 4_200_000L
+private const val STAT_LAST = 3_100_000L
+private const val STAT_RISE = 1_100_000L
+private const val STAT_HUGE = 999_999_999_999_999L
 
 private const val ICONS_PER_ROW = 8
 
@@ -373,6 +388,96 @@ private fun NetWorthChangeLineCompactScreenshot() {
             NetWorthChangeLine(change = 4_200_000, isCompact = true)
             NetWorthChangeLine(change = -4_200_000, isCompact = true)
             NetWorthChangeLine(change = 0, isCompact = true)
+        }
+    }
+}
+
+/** The tones, a zero, a percent alone, and a huge amount that wraps at font scale 2. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteDeltaChipScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            FinoteDeltaChip(amount = 120_000, percent = null, tone = DeltaTone.Good)
+            FinoteDeltaChip(amount = -45_000, percent = -12, tone = DeltaTone.Bad)
+            FinoteDeltaChip(amount = 0, percent = 0, tone = DeltaTone.Neutral)
+            FinoteDeltaChip(amount = null, percent = 12, tone = DeltaTone.Good)
+            FinoteDeltaChip(amount = 1_000_000_000_000L, percent = 250, tone = DeltaTone.Bad)
+        }
+    }
+}
+
+/** Four parts, one part, no parts. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteShareBarScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            FinoteShareBar(
+                segments =
+                    listOf(
+                        ShareSegment(value = 6_000_000, colorArgb = PreviewRedArgb),
+                        ShareSegment(value = 2_500_000, colorArgb = PreviewGreenArgb),
+                        ShareSegment(value = 1_000_000, colorArgb = CategoryPaletteArgb.first()),
+                        ShareSegment(value = 500_000, colorArgb = CategoryPaletteArgb.last()),
+                    ),
+                contentDescription = "Four parts",
+            )
+            FinoteShareBar(
+                segments = listOf(ShareSegment(value = 1_000_000, colorArgb = PreviewRedArgb)),
+                contentDescription = "One part",
+            )
+            FinoteShareBar(segments = emptyList(), contentDescription = "No parts")
+        }
+    }
+}
+
+/** Rising, falling, flat, and one point (which draws nothing). */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteSparklineScreenshot() {
+    val rising = List(SPARKLINE_POINTS) { it * CHART_STEP }
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            FinoteSparkline(points = rising, tone = DeltaTone.Good, contentDescription = "Rising")
+            FinoteSparkline(points = rising.reversed(), tone = DeltaTone.Bad, contentDescription = "Falling")
+            FinoteSparkline(
+                points = List(SPARKLINE_POINTS) { CHART_STEP },
+                tone = DeltaTone.Neutral,
+                contentDescription = "Flat",
+            )
+            FinoteSparkline(points = listOf(CHART_STEP), tone = DeltaTone.Good, contentDescription = "One point")
+        }
+    }
+}
+
+/** Two amounts with a badge, an amount with no data, and a huge amount that shrinks to fit its column. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteStatPairScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            FinoteStatPair(
+                first =
+                    StatItem(
+                        label = "This month",
+                        amount = STAT_SPENT,
+                        badge = { FinoteDeltaChip(amount = STAT_RISE, percent = null, tone = DeltaTone.Bad) },
+                    ),
+                second = StatItem(label = "Last month", amount = STAT_LAST),
+            )
+            FinoteStatPair(
+                first = StatItem(label = "This month", amount = STAT_SPENT),
+                second = StatItem(label = "Last month", amount = null),
+            )
+            FinoteStatPair(
+                first = StatItem(label = "This month", amount = STAT_HUGE),
+                second = StatItem(label = "Last month", amount = STAT_LAST),
+            )
         }
     }
 }

@@ -509,4 +509,13 @@
     <string name="search_no_results">Không tìm thấy giao dịch</string>
     <string name="cd_clear">Xóa</string>
     <string name="load_error">Không tải được. Thử lại.</string>
+    <string name="percent">%1$d%%</string>
+    <string name="delta_up_cd">Tăng %1$s</string>
+    <string name="delta_down_cd">Giảm %1$s</string>
+    <string name="delta_unchanged">Không đổi</string>
+    <plurals name="delta_percent_cd">
+        <item quantity="other">%1$d phần trăm</item>
+    </plurals>
+    <string name="delta_both_cd">%1$s, %2$s</string>
+    <string name="stat_no_value_cd">Không có số liệu</string>
 </resources>

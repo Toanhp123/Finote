@@ -486,4 +486,13 @@
     <string name="search_no_results">未找到交易</string>
     <string name="cd_clear">清除</string>
     <string name="load_error">无法加载，请重试。</string>
+    <string name="percent">%1$d%%</string>
+    <string name="delta_up_cd">增加%1$s</string>
+    <string name="delta_down_cd">减少%1$s</string>
+    <string name="delta_unchanged">无变化</string>
+    <plurals name="delta_percent_cd">
+        <item quantity="other">百分之%1$d</item>
+    </plurals>
+    <string name="delta_both_cd">%1$s，%2$s</string>
+    <string name="stat_no_value_cd">无数据</string>
 </resources>
