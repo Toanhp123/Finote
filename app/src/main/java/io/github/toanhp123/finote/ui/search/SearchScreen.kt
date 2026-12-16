@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -101,8 +104,16 @@ fun SearchScreen(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     val spacing = FinoteTheme.spacing
+    val isContent =
+        !state.hasError && !state.filter.isEmpty && !state.isLoading && state.result?.days?.isNotEmpty() == true
+    // A new state per content body, so a later list does not open at the scroll of an earlier one.
+    val listState = key(isContent) { rememberLazyListState() }
     Column(modifier = modifier.fillMaxSize().imePadding()) {
-        FinoteTopBar(title = stringResource(R.string.search_title), onBack = onBack)
+        FinoteTopBar(
+            title = stringResource(R.string.search_title),
+            onBack = onBack,
+            isDividerShown = isContent && listState.canScrollBackward,
+        )
         // D3: `sm` under the top bar, `md` between the field and the chips; the chips are a top control, so the first
         // content sits `xl` under them. The gaps are set here, not by the Column, so the `xl` is not added to an `md`.
         FinoteSearchField(
@@ -113,7 +124,7 @@ fun SearchScreen(
             focusRequester = focusRequester,
         )
         SearchFilterChips(state, onIntent, Modifier.padding(top = spacing.md, bottom = spacing.xl))
-        SearchBody(state, onIntent, contentPadding)
+        SearchBody(state, onIntent, contentPadding, listState = listState)
     }
     SearchPickers(state, onIntent)
 }
@@ -123,6 +134,7 @@ private fun SearchBody(
     state: SearchState,
     onIntent: (SearchIntent) -> Unit,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
     val result = state.result
     when {
@@ -149,7 +161,7 @@ private fun SearchBody(
         else -> {
             // D3: the total line to the first day header is `sm`; the header adds no padding of its own.
             SearchTotalLine(result.totals, Modifier.padding(bottom = FinoteTheme.spacing.sm))
-            ResultList(state, result, onIntent, contentPadding)
+            ResultList(state, result, onIntent, contentPadding, listState = listState)
         }
     }
 }
@@ -160,6 +172,7 @@ private fun ResultList(
     result: SearchResult,
     onIntent: (SearchIntent) -> Unit,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -167,7 +180,7 @@ private fun ResultList(
             state.accounts.associate { it.id to resources.displayName(it.name, it.nameKey) }
         }
     val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
-    LazyColumn(contentPadding = contentPadding) {
+    LazyColumn(state = listState, contentPadding = contentPadding) {
         transactionDays(result.days, state.today, showNet = false) { transaction ->
             SearchRow(
                 transaction = transaction,

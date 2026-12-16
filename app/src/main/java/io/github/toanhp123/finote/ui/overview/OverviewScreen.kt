@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -119,11 +120,14 @@ fun OverviewScreen(
     onOpenSetup: () -> Unit = {},
 ) {
     val collapse = rememberFinoteTitleCollapse()
+    val listState = rememberLazyListState()
+    val isBodyKnown = state.hasTransactions != null || state.hasError
     // On the root, so the list under the bar collapses the title.
     Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         FinoteLargeTopBar(
             title = stringResource(R.string.tab_overview),
             collapse = collapse,
+            isDividerShown = isBodyKnown && listState.canScrollBackward,
             actions = {
                 FinoteIconButton(
                     iconRes = R.drawable.ic_add,
@@ -132,12 +136,21 @@ fun OverviewScreen(
                 )
             },
         )
-        if (state.hasTransactions == null && !state.hasError) {
+        if (isBodyKnown) {
+            OverviewList(
+                state,
+                onIntent,
+                contentPadding,
+                collapse,
+                listState,
+                isListenerOff,
+                onAddTransaction,
+                onOpenSetup,
+            )
+        } else {
             // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
             NoBodyScroll(collapse)
             Box(Modifier.fillMaxSize())
-        } else {
-            OverviewList(state, onIntent, contentPadding, collapse, isListenerOff, onAddTransaction, onOpenSetup)
         }
     }
 }
@@ -166,11 +179,11 @@ private fun OverviewList(
     onIntent: (OverviewIntent) -> Unit,
     contentPadding: PaddingValues,
     collapse: FinoteTitleCollapse,
+    listState: LazyListState,
     isListenerOff: Boolean,
     onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
 ) {
-    val listState = rememberLazyListState()
     TrackBodyScroll(collapse, listState)
     // While the next month loads, the old figures stay, dimmed, instead of a skeleton that would drop them.
     val staleAlpha =

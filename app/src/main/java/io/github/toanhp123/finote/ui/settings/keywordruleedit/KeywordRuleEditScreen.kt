@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,6 +71,7 @@ fun KeywordRuleEditScreen(
     modifier: Modifier = Modifier,
 ) {
     val draft = state.draft
+    val listState = rememberLazyListState()
     // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
@@ -82,6 +85,7 @@ fun KeywordRuleEditScreen(
                         },
                     ),
                 onBack = onBack,
+                isDividerShown = draft != null && listState.canScrollBackward,
                 actions = {
                     if (state.stored != null) {
                         FinoteIconButton(
@@ -104,7 +108,7 @@ fun KeywordRuleEditScreen(
                         ),
                 )
             } else {
-                RuleForm(state, draft, onIntent, modifier = Modifier.weight(1f))
+                RuleForm(state, draft, onIntent, listState = listState, modifier = Modifier.weight(1f))
                 // Pinned under the scrolled form, above the keyboard (the Column's imePadding).
                 FinoteButton(
                     text = stringResource(R.string.cash_entry_save),
@@ -135,6 +139,7 @@ private fun RuleForm(
     state: KeywordRuleEditState,
     draft: KeywordRuleDraft,
     onIntent: (KeywordRuleEditIntent) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     val spacing = FinoteTheme.spacing
@@ -143,7 +148,7 @@ private fun RuleForm(
         mutableStateOf(state.categories.firstOrNull { it.id == draft.categoryId }?.type ?: CategoryType.EXPENSE)
     }
     // `sm` under the top bar, as `FinoteForm` draws it.
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(top = spacing.sm)) {
+    LazyColumn(modifier = modifier, state = listState, contentPadding = PaddingValues(top = spacing.sm)) {
         item(key = "fields") { Fields(state, draft, onIntent) }
         item(key = "category_picker") {
             RuleCategoryPicker(

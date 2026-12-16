@@ -20,16 +20,15 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
- * A title row. A back button shows when [onBack] is set. [actions] sit at the end. [titleModifier] goes on the title
- * before its heading semantics, so it can fade the title or clear its semantics. The title wraps up to [titleMaxLines].
+ * A title row. A back button shows when [onBack] is set. [actions] sit at the end. The title wraps up to two lines.
+ * [isDividerShown] fades in a hairline on the bottom edge; it takes no height.
  */
 @Composable
 fun FinoteTopBar(
     title: String,
     modifier: Modifier = Modifier,
-    titleModifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    titleMaxLines: Int = 2,
+    isDividerShown: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = FinoteTheme.spacing
@@ -38,6 +37,7 @@ fun FinoteTopBar(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
+                .topBarDivider(isDividerShown)
                 .padding(horizontal = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -53,12 +53,11 @@ fun FinoteTopBar(
             modifier =
                 Modifier
                     .weight(1f)
-                    .then(titleModifier)
                     .padding(horizontal = if (onBack == null) spacing.md else spacing.xs)
                     .semantics { heading() },
             color = FinoteTheme.scheme.onSurface,
             style = FinoteTheme.typography.material.titleLarge,
-            maxLines = titleMaxLines,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         actions()
@@ -80,5 +79,13 @@ private fun FinoteTopBarPreview() {
                 )
             },
         )
+    }
+}
+
+@FinotePreviews
+@Composable
+private fun FinoteTopBarDividerPreview() {
+    FinotePreviewSurface {
+        FinoteTopBar(title = "Transactions", onBack = {}, isDividerShown = true)
     }
 }

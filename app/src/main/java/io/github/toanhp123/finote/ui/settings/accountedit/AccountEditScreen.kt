@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -104,6 +106,9 @@ fun AccountEditScreen(
 ) {
     val draft = state.draft
     val isCreate = state.stored == null && draft != null
+    val isContent = !state.hasError && draft != null
+    // A new state per content body, so the form does not return at an old scroll.
+    val formScroll = key(isContent) { rememberScrollState() }
     // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -111,6 +116,7 @@ fun AccountEditScreen(
                 title =
                     stringResource(if (isCreate) R.string.account_edit_title_new else R.string.account_edit_title_edit),
                 onBack = onBack,
+                isDividerShown = isContent && formScroll.canScrollBackward,
             )
             if (state.hasError) {
                 FinoteErrorState(onRetry = { onIntent(AccountEditIntent.RetryClicked) })
@@ -120,6 +126,7 @@ fun AccountEditScreen(
             } else {
                 FinoteForm(
                     contentPadding = contentPadding,
+                    scrollState = formScroll,
                     footer = {
                         FinoteButton(
                             text = stringResource(R.string.cash_entry_save),

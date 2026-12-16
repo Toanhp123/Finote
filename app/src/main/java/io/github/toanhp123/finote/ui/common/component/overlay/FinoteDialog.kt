@@ -79,12 +79,13 @@ fun FinoteDialog(
     LaunchedEffect(isVisible) { shown = isVisible }
     UnstyledDialog(
         visible = shown,
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (isVisible) onDismiss() },
         overlay = { Scrim(enter = fadeIn(), exit = fadeOut()) },
     ) {
         CountAsOpenOverlay()
         // UnstyledDialog hears only key events; predictive back is not one. Composed after the screen's handlers.
-        BackHandler(enabled = isVisible) { onDismiss() }
+        // Always enabled: the exit keeps this composed, and a Back then must not reach the screen behind.
+        BackHandler { if (isVisible) onDismiss() }
         Box(
             modifier = modifier.fillMaxSize().safeDrawingPadding().padding(FinoteTheme.spacing.xl),
             contentAlignment = Alignment.Center,

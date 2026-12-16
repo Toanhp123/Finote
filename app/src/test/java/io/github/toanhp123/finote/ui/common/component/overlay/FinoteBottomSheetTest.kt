@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.common.component.overlay
 
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -30,7 +32,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -57,13 +59,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [37])
 class FinoteBottomSheetTest {
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var isVisible by mutableStateOf(true)
     private var dismissCount by mutableIntStateOf(0)
 
     private var dismissedCount by mutableIntStateOf(0)
     private var innerBackCount by mutableIntStateOf(0)
+    private var screenBackCount by mutableIntStateOf(0)
 
     private fun showSheet(
         initial: Boolean = true,
@@ -73,6 +76,7 @@ class FinoteBottomSheetTest {
         rule.setContent {
             FinoteTheme {
                 FinoteModalHost {
+                    BackHandler(enabled = true) { screenBackCount++ }
                     FinoteBottomSheet(
                         isVisible = isVisible,
                         onDismiss = {
@@ -147,6 +151,57 @@ class FinoteBottomSheetTest {
         rule.waitForIdle()
 
         assertEquals(1, dismissCount)
+    }
+
+    @Test
+    fun `back over a sheet does not reach the screen`() {
+        showSheet()
+
+        Espresso.pressBack()
+        rule.waitForIdle()
+
+        assertEquals(1, dismissCount)
+        assertEquals(0, screenBackCount)
+    }
+
+    @Test
+    fun `back reaches the screen once the sheet has closed`() {
+        showSheet()
+        Espresso.pressBack()
+        rule.waitForIdle()
+
+        Espresso.pressBack()
+        rule.waitForIdle()
+
+        assertEquals(1, dismissCount)
+        assertEquals(1, screenBackCount)
+    }
+
+    // The exit keeps the sheet composed for a moment; Back then must not fall through to the screen.
+    @Test
+    fun `back during the close animation is swallowed`() {
+        showSheet()
+        rule.mainClock.autoAdvance = false
+        isVisible = false
+        // The paused clock needs the snapshot applied by hand to see the write.
+        Snapshot.sendApplyNotifications()
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithText("Sheet").assertExists()
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+        assertEquals(0, screenBackCount)
+        assertEquals(0, dismissCount)
+    }
+
+    @Test
+    fun `back reaches the screen when the sheet starts hidden`() {
+        showSheet(initial = false)
+
+        Espresso.pressBack()
+        rule.waitForIdle()
+
+        assertEquals(1, screenBackCount)
     }
 
     @Test

@@ -81,7 +81,11 @@ fun SettingsScreen(
     val listState = rememberLazyListState()
     TrackBodyScroll(collapse, listState)
     Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
-        FinoteLargeTopBar(title = stringResource(R.string.tab_settings), collapse = collapse)
+        FinoteLargeTopBar(
+            title = stringResource(R.string.tab_settings),
+            collapse = collapse,
+            isDividerShown = listState.canScrollBackward,
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),

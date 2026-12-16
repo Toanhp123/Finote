@@ -246,8 +246,6 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
-| N-42 | UI v2: Back trong ~150 ms lúc hộp thoại đang đóng đi tới màn hình phía sau (`FinoteDialog` chỉ chặn Back khi `isVisible`) | Khi chạm tới |
-| N-43 | UI v2: test overlay thiếu ca: lớp phủ thứ hai mở lúc lớp đầu đang đóng; test hộp thoại ẩn quá nhẹ; test sheet + hộp thoại chưa assert `screenBackCount`; Box trong của `FinoteModalHost` bọc nội dung (không ảnh hưởng, con `fill` vẫn nhận ràng buộc tối đa) | Khi chạm tới |
 | N-47 | UI v2: bộ icon có hai kiểu thân: đặc (đa số) và viền rỗng (`ic_credit_card`, `ic_local_atm`, `ic_card_giftcard`, `ic_redeem`, `ic_movie`, `ic_shopping_bag`, `ic_receipt_long`, `ic_medical_services`, `ic_inbox`, `ic_storefront`, `ic_sports_soccer`, `ic_stars`). Cả 92 file đều là path đặc 24dp của Material Icons, nên đây là khác biệt của chính bộ icon, nhiều hơn 5 chỗ nên chưa thay (xem `IconSheet`). Nếu muốn một kiểu duy nhất: thay bằng bản đặc của Material Symbols, do user quyết | Khi user quyết |
 
 ## 7. Quyết định
@@ -313,6 +311,7 @@ Chi tiết từng nhánh: `docs/roadmap-history.md` và `git log dev`.
 | Bước 11 | `fix/double-booking` (L3, L4) | `6de7196` |
 | Bước 11b | `fix/ledger-order` (N-03) | `25492b9` |
 | Bước 12 | `release/0.2.0` | `main`: `b1d5f49` (PR #3); `dev`: `efd59a9` |
+| Nợ N-42, N-43 | `fix/overlay-back` (Back lúc hộp thoại đang đóng, test overlay) | chờ squash |
 
 Ghi chú vận hành còn hiệu lực:
 - Feed rule `rules/v1/feed.json` ký ECDSA P-256; khóa riêng ở `~/.finote/finote-rules.pem` (ngoài repo). Ký lại: `testDebugUnitTest --tests '*RuleFeedSigningTool*' -PsignRuleFeed=true`. Feed phải lên `main` cùng hoặc trước bản phát hành đầu có OTA.

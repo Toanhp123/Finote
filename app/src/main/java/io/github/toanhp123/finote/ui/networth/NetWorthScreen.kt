@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -89,8 +92,15 @@ fun NetWorthScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    val isContent = !state.isLoading && !state.hasError && state.months.isNotEmpty()
+    // A new state per content body, so a later list does not open at the scroll of an earlier one.
+    val listState = key(isContent) { rememberLazyListState() }
     Column(modifier = modifier.fillMaxSize()) {
-        FinoteTopBar(title = stringResource(R.string.net_worth_title), onBack = { onIntent(NetWorthIntent.Back) })
+        FinoteTopBar(
+            title = stringResource(R.string.net_worth_title),
+            onBack = { onIntent(NetWorthIntent.Back) },
+            isDividerShown = isContent && listState.canScrollBackward,
+        )
         when {
             state.isLoading -> {
                 LoadingBlocks(contentPadding)
@@ -105,7 +115,7 @@ fun NetWorthScreen(
             }
 
             else -> {
-                NetWorthBlocks(state, onIntent, contentPadding)
+                NetWorthBlocks(state, onIntent, contentPadding, listState = listState)
             }
         }
     }
@@ -116,10 +126,12 @@ private fun NetWorthBlocks(
     state: NetWorthState,
     onIntent: (NetWorthIntent) -> Unit,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
     val cardPadding = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     val shown = state.shownMonths
     LazyColumn(
+        state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {

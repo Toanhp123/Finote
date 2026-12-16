@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -95,10 +98,14 @@ fun FailedInboxScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    val isContent = !state.isLoading && !state.hasError && state.items.isNotEmpty()
+    // A new state when the list comes back, so its scroll position does not leak from the last one.
+    val listState = key(isContent) { rememberLazyListState() }
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(
             title = stringResource(R.string.settings_inbox_title),
             onBack = { onIntent(FailedInboxIntent.BackClicked) },
+            isDividerShown = isContent && listState.canScrollBackward,
         )
         when {
             state.isLoading -> {
@@ -122,7 +129,7 @@ fun FailedInboxScreen(
             }
 
             else -> {
-                InboxList(state, onIntent, contentPadding)
+                InboxList(state, onIntent, contentPadding, listState = listState)
             }
         }
     }
@@ -150,13 +157,14 @@ private fun InboxList(
     state: FailedInboxState,
     onIntent: (FailedInboxIntent) -> Unit,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
     val spacing = FinoteTheme.spacing
     val shown = state.shown
     val hidden = state.hidden
     // The list spaces nothing itself: the gap above a card (`md`) or under the hidden header (`sm`, D3: a section
     // heading and its card) is the item's own top padding, so the two tiers do not add up.
-    LazyColumn(contentPadding = contentPadding) {
+    LazyColumn(state = listState, contentPadding = contentPadding) {
         itemsIndexed(shown, key = { _, item -> item.id }) { index, item ->
             ItemRow(item, state, onIntent, Modifier.padding(top = if (index == 0) spacing.none else spacing.md))
         }

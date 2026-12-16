@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -146,10 +147,12 @@ fun BudgetScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val collapse = rememberFinoteTitleCollapse()
+    val listState = rememberLazyListState()
     Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         FinoteLargeTopBar(
             title = stringResource(R.string.tab_budget),
             collapse = collapse,
+            isDividerShown = listState.canScrollBackward,
             actions = {
                 if (state.isAddEnabled) {
                     FinoteIconButton(
@@ -160,7 +163,7 @@ fun BudgetScreen(
                 }
             },
         )
-        BudgetList(state, onIntent, isBannerShown, onEnableAlerts, contentPadding, collapse)
+        BudgetList(state, onIntent, isBannerShown, onEnableAlerts, contentPadding, collapse, listState)
     }
 }
 
@@ -191,8 +194,8 @@ private fun BudgetList(
     onEnableAlerts: () -> Unit,
     contentPadding: PaddingValues,
     collapse: FinoteTitleCollapse,
+    listState: LazyListState,
 ) {
-    val listState = rememberLazyListState()
     TrackBodyScroll(collapse, listState)
     // True once a month settled without an error; an error clears it, so a retry shows the skeleton again.
     var hasAnswer by remember { mutableStateOf(false) }

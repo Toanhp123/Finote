@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -104,6 +106,9 @@ fun CategoryEditScreen(
 ) {
     val draft = state.draft
     var isReordering by rememberSaveable { mutableStateOf(false) }
+    val isContent = !state.hasError && draft != null && !isReordering
+    // A new state per form body, so the form does not return at an old scroll after Reorder or a retry.
+    val formScroll = key(isContent) { rememberScrollState() }
     // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -113,6 +118,7 @@ fun CategoryEditScreen(
                         if (state.isCreate) R.string.category_edit_title_new else R.string.category_edit_title_edit,
                     ),
                 onBack = onBack,
+                isDividerShown = isContent && formScroll.canScrollBackward,
             )
             when {
                 state.hasError -> {
@@ -133,6 +139,7 @@ fun CategoryEditScreen(
                 else -> {
                     FinoteForm(
                         contentPadding = contentPadding,
+                        scrollState = formScroll,
                         footer = {
                             FinoteButton(
                                 text = stringResource(R.string.cash_entry_save),

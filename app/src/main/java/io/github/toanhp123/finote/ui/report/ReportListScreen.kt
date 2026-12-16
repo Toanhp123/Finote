@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -92,8 +95,15 @@ fun ReportListScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    val isContent = !state.isLoading && !state.hasError && state.rows.isNotEmpty()
+    // A new state per content body, so a later list does not open at the scroll of an earlier one.
+    val listState = key(isContent) { rememberLazyListState() }
     Column(modifier = modifier.fillMaxSize()) {
-        FinoteTopBar(title = state.title(), onBack = onBack)
+        FinoteTopBar(
+            title = state.title(),
+            onBack = onBack,
+            isDividerShown = isContent && listState.canScrollBackward,
+        )
         // In the list the summary is its first item, so it scrolls away with the rows at a large font.
         if (state.isLoading || state.hasError || state.rows.isEmpty()) {
             Summary(state, Modifier.padding(top = contentPadding.calculateTopPadding()))
@@ -112,7 +122,7 @@ fun ReportListScreen(
             }
 
             else -> {
-                RowList(state, onIntent, contentPadding)
+                RowList(state, onIntent, contentPadding, listState = listState)
             }
         }
     }
@@ -183,6 +193,7 @@ private fun RowList(
     state: ReportListState,
     onIntent: (ReportListIntent) -> Unit,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -190,7 +201,7 @@ private fun RowList(
             state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
         }
     // The list does not space its items: a day after the first gets `xl` above its header, as in `transactionDays`.
-    LazyColumn(contentPadding = contentPadding) {
+    LazyColumn(state = listState, contentPadding = contentPadding) {
         item(key = "summary") { Summary(state) }
         state.days.forEachIndexed { index, day ->
             item(key = "day-${day.date}") {

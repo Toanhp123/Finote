@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.settings.keywordrules
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -86,10 +88,14 @@ fun KeywordRulesScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val spacing = FinoteTheme.spacing
+    val isContent = !state.isLoading && !state.hasError
+    // A new state when the list comes back, so its scroll position does not leak from the last one.
+    val scrollState = key(isContent) { rememberScrollState() }
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(
             title = stringResource(R.string.settings_keyword_rules_title),
             onBack = onBack,
+            isDividerShown = isContent && scrollState.canScrollBackward,
             actions = {
                 FinoteIconButton(
                     iconRes = R.drawable.ic_add,
@@ -109,7 +115,7 @@ fun KeywordRulesScreen(
             }
 
             else -> {
-                RuleList(state, onIntent, contentPadding, Modifier.weight(1f))
+                RuleList(state, onIntent, contentPadding, scrollState, Modifier.weight(1f))
             }
         }
     }
@@ -120,13 +126,14 @@ private fun RuleList(
     state: KeywordRulesState,
     onIntent: (KeywordRulesIntent) -> Unit,
     contentPadding: PaddingValues,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     val spacing = FinoteTheme.spacing
     Column(
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(contentPadding)
                 .padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),

@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.settings.tags
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,11 +93,15 @@ fun TagsSettingsScreen(
 ) {
     // Which row's actions sheet is open: a UI-only choice that needs no ViewModel round trip.
     var actionsId by rememberSaveable { mutableStateOf<String?>(null) }
+    val isContent = !state.isLoading && !state.hasError && state.tags.isNotEmpty()
+    // A new state when the list comes back, so its scroll position does not leak from the last one.
+    val scrollState = key(isContent) { rememberScrollState() }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             FinoteTopBar(
                 title = stringResource(R.string.tag_label),
                 onBack = onBack,
+                isDividerShown = isContent && scrollState.canScrollBackward,
                 actions = {
                     FinoteIconButton(
                         iconRes = R.drawable.ic_add,
@@ -133,7 +139,7 @@ fun TagsSettingsScreen(
                 }
 
                 else -> {
-                    TagList(state, onIntent, contentPadding, onMore = { actionsId = it })
+                    TagList(state, onIntent, contentPadding, scrollState, onMore = { actionsId = it })
                 }
             }
         }
@@ -152,6 +158,7 @@ private fun TagList(
     state: TagsSettingsState,
     onIntent: (TagsSettingsIntent) -> Unit,
     contentPadding: PaddingValues,
+    scrollState: ScrollState,
     onMore: (String) -> Unit,
 ) {
     val spacing = FinoteTheme.spacing
@@ -159,7 +166,7 @@ private fun TagList(
         modifier =
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(contentPadding)
                 .padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),

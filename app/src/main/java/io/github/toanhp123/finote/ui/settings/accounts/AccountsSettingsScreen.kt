@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.settings.accounts
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -88,8 +90,17 @@ fun AccountsSettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val draft = state.reorder
+    val isContent = !state.isLoading && !state.hasError && draft == null
+    // A new state when the list comes back, so its scroll position does not leak from the last one.
+    val scrollState = key(isContent) { rememberScrollState() }
     Column(modifier = modifier.fillMaxSize()) {
-        AccountsTopBar(isReorder = draft != null, canReorder = state.items.size > 1, onIntent, onBack)
+        AccountsTopBar(
+            isReorder = draft != null,
+            canReorder = state.items.size > 1,
+            onIntent = onIntent,
+            onBack = onBack,
+            isDividerShown = isContent && scrollState.canScrollBackward,
+        )
         when {
             state.isLoading -> {
                 val side = FinoteTheme.spacing.lg
@@ -105,7 +116,7 @@ fun AccountsSettingsScreen(
             }
 
             else -> {
-                AccountList(state, onIntent, contentPadding, Modifier.weight(1f))
+                AccountList(state, onIntent, contentPadding, scrollState, Modifier.weight(1f))
             }
         }
     }
@@ -117,6 +128,7 @@ private fun AccountsTopBar(
     canReorder: Boolean,
     onIntent: (AccountsSettingsIntent) -> Unit,
     onBack: () -> Unit,
+    isDividerShown: Boolean,
 ) {
     if (isReorder) {
         FinoteTopBar(
@@ -138,6 +150,7 @@ private fun AccountsTopBar(
         FinoteTopBar(
             title = stringResource(R.string.settings_accounts_title),
             onBack = onBack,
+            isDividerShown = isDividerShown,
             actions = {
                 if (canReorder) {
                     FinoteIconButton(
@@ -161,6 +174,7 @@ private fun AccountList(
     state: AccountsSettingsState,
     onIntent: (AccountsSettingsIntent) -> Unit,
     contentPadding: PaddingValues,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     val spacing = FinoteTheme.spacing
@@ -171,7 +185,7 @@ private fun AccountList(
     Column(
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(contentPadding)
                 .padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),

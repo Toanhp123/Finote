@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -95,11 +98,15 @@ fun NotificationLogsScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    val isContent = !state.isLoading && !state.hasError && state.logs.isNotEmpty()
+    // A new state when the list comes back, so its scroll position does not leak from the last one.
+    val listState = key(isContent) { rememberLazyListState() }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             FinoteTopBar(
                 title = stringResource(R.string.settings_logs_title),
                 onBack = { onIntent(NotificationLogsIntent.BackClicked) },
+                isDividerShown = isContent && listState.canScrollBackward,
             )
             when {
                 state.isLoading -> {
@@ -118,7 +125,7 @@ fun NotificationLogsScreen(
                 }
 
                 else -> {
-                    LogList(state, onIntent, contentPadding)
+                    LogList(state, onIntent, contentPadding, listState = listState)
                 }
             }
         }
@@ -131,10 +138,11 @@ private fun LogList(
     state: NotificationLogsState,
     onIntent: (NotificationLogsIntent) -> Unit,
     contentPadding: PaddingValues,
+    listState: LazyListState,
 ) {
     // The rows are not in a card, so the row indent puts their titles at the screen margin `lg` (D2).
     val indent = FinoteTheme.spacing.lg - FinoteTheme.spacing.md
-    LazyColumn(contentPadding = contentPadding) {
+    LazyColumn(state = listState, contentPadding = contentPadding) {
         finoteRowItems(
             state.logs,
             hasLeading = false,

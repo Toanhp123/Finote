@@ -114,16 +114,18 @@ fun NotificationCaptureSettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
+    val scrollState = rememberScrollState()
     Column(modifier = modifier.fillMaxSize()) {
         FinoteTopBar(
             title = stringResource(R.string.settings_capture_title),
             onBack = { onIntent(NotificationCaptureSettingsIntent.BackClicked) },
+            isDividerShown = scrollState.canScrollBackward,
         )
         Column(
             modifier =
                 Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(contentPadding)
                     .padding(horizontal = FinoteTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),

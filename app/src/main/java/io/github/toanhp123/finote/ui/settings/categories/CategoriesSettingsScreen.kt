@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.settings.categories
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -96,13 +98,22 @@ fun CategoriesSettingsScreen(
 ) {
     val draft = state.reorder
     val spacing = FinoteTheme.spacing
+    val isContent = !state.isLoading && !state.hasError && draft == null
+    // A new state when the list comes back, so its scroll position does not leak from the last one.
+    val scrollState = key(isContent) { rememberScrollState() }
     val tabLabels =
         mapOf(
             CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
             CategoryType.INCOME to stringResource(R.string.categories_tab_income),
         )
     Column(modifier = modifier.fillMaxSize()) {
-        CategoriesTopBar(isReorder = draft != null, canReorder = state.tree.shown.size > 1, onIntent, onBack)
+        CategoriesTopBar(
+            isReorder = draft != null,
+            canReorder = state.tree.shown.size > 1,
+            onIntent = onIntent,
+            onBack = onBack,
+            isDividerShown = isContent && scrollState.canScrollBackward,
+        )
         // The tabs stay above the skeleton, the error and the list, so the first row lands where the first loaded one
         // does. The reorder mode has no tabs.
         if (draft == null) {
@@ -145,7 +156,7 @@ fun CategoriesSettingsScreen(
             }
 
             else -> {
-                CategoryList(state, onIntent, body, Modifier.weight(1f))
+                CategoryList(state, onIntent, body, scrollState, Modifier.weight(1f))
             }
         }
     }
@@ -157,6 +168,7 @@ private fun CategoriesTopBar(
     canReorder: Boolean,
     onIntent: (CategoriesSettingsIntent) -> Unit,
     onBack: () -> Unit,
+    isDividerShown: Boolean,
 ) {
     if (isReorder) {
         FinoteTopBar(
@@ -178,6 +190,7 @@ private fun CategoriesTopBar(
         FinoteTopBar(
             title = stringResource(R.string.settings_categories_title),
             onBack = onBack,
+            isDividerShown = isDividerShown,
             actions = {
                 if (canReorder) {
                     FinoteIconButton(
@@ -201,6 +214,7 @@ private fun CategoryList(
     state: CategoriesSettingsState,
     onIntent: (CategoriesSettingsIntent) -> Unit,
     contentPadding: PaddingValues,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     val spacing = FinoteTheme.spacing
@@ -209,7 +223,7 @@ private fun CategoryList(
     Column(
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(contentPadding)
                 .padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -131,12 +132,14 @@ fun TransactionListScreen(
     onOpenSearch: () -> Unit = {},
 ) {
     val collapse = rememberFinoteTitleCollapse()
+    val listState = rememberLazyListState()
     // The dialog is drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().nestedScroll(collapse.connection)) {
             FinoteLargeTopBar(
                 title = stringResource(R.string.tab_transactions),
                 collapse = collapse,
+                isDividerShown = listState.canScrollBackward,
                 actions = {
                     FinoteIconButton(
                         iconRes = R.drawable.ic_add,
@@ -150,6 +153,7 @@ fun TransactionListScreen(
                 onIntent = onIntent,
                 contentPadding = contentPadding,
                 collapse = collapse,
+                listState = listState,
                 isListenerOff = isListenerOff,
                 onAddTransaction = onAddTransaction,
                 onOpenSetup = onOpenSetup,
@@ -173,13 +177,13 @@ private fun TransactionList(
     onIntent: (TransactionListIntent) -> Unit,
     contentPadding: PaddingValues,
     collapse: FinoteTitleCollapse,
+    listState: LazyListState,
     isListenerOff: Boolean,
     onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
     onOpenSearch: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val listState = rememberLazyListState()
     TrackBodyScroll(collapse, listState)
     val accountNames =
         remember(state.accountsById, resources) {

@@ -1,9 +1,11 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -22,12 +24,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,6 +129,24 @@ class FinoteFormTest {
         rule.onNodeWithText("Food").performTouchInput { click(Offset(centerX, height + 3.dp.toPx())) }
 
         assertEquals(1, clicked)
+    }
+
+    @Test
+    fun `uses the passed scroll state`() {
+        lateinit var state: ScrollState
+        rule.setContent {
+            state = rememberScrollState()
+            FinoteTheme {
+                FinoteForm(NO_PADDING, scrollState = state) {
+                    repeat(LONG_COUNT + 10) { Text("Row $it") }
+                }
+            }
+        }
+
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        rule.waitForIdle()
+
+        assertTrue(state.value > 0)
     }
 
     // The form applies the padding itself: it is not drawn by the caller as well, and not twice.

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -14,12 +15,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.model.groupByDay
+import io.github.toanhp123.finote.ui.common.component.layout.TopBarDividerShown
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -117,6 +121,19 @@ class TransactionListScreenTest {
             .performScrollToIndex(FIRST_DAY_INDEX + DAYS - 1)
 
         rule.onNodeWithText(banner).assertDoesNotExist()
+    }
+
+    @Test
+    fun `divider shows after scrolling`() {
+        show(withDays(DAYS))
+        val bar = rule.onNode(SemanticsMatcher.keyIsDefined(TopBarDividerShown))
+        bar.assert(SemanticsMatcher.expectValue(TopBarDividerShown, false))
+
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performTouchInput { swipeUp() }
+
+        bar.assert(SemanticsMatcher.expectValue(TopBarDividerShown, true))
     }
 
     @Test

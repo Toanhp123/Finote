@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavItem
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
+import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.previewNavItems
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
@@ -46,6 +48,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 private const val SKELETON_HALFWAY = 0.5f
 private const val EXTRA_ROWS = 6
 private const val FORM_GROUPS = 2
+private const val COLLAPSED_OFFSET_PX = 10_000f
 
 @PreviewTest
 @FinotePreviews
@@ -78,6 +81,33 @@ private fun FinoteLargeTopBarPreview() {
                 FinoteIconButton(iconRes = R.drawable.ic_search, contentDescription = "Search", onClick = {})
             },
         )
+    }
+}
+
+/** The tab-root title, fully collapsed: one titleLarge title centred in the row, clear of the action. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteLargeTopBarCollapsedPreview() {
+    FinotePreviewSurface {
+        FinoteLargeTopBar(
+            title = "Transactions",
+            // The bar clamps this to its own maximum once measured.
+            collapse = remember { FinoteTitleCollapse(offsetPx = COLLAPSED_OFFSET_PX) },
+            actions = {
+                FinoteIconButton(iconRes = R.drawable.ic_search, contentDescription = "Search", onClick = {})
+            },
+        )
+    }
+}
+
+/** The hairline on the bottom edge, shown once the body scrolls under the bar. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteTopBarDividerPreview() {
+    FinotePreviewSurface {
+        FinoteTopBar(title = "Transactions", onBack = {}, isDividerShown = true)
     }
 }
 

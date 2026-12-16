@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
@@ -112,6 +114,28 @@ class FinoteModalHostTest {
         isSheetVisible = false
         rule.waitForIdle()
         assertContentHidden(false)
+    }
+
+    @Test
+    fun `a sheet opened during the dialog exit keeps content hidden until both are gone`() {
+        show(dialog = true)
+        rule.mainClock.autoAdvance = false
+        isDialogVisible = false
+        Snapshot.sendApplyNotifications()
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        isSheetVisible = true
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeBy(1000)
+        assertContentHidden(true)
+        rule.onNodeWithText("Sheet").assertExists()
+        rule.onNodeWithText("Dialog").assertDoesNotExist()
+
+        rule.mainClock.autoAdvance = true
+        isSheetVisible = false
+        rule.waitForIdle()
+
+        assertContentHidden(false)
+        rule.onNodeWithText("Sheet").assertDoesNotExist()
     }
 
     @Test

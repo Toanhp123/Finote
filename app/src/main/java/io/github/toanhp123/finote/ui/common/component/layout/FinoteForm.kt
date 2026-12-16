@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,11 +30,14 @@ private const val PREVIEW_GROUPS = 3
  *
  * The caller passes `padding.page` as [contentPadding] and does nothing else: the form pads itself with it and
  * consumes its insets, so the footer sits right on the keyboard instead of a nav-bar height above it.
+ *
+ * Pass a hoisted [scrollState] when the screen reads the scroll position (the top bar divider).
  */
 @Composable
 fun FinoteForm(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -52,7 +56,7 @@ fun FinoteForm(
             modifier =
                 Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(
                         start = spacing.lg,
                         top = spacing.sm,
