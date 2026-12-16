@@ -158,6 +158,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 20c | `feature/ui-v2-components` | UI v2 | | ✅ Đóng N-25, N-38, N-39, N-40, N-44. [plan](superpowers/plans/2026-12-07-ui-v2-components.md) |
 | 20d-1 | `fix/ui-v2-gaps` | UI v2 | | ✅ Đóng N-41, N-45, N-46. [spec](superpowers/specs/2026-12-07-ui-v2-screens-design.md), [plan](superpowers/plans/2026-12-07-ui-v2-gaps.md), [plan màn hình](superpowers/plans/2026-12-07-ui-v2-screens.md) |
 | 20d-2 | `feature/ui-v2-screens` | UI v2 | | ✅ [spec](superpowers/specs/2026-12-07-ui-v2-screens-design.md), [plan](superpowers/plans/2026-12-07-ui-v2-screens.md) |
+| 20e | `chore/icons-filled` | UI v2 | | ✅ Đóng N-47: 12 icon viền rỗng, `ic_school`, `ic_directions_car` và `ic_error` thay bằng bản đặc (FILL 1) của Material Symbols. `card_giftcard` là alias của `redeem` trong Symbols, nên `ic_card_giftcard` dùng `featured_seasonal_and_gifts` để hai icon khác nhau |
 | 21 | `release/0.3.0` | | | ⬜ |
 
 - **13. `failed-inbox`**: hộp thư thông báo lỗi trong Cài đặt: liệt kê log `FAILED` có dấu hiệu tiền (lọc quảng cáo), bấm để mở form điền sẵn (N2) thành giao dịch tay; từ khóa quảng cáo của user (ẩn, khôi phục); chấm đỏ trên tab Cài đặt và banner "N giao dịch chưa ghi được · Xem" ở danh sách giao dịch. Không có bộ dạy mẫu (đã tách sang 13b). Spec `2026-11-23-failed-inbox-design.md`. Mã xong, chờ user dogfood.
@@ -246,7 +247,6 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
-| N-47 | UI v2: bộ icon có hai kiểu thân: đặc (đa số) và viền rỗng (`ic_credit_card`, `ic_local_atm`, `ic_card_giftcard`, `ic_redeem`, `ic_movie`, `ic_shopping_bag`, `ic_receipt_long`, `ic_medical_services`, `ic_inbox`, `ic_storefront`, `ic_sports_soccer`, `ic_stars`). Cả 92 file đều là path đặc 24dp của Material Icons, nên đây là khác biệt của chính bộ icon, nhiều hơn 5 chỗ nên chưa thay (xem `IconSheet`). Nếu muốn một kiểu duy nhất: thay bằng bản đặc của Material Symbols, do user quyết | Khi user quyết |
 
 ## 7. Quyết định
 
@@ -311,7 +311,7 @@ Chi tiết từng nhánh: `docs/roadmap-history.md` và `git log dev`.
 | Bước 11 | `fix/double-booking` (L3, L4) | `6de7196` |
 | Bước 11b | `fix/ledger-order` (N-03) | `25492b9` |
 | Bước 12 | `release/0.2.0` | `main`: `b1d5f49` (PR #3); `dev`: `efd59a9` |
-| Nợ N-42, N-43 | `fix/overlay-back` (Back lúc hộp thoại đang đóng, test overlay) | chờ squash |
+| Nợ N-42, N-43 | `fix/overlay-back` (Back lúc hộp thoại đang đóng, test overlay) | ✅ đã gộp vào dev |
 
 Ghi chú vận hành còn hiệu lực:
 - Feed rule `rules/v1/feed.json` ký ECDSA P-256; khóa riêng ở `~/.finote/finote-rules.pem` (ngoài repo). Ký lại: `testDebugUnitTest --tests '*RuleFeedSigningTool*' -PsignRuleFeed=true`. Feed phải lên `main` cùng hoặc trước bản phát hành đầu có OTA.
