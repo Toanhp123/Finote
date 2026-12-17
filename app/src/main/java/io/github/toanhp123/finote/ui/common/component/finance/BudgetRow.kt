@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.budget.component
+package io.github.toanhp123.finote.ui.common.component.finance
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,18 +20,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.budget.model.Budget
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
-import io.github.toanhp123.finote.ui.budget.logic.fractionOf
-import io.github.toanhp123.finote.ui.budget.logic.leftOf
-import io.github.toanhp123.finote.ui.budget.logic.overByOf
-import io.github.toanhp123.finote.ui.budget.logic.toneOf
-import io.github.toanhp123.finote.ui.budget.logic.wordOf
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
-import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
+import io.github.toanhp123.finote.ui.common.format.fractionOf
+import io.github.toanhp123.finote.ui.common.format.leftOf
+import io.github.toanhp123.finote.ui.common.format.overByOf
+import io.github.toanhp123.finote.ui.common.format.toneOf
+import io.github.toanhp123.finote.ui.common.format.wordOf
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import java.time.Month
+import java.time.YearMonth
 import kotlin.math.roundToInt
 
 // From this font scale the state text goes under the name: beside it, the name would get a sliver of the line.
@@ -186,3 +190,40 @@ private fun stateColor(state: BudgetState): Color =
         BudgetState.WARNING -> FinoteTheme.colors.warning.color
         BudgetState.OVER -> FinoteTheme.scheme.error
     }
+
+private const val PREVIEW_YEAR = 2026
+private const val PREVIEW_LIMIT = 2_000_000L
+private const val PREVIEW_SPENT = 1_700_000L
+private const val PREVIEW_ALERT = 80
+private const val PREVIEW_PERCENT = 85
+
+private fun previewStatus() =
+    BudgetStatus(
+        budget =
+            Budget(
+                "preview",
+                null,
+                PREVIEW_LIMIT,
+                YearMonth.of(PREVIEW_YEAR, Month.NOVEMBER),
+                false,
+                PREVIEW_ALERT,
+                null,
+                0,
+                0,
+            ),
+        spent = PREVIEW_SPENT,
+        carry = 0,
+        available = PREVIEW_LIMIT,
+        state = BudgetState.WARNING,
+        percent = PREVIEW_PERCENT,
+    )
+
+private const val PREVIEW_MARKER = 0.5f
+
+@FinotePreviews
+@Composable
+private fun BudgetRowPreview() {
+    FinotePreviewSurface {
+        BudgetRow(status = previewStatus(), title = "Food", onClick = {}, marker = PREVIEW_MARKER, onEdit = {})
+    }
+}

@@ -4,16 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.ColorPicker
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
+import io.github.toanhp123.finote.ui.common.component.control.FinoteFab
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
@@ -41,6 +44,26 @@ private fun FinoteButtonPreview() {
             }
             FinoteButton(text = "Disabled", onClick = {}, modifier = Modifier.fillMaxWidth(), enabled = false)
             FinoteButton(text = "Loading", onClick = {}, modifier = Modifier.fillMaxWidth(), isLoading = true)
+        }
+    }
+}
+
+private val FAB_NARROW_WIDTH = 200.dp
+
+/** A floating button with a short and a long text; the long one wraps and the button grows. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteFabPreview() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            FinoteFab(text = "Add expense", iconRes = R.drawable.ic_add, onClick = {})
+            FinoteFab(
+                text = "Add an expense you paid in cash",
+                iconRes = R.drawable.ic_add,
+                onClick = {},
+                modifier = Modifier.width(FAB_NARROW_WIDTH),
+            )
         }
     }
 }

@@ -13,7 +13,10 @@ import io.github.toanhp123.finote.ui.report.ReportListViewModel
 import io.github.toanhp123.finote.ui.report.logic.contentKey
 import io.github.toanhp123.finote.ui.report.logic.toNavKey
 
-/** The Overview tab. A tap on a bucket or merchant opens the rows behind that number. */
+/**
+ * The Overview tab. A tap on a bucket or merchant opens the rows behind that number; "set a budget" opens the budget
+ * editor over it, and a recent row opens the edit sheet.
+ */
 internal fun EntryProviderScope<NavKey>.overviewEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
@@ -32,6 +35,11 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             // The cash entry sheet and the setup flow guard against a second tap themselves.
             onAddTransaction = { startType -> openAddTransaction(backStack, startType) },
             onOpenSetup = { openSetup(backStack) },
+            // The budget editor and the edit sheet guard against a second tap themselves.
+            onOpenBudgetEditor = { openBudgetEditor(backStack) },
+            onOpenBudgetTab = { selectTab(backStack, Budget) },
+            onOpenTransaction = { id -> openEditor(backStack, id) },
+            onOpenTransactionsTab = { selectTab(backStack, Transactions) },
             contentPadding = padding,
         )
     }

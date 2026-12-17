@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,15 +16,20 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
@@ -31,14 +38,11 @@ import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
-import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
-import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
+import io.github.toanhp123.finote.ui.common.component.control.FinoteFab
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
-import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
@@ -48,10 +52,21 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarStat
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
+import io.github.toanhp123.finote.ui.overview.component.AttentionBlock
 import io.github.toanhp123.finote.ui.overview.component.BucketList
+import io.github.toanhp123.finote.ui.overview.component.HeroSkeleton
 import io.github.toanhp123.finote.ui.overview.component.MerchantList
-import io.github.toanhp123.finote.ui.overview.component.NetWorthFooter
+import io.github.toanhp123.finote.ui.overview.component.OverviewHero
 import io.github.toanhp123.finote.ui.overview.component.PaceCard
+import io.github.toanhp123.finote.ui.overview.component.RecentBlock
+import io.github.toanhp123.finote.ui.overview.component.TrendBlock
+import io.github.toanhp123.finote.ui.overview.logic.OverviewContent
+import io.github.toanhp123.finote.ui.overview.logic.attentionRows
+import io.github.toanhp123.finote.ui.overview.logic.budgetForBlocks
+import io.github.toanhp123.finote.ui.overview.logic.contentOf
+import io.github.toanhp123.finote.ui.overview.logic.isHeroStale
+import io.github.toanhp123.finote.ui.overview.logic.isTrendShown
+import io.github.toanhp123.finote.ui.overview.logic.positiveTotal
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
@@ -65,6 +80,10 @@ fun OverviewRoute(
     onOpenNetWorth: () -> Unit,
     onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
+    onOpenBudgetEditor: () -> Unit,
+    onOpenBudgetTab: () -> Unit,
+    onOpenTransaction: (String) -> Unit,
+    onOpenTransactionsTab: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -80,6 +99,22 @@ fun OverviewRoute(
 
             OverviewEffect.OpenNetWorth -> {
                 onOpenNetWorth()
+            }
+
+            OverviewEffect.OpenBudgetEditor -> {
+                onOpenBudgetEditor()
+            }
+
+            OverviewEffect.OpenBudgetTab -> {
+                onOpenBudgetTab()
+            }
+
+            is OverviewEffect.OpenTransaction -> {
+                onOpenTransaction(effect.id)
+            }
+
+            OverviewEffect.OpenTransactionsTab -> {
+                onOpenTransactionsTab()
             }
 
             OverviewEffect.LoadFailed -> {
@@ -107,7 +142,8 @@ fun OverviewRoute(
 
 /**
  * [contentPadding] keeps the last block clear of the nav bar. [isListenerOff] turns the empty state's action into
- * "turn on capture", because with the listener off a fresh install has nothing to wait for.
+ * "turn on capture", because with the listener off a fresh install has nothing to wait for. The floating "add expense"
+ * button is always there; the list ends above it, whatever its height at the font scale.
  */
 @Composable
 fun OverviewScreen(
@@ -122,54 +158,51 @@ fun OverviewScreen(
     val collapse = rememberFinoteTitleCollapse()
     val listState = rememberLazyListState()
     val isBodyKnown = state.hasTransactions != null || state.hasError
-    // On the root, so the list under the bar collapses the title.
-    Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
-        FinoteLargeTopBar(
-            title = stringResource(R.string.tab_overview),
-            collapse = collapse,
-            isDividerShown = isBodyKnown && listState.canScrollBackward,
-            actions = {
-                FinoteIconButton(
-                    iconRes = R.drawable.ic_add,
-                    contentDescription = stringResource(R.string.overview_add_cd),
-                    onClick = { onAddTransaction(TransactionType.EXPENSE) },
-                )
-            },
-        )
-        if (isBodyKnown) {
-            OverviewList(
-                state,
-                onIntent,
-                contentPadding,
-                collapse,
-                listState,
-                isListenerOff,
-                onAddTransaction,
-                onOpenSetup,
+    val lg = FinoteTheme.spacing.lg
+    var fabHeight by remember { mutableIntStateOf(0) }
+    // The button's own height, its margin under it and the same again as a gap above it.
+    val fabRoom = with(LocalDensity.current) { fabHeight.toDp() } + lg + lg
+    val listPadding = contentPadding.plusBottom(fabRoom, LocalLayoutDirection.current)
+    Box(modifier.fillMaxSize()) {
+        // On the root, so the list under the bar collapses the title.
+        Column(Modifier.fillMaxSize().nestedScroll(collapse.connection)) {
+            FinoteLargeTopBar(
+                title = stringResource(R.string.tab_overview),
+                collapse = collapse,
+                isDividerShown = isBodyKnown && listState.canScrollBackward,
             )
-        } else {
-            // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
-            NoBodyScroll(collapse)
-            Box(Modifier.fillMaxSize())
+            if (isBodyKnown) {
+                OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup)
+            } else {
+                // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
+                NoBodyScroll(collapse)
+                Box(Modifier.fillMaxSize())
+            }
         }
+        // Over the list, not in it: `contentPadding` already holds the nav bar and the snackbar's room.
+        FinoteFab(
+            text = stringResource(R.string.overview_add_expense),
+            iconRes = R.drawable.ic_add,
+            onClick = { onAddTransaction(TransactionType.EXPENSE) },
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = lg, bottom = lg + contentPadding.calculateBottomPadding())
+                    .onSizeChanged { fabHeight = it.height },
+        )
     }
 }
 
-private enum class Content { Retry, Loading, Empty, Report }
-
-// A month the user moves to while the list is empty keeps the empty layout: the old report is still there to wait on.
-// A month that loads after an error shows the skeleton, not the error of the month before it.
-private fun contentOf(state: OverviewState): Content =
-    when {
-        state.report == null && state.hasError && !state.isLoading -> Content.Retry
-
-        state.hasTransactions == false && (!state.isLoading || state.report != null) -> Content.Empty
-
-        state.report != null -> Content.Report
-
-        // No report and no error: the first answer, or a retry, is on its way.
-        else -> Content.Loading
-    }
+// The list's own padding, with [extra] more under the last row.
+private fun PaddingValues.plusBottom(
+    extra: Dp,
+    direction: LayoutDirection,
+) = PaddingValues(
+    start = calculateStartPadding(direction),
+    top = calculateTopPadding(),
+    end = calculateEndPadding(direction),
+    bottom = calculateBottomPadding() + extra,
+)
 
 // One list: the month header sticks, everything else scrolls under it. The header stays while loading and on an
 // error: the month is known, and another month retries.
@@ -181,7 +214,6 @@ private fun OverviewList(
     collapse: FinoteTitleCollapse,
     listState: LazyListState,
     isListenerOff: Boolean,
-    onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
 ) {
     TrackBodyScroll(collapse, listState)
@@ -192,7 +224,15 @@ private fun OverviewList(
             animationSpec = FinoteTheme.motion.standard,
             label = "stale",
         )
+    // The hero lags the month until its report and budget both answered, so it dims by that, not by `isLoading`.
+    val heroAlpha =
+        animateFloatAsState(
+            targetValue = if (isHeroStale(state)) STALE_ALPHA else 1f,
+            animationSpec = FinoteTheme.motion.standard,
+            label = "staleHero",
+        )
     val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
+    val hero = side.graphicsLayer { alpha = heroAlpha.value }
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
@@ -209,21 +249,21 @@ private fun OverviewList(
             )
         }
         when (contentOf(state)) {
-            Content.Retry -> {
+            OverviewContent.Retry -> {
                 retryItem(onIntent)
             }
 
-            Content.Loading -> {
+            OverviewContent.Loading -> {
                 loadingItems(state, side)
             }
 
-            Content.Empty -> {
-                emptyItems(state, onIntent, side, isListenerOff, onAddTransaction, onOpenSetup)
+            OverviewContent.Empty -> {
+                emptyItems(state, onIntent, hero, isListenerOff, onOpenSetup)
             }
 
-            Content.Report -> {
+            OverviewContent.Report -> {
                 val stale = side.graphicsLayer { alpha = staleAlpha.value }
-                reportItems(state, onIntent, side, stale, onAddTransaction)
+                reportItems(state, onIntent, hero, stale)
             }
         }
     }
@@ -239,159 +279,118 @@ private fun LazyListScope.loadingItems(
     state: OverviewState,
     side: Modifier,
 ) {
-    item(key = "hero") {
-        Box(side) {
-            HeroCard(state, report = null, onIntent = {}, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
-            FinoteSkeleton(Modifier.matchParentSize(), FinoteTheme.shapes.xl)
-        }
-    }
+    item(key = "hero") { HeroSkeleton(state, side) }
     item(key = "loading") {
         FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg), rows = SKELETON_ROWS)
     }
 }
 
-// No row at all: the card sits at zero, and nothing offers a second action next to the one the state has.
+// A report or a hero that has not answered yet is a skeleton; the pair is never drawn half.
+private fun LazyListScope.heroItem(
+    state: OverviewState,
+    onIntent: (OverviewIntent) -> Unit,
+    modifier: Modifier,
+) {
+    item(key = "hero") {
+        if (state.hero == null) HeroSkeleton(state, modifier) else OverviewHero(state, onIntent, modifier)
+    }
+}
+
+// No row at all: the card sits at zero, and the one add action is the floating button the text names. No icon: the
+// card is above it, and on a short phone the floating button must not cover the turn-on action.
 private fun LazyListScope.emptyItems(
     state: OverviewState,
     onIntent: (OverviewIntent) -> Unit,
-    side: Modifier,
+    hero: Modifier,
     isListenerOff: Boolean,
-    onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
 ) {
-    item(key = "hero") { HeroCard(state, report = null, onIntent = onIntent, modifier = side) }
+    heroItem(state, onIntent, hero)
     item(key = "empty") {
         FinoteEmptyState(
-            iconRes = R.drawable.ic_receipt_long,
-            title = stringResource(R.string.transactions_empty),
-            action = {
+            iconRes = null,
+            title = stringResource(R.string.overview_empty),
+            action =
                 if (isListenerOff) {
-                    FinoteButton(text = stringResource(R.string.overview_turn_on_capture), onClick = onOpenSetup)
+                    { FinoteButton(text = stringResource(R.string.overview_turn_on_capture), onClick = onOpenSetup) }
                 } else {
-                    FinoteButton(
-                        text = stringResource(R.string.overview_add_expense),
-                        onClick = { onAddTransaction(TransactionType.EXPENSE) },
-                        leadingIcon = R.drawable.ic_add,
-                    )
-                }
-            },
+                    null
+                },
         )
     }
 }
 
-// [stale] carries the dimming of a month that is still loading. The buttons are not dimmed: they work while it loads.
+// [hero] and [stale] carry the dimming of a month that is still loading.
 private fun LazyListScope.reportItems(
     state: OverviewState,
     onIntent: (OverviewIntent) -> Unit,
-    side: Modifier,
+    hero: Modifier,
     stale: Modifier,
-    onAddTransaction: (TransactionType) -> Unit,
 ) {
     val report = checkNotNull(state.report)
-    item(key = "hero") { HeroCard(state, report, onIntent, stale) }
-    item(key = "actions") { ActionButtons(onAddTransaction, side) }
+    heroItem(state, onIntent, hero)
+    // Blocks 2 and 3 read the budget of the month on screen or none: never the new report next to the old budget.
+    val budget = budgetForBlocks(state)
+    val uncategorized = if (state.hero?.month == state.month) report.uncategorizedCount else 0
+    val rows = attentionRows(budget?.attention.orEmpty(), uncategorized, state.categoriesById)
+    if (rows.isNotEmpty()) {
+        item(key = "attention") {
+            AttentionBlock(
+                rows = rows,
+                onCategoryClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.ByCategory(it))) },
+                onUncategorizedClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.Uncategorized)) },
+                onBudgetLink = { onIntent(OverviewIntent.BudgetLinkClicked) },
+                modifier = stale,
+            )
+        }
+    }
     item(key = "pace") {
         PaceCard(
             pace = report.pace,
             dayCount = report.month.lengthOfMonth(),
             hasFutureRows = report.hasFutureRows,
-            isCurrentMonth = state.month == state.currentMonth,
+            isCurrentMonth = report.month == state.currentMonth,
+            today = state.today,
+            budgetAvailable = budget?.total?.available,
             modifier = stale,
         )
     }
-    item(key = "buckets") {
-        BucketList(
-            buckets = report.buckets,
-            categoriesById = state.categoriesById,
-            hasShares = report.expense > 0,
-            isExpanded = state.isBucketListExpanded,
-            onToggle = { onIntent(OverviewIntent.ToggleBuckets) },
-            onBucketClick = { onIntent(OverviewIntent.BucketClicked(it)) },
-            modifier = stale,
-        )
+    breakdownItems(state, report, onIntent, stale)
+}
+
+// Where the month's money went: its buckets, the latest rows, the six-month trend and the top merchants.
+private fun LazyListScope.breakdownItems(
+    state: OverviewState,
+    report: MonthReport,
+    onIntent: (OverviewIntent) -> Unit,
+    stale: Modifier,
+) {
+    if (positiveTotal(report.buckets) > 0) {
+        item(key = "buckets") { BucketList(report, state.categoriesById, state.isBucketListExpanded, onIntent, stale) }
+    }
+    // Rows are named by their accounts: without the account list (not read, or failed) the block is hidden.
+    val accounts = state.accounts
+    if (state.month == state.currentMonth && state.recent.isNotEmpty() && accounts != null) {
+        item(key = "recent") {
+            RecentBlock(
+                recent = state.recent,
+                accounts = accounts,
+                categoriesById = state.categoriesById,
+                onRowClick = { onIntent(OverviewIntent.RecentClicked(it)) },
+                onViewAll = { onIntent(OverviewIntent.RecentViewAllClicked) },
+                modifier = stale,
+            )
+        }
+    }
+    if (isTrendShown(state.trend)) {
+        item(key = "trend") {
+            val select = { month: YearMonth -> onIntent(OverviewIntent.ColumnSelected(month)) }
+            TrendBlock(state.trend, state.month, state.selectedMonth, select, stale)
+        }
     }
     if (report.merchants.isNotEmpty()) {
         item(key = "merchants") {
-            MerchantList(report.merchants, { onIntent(OverviewIntent.MerchantClicked(it)) }, stale)
-        }
-    }
-}
-
-// A null [report] draws zeros: nothing recorded yet, or a month still loading, so the card has no month and never
-// slides a figure that did not change.
-@Composable
-private fun HeroCard(
-    state: OverviewState,
-    report: MonthReport?,
-    onIntent: (OverviewIntent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // Refunds above spending read as their own words, never as a plain expense.
-    val isRefund = report != null && report.expense < 0
-    val netWorth = state.netWorth
-    BalanceHeroCard(
-        label = stringResource(if (isRefund) R.string.overview_spent_refund else R.string.overview_spent),
-        amount =
-            if (report == null) {
-                0
-            } else if (isRefund) {
-                Math.negateExact(report.expense)
-            } else {
-                report.expense
-            },
-        income = report?.income ?: 0,
-        net = report?.net ?: 0,
-        modifier = modifier,
-        month = report?.month,
-        footer =
-            if (netWorth == NetWorthCardUi.Hidden) {
-                null
-            } else {
-                { NetWorthFooter(netWorth, onClick = { onIntent(OverviewIntent.NetWorthClicked) }) }
-            },
-    )
-}
-
-// Two equal buttons side by side while each label fits on one line; stacked full width when either does not,
-// so a large font never breaks a word. Side by side they share the height of the taller one.
-@Composable
-private fun ActionButtons(
-    onAddTransaction: (TransactionType) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val gap = FinoteTheme.spacing.md
-    Layout(
-        content = {
-            FinoteButton(
-                text = stringResource(R.string.overview_add_expense),
-                onClick = { onAddTransaction(TransactionType.EXPENSE) },
-                leadingIcon = R.drawable.ic_add,
-            )
-            FinoteButton(
-                text = stringResource(R.string.overview_transfer),
-                onClick = { onAddTransaction(TransactionType.TRANSFER) },
-                style = FinoteButtonStyle.Secondary,
-                leadingIcon = R.drawable.ic_swap_horiz,
-            )
-        },
-        modifier = modifier,
-    ) { buttons, constraints ->
-        val gapPx = gap.roundToPx()
-        val full = constraints.maxWidth
-        val half = (full - gapPx) / 2
-        if (buttons.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }) {
-            val height = buttons.maxOf { it.minIntrinsicHeight(half) }
-            val placeables = buttons.map { it.measure(Constraints.fixed(half, height)) }
-            layout(full, height) {
-                placeables[0].place(0, 0)
-                placeables[1].place(half + gapPx, 0)
-            }
-        } else {
-            val placeables = buttons.map { it.measure(Constraints.fixedWidth(full)) }
-            layout(full, placeables.sumOf { it.height } + gapPx) {
-                placeables[0].place(0, 0)
-                placeables[1].place(0, placeables[0].height + gapPx)
-            }
+            MerchantList(report.merchants, state.isMerchantListExpanded, onIntent, stale)
         }
     }
 }

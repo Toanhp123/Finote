@@ -435,13 +435,19 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
             val gated = GatedHasTransactions(transactions)
             val vm = open(hasTransactionsSource = gated)
-            assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000), vm.state.value.netWorth)
+            assertEquals(
+                NetWorthCardUi.Shown(1_500_000, 500_000, listOf(1_000_000, 1_500_000)),
+                vm.state.value.netWorth,
+            )
 
             vm.effects.test {
                 gated.failure.complete(Unit)
                 advanceUntilIdle()
 
-                assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000), vm.state.value.netWorth)
+                assertEquals(
+                    NetWorthCardUi.Shown(1_500_000, 500_000, listOf(1_000_000, 1_500_000)),
+                    vm.state.value.netWorth,
+                )
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
             }
         }

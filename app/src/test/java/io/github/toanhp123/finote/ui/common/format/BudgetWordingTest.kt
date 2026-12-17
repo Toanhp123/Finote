@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.budget.logic
+package io.github.toanhp123.finote.ui.common.format
 
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
@@ -76,5 +76,33 @@ class BudgetWordingTest {
         // 7 December, 31 days: the middle of day 7 is 6.5 days in.
         assertEquals(6.5f / 31, todayMarkerOf(LocalDate.of(2026, 12, 7), isCurrentMonth = true)!!, 1e-6f)
         assertNull(todayMarkerOf(LocalDate.of(2026, 12, 7), isCurrentMonth = false))
+    }
+
+    @Test
+    fun `headline of a healthy budget uses the given label and what is left`() {
+        val headline = headlineOf(status(available = 1_000, spent = 100, state = BudgetState.NORMAL), 42)
+
+        assertEquals(BudgetHeadline(42, 900L, isAlert = false, isWarning = false), headline)
+    }
+
+    @Test
+    fun `headline of a near-limit budget keeps the word and what is left, as a warning`() {
+        val headline = headlineOf(status(available = 1_000, spent = 850, state = BudgetState.WARNING), 42)
+
+        assertEquals(BudgetHeadline(R.string.budget_word_near, 150L, isAlert = false, isWarning = true), headline)
+    }
+
+    @Test
+    fun `headline of an over budget shows by how much, as an alert`() {
+        val headline = headlineOf(status(available = 1_000, spent = 1_250, state = BudgetState.OVER), 42)
+
+        assertEquals(BudgetHeadline(R.string.budget_word_over, 250L, isAlert = true, isWarning = false), headline)
+    }
+
+    @Test
+    fun `headline of a used up budget shows zero, as an alert`() {
+        val headline = headlineOf(status(available = 1_000, spent = 1_000, state = BudgetState.OVER), 42)
+
+        assertEquals(BudgetHeadline(R.string.budget_word_used_up, 0L, isAlert = true, isWarning = false), headline)
     }
 }

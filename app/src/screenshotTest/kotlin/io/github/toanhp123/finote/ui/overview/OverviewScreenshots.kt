@@ -9,6 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import io.github.toanhp123.finote.domain.account.model.Account
+import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
@@ -16,13 +21,18 @@ import io.github.toanhp123.finote.domain.report.model.MerchantTotal
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.TrendColumn
+import io.github.toanhp123.finote.domain.transaction.model.Transaction
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import java.time.LocalDate
 import java.time.YearMonth
 
 private val NOVEMBER: YearMonth = YearMonth.of(2026, 11)
 private const val TODAY_DAY = 15
+private val TODAY: LocalDate = NOVEMBER.atDay(TODAY_DAY)
 private const val LAST_MONTH_DAYS = 30
 
 @PreviewTest
@@ -120,7 +130,7 @@ private fun OverviewNetWorthLoadingPreview() = Frame(populated().copy(netWorth =
 @TallScreenPreviews
 @Composable
 private fun OverviewLoadingPreview() =
-    Frame(OverviewState(month = NOVEMBER, currentMonth = NOVEMBER, hasTransactions = true))
+    Frame(OverviewState(month = NOVEMBER, currentMonth = NOVEMBER, today = TODAY, hasTransactions = true))
 
 // Moving to an earlier month: the old figures stay, dimmed, until the new month arrives.
 @PreviewTest
@@ -133,7 +143,9 @@ private fun OverviewMonthChangePreview() = Frame(populated().copy(isLoading = tr
 @TallScreenPreviews
 @Composable
 private fun OverviewFirstErrorPreview() =
-    Frame(OverviewState(isLoading = false, hasError = true, month = NOVEMBER, currentMonth = NOVEMBER))
+    Frame(
+        OverviewState(isLoading = false, hasError = true, month = NOVEMBER, currentMonth = NOVEMBER, today = TODAY),
+    )
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -170,6 +182,76 @@ private fun OverviewRefundPreview() =
 private fun OverviewPastMonthPreview() =
     Frame(
         populated(report = report(month = NOVEMBER.minusMonths(1))).copy(month = NOVEMBER.minusMonths(1)),
+    )
+
+// Path A: a total budget with room left, and one category near its limit under "Cần chú ý".
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun OverviewBudgetPreview() =
+    Frame(
+        populated(
+            budget =
+                BudgetUi.Loaded(
+                    total = budgetStatus(null, limit = 12_000_000, spent = 8_450_000, state = BudgetState.NORMAL),
+                    attention = listOf(budgetStatus("sys_food", limit = 3_500_000, spent = 3_200_000)),
+                ),
+        ),
+    )
+
+// Path A over the limit: the hero turns to the "over" word and the red figure.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewBudgetOverPreview() =
+    Frame(
+        populated(
+            budget =
+                BudgetUi.Loaded(
+                    total = budgetStatus(null, limit = 8_000_000, spent = 8_450_000, state = BudgetState.OVER),
+                    attention = emptyList(),
+                ),
+        ),
+    )
+
+// Path A in a past month: no per-day line and no today marker.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewBudgetPastMonthPreview() {
+    val month = NOVEMBER.minusMonths(1)
+    Frame(
+        populated(
+            report = report(month = month),
+            budget =
+                BudgetUi.Loaded(
+                    total =
+                        budgetStatus(
+                            null,
+                            limit = 12_000_000,
+                            spent = 8_450_000,
+                            state = BudgetState.NORMAL,
+                            month,
+                        ),
+                    attention = emptyList(),
+                ),
+        ).copy(month = month),
+    )
+}
+
+// A net worth of 2,5 tỷ with a rise of 12,5 triệu: the footer must stay on two lines at 360dp.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun OverviewNetWorthLargePreview() =
+    Frame(
+        populated(
+            budget =
+                BudgetUi.Loaded(
+                    total = budgetStatus(null, limit = 12_000_000, spent = 8_450_000, state = BudgetState.NORMAL),
+                    attention = emptyList(),
+                ),
+        ).copy(netWorth = NetWorthCardUi.Shown(total = 2_450_000_000, change = 12_500_000, points = netWorthPoints)),
     )
 
 @PreviewTest
@@ -214,16 +296,106 @@ private fun Frame(
     }
 }
 
-private fun populated(report: MonthReport = report()): OverviewState =
+private fun populated(
+    report: MonthReport = report(),
+    budget: BudgetUi = BudgetUi.Loaded(total = null, attention = emptyList()),
+): OverviewState =
     OverviewState(
         isLoading = false,
         month = report.month,
         hasTransactions = true,
         currentMonth = NOVEMBER,
+        today = TODAY,
         report = report,
+        hero = HeroUi(report.month, report, budget),
         categoriesById = categories.associateBy { it.id },
-        netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = 850_000),
+        netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = 850_000, points = netWorthPoints),
+        recent = recent,
+        accounts = listOf(bank),
+        trend = trend,
     )
+
+private val netWorthPoints = listOf(9_800_000L, 10_400_000L, 10_100_000L, 11_300_000L, 11_600_000L, 12_450_000L)
+
+private fun budgetStatus(
+    categoryId: String?,
+    limit: Long,
+    spent: Long,
+    state: BudgetState = BudgetState.WARNING,
+    month: YearMonth = NOVEMBER,
+) = BudgetStatus(
+    budget = Budget("b-$categoryId", categoryId, limit, month, false, 80, null, 0, 0),
+    spent = spent,
+    carry = 0,
+    available = limit,
+    state = state,
+    percent = (spent * 100 / limit).toInt(),
+)
+
+private val bank =
+    Account(
+        id = "acc_bank",
+        name = "Bank",
+        type = AccountType.BANK,
+        initialBalance = 0,
+        currentBalance = 0,
+        currency = "VND",
+        icon = "payments",
+        color = 0xFF1E88E5.toInt(),
+        sortOrder = 0,
+        isExcludedFromNetWorth = false,
+        isArchived = false,
+        isInitialized = true,
+        createdAt = 0,
+        updatedAt = 0,
+        deletedAt = null,
+    )
+
+private val recent =
+    listOf(
+        transaction("t1", 45_000, TransactionType.EXPENSE, "sys_food", "Highlands Coffee"),
+        transaction("t2", 120_000, TransactionType.EXPENSE, "sys_transport", "Grab"),
+        transaction("t3", 15_000_000, TransactionType.INCOME, null, null),
+    )
+
+private fun transaction(
+    id: String,
+    amount: Long,
+    type: TransactionType,
+    categoryId: String?,
+    merchant: String?,
+) = Transaction(
+    id = id,
+    amount = amount,
+    feeAmount = 0,
+    type = type,
+    adjustmentDirection = null,
+    accountId = "acc_bank",
+    toAccountId = null,
+    timestamp = 0,
+    deletedAt = null,
+    createdAt = 0,
+    updatedAt = 0,
+    categoryId = categoryId,
+    merchantName = merchant,
+)
+
+private val trend =
+    listOf(
+        trendColumn(6, 14_000_000, 9_800_000),
+        trendColumn(5, 14_000_000, 12_300_000),
+        trendColumn(4, 15_000_000, 15_900_000),
+        trendColumn(3, 14_500_000, 11_200_000),
+        trendColumn(2, 15_000_000, 10_100_000),
+        trendColumn(1, 15_000_000, 8_450_000),
+    )
+
+// [back] months before November, so the last column is the current month.
+private fun trendColumn(
+    back: Int,
+    income: Long,
+    expense: Long,
+) = TrendColumn(NOVEMBER.minusMonths(back - 1L), income, expense, hasRows = true)
 
 private fun cumulative(
     days: Int,

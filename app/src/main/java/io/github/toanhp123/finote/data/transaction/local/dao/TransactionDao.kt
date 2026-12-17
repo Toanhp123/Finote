@@ -78,6 +78,16 @@ interface TransactionDao {
         endExclusive: Long,
     ): Flow<List<TransactionEntity>>
 
+    /** The newest [limit] live rows with `timestamp` before [endExclusive], ordered like [observeTransactions]. */
+    @Query(
+        "SELECT * FROM transactions WHERE deletedAt IS NULL AND timestamp < :endExclusive " +
+            "ORDER BY timestamp DESC, createdAt DESC, id DESC LIMIT :limit",
+    )
+    fun observeRecent(
+        limit: Int,
+        endExclusive: Long,
+    ): Flow<List<TransactionEntity>>
+
     @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE deletedAt IS NULL)")
     fun observeHasLive(): Flow<Boolean>
 

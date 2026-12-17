@@ -2,10 +2,12 @@ package io.github.toanhp123.finote.ui.common.component.display
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -13,8 +15,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -37,9 +42,10 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.chartAreaBrush
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
-/** Which theme color a chart line takes. */
-enum class ChartLine { Primary, Muted }
+/** Which theme color and stroke a chart line takes: [Muted] is dashed, [Dotted] is round dots in the warning color. */
+enum class ChartLine { Primary, Muted, Dotted }
 
 /** One line. [points] holds one value per day; index 0 is day 1. */
 data class ChartSeries(
@@ -112,10 +118,11 @@ private fun touches(
 }
 
 /**
- * Line chart over days 1..[dayCount] with no axes and no labels, so no amount is ever drawn here: three hairlines
- * split the height, the primary line has a soft area under it and the muted line is dashed. [today] (day of month,
- * for the current month only) marks that day's point on the primary line with a dot and a label. A series shorter
- * than [dayCount] stops where it ends. Not interactive, no animation.
+ * Line chart over days 1..[dayCount] with no axes, so no amount is ever drawn here: three hairlines split the height,
+ * the primary line has a soft area under it, the muted line is dashed and the dotted line is round dots. [today] (day
+ * of month, for the current month only) marks that day's point on the primary line with a dot and a label. [xLabels]
+ * are days of month written under the chart, on the same x mapping as the plot; day labels may sit there, amounts
+ * never do. A series shorter than [dayCount] stops where it ends. Not interactive, no animation.
  */
 @Composable
 fun FinoteLineChart(
@@ -124,6 +131,7 @@ fun FinoteLineChart(
     contentDescription: String,
     modifier: Modifier = Modifier,
     today: Int? = null,
+    xLabels: List<Int> = emptyList(),
 ) {
     val sizes = FinoteTheme.sizes
     // Vico rejects an empty series, so those are dropped before the model is built.
@@ -144,33 +152,36 @@ fun FinoteLineChart(
         }
     val chart = rememberLineChart(drawn, dayCount, floorY, ceilY)
     val boxModifier =
-        modifier
+        Modifier
             .fillMaxWidth()
             .height(sizes.chartHeight)
             .semantics { this.contentDescription = contentDescription }
-    if (model == null) {
-        Box(boxModifier)
-    } else {
-        Box(boxModifier) {
-            CartesianChartHost(
-                chart = chart,
-                model = model,
-                // The inset keeps the dot and the stroke at the first and last day inside the box.
-                modifier = Modifier.fillMaxSize().padding(sizes.chartDot / 2),
-                scrollState = rememberVicoScrollState(scrollEnabled = false),
-                zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
-            )
-            val primaryPoints = drawn.firstOrNull { it.line == ChartLine.Primary }?.points
-            if (today != null && primaryPoints?.getOrNull(today - 1) != null && dayCount > 1) {
-                TodayMarker(
-                    // Primary series up to today, as fractions of the plot; the last one is today.
-                    line =
-                        primaryPoints.take(today).mapIndexed { i, v ->
-                            Offset(i / (dayCount - 1f), ((v - floorY) / (ceilY - floorY)).toFloat())
-                        },
+    Column(modifier.fillMaxWidth()) {
+        if (model == null) {
+            Box(boxModifier)
+        } else {
+            Box(boxModifier) {
+                CartesianChartHost(
+                    chart = chart,
+                    model = model,
+                    // The inset keeps the dot and the stroke at the first and last day inside the box.
+                    modifier = Modifier.fillMaxSize().padding(sizes.chartDot / 2),
+                    scrollState = rememberVicoScrollState(scrollEnabled = false),
+                    zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
                 )
+                val primaryPoints = drawn.firstOrNull { it.line == ChartLine.Primary }?.points
+                if (today != null && primaryPoints?.getOrNull(today - 1) != null && dayCount > 1) {
+                    TodayMarker(
+                        // Primary series up to today, as fractions of the plot; the last one is today.
+                        line =
+                            primaryPoints.take(today).mapIndexed { i, v ->
+                                Offset(i / (dayCount - 1f), ((v - floorY) / (ceilY - floorY)).toFloat())
+                            },
+                    )
+                }
             }
         }
+        if (dayCount > 1 && xLabels.isNotEmpty()) DayLabels(xLabels, dayCount)
     }
 }
 
@@ -197,11 +208,28 @@ private fun rememberLineChart(
             color = scheme.onSurfaceVariant,
             stroke = LineCartesianLayer.LineStroke.Dashed(thickness = sizes.chartStroke),
         )
+    val dotted =
+        rememberChartLine(
+            color = FinoteTheme.colors.warning.color,
+            stroke =
+                LineCartesianLayer.LineStroke.Dashed(
+                    thickness = sizes.chartStroke,
+                    cap = StrokeCap.Round,
+                    dashLength = sizes.chartDotLength,
+                    gapLength = sizes.chartDotGap,
+                ),
+        )
     return rememberCartesianChart(
         rememberLineCartesianLayer(
             lineProvider =
                 LineCartesianLayer.LineProvider.series(
-                    drawn.map { if (it.line == ChartLine.Primary) primary else muted },
+                    drawn.map {
+                        when (it.line) {
+                            ChartLine.Primary -> primary
+                            ChartLine.Muted -> muted
+                            ChartLine.Dotted -> dotted
+                        }
+                    },
                 ),
             rangeProvider =
                 remember(dayCount, floorY, ceilY) {
@@ -246,6 +274,37 @@ private fun TodayMarker(line: List<Offset>) {
     }
 }
 
+// Each label is centered under its day on the same x mapping as [plotPoint] (inset by the dot radius) and clamped into
+// the width, so the first and last stay inside the box.
+@Composable
+private fun DayLabels(
+    days: List<Int>,
+    dayCount: Int,
+) {
+    val style =
+        FinoteTheme.typography.material.labelSmall
+            .copy(color = FinoteTheme.scheme.onSurfaceVariant)
+    val inset = FinoteTheme.sizes.chartDot / 2
+    val hidden = Modifier.semantics { hideFromAccessibility() }
+    Layout(
+        content = {
+            // The chart's own description carries the meaning; the days are only a visual scale.
+            days.forEach { Text(it.toString(), style = style, modifier = hidden) }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = FinoteTheme.spacing.xs),
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val width = constraints.maxWidth
+        val insetPx = inset.toPx()
+        layout(width, placeables.maxOfOrNull { it.height } ?: 0) {
+            placeables.forEachIndexed { i, p ->
+                val center = insetPx + (days[i] - 1f) / (dayCount - 1f) * (width - 2 * insetPx)
+                p.place((center - p.width / 2f).roundToInt().coerceIn(0, maxOf(0, width - p.width)), 0)
+            }
+        }
+    }
+}
+
 @Composable
 private fun rememberChartLine(
     color: Color,
@@ -261,6 +320,8 @@ private const val PREVIEW_LONG_DAYS = 30
 private const val PREVIEW_SHORT_DAYS = 18
 private const val PREVIEW_DAY_COUNT = 31
 private const val PREVIEW_DAILY_SPEND = 45_000L
+private const val PREVIEW_PROJECTED_SPEND = 60_000L
+private const val PREVIEW_MID_DAY = 15
 
 @FinotePreviews
 @Composable
@@ -271,12 +332,17 @@ private fun FinoteLineChartPreview() {
                 listOf(
                     ChartSeries(cumulative(PREVIEW_LONG_DAYS), ChartLine.Primary),
                     ChartSeries(cumulative(PREVIEW_SHORT_DAYS), ChartLine.Muted),
+                    ChartSeries(cumulative(PREVIEW_DAY_COUNT, PREVIEW_PROJECTED_SPEND), ChartLine.Dotted),
                 ),
             dayCount = PREVIEW_DAY_COUNT,
             contentDescription = "Spending this month against last month",
             today = PREVIEW_LONG_DAYS,
+            xLabels = listOf(1, PREVIEW_MID_DAY, PREVIEW_DAY_COUNT),
         )
     }
 }
 
-private fun cumulative(days: Int): List<Long> = List(days) { (it + 1) * PREVIEW_DAILY_SPEND }
+private fun cumulative(
+    days: Int,
+    step: Long = PREVIEW_DAILY_SPEND,
+): List<Long> = List(days) { (it + 1) * step }

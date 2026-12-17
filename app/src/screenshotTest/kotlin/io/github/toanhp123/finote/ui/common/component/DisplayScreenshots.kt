@@ -21,10 +21,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
+import io.github.toanhp123.finote.ui.common.component.display.ColumnSelection
 import io.github.toanhp123.finote.ui.common.component.display.DeltaTone
 import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
@@ -36,12 +40,18 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteListDivider
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.display.FinoteShareBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSparkline
 import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
+import io.github.toanhp123.finote.ui.common.component.display.SectionAction
 import io.github.toanhp123.finote.ui.common.component.display.ShareSegment
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
+import io.github.toanhp123.finote.ui.common.component.finance.BudgetCardBody
+import io.github.toanhp123.finote.ui.common.component.finance.BudgetPerDayLine
+import io.github.toanhp123.finote.ui.common.component.finance.BudgetRow
+import io.github.toanhp123.finote.ui.common.component.finance.BudgetSmallPrint
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.FinoteStatPair
@@ -57,6 +67,7 @@ import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.color.CategoryPaletteArgb
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
 
 // 16 characters five times: an 80-character title.
@@ -67,6 +78,8 @@ private const val CHART_THIS_DAYS = 30
 private const val CHART_LAST_DAYS = 18
 private const val CHART_DAY_COUNT = 31
 private const val CHART_STEP = 50_000L
+private const val CHART_PROJECTED_STEP = 70_000L
+private const val CHART_MID_DAY = 15
 
 private const val SPARKLINE_POINTS = 6
 
@@ -82,6 +95,7 @@ private const val COLUMN_MONTHS = 12
 private const val COLUMN_LONG_MONTHS = 60
 private const val COLUMN_NEGATIVE_MONTHS = 3
 private const val COLUMN_FEW_MONTHS = 3
+private const val COLUMN_SELECT_SIX = 6
 
 @PreviewTest
 @FinotePreviews
@@ -369,6 +383,86 @@ private fun BalanceHeroCardHugePreview() {
 @PreviewTest
 @FinotePreviews
 @Composable
+private fun BalanceHeroCardBodyPreview() {
+    FinotePreviewSurface {
+        BalanceHeroCard(
+            label = stringResource(R.string.budget_word_over),
+            amount = 3_500_000,
+            income = 1_000_000,
+            net = -2_500_000,
+            labelColor = FinoteTheme.scheme.error,
+            amountColor = FinoteTheme.scheme.error,
+            body = { BudgetPerDayLine(perDay = BUDGET_PER_DAY) },
+        )
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun BudgetRowPreview() {
+    FinotePreviewSurface {
+        BudgetRow(status = budgetStatus(), title = "Food", onClick = {}, marker = BUDGET_MARKER, onEdit = {})
+    }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun BudgetSmallPrintPreview() {
+    FinotePreviewSurface { BudgetSmallPrint(budgetStatus()) }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun BudgetPerDayLinePreview() {
+    FinotePreviewSurface { BudgetPerDayLine(perDay = BUDGET_PER_DAY) }
+}
+
+/** The shared body of a total-budget card: per-day line, bar with today's tick, small print. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun BudgetCardBodyPreview() {
+    FinotePreviewSurface {
+        BudgetCardBody(budgetStatus(), LocalDate.of(BUDGET_YEAR, Month.NOVEMBER, BUDGET_TODAY), isCurrentMonth = true)
+    }
+}
+
+private const val BUDGET_TODAY = 15
+private const val BUDGET_PER_DAY = 85_000L
+private const val BUDGET_MARKER = 0.5f
+private const val BUDGET_YEAR = 2026
+private const val BUDGET_LIMIT = 2_000_000L
+private const val BUDGET_SPENT = 1_700_000L
+private const val BUDGET_ALERT = 80
+private const val BUDGET_PERCENT = 85
+
+private fun budgetStatus() =
+    BudgetStatus(
+        budget =
+            Budget(
+                "b",
+                null,
+                BUDGET_LIMIT,
+                YearMonth.of(BUDGET_YEAR, Month.NOVEMBER),
+                false,
+                BUDGET_ALERT,
+                null,
+                0,
+                0,
+            ),
+        spent = BUDGET_SPENT,
+        carry = 0,
+        available = BUDGET_LIMIT,
+        state = BudgetState.WARNING,
+        percent = BUDGET_PERCENT,
+    )
+
+@PreviewTest
+@FinotePreviews
+@Composable
 private fun NetWorthChangeLineScreenshot() {
     FinotePreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
@@ -482,6 +576,23 @@ private fun FinoteStatPairScreenshot() {
     }
 }
 
+/** A section with no action, one with an action, and one whose long title shares the row with the action. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteSectionActionScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            FinoteSection(title = "Accounts") { Text("Body") }
+            FinoteSection(title = "Budget", action = SectionAction("See all") {}) { Text("Body") }
+            FinoteSection(
+                title = "A long section title that runs into the action ".repeat(2),
+                action = SectionAction("See all") {},
+            ) { Text("Body") }
+        }
+    }
+}
+
 @PreviewTest
 @FinotePreviews
 @Composable
@@ -492,10 +603,15 @@ private fun FinoteLineChartScreenshot() {
                 listOf(
                     ChartSeries(points = List(CHART_THIS_DAYS) { (it + 1) * CHART_STEP }, line = ChartLine.Primary),
                     ChartSeries(points = List(CHART_LAST_DAYS) { (it + 1) * CHART_STEP / 2 }, line = ChartLine.Muted),
+                    ChartSeries(
+                        points = List(CHART_DAY_COUNT) { (it + 1) * CHART_PROJECTED_STEP },
+                        line = ChartLine.Dotted,
+                    ),
                 ),
             dayCount = CHART_DAY_COUNT,
             contentDescription = "Spending chart",
             today = CHART_THIS_DAYS,
+            xLabels = listOf(1, CHART_MID_DAY, CHART_DAY_COUNT),
         )
     }
 }
@@ -547,6 +663,24 @@ private fun FinoteColumnChartRisingScreenshot() {
             columns = columns(COLUMN_MONTHS) { (it + 1) * COLUMN_STEP },
             contentDescription = "Rising columns",
         )
+    }
+}
+
+/** Six and two columns with the last one selected: the two-column chart must center its columns in their slots. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteColumnChartSelectionScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg)) {
+            listOf(COLUMN_SELECT_SIX, 2).forEach { count ->
+                FinoteColumnChart(
+                    columns = columns(count) { (it + 1) * COLUMN_STEP },
+                    contentDescription = "$count columns",
+                    selection = ColumnSelection(onSelect = {}, description = { "Month $it" }),
+                )
+            }
+        }
     }
 }
 

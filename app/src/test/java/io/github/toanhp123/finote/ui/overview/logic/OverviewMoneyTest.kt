@@ -2,10 +2,13 @@ package io.github.toanhp123.finote.ui.overview.logic
 
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.TrendColumn
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.YearMonth
 
 class OverviewMoneyTest {
     private fun bucket(
@@ -48,5 +51,52 @@ class OverviewMoneyTest {
     fun `no positive total means no share`() {
         assertNull(share(10, 0))
         assertNull(share(10, -5))
+    }
+
+    @Test
+    fun `top share floors the top three over the positive total`() {
+        // 820 of 1.000: the three largest of five.
+        val buckets = listOf(400, 250, 170, 100, 80).map { bucket(it * 1_000L) }
+
+        assertEquals(82, topShareOf(buckets))
+        // 6 of 7 is 85,71...: floored, not rounded.
+        assertEquals(85, topShareOf(listOf(bucket(3), bucket(2), bucket(1), bucket(1))))
+    }
+
+    @Test
+    fun `top share takes the largest buckets whatever their order`() {
+        val buckets = listOf(80, 170, 250, 100, 400).map { bucket(it * 1_000L) }
+
+        assertEquals(82, topShareOf(buckets))
+    }
+
+    @Test
+    fun `top share leaves non positive buckets out and is 100 with three or fewer`() {
+        assertEquals(100, topShareOf(listOf(bucket(10), bucket(20), bucket(-30), bucket(0))))
+    }
+
+    @Test
+    fun `top share is null without a positive bucket`() {
+        assertNull(topShareOf(emptyList()))
+        assertNull(topShareOf(listOf(bucket(0), bucket(-5))))
+    }
+
+    @Test
+    fun `top share does not overflow near the long range`() {
+        val huge = Long.MAX_VALUE / 4
+        val buckets = List(4) { bucket(huge) }
+
+        assertEquals(75, topShareOf(buckets))
+        assertEquals(100, topShareOf(listOf(bucket(Long.MAX_VALUE / 2), bucket(Long.MAX_VALUE / 2))))
+    }
+
+    private fun column(hasRows: Boolean) = TrendColumn(YearMonth.of(2026, 11), 0, 0, hasRows)
+
+    @Test
+    fun `trend shows with two months that hold rows`() {
+        assertFalse(isTrendShown(emptyList()))
+        assertFalse(isTrendShown(listOf(column(true))))
+        assertFalse(isTrendShown(listOf(column(false), column(false), column(true))))
+        assertTrue(isTrendShown(listOf(column(true), column(false), column(true))))
     }
 }

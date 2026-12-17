@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.budget.component
+package io.github.toanhp123.finote.ui.common.component.finance
 
 import android.content.Context
 import android.graphics.Bitmap

@@ -36,6 +36,7 @@ object ReportCalculator {
         val entries = entriesOf(kept, input.categories)
         val income = kept.filter { it.type == TransactionType.INCOME }.sumExact { it.amount }
         val expense = entries.sumExact { it.amount }
+        val lastEntries = entriesOf(keptRows(input, month.minusMonths(1)), input.categories)
         return MonthReport(
             month = month,
             income = income,
@@ -44,10 +45,36 @@ object ReportCalculator {
             buckets = bucketsOf(entries),
             merchants = merchantsOf(entries),
             expenseByCategory = expenseByCategoryOf(entries),
-            pace = paceOf(input, month, today, entries),
+            pace = paceOf(input, month, today, entries, lastEntries),
             hasFutureRows = month == YearMonth.from(today) && kept.any { it.localDate(input.zone) > today },
+            bucketsSamePeriodLastMonth = samePeriodBuckets(lastEntries, lastDaysOf(month, today), input.zone),
+            uncategorizedCount = entries.count { it.bucket == ReportFilter.Uncategorized },
+            hasRows = kept.isNotEmpty(),
         )
     }
+
+    /** Last month's spending per bucket over the same days as the pace curve ([lastDaysOf]). */
+    private fun samePeriodBuckets(
+        lastEntries: List<Entry>,
+        lastDays: Int,
+        zone: ZoneId,
+    ): Map<ReportFilter, Long> =
+        lastEntries
+            .filter { it.tx.localDate(zone).dayOfMonth <= lastDays }
+            .groupBy { it.bucket }
+            .mapValues { (_, group) -> group.sumExact { it.amount } }
+
+    // The days of [month] the pace covers: today's day in the current month, the whole month in a past one.
+    private fun cutoffOf(
+        month: YearMonth,
+        today: LocalDate,
+    ) = if (month < YearMonth.from(today)) month.lengthOfMonth() else today.dayOfMonth
+
+    // The one same-period rule for the pace and the bucket baseline: the cutoff, capped at the previous month's length.
+    private fun lastDaysOf(
+        month: YearMonth,
+        today: LocalDate,
+    ) = minOf(cutoffOf(month, today), month.minusMonths(1).lengthOfMonth())
 
     /** The rows behind one [filter] of [month], newest first, with their share of it. Totals match `monthReport`. */
     fun rows(
@@ -102,12 +129,10 @@ object ReportCalculator {
         month: YearMonth,
         today: LocalDate,
         entries: List<Entry>,
+        lastEntries: List<Entry>,
     ): Pace {
-        val cutoff = if (month < YearMonth.from(today)) month.lengthOfMonth() else today.dayOfMonth
-        val previous = month.minusMonths(1)
-        val lastEntries = entriesOf(keptRows(input, previous), input.categories)
-        val thisMonth = cumulative(entries, cutoff, input.zone)
-        val lastDays = minOf(cutoff, previous.lengthOfMonth())
+        val thisMonth = cumulative(entries, cutoffOf(month, today), input.zone)
+        val lastDays = lastDaysOf(month, today)
         val lastMonth = if (lastEntries.isEmpty()) emptyList() else cumulative(lastEntries, lastDays, input.zone)
         val last = lastMonth.lastOrNull()
         val percent =

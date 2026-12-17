@@ -41,6 +41,9 @@ class FakeTransactionRepository(
     var failObserve: Throwable? = null
     var failHasTransactions: Throwable? = null
     var hasTransactionsSubscriptions = 0
+
+    /** How many times a collector started on [observeRecent]. */
+    var recentSubscriptions = 0
     var failLastChoice: Throwable? = null
     var failUpdate: Throwable? = null
     var failWrite: Throwable? = null
@@ -86,6 +89,14 @@ class FakeTransactionRepository(
         endExclusive: Long,
     ): Flow<List<Transaction>> =
         observeTransactions(null).map { rows -> rows.filter { it.timestamp in startInclusive until endExclusive } }
+
+    override fun observeRecent(
+        limit: Int,
+        endExclusive: Long,
+    ): Flow<List<Transaction>> =
+        observeTransactions(null)
+            .map { rows -> rows.filter { it.timestamp < endExclusive }.take(limit) }
+            .onStart { recentSubscriptions++ }
 
     override fun observeHasTransactions(): Flow<Boolean> =
         transactionsFlow

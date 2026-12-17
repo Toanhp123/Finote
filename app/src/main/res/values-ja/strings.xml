@@ -416,7 +416,11 @@
     <string name="overview_spent">支出</string>
     <string name="overview_spent_refund">払い戻しが支出を上回る</string>
     <string name="overview_add_expense">支出を記録</string>
-    <string name="overview_transfer">送金</string>
+    <string name="overview_can_spend">使える残り</string>
+    <string name="overview_set_budget">月の予算を設定</string>
+    <string name="overview_net_worth_today">今日の純資産</string>
+    <string name="overview_net_worth_trend_cd">直近6か月の純資産</string>
+    <string name="overview_empty">まだ取引がありません。「支出を記録」で最初の1件を記録しましょう。</string>
     <string name="overview_turn_on_capture">通知の取り込みをオン</string>
     <string name="overview_add_cd">取引を追加</string>
     <string name="overview_month_prev_cd">前の月</string>
@@ -428,12 +432,37 @@
     <string name="overview_pace_future_note">未来の日付の取引があります。金額は月全体を集計し、グラフは今日までです。</string>
     <string name="overview_section_buckets">グループ別の支出</string>
     <string name="overview_section_merchants">よく使う店</string>
-    <string name="overview_buckets_empty">その月の支出はありません</string>
     <string name="overview_bucket_fees">振込手数料</string>
     <string name="overview_buckets_view_all">すべて見る（%1$d）</string>
-    <string name="overview_share">%1$d%%</string>
+    <plurals name="overview_bucket_count">
+        <item quantity="other">%d グループ</item>
+    </plurals>
+    <plurals name="overview_bucket_top_share">
+        <item quantity="other">%1$d グループ、上位3つで %2$d%%</item>
+    </plurals>
+    <string name="overview_share_bar_cd">グループ別の支出割合</string>
+    <string name="overview_recent">最近の取引</string>
+    <string name="overview_view_all">すべて表示</string>
+    <string name="overview_trend_title">6か月の収支</string>
+    <string name="overview_trend_chart_cd">月別の収支グラフ</string>
+    <plurals name="overview_trend_over">
+        <item quantity="other">%2$d か月中 %1$d か月で支出が収入を超過</item>
+    </plurals>
+    <string name="overview_trend_none">支出が収入を超えた月はありません</string>
+    <string name="overview_trend_reading">%1$s · 純額 %2$s · 収入 %3$s · 支出 %4$s</string>
+    <string name="overview_trend_column_cd">%1$s、純額 %2$s</string>
+    <string name="overview_trend_column_negative_cd">%1$s、純額マイナス %2$s</string>
     <string name="overview_pace_legend_this">今月</string>
     <string name="overview_pace_legend_last">先月</string>
+    <string name="overview_attention">要確認</string>
+    <plurals name="overview_uncategorized">
+        <item quantity="other">未分類の取引 %d 件</item>
+    </plurals>
+    <string name="overview_pace_on">予算ペース通り</string>
+    <string name="overview_pace_faster">予算ペースより %1$s 速い</string>
+    <string name="overview_pace_slower">予算ペースより %1$s 遅い</string>
+    <string name="overview_same_period_last_month">先月の同時期</string>
+    <string name="overview_pace_legend_budget">予算ペース</string>
     <string name="chart_today">今日</string>
     <string name="report_list_empty">このグループに取引はありません</string>
     <string name="budget_alert_channel">予算</string>

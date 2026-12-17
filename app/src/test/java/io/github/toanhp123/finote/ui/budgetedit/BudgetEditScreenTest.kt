@@ -89,7 +89,7 @@ class BudgetEditScreenTest {
         val intents = mutableListOf<BudgetEditIntent>()
         show(BudgetEditState(isLoading = false, limitText = "1000"), onIntent = { intents += it })
 
-        rule.onNodeWithText(text(R.string.overview_share, 50)).performTouchInput {
+        rule.onNodeWithText(text(R.string.percent, 50)).performTouchInput {
             click(Offset(centerX, height + 3.dp.toPx()))
         }
 

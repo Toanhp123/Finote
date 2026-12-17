@@ -105,7 +105,7 @@ data class AddTransaction(
     }
 }
 
-/** The budget sheet: create ([id] null) or edit the budget [id], drawn over the [Budget] tab. */
+/** The budget sheet: create ([id] null) or edit the budget [id], drawn over the [Budget] tab or [Overview]. */
 @Serializable
 data class EditBudget(
     val id: String? = null,

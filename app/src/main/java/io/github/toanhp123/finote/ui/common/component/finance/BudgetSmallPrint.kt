@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.budget.component
+package io.github.toanhp123.finote.ui.common.component.finance
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,10 +10,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
-import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import java.time.Month
+import java.time.YearMonth
 
 /**
  * The small print of a budget: "Spent X / Y" (Y is what can be spent, limit plus carry) and, when the budget rolls
@@ -61,4 +66,37 @@ fun BudgetSmallPrint(
             }
         }
     }
+}
+
+private const val PREVIEW_YEAR = 2026
+private const val PREVIEW_LIMIT = 2_000_000L
+private const val PREVIEW_SPENT = 1_700_000L
+private const val PREVIEW_ALERT = 80
+private const val PREVIEW_PERCENT = 85
+
+private fun previewStatus() =
+    BudgetStatus(
+        budget =
+            Budget(
+                "preview",
+                null,
+                PREVIEW_LIMIT,
+                YearMonth.of(PREVIEW_YEAR, Month.NOVEMBER),
+                false,
+                PREVIEW_ALERT,
+                null,
+                0,
+                0,
+            ),
+        spent = PREVIEW_SPENT,
+        carry = 0,
+        available = PREVIEW_LIMIT,
+        state = BudgetState.WARNING,
+        percent = PREVIEW_PERCENT,
+    )
+
+@FinotePreviews
+@Composable
+private fun BudgetSmallPrintPreview() {
+    FinotePreviewSurface { BudgetSmallPrint(previewStatus()) }
 }

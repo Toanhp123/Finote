@@ -1,15 +1,22 @@
 package io.github.toanhp123.finote.ui.common.component.display
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -43,78 +50,108 @@ private const val MIN_SLOTS = 6
  * Column chart with one column per entry of [columns]. The [ChartColumn.isCurrent] column is primary, or expense
  * below zero; the rest are muted. The end away from zero is rounded; a zero line and three hairlines run across.
  * X labels thin out to every Nth column and the last is always labeled. No Y labels and no value labels, so no
- * amount is drawn here. Not scrollable, zoomable or animated: all columns fit, a short series is centered.
+ * amount is drawn here. Not scrollable, zoomable or animated: all columns fit, a short series is centered. With a
+ * [selection], every column slot is a button of the chart's height, selected while [ChartColumn.isCurrent].
  */
 @Composable
 fun FinoteColumnChart(
     columns: List<ChartColumn>,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    selection: ColumnSelection? = null,
 ) {
-    val sizes = FinoteTheme.sizes
-    val scheme = FinoteTheme.scheme
     val boxModifier =
         modifier
             .fillMaxWidth()
-            .height(sizes.chartHeight)
+            .height(FinoteTheme.sizes.chartHeight)
             .semantics { this.contentDescription = contentDescription }
     if (columns.isEmpty()) {
         // Vico rejects an empty series.
         Box(boxModifier)
         return
     }
-    val provider = rememberColumnProvider(columns)
-    val (floorY, ceilY) = remember(columns) { columns.yRange() }
-    val labelStyle =
-        FinoteTheme.typography.material.labelSmall
-            .copy(color = scheme.onSurfaceVariant)
     val model =
         remember(columns) {
             CartesianChartModel(
                 ColumnCartesianLayerModel.build { series(x = columns.indices.toList(), y = columns.map { it.value }) },
             )
         }
+    Box(boxModifier) {
+        CartesianChartHost(
+            chart = rememberColumnChart(columns),
+            model = model,
+            modifier = Modifier.fillMaxSize(),
+            scrollState = rememberVicoScrollState(scrollEnabled = false),
+            zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+        )
+        if (selection != null) SelectionTargets(columns, selection)
+    }
+}
+
+@Composable
+private fun rememberColumnChart(columns: List<ChartColumn>): CartesianChart {
+    val sizes = FinoteTheme.sizes
+    val provider = rememberColumnProvider(columns)
+    val (floorY, ceilY) = remember(columns) { columns.yRange() }
+    val labelStyle =
+        FinoteTheme.typography.material.labelSmall
+            .copy(color = FinoteTheme.scheme.onSurfaceVariant)
     val step = (columns.size + MAX_LABELS - 1) / MAX_LABELS
     val gap = FinoteTheme.spacing.sm
     val emptySlots = (MIN_SLOTS - columns.size).coerceAtLeast(0)
     val sidePadding = (sizes.chartColumn + gap) * (emptySlots / 2f)
-    val chart =
-        rememberCartesianChart(
-            rememberColumnCartesianLayer(
-                columnProvider = provider,
-                rangeProvider =
-                    remember(floorY, ceilY) { CartesianLayerRangeProvider.fixed(minY = floorY, maxY = ceilY) },
-                columnCollectionSpacing = gap,
+    return rememberCartesianChart(
+        rememberColumnCartesianLayer(
+            columnProvider = provider,
+            rangeProvider = remember(floorY, ceilY) { CartesianLayerRangeProvider.fixed(minY = floorY, maxY = ceilY) },
+            columnCollectionSpacing = gap,
+        ),
+        bottomAxis =
+            HorizontalAxis.rememberBottom(
+                line = null,
+                label = rememberAxisLabelComponent(style = labelStyle),
+                valueFormatter =
+                    remember(columns) {
+                        CartesianValueFormatter { _, x, _ -> columns.getOrNull(x.toInt())?.label.orEmpty() }
+                    },
+                tick = null,
+                guideline = null,
+                // The offset keeps the last column labeled: labels sit at last - k * step.
+                itemPlacer =
+                    remember(step, columns.size) {
+                        HorizontalAxis.ItemPlacer.aligned(
+                            spacing = { step },
+                            offset = { (columns.size - 1) % step },
+                        )
+                    },
             ),
-            bottomAxis =
-                HorizontalAxis.rememberBottom(
-                    line = null,
-                    label = rememberAxisLabelComponent(style = labelStyle),
-                    valueFormatter =
-                        remember(columns) {
-                            CartesianValueFormatter { _, x, _ -> columns.getOrNull(x.toInt())?.label.orEmpty() }
-                        },
-                    tick = null,
-                    guideline = null,
-                    // The offset keeps the last column labeled: labels sit at last - k * step.
-                    itemPlacer =
-                        remember(step, columns.size) {
-                            HorizontalAxis.ItemPlacer.aligned(
-                                spacing = { step },
-                                offset = { (columns.size - 1) % step },
-                            )
-                        },
-                ),
-            decorations = rememberChartGrid(floorY, ceilY, fromZero = true),
-            layerPadding = remember(sidePadding) { { CartesianLayerPadding(sidePadding, sidePadding) } },
-        )
-    CartesianChartHost(
-        chart = chart,
-        model = model,
-        modifier = boxModifier,
-        scrollState = rememberVicoScrollState(scrollEnabled = false),
-        zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+        decorations = rememberChartGrid(floorY, ceilY, fromZero = true),
+        layerPadding = remember(sidePadding) { { CartesianLayerPadding(sidePadding, sidePadding) } },
     )
+}
+
+// One slot per column, as tall as the chart and as wide as the column's share. Weights, not dp: Zoom.Content scales
+// Vico's layer padding, so slots from the same weights keep matching the columns at any width.
+// shortcut: more columns than fit at 48dp get narrower slots; Overview passes at most 6.
+@Composable
+private fun SelectionTargets(
+    columns: List<ChartColumn>,
+    selection: ColumnSelection,
+) {
+    val empty = (MIN_SLOTS - columns.size).coerceAtLeast(0)
+    Row(Modifier.fillMaxSize()) {
+        if (empty > 0) Spacer(Modifier.weight(empty / 2f))
+        columns.forEachIndexed { i, column ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .selectable(selected = column.isCurrent, role = Role.Button, onClick = { selection.onSelect(i) })
+                    .semantics { contentDescription = selection.description(i) },
+            )
+        }
+        if (empty > 0) Spacer(Modifier.weight(empty / 2f))
+    }
 }
 
 // The range is fixed so the grid hairlines land where they say; all zero gets a unit span, not a flat range.
@@ -122,6 +159,12 @@ private fun List<ChartColumn>.yRange(): Pair<Double, Double> {
     val floor = minOf(0L, minOf { it.value }).toDouble()
     return floor to (maxOf(0L, maxOf { it.value }).toDouble().takeIf { it > floor } ?: 1.0)
 }
+
+/** Makes each column of a [FinoteColumnChart] a button: [onSelect] gets its index, [description] names it. */
+data class ColumnSelection(
+    val onSelect: (Int) -> Unit,
+    val description: (Int) -> String,
+)
 
 /** One column: its [value], the X [label] under it, and whether it is the current period. */
 data class ChartColumn(

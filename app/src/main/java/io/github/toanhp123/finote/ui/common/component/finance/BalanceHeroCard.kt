@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.toanhp123.finote.R
@@ -32,7 +33,8 @@ private const val INCOME_ARROW = "↑"
  * refund and say so in [label]. A negative [net] gets its minus sign from the formatter.
  * [month] is the month the figures belong to: when it changes, [amount] slides up for a later month and down for an
  * earlier one; null never slides. A [footer] sits under a hairline, edge to edge, so a clickable one can reach the
- * card's corners.
+ * card's corners. [body] sits between the amount and the secondary figures. [labelColor] and [amountColor] default to
+ * `onSurface`; a state (over budget, say) passes its own, and the amount stays neutral.
  */
 @Composable
 fun BalanceHeroCard(
@@ -43,8 +45,10 @@ fun BalanceHeroCard(
     modifier: Modifier = Modifier,
     month: YearMonth? = null,
     footer: (@Composable () -> Unit)? = null,
+    labelColor: Color = FinoteTheme.scheme.onSurface,
+    amountColor: Color = FinoteTheme.scheme.onSurface,
+    body: (@Composable () -> Unit)? = null,
 ) {
-    val onSurface = FinoteTheme.scheme.onSurface
     Column(
         modifier =
             modifier
@@ -57,8 +61,9 @@ fun BalanceHeroCard(
             modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         ) {
-            Text(text = label, color = onSurface, style = FinoteTheme.typography.material.labelMedium)
-            SlidingAmount(amount = amount, month = month)
+            Text(text = label, color = labelColor, style = FinoteTheme.typography.material.labelMedium)
+            SlidingAmount(amount = amount, month = month, color = amountColor)
+            body?.invoke()
             // The column gap (xs) plus this makes `sm` between the amount and the secondary figures.
             FlowRow(
                 modifier = Modifier.padding(top = FinoteTheme.spacing.xs),
@@ -85,12 +90,13 @@ private data class MonthAmount(
 private fun SlidingAmount(
     amount: Long,
     month: YearMonth?,
+    color: Color,
 ) {
     MonthSlideContent(target = MonthAmount(month, amount), monthOf = { it.month }, label = "heroAmount") { figure ->
         MoneyText(
             amount = figure.amount,
             kind = MoneyKind.Neutral,
-            style = FinoteTheme.typography.amountLarge.copy(color = FinoteTheme.scheme.onSurface),
+            style = FinoteTheme.typography.amountLarge.copy(color = color),
             shrinkToFit = true,
         )
     }

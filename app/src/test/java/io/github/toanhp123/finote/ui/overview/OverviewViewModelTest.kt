@@ -6,13 +6,19 @@ import app.cash.turbine.Event
 import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.TrendColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
 import io.github.toanhp123.finote.ui.report.ReportListState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -103,10 +109,11 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
             val vm = open()
 
-            vm.state.test {
-                assertEquals(10_000L, awaitItem().report?.expense)
+            // Only the expense: the recent rows and the trend change on the same write.
+            vm.state.map { it.report?.expense }.distinctUntilChanged().test {
+                assertEquals(10_000L, awaitItem())
                 transactions.transactionsFlow.value += expense("b", 5_000, "2026-11-04T05:00:00Z")
-                assertEquals(15_000L, awaitItem().report?.expense)
+                assertEquals(15_000L, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -199,29 +206,74 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `state, intent and chart strings carry no amount or merchant name`() {
-        val merchant = "Highlands"
-        val series = ChartSeries(listOf(123_456_789L, 987_654_321L), ChartLine.Primary)
-        val listState =
-            ReportListState(
-                month = november,
-                filter = ReportFilter.ByMerchant(merchant),
-                today = LocalDate.of(2026, 11, 20),
-                total = 135_792_468L,
-            )
-        val text =
-            listOf(
-                OverviewIntent.MerchantClicked(merchant),
-                OverviewEffect.OpenReport(november, ReportFilter.ByMerchant(merchant)),
-                OverviewState(month = november, currentMonth = november),
-                series,
-                listState,
-            ).joinToString { it.toString() }
+    fun `state, intent and chart strings carry no amount or merchant name`() =
+        runTest(mainRule.dispatcher) {
+            val merchant = "Highlands"
+            val series = ChartSeries(listOf(123_456_789L, 987_654_321L), ChartLine.Primary)
+            val listState =
+                ReportListState(
+                    month = november,
+                    filter = ReportFilter.ByMerchant(merchant),
+                    today = LocalDate.of(2026, 11, 20),
+                    total = 135_792_468L,
+                )
+            val row = expense("row", 246_813_579L, "2026-11-03T05:00:00Z")
+            transactions.transactionsFlow.value = listOf(row)
+            val status = overStatus()
+            val loaded = BudgetUi.Loaded(total = status, attention = listOf(status))
+            val hero = HeroUi(november, requireNotNull(open().state.value.report), loaded)
+            val state =
+                OverviewState(
+                    month = november,
+                    currentMonth = november,
+                    today = LocalDate.of(2026, 11, 20),
+                    hero = hero,
+                    recent = listOf(row),
+                    trend =
+                        listOf(
+                            TrendColumn(november, income = 555_666_777L, expense = 111_222_333L, hasRows = true),
+                        ),
+                    netWorth =
+                        NetWorthCardUi.Shown(
+                            total = 777_888_999L,
+                            change = 1L,
+                            points = listOf(777_888_999L),
+                        ),
+                )
+            val text =
+                (plainEvents(merchant) + listOf(hero, loaded, BudgetUi.Failed, state, series, listState))
+                    .joinToString { it.toString() }
 
-        assertFalse(text.contains(merchant))
-        assertFalse(text.contains("123456789"))
-        assertFalse(text.contains("135792468"))
-    }
+            listOf(merchant, "123456789", "135792468", "246813579", "192837465", "314159265", "555666777", "777888999")
+                .forEach { assertFalse(it, text.contains(it)) }
+            assertTrue(text.contains("hasTotal=true"))
+        }
+
+    private fun overStatus() =
+        BudgetStatus(
+            testBudget("b", november, limit = 192_837_465L),
+            spent = 314_159_265L,
+            carry = 0,
+            available = 192_837_465L,
+            state = BudgetState.OVER,
+            percent = 163,
+        )
+
+    private fun plainEvents(merchant: String): List<Any> =
+        listOf(
+            OverviewIntent.MerchantClicked(merchant),
+            OverviewIntent.SetBudgetClicked,
+            OverviewIntent.BudgetLinkClicked,
+            OverviewIntent.RecentClicked("row"),
+            OverviewIntent.RecentViewAllClicked,
+            OverviewIntent.ColumnSelected(november),
+            OverviewIntent.ToggleMerchants,
+            OverviewEffect.OpenReport(november, ReportFilter.ByMerchant(merchant)),
+            OverviewEffect.OpenBudgetEditor,
+            OverviewEffect.OpenBudgetTab,
+            OverviewEffect.OpenTransaction("row"),
+            OverviewEffect.OpenTransactionsTab,
+        )
 
     @Test
     fun `fresh install hides the card`() =
@@ -248,7 +300,10 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             seedNetWorth()
             transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
 
-            assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000), open().state.value.netWorth)
+            assertEquals(
+                NetWorthCardUi.Shown(1_500_000, 500_000, listOf(1_000_000, 1_500_000)),
+                open().state.value.netWorth,
+            )
         }
 
     @Test
@@ -257,7 +312,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             accounts.stored["a"] = testAccount(id = "a", initialBalance = 0)
             transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
 
-            assertEquals(NetWorthCardUi.Shown(0, null), open().state.value.netWorth)
+            assertEquals(NetWorthCardUi.Shown(0, null, listOf(0)), open().state.value.netWorth)
         }
 
     @Test
@@ -284,7 +339,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             val state = open().state.value
 
             assertTrue(state.hasError)
-            assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000), state.netWorth)
+            assertEquals(NetWorthCardUi.Shown(1_500_000, 500_000, listOf(1_000_000, 1_500_000)), state.netWorth)
         }
 
     @Test
@@ -304,13 +359,13 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             accounts.stored["a"] = testAccount(id = "a", initialBalance = 0)
             accounts.setBalanceSnapshots(listOf(closing(november, 2_000_000)))
             val vm = open()
-            assertEquals(NetWorthCardUi.Shown(2_000_000, null), vm.state.value.netWorth)
+            assertEquals(NetWorthCardUi.Shown(2_000_000, null, listOf(2_000_000)), vm.state.value.netWorth)
 
             clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
             vm.onIntent(OverviewIntent.Resumed)
             advanceUntilIdle()
 
-            assertEquals(NetWorthCardUi.Shown(2_000_000, 0), vm.state.value.netWorth)
+            assertEquals(NetWorthCardUi.Shown(2_000_000, 0, listOf(2_000_000, 2_000_000)), vm.state.value.netWorth)
         }
 
     @Test
@@ -335,8 +390,16 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
 
     @Test
     fun `card state strings carry no total`() {
-        assertFalse(NetWorthCardUi.Shown(123_456_789, 987_654_321).toString().contains("123456789"))
-        assertFalse(OverviewState(month = november, currentMonth = november).toString().contains("Shown"))
+        assertFalse(
+            NetWorthCardUi.Shown(123_456_789, 987_654_321, listOf(123_456_789)).toString().contains("123456789"),
+        )
+        assertFalse(
+            OverviewState(
+                month = november,
+                currentMonth = november,
+                today = LocalDate.of(2026, 11, 15),
+            ).toString().contains("Shown"),
+        )
     }
 
     @Test

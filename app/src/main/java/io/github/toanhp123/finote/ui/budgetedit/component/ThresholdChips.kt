@@ -33,7 +33,7 @@ fun ThresholdChips(
         ) {
             BudgetRules.THRESHOLDS.forEach { mark ->
                 FinoteChip(
-                    text = stringResource(R.string.overview_share, mark),
+                    text = stringResource(R.string.percent, mark),
                     selected = mark == selected,
                     onClick = { onPick(mark) },
                 )

@@ -69,6 +69,15 @@ class TransactionRepositoryImpl
                 .map { rows -> rows.map { it.toDomain() } }
                 .mapStorageErrors()
 
+        override fun observeRecent(
+            limit: Int,
+            endExclusive: Long,
+        ): Flow<List<Transaction>> =
+            transactions
+                .observeRecent(limit, endExclusive)
+                .map { rows -> rows.map { it.toDomain() } }
+                .mapStorageErrors()
+
         override fun observeHasTransactions(): Flow<Boolean> = transactions.observeHasLive().mapStorageErrors()
 
         override suspend fun add(transaction: Transaction) {

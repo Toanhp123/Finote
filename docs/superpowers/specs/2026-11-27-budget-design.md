@@ -30,7 +30,7 @@ The `Budget` tab already exists in the nav bar (`NavKeys.kt` `Budget`, icon `ic_
    Mua sắm      1.500.000 / 1.000.000  ████████████ Vượt   [✎]
    Đi lại         300.000 / 1.000.000  ███░░░░░░░░ 30%      [✎]
    ```
-   - `+` sits on `FinoteTopBar` (no FAB in this design system), current month only, hidden when the total and every shown top-level Expense category already have a budget. The empty state (`FinoteEmptyState`) has its own add button.
+   - `+` sits on `FinoteTopBar` (no FAB on this screen; the FAB rule in `docs/design-system.md` reserves it for Overview), current month only, hidden when the total and every shown top-level Expense category already have a budget. The empty state (`FinoteEmptyState`) has its own add button.
    - Month header with ‹ ›, no future months (same as Overview). The screen refreshes the current month on resume (`LifecycleResumeEffect`, like `OverviewScreen`).
    - The total card on top when a total budget exists; category rows below, sorted by percent used (highest first), then spent (highest first), then the category's `sortOrder`, then id.
    - States (see "Percent and states"): normal; warning from the threshold; over from 100%. Warning and over always carry a word ("Sắp hết", "Vượt", "Hết"), not only a color.
@@ -156,7 +156,7 @@ Budget rows are plans, not money records: they are hard-deleted (decided by the 
 
 - Money is `Long` VND; overflow throws through `Math.addExact`, like the report.
 - Every write goes through `TransactionRunner.write`; copy forward, alert marks and category moves are atomic.
-- Layers, naming and limits per `docs/architecture.md` (domain `budget` package beside `report`; Konsist rules apply). UI per `docs/design-system.md` (house components only; no Material `Slider` or FAB).
+- Layers, naming and limits per `docs/architecture.md` (domain `budget` package beside `report`; Konsist rules apply). UI per `docs/design-system.md` (house components only; no Material `Slider`; no FAB on this screen, see the FAB rule in `docs/design-system.md`).
 - Strings in `vi`, `en`, `zh-rCN`, `ja`.
 - `minSdk` 26: the runtime permission only on 33+; the channel on 26+.
 

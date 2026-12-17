@@ -38,6 +38,12 @@ interface TransactionRepository {
         endExclusive: Long,
     ): Flow<List<Transaction>>
 
+    /** The newest [limit] live transactions with `timestamp` before [endExclusive] epoch ms, newest first. */
+    fun observeRecent(
+        limit: Int,
+        endExclusive: Long,
+    ): Flow<List<Transaction>>
+
     /** True while at least one live transaction exists. */
     fun observeHasTransactions(): Flow<Boolean>
 

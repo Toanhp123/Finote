@@ -60,6 +60,8 @@ Branches:
 
 - **Picked [T]: the six branches of brief section 7, with branch 3 changed** (no scaffold slot; moves the budget code to common). Fewer, larger branches were rejected for review size.
 
+**[T 2026-12-17]** Toàn merged branches 2–6 (section 8) into one branch, `feature/overview-redesign`, to save tokens. Plan: [2026-12-17-overview-redesign](../plans/2026-12-17-overview-redesign.md).
+
 ## 4. Constraints from the code
 
 - `OverviewScreen.kt` is 397 lines; the limit is 400 (`ResponsibilityKonsistTest.kt:66-95`). Composables cap at 80 lines, `*Screen` composables at 120. Every block lives in its own file under `ui/overview/component/` before anything is added.
@@ -166,7 +168,7 @@ Existing `PaceCard`, extended.
 - `TOP_BUCKETS` 5 → 3. Expand and collapse in place stays (`ToggleBuckets`).
 - `FinoteShareBar` above the rows: one segment per bucket with amount > 0, in bucket order, in each row's swatch color. Uncategorized and Fees share the muted swatch; the 2dp gap separates them **[C]**. Caption "N nhóm, 3 nhóm đầu chiếm P%": N = buckets with amount > 0, P = top-3 positive sum × 100 / `positiveTotal`, floored. When N ≤ 3 the caption is "N nhóm".
 - Each row: amount, "P%", and `FinoteDeltaChip(amount = this − samePeriodLast, percent = null)`. Tone Bad when up, Good when down, Neutral at 0 **[C]**. No chip when the bucket had no entry in last month's same period, and no chip in any row when `report.hasFutureRows` (unequal periods) **[C]**.
-- Same period: `MonthReport.bucketsSamePeriodLastMonth: Map<ReportFilter, Long>`, built in `monthReport` from the previous month's entries up to the cutoff `paceOf` uses (`ReportCalculator.kt:106-110`; the whole month for a past month). The input already holds month−1, so there is no new query.
+- Same period: `MonthReport.bucketsSamePeriodLastMonth: Map<ReportFilter, Long>`, built in `monthReport` from the previous month's entries. One rule serves the chips and the pace line ("Cùng kỳ tháng trước"): the last `lastDays` days, `lastDays = min(cutoff, length of the previous month)`, where `cutoff` is today's day of month in the current month and the viewed month's length in a past month. So a bucket baseline and the pace baseline are the same days of the same month. The input already holds month−1, so there is no new query. **[T 2026-12-17]** one baseline for chips and pace.
 - "Xem tất cả (N)": N = hidden count, as today (`BucketList.kt:70`).
 - No bucket with amount > 0: block hidden.
 
@@ -198,7 +200,7 @@ Existing `PaceCard`, extended.
 
 - `FinoteFab(text = stringResource(overview_add_expense), iconRes = ic_add, onClick = { onAddTransaction(EXPENSE) })` **[C]**. Placed bottom-end in the `Box`, `lg` from the end and `lg` above `contentPadding.bottom`.
 - `contentPadding.bottom` includes the snackbar reserve (`FinoteScaffold.kt:63-67`). So when a snackbar shows, the FAB moves up above it, the same way the list's bottom space moves. It follows the padding value with no animation of its own **[C]**.
-- The FAB's height is measured (`onSizeChanged`). The `LazyColumn` bottom padding adds measured height + `lg`, so the last row clears the FAB at every font size.
+- The FAB's height is measured (`onSizeChanged`). The `LazyColumn` bottom padding adds measured height + `2 * lg` (the FAB's margin under it and the same again as a gap above it), so the last row clears the FAB at every font size.
 - At 200% font the FAB grows to fit; its text may wrap to two lines but is never cut.
 - Removed: the top-bar `+` and `ActionButtons`. "Chuyển tiền" stays reachable through cash entry's `TypeRow` (TRANSFER) **[Q9]**.
 - Empty state **[T]**: drop only the add button. The listener-off "Bật bắt thông báo" button stays (with `onOpenSetup` and `isListenerOff`). The text becomes a new Overview key that points to the button below; `transactions_empty` stays for the Transactions tab.
@@ -284,6 +286,8 @@ Overview would hold five transaction subscriptions: report, budget (from the fir
 ## 8. Branches
 
 Per `docs/git-workflow.md`. Each branch passes `qualityGate` and has its new or changed screenshots opened and checked against the [mock](https://claude.ai/artifact/Um5x89WMUKsWbEeiWfT2iK).
+
+**[T 2026-12-17]** Toàn merged branches 2–6 (section 8) into one branch, `feature/overview-redesign`, to save tokens. Plan: [2026-12-17-overview-redesign](../plans/2026-12-17-overview-redesign.md).
 
 1. `chore/ds-display-additions`: DeltaChip, StatPair, ShareBar, Sparkline, size tokens, previews, screenshots, doc rows. Roadmap row "20f overview redesign (6 branches)" in `docs/roadmap.md` section 5, before 21 **[T]**.
 2. `chore/ds-chart-additions`: `xLabels`, `ChartLine.Dotted`, dotted legend entry, column selection overlay.

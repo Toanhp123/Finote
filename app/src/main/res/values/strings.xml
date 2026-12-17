@@ -439,7 +439,11 @@
     <string name="overview_spent">Đã chi</string>
     <string name="overview_spent_refund">Hoàn nhiều hơn chi</string>
     <string name="overview_add_expense">Ghi chi tiêu</string>
-    <string name="overview_transfer">Chuyển tiền</string>
+    <string name="overview_can_spend">Còn tiêu được</string>
+    <string name="overview_set_budget">Đặt ngân sách tháng</string>
+    <string name="overview_net_worth_today">Tài sản ròng hôm nay</string>
+    <string name="overview_net_worth_trend_cd">Tài sản ròng 6 tháng gần nhất</string>
+    <string name="overview_empty">Chưa có giao dịch nào. Bấm Ghi chi tiêu để ghi khoản đầu tiên.</string>
     <string name="overview_turn_on_capture">Bật bắt thông báo</string>
     <string name="overview_add_cd">Thêm giao dịch</string>
     <string name="overview_month_prev_cd">Tháng trước</string>
@@ -451,12 +455,37 @@
     <string name="overview_pace_future_note">Có giao dịch ngày tương lai: số tiền tính cả tháng, đường biểu đồ dừng ở hôm nay.</string>
     <string name="overview_section_buckets">Chi theo nhóm</string>
     <string name="overview_section_merchants">Nơi chi nhiều nhất</string>
-    <string name="overview_buckets_empty">Không có khoản chi nào trong tháng</string>
     <string name="overview_bucket_fees">Phí chuyển khoản</string>
     <string name="overview_buckets_view_all">Xem tất cả (%1$d)</string>
-    <string name="overview_share">%1$d%%</string>
+    <plurals name="overview_bucket_count">
+        <item quantity="other">%d nhóm</item>
+    </plurals>
+    <plurals name="overview_bucket_top_share">
+        <item quantity="other">%1$d nhóm, 3 nhóm đầu chiếm %2$d%%</item>
+    </plurals>
+    <string name="overview_share_bar_cd">Tỉ lệ chi theo nhóm</string>
+    <string name="overview_recent">Giao dịch gần đây</string>
+    <string name="overview_view_all">Xem tất cả</string>
+    <string name="overview_trend_title">Thu trừ chi 6 tháng</string>
+    <string name="overview_trend_chart_cd">Biểu đồ thu trừ chi theo tháng</string>
+    <plurals name="overview_trend_over">
+        <item quantity="other">%1$d trong %2$d tháng chi nhiều hơn thu</item>
+    </plurals>
+    <string name="overview_trend_none">Không tháng nào chi nhiều hơn thu</string>
+    <string name="overview_trend_reading">%1$s · Ròng %2$s · Thu %3$s · Chi %4$s</string>
+    <string name="overview_trend_column_cd">%1$s, ròng %2$s</string>
+    <string name="overview_trend_column_negative_cd">%1$s, ròng âm %2$s</string>
     <string name="overview_pace_legend_this">Tháng này</string>
     <string name="overview_pace_legend_last">Tháng trước</string>
+    <string name="overview_attention">Cần chú ý</string>
+    <plurals name="overview_uncategorized">
+        <item quantity="other">%d giao dịch chưa phân loại</item>
+    </plurals>
+    <string name="overview_pace_on">Đúng nhịp ngân sách</string>
+    <string name="overview_pace_faster">Chi nhanh hơn nhịp ngân sách %1$s</string>
+    <string name="overview_pace_slower">Chi chậm hơn nhịp ngân sách %1$s</string>
+    <string name="overview_same_period_last_month">Cùng kỳ tháng trước</string>
+    <string name="overview_pace_legend_budget">Nhịp ngân sách</string>
     <string name="chart_today">Hôm nay</string>
     <string name="report_list_empty">Không còn giao dịch nào trong mục này</string>
     <string name="budget_alert_channel">Ngân sách</string>

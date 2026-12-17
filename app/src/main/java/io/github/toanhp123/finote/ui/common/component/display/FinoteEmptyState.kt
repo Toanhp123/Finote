@@ -20,13 +20,14 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
- * A centered icon, [title], optional [message] and optional [action], for a list with nothing to show.
+ * A centered icon, [title], optional [message] and optional [action], for a list with nothing to show. A null
+ * [iconRes] drops the icon, for a place that shares the screen with other content and needs the room.
  * It fills the space it is given and centers its block in it. A scrolling parent or a lazy item gives no height to
  * fill, so there it wraps its block and sits at the top.
  */
 @Composable
 fun FinoteEmptyState(
-    @DrawableRes iconRes: Int,
+    @DrawableRes iconRes: Int?,
     title: String,
     modifier: Modifier = Modifier,
     message: String? = null,
@@ -38,12 +39,14 @@ fun FinoteEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm, Alignment.CenterVertically),
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(FinoteTheme.sizes.emptyIcon),
-            tint = muted,
-        )
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(FinoteTheme.sizes.emptyIcon),
+                tint = muted,
+            )
+        }
         Text(
             text = title,
             color = FinoteTheme.scheme.onSurface,

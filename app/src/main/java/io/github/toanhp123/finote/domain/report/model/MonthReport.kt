@@ -7,6 +7,9 @@ import java.time.YearMonth
  * One month of reporting. Money is VND. [expense] is net of refunds and includes fees; [net] is [income] minus it.
  * [buckets] add up to [expense]. [expenseByCategory] is keyed by leaf category id and leaves out uncategorized rows.
  * [hasFutureRows] is true when the month is the current one and holds a row dated after today.
+ * [bucketsSamePeriodLastMonth] is the previous month's spending per bucket over the same days as the last-month
+ * curve of [pace] (one cutoff, so the two baselines agree). [uncategorizedCount] counts the uncategorized entries;
+ * [hasRows] is true when any row counts.
  */
 data class MonthReport(
     val month: YearMonth,
@@ -18,6 +21,9 @@ data class MonthReport(
     val expenseByCategory: Map<String, Long>,
     val pace: Pace,
     val hasFutureRows: Boolean,
+    val bucketsSamePeriodLastMonth: Map<ReportFilter, Long> = emptyMap(),
+    val uncategorizedCount: Int = 0,
+    val hasRows: Boolean = false,
 ) {
     // Money and merchant names must never reach a log or crash report.
     override fun toString() = "MonthReport(month=$month)"

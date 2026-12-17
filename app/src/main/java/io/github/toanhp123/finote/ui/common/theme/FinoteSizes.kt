@@ -33,6 +33,10 @@ data class FinoteSizes(
     val chartStroke: Dp = 2.5.dp,
     /** Diameter of the dot that marks today on a line chart. */
     val chartDot: Dp = 8.dp,
+    /** Gap between dots of a dotted chart line, twice the chart stroke. */
+    val chartDotGap: Dp = 5.dp,
+    /** Length of one dot of a dotted chart line: near zero, so the round cap alone makes the dot. */
+    val chartDotLength: Dp = 0.1.dp,
     /** Width of a column in a column chart, before the chart scales its columns to fit. */
     val chartColumn: Dp = 16.dp,
     /** Rounding of the outer end of a column in a column chart. */
@@ -51,4 +55,6 @@ data class FinoteSizes(
     val sparklineWidth: Dp = 56.dp,
     /** Height of a sparkline. */
     val sparklineHeight: Dp = 24.dp,
+    /** Least height of the floating action button. It grows with the font scale. */
+    val fabHeight: Dp = 56.dp,
 )
