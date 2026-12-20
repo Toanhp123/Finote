@@ -4,14 +4,14 @@ Bản v2, viết lại ngày 2026-11-15 sau khi rà toàn bộ luồng tiền v�
 
 Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9; `CLAUDE.md`; `docs/git-workflow.md`; `docs/architecture.md`.
 
-## 1. Hiện trạng (2026-11-23)
+## 1. Hiện trạng (2026-12-20)
 
 - Đã xong và nằm trên `dev`: P0 (nền tảng), P1 (lõi dữ liệu, nhập tay), P2a–P2d (bắt thông báo, parser, OTA, đối ánh tài khoản, khử trùng, số dư đầu tự động, gộp và bỏ qua tài khoản, ghép chuyển khoản), nâng cấp clean architecture R1–R6, dọn dẹp nhánh 1–6. Chi tiết ở mục 8.
-- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Tiếp theo: 13b rồi `release/0.3.0`.
+- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Bước 20b–20f (UI v2) đã gộp vào `dev`; 20b còn chờ đo trên máy thật. Tiếp theo: `release/0.3.0`. Bước 13b hoãn sang Đoạn C (2026-12-20).
 - Dogfood đóng 2026-11-23 (chỉ Techcombank): APK dogfood (R8) chạy ổn trên máy thật; `EncryptedDatabaseTest` qua trên máy thật; chưa gặp báo lệch số dư; luồng bình thường của bản sửa N-03 đã thử trên máy Vivo.
 - Mẫu thật chỉ gom được của Techcombank (2026-11-22): user không có tài khoản VCB, MB, MoMo. Rule VCB, MB, MoMo chỉ kiểm trên mẫu tổng hợp (D4).
 - DB version 15 (migration 14→15 của bước 20: bảng `transaction_fts` và trigger; 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
-- Màn hình đang có: danh sách giao dịch, sheet nhập tiền mặt (Chi, Thu, Chuyển; có chế độ sửa và xóa giao dịch), setup quyền, Cài đặt (bắt thông báo, tài khoản: gộp, bỏ qua). Tài khoản: danh sách gom theo ngân hàng, tạo, sửa, sao chính, sắp xếp, lưu trữ, xóa, gộp, bỏ qua, số đã che. Quản lý danh mục: danh sách theo Chi, Thu và cha-con, tạo, sửa, đổi icon, ẩn, sắp xếp, xóa kèm chuyển giao dịch. Tổng quan (bước 17): chi, thu, ròng của tháng, nhịp chi so với cùng kỳ tháng trước (biểu đồ Vico), chi theo danh mục và cửa hàng; bấm một số mở danh sách báo cáo có tổng khớp. Danh sách giao dịch hiện phí chuyển khoản, đánh dấu dòng ngoài báo cáo, tab "Tất cả" bỏ dòng của tài khoản bị bỏ qua.
+- Màn hình đang có: danh sách giao dịch, sheet nhập tiền mặt (Chi, Thu, Chuyển; có chế độ sửa và xóa giao dịch), setup quyền, Cài đặt (bắt thông báo, tài khoản: gộp, bỏ qua). Tài khoản: danh sách gom theo ngân hàng, tạo, sửa, sao chính, sắp xếp, lưu trữ, xóa, gộp, bỏ qua, số đã che. Quản lý danh mục: danh sách theo Chi, Thu và cha-con, tạo, sửa, đổi icon, ẩn, sắp xếp, xóa kèm chuyển giao dịch. Tổng quan (bước 17): chi, thu, ròng của tháng, nhịp chi so với cùng kỳ tháng trước (biểu đồ Vico), chi theo danh mục và cửa hàng; bấm một số mở danh sách báo cáo có tổng khớp. Danh sách giao dịch hiện phí chuyển khoản, đánh dấu dòng ngoài báo cáo, tab "Tất cả" bỏ dòng của tài khoản bị bỏ qua. Thêm từ bước 13–20: hộp thư lỗi, ngân sách, tài sản ròng, nhãn, tìm kiếm. Bước 20b–20f đổi toàn bộ giao diện sang UI v2 và thiết kế lại Tổng quan.
 
 ## 2. Nguyên tắc làm việc
 
@@ -29,8 +29,8 @@ Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9;
 | Mốc | Nội dung | Điều kiện |
 |---|---|---|
 | v0.2 | Tự động bắt giao dịch, đã thử trên máy thật | Hết bước 12 ở mục 5, DoD spec mục 6 |
-| v0.3 | Đủ Must-Have về UI: tài khoản, danh mục, dashboard; ngân sách, tìm kiếm | Hết bước 21 |
-| v0.4 | Hoàn tiền, thẻ tín dụng, định kỳ, import/export, thùng rác | Hết bước 27 |
+| v0.3 | Đủ Must-Have về UI: tài khoản, danh mục, dashboard; ngân sách, tài sản ròng, nhãn, tìm kiếm; UI v2 | Hết bước 21; user đo 20b trên máy thật |
+| v0.4 | Dạy mẫu regex (beta), hoàn tiền, thẻ tín dụng, định kỳ, import/export, thùng rác | Hết bước 27 |
 | v1.0 | Khóa app, hiệu năng, onboarding quyền, đạt spec mục 5–9 | Hết bước 33 |
 | v1.x | Could-Have | Sau v1.0 |
 
@@ -146,7 +146,6 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | # | Nhánh | Loại | Dùng | Trạng thái |
 |---|---|---|---|---|
 | 13 | `feature/failed-inbox` | Should-Have | N1, N2, N3 | ✅ |
-| 13b | `feature/regex-sandbox` (beta) | Should-Have | N2 | ⬜ |
 | 14 | `feature/account-manage` | Must-Have | N5 | ✅ [spec](superpowers/specs/2026-11-24-account-manage-design.md) |
 | 15 | `feature/category-ui` | Must-Have | | ✅ [spec](superpowers/specs/2026-11-25-category-ui-design.md) |
 | 16 | `feature/merchant-normalize` | Should-Have | N1 | ✅ [spec](superpowers/specs/2026-11-25-merchant-normalize-design.md) |
@@ -154,16 +153,15 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 | 18 | `feature/budget` | Should-Have | N6, N7 | ✅ [spec](superpowers/specs/2026-11-27-budget-design.md) |
 | 19 | `feature/net-worth` | Should-Have | | ✅ [spec](superpowers/specs/2026-11-28-net-worth-design.md) |
 | 20 | `feature/tags` ✅, `feature/fts-search` ✅ | Should-Have | N2 | ✅ [spec](superpowers/specs/2026-11-29-tags-search-design.md) |
-| 20b | `feature/ui-v2-foundation` | UI v2 | | 🔧 Đóng N-37 (dialog và sheet vẽ trong cửa sổ chính). Còn phải đo trên máy thật trước khi squash: atrace (không khung nào quá 16 ms), IME trên sheet ở chữ 100% và 200%, Back dự đoán trên sheet và dialog (gồm sheet `EditTransaction` trong `NavDisplay`), TalkBack, bàn phím của hộp thoại thẻ (`requestFocusAfterOpen`). Nếu atrace trượt thì ghi lại N-37. [spec](superpowers/specs/2026-12-06-ui-v2-design.md), [plan](superpowers/plans/2026-12-06-ui-v2-foundation.md) |
+| 20b | `feature/ui-v2-foundation` | UI v2 | | ✅ `d3805fb7`. Đóng N-37 (dialog và sheet vẽ trong cửa sổ chính). Đã squash trước khi đo; user còn phải đo trên máy thật trước bước 21: atrace (không khung nào quá 16 ms), IME trên sheet ở chữ 100% và 200%, Back dự đoán trên sheet và dialog (gồm sheet `EditTransaction` trong `NavDisplay`), TalkBack, bàn phím của hộp thoại thẻ (`requestFocusAfterOpen`). Nếu atrace trượt thì ghi lại N-37. [spec](superpowers/specs/2026-12-06-ui-v2-design.md), [plan](superpowers/plans/2026-12-06-ui-v2-foundation.md) |
 | 20c | `feature/ui-v2-components` | UI v2 | | ✅ Đóng N-25, N-38, N-39, N-40, N-44. [plan](superpowers/plans/2026-12-07-ui-v2-components.md) |
 | 20d-1 | `fix/ui-v2-gaps` | UI v2 | | ✅ Đóng N-41, N-45, N-46. [spec](superpowers/specs/2026-12-07-ui-v2-screens-design.md), [plan](superpowers/plans/2026-12-07-ui-v2-gaps.md), [plan màn hình](superpowers/plans/2026-12-07-ui-v2-screens.md) |
 | 20d-2 | `feature/ui-v2-screens` | UI v2 | | ✅ [spec](superpowers/specs/2026-12-07-ui-v2-screens-design.md), [plan](superpowers/plans/2026-12-07-ui-v2-screens.md) |
 | 20e | `chore/icons-filled` | UI v2 | | ✅ Đóng N-47: 12 icon viền rỗng, `ic_school`, `ic_directions_car` và `ic_error` thay bằng bản đặc (FILL 1) của Material Symbols. `card_giftcard` là alias của `redeem` trong Symbols, nên `ic_card_giftcard` dùng `featured_seasonal_and_gifts` để hai icon khác nhau |
-| 20f | `chore/ds-display-additions`, `feature/overview-redesign` | UI v2 | | 🔧 Thiết kế lại màn Tổng quan, 2 nhánh (nhánh 2–6 gộp ngày 2026-12-17). [spec](superpowers/specs/2026-12-16-overview-redesign-design.md), [plan 1](superpowers/plans/2026-12-16-ds-display-additions.md), [plan 2](superpowers/plans/2026-12-17-overview-redesign.md) |
-| 21 | `release/0.3.0` | | | ⬜ |
+| 20f | `chore/ds-display-additions`, `feature/overview-redesign` | UI v2 | | ✅ `f0bce9b6`, `72a6e966`. Thiết kế lại màn Tổng quan, 2 nhánh (nhánh 2–6 gộp ngày 2026-12-17). [spec](superpowers/specs/2026-12-16-overview-redesign-design.md), [plan 1](superpowers/plans/2026-12-16-ds-display-additions.md), [plan 2](superpowers/plans/2026-12-17-overview-redesign.md) |
+| 21 | `release/0.3.0` | | | ⬜ Chờ user đo 20b trên máy thật |
 
-- **13. `failed-inbox`**: hộp thư thông báo lỗi trong Cài đặt: liệt kê log `FAILED` có dấu hiệu tiền (lọc quảng cáo), bấm để mở form điền sẵn (N2) thành giao dịch tay; từ khóa quảng cáo của user (ẩn, khôi phục); chấm đỏ trên tab Cài đặt và banner "N giao dịch chưa ghi được · Xem" ở danh sách giao dịch. Không có bộ dạy mẫu (đã tách sang 13b). Spec `2026-11-23-failed-inbox-design.md`. Mã xong, chờ user dogfood.
-- **13b. `regex-sandbox` (beta)**: dạy mẫu cho thông báo chưa có rule: user bôi đen số tiền, số dư, 4 số cuối; app sinh regex rule `isUserCustom = true` rồi gọi `ReparseFailedLogsUseCase`. Mở từ một mục trong hộp thư lỗi. Gắn nhãn beta. Còn phải bàn: ngân hàng chưa có rule bị `NotTracked` nên không có dòng `FAILED` để dạy.
+- **13. `failed-inbox`**: hộp thư thông báo lỗi trong Cài đặt: liệt kê log `FAILED` có dấu hiệu tiền (lọc quảng cáo), bấm để mở form điền sẵn (N2) thành giao dịch tay; từ khóa quảng cáo của user (ẩn, khôi phục); chấm đỏ trên tab Cài đặt và banner "N giao dịch chưa ghi được · Xem" ở danh sách giao dịch. Không có bộ dạy mẫu (đã tách sang 13b, nay ở Đoạn C). Spec `2026-11-23-failed-inbox-design.md`. Mã xong, chờ user dogfood.
 - **14. `account-manage`**: tạo, sửa tài khoản; liên kết app ngân hàng + 4 số cuối (N5); `setInitialBalance` (đặt `isInitialized = true` và tính lại); gắn sao tài khoản chính (`isPrimary`); gợi ý gộp khi tài khoản tự tạo giống tài khoản cũ; nhóm tài khoản theo ngân hàng: dòng nhóm hiện tổng số dư (cộng các tài khoản cùng app, không lưu), bấm vào mở các tài khoản con, mỗi tài khoản có số dư riêng (ý user 2026-11-22).
 - **15. `category-ui`**: quản lý cây 2 cấp, biểu tượng, màu.
 - **16. `merchant-normalize`**: bảng `CategoryKeywordRule`; tự gán danh mục và chuẩn hóa tên cửa hàng ngay trên đường ghi sổ (N1). Đặt trước dashboard, vì giao dịch từ thông báo hiện không có danh mục thì biểu đồ theo danh mục vô nghĩa.
@@ -172,12 +170,13 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 - **19. `net-worth`**: đọc `AccountBalanceSnapshot`, tự kéo số dư cho tháng thiếu dòng; loại `excludeFromNetWorth`, tài khoản bỏ qua. Mã xong: thẻ trên Tổng quan và màn hình riêng có biểu đồ cột. Chưa thử trên máy thật; đo 16 ms do user (D7).
 - **20. `tags`, `fts-search`**: gắn nhãn trong form (N2); `transaction_fts` (FTS4) trên `merchantName`, `note` (D1), nạp bằng trigger SQL. Màn tìm kiếm mở từ danh sách giao dịch và từ Cài đặt → Nhãn. `SearchBenchmarkTest` (instrumented) chờ user chạy trên máy thật; trượt 50 ms thì thử tùy chọn FTS4 `prefix=`.
 
-DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng dưới 16 ms với 50.000 giao dịch, đo trên máy thật (D7).
+DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng dưới 16 ms với 50.000 giao dịch, đo trên máy thật (D7). Không chặn v0.3: `SearchBenchmarkTest` đang treo (N-30), nên đo dời sang bước 30 và phải đạt trước v1.0.
 
 ### Đoạn C — v0.4 (nghiệp vụ nâng cao, dữ liệu)
 
 | # | Nhánh | Dùng | Ghi chú |
 |---|---|---|---|
+| 13b | `feature/regex-sandbox` (beta) | N2 | Should-Have. Hoãn từ v0.3 (2026-12-20) để phát hành v0.3 sớm. Xem ghi chú dưới bảng |
 | 22 | `feature/refund` | N1, N2, N6 | `REFUND`, `refundForTransactionId`; giảm chi của danh mục gốc, không cộng vào thu |
 | 23 | `feature/credit-card` | N5, bước 5 | `creditLimit`, `statementDay`, `dueDay`; trả nợ thẻ là một `TRANSFER`; chốt cách dùng "hạn mức còn lại" làm mốc |
 | 24 | `feature/recurring-plan` | N1, N3, N7 | Chốt D11 trước; giao dịch tự sinh phải so với giao dịch từ thông báo để không trùng |
@@ -185,13 +184,15 @@ DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng 
 | 26 | `feature/trash-purge` | | WorkManager xóa cứng mục `deletedAt` quá 30 ngày; kèm màn thùng rác và khôi phục |
 | 27 | `feature/export` → `release/0.4.0` | | `.json` mã hóa và `.xlsx`; làm cuối để schema đã ổn định |
 
+- **13b. `regex-sandbox` (beta)**: dạy mẫu cho thông báo chưa có rule: user bôi đen số tiền, số dư, 4 số cuối; app sinh regex rule `isUserCustom = true` rồi gọi `ReparseFailedLogsUseCase`. Mở từ một mục trong hộp thư lỗi. Gắn nhãn beta. Còn phải bàn: ngân hàng chưa có rule bị `NotTracked` nên không có dòng `FAILED` để dạy.
+
 ### Đoạn D — v1.0 (production)
 
 | # | Nhánh | Ghi chú |
 |---|---|---|
 | 28 | `feature/app-lock` | Must-Have. `BiometricPrompt`, ẩn số dư qua `MoneyText`, `FLAG_SECURE`, làm mờ ở Recent Apps |
 | 29 | `feature/onboarding-permission` | Hướng dẫn Android 13+ và tắt tối ưu pin; thêm bước vào màn setup có sẵn; sửa nợ N-13 |
-| 30 | `feature/perf` | Tính lại số dư từ tháng bị sửa (N8); báo lệch bằng truy vấn DAO; cold start dưới 1,2 giây; nhập tiền mặt dưới 0,5 giây; sửa nợ N-09, N-14 |
+| 30 | `feature/perf` | Tính lại số dư từ tháng bị sửa (N8); báo lệch bằng truy vấn DAO; cold start dưới 1,2 giây; nhập tiền mặt dưới 0,5 giây; đo DoD tìm kiếm và tài sản ròng (D7); sửa nợ N-09, N-14, N-30 |
 | 31 | Chính sách quyền riêng tư | Bắt buộc trước khi lên Google Play |
 | 32 | `chore/audit` | Test đối soát: công thức số dư khớp mọi tài khoản, mọi thời điểm; chặn xóa DB khi mất khóa sau v1.0; sửa nợ N-12, N-15 |
 | 33 | `release/1.0.0` | Đạt toàn bộ spec mục 5–9 |
@@ -244,9 +245,9 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-26 | Mốc "đã xác nhận" (`drift_ack.xml`) lưu SHA-256 của `accountId:T:L`, không phải số dư rõ, nhưng số dư ít entropy nên đọc được file prefs (máy root) thì dò ngược được. Hướng sửa: HMAC bằng khóa Keystore, hoặc thay `L` bằng dấu vết không chứa tiền (số dòng, `updatedAt` lớn nhất) | Bước 32 |
 | N-27 | Cặp ví + ngân hàng lỗi trước khi có `partner_failed` hiện thành hai mục trong hộp thư lỗi (không gộp được) | Khi có mẫu MoMo |
 | N-29 | Tạo danh mục ngay từ bộ chọn trong sheet nhập tiền mặt (kiểu Money Lover), hoãn từ bước 15 | Sau bước 15 |
-| N-30 | `SearchBenchmarkTest` treo trên máy thật (CPU 0%) giữa dòng 40.000 và 45.000 khi seed 50.000 dòng trong một `withWriteTransaction`; chưa rõ nguyên nhân (JDWP bị chặn, chưa có stack). Vì vậy chưa chứng minh trên SQLCipher: "dien" tìm ra "Điện" và thời gian dưới 50 ms. Đã chứng minh: migration 14 → 15 tạo FTS4 `remove_diacritics=2` chạy được | Trước bước 33 (thử seed nhỏ hơn, hoặc chia transaction) |
+| N-30 | `SearchBenchmarkTest` treo trên máy thật (CPU 0%) giữa dòng 40.000 và 45.000 khi seed 50.000 dòng trong một `withWriteTransaction`; chưa rõ nguyên nhân (JDWP bị chặn, chưa có stack). Vì vậy chưa chứng minh trên SQLCipher: "dien" tìm ra "Điện" và thời gian dưới 50 ms. Đã chứng minh: migration 14 → 15 tạo FTS4 `remove_diacritics=2` chạy được | Bước 30, cùng lần đo D7 (thử seed nhỏ hơn, hoặc chia transaction) |
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
-| N-31 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa) | Bước 13b |
+| N-48 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa). Trước đây ghi nhầm mã N-31 | Bước 13b |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
 
 ## 7. Quyết định
@@ -274,7 +275,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | Mã | Câu hỏi | Đề xuất | Chốt trước |
 |---|---|---|---|
 | D5 | XLSX cùng lúc với CSV? | CSV trước | Bước 25 |
-| D7 | Ai chạy benchmark trên máy thật? | User, khi tới bước 20 và 30. Bước 20: `SearchBenchmarkTest` đã có, chưa chạy | Bước 20 |
+| D7 | Ai chạy benchmark trên máy thật? | User, ở bước 30. `SearchBenchmarkTest` đã có, đang treo (N-30) | Bước 30 |
 | D11 | Giao dịch ngày tương lai có tính vào số dư hiện tại không? | Không: số dư hiện tại chỉ tính tới bây giờ | Bước 24 |
 
 ## 8. Đã xong
