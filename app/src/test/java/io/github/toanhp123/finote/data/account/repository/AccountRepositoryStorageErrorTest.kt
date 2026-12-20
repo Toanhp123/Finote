@@ -57,4 +57,13 @@ class AccountRepositoryStorageErrorTest {
 
             assertStorageFailure { repo.observeAccounts().first() }
         }
+
+    @Test
+    fun `observeBalanceSnapshots maps SQLException to StorageException`() =
+        runTest {
+            val repo = AccountRepositoryImpl(dbRule.db, clock)
+            dbRule.execSql("DROP TABLE account_balance_snapshots")
+
+            assertStorageFailure { repo.observeBalanceSnapshots().first() }
+        }
 }

@@ -68,37 +68,42 @@ fun SetupScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = FinoteTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.lg),
+            // A long-read page: `xl` between blocks, `sm` inside one.
+            verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
         ) {
-            // A heading in the scroll area, not a FinoteTopBar: its title is one line, and this one is long.
-            Text(
-                text = stringResource(R.string.setup_title),
-                modifier = Modifier.padding(top = FinoteTheme.spacing.md).semantics { heading() },
-                color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.headlineSmall,
-            )
-            Text(
-                text = stringResource(R.string.setup_body),
-                color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyLarge,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+                // A heading in the scroll area, not a FinoteTopBar: its title is one line, and this one is long.
+                Text(
+                    text = stringResource(R.string.setup_title),
+                    modifier = Modifier.padding(top = FinoteTheme.spacing.md).semantics { heading() },
+                    color = FinoteTheme.scheme.onSurface,
+                    style = FinoteTheme.typography.heading,
+                )
+                Text(
+                    text = stringResource(R.string.setup_body),
+                    color = FinoteTheme.scheme.onSurface,
+                    style = FinoteTheme.typography.bodyLong,
+                )
+            }
             FinoteCard(modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+                Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
                     Commitment(stringResource(R.string.setup_point_banks))
                     Commitment(stringResource(R.string.setup_point_otp))
                     Commitment(stringResource(R.string.setup_point_local))
                 }
             }
-            Text(
-                text = stringResource(R.string.setup_howto),
-                color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.material.bodyLarge,
-            )
-            Text(
-                text = stringResource(R.string.setup_restricted_hint),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
+                Text(
+                    text = stringResource(R.string.setup_howto),
+                    color = FinoteTheme.scheme.onSurface,
+                    style = FinoteTheme.typography.bodyLong,
+                )
+                Text(
+                    text = stringResource(R.string.setup_restricted_hint),
+                    color = FinoteTheme.scheme.onSurfaceVariant,
+                    style = FinoteTheme.typography.caption,
+                )
+            }
         }
         SetupActions(state.step, onIntent)
     }
@@ -117,7 +122,7 @@ private fun Commitment(text: String) {
             text = text,
             modifier = Modifier.weight(1f),
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyMedium,
+            style = FinoteTheme.typography.bodyLong,
         )
     }
 }
@@ -137,7 +142,7 @@ private fun SetupActions(
                     Modifier
                         .align(Alignment.CenterHorizontally)
                         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -149,7 +154,7 @@ private fun SetupActions(
                 Text(
                     text = stringResource(R.string.setup_granted),
                     color = FinoteTheme.scheme.primary,
-                    style = FinoteTheme.typography.material.titleMedium,
+                    style = FinoteTheme.typography.body,
                 )
             }
         } else {

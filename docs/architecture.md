@@ -16,6 +16,7 @@ domain/<feature>/
   service/           pure logic (NotificationParser, BalanceCalculator, <Feature>Rules)
   usecase/           *UseCase
 data/database/       FinoteDatabase, FinoteDatabaseFactory; RoomTransactionRunner, StorageCalls.kt, SeedTransaction.kt (R2)
+data/database/migration/  MigrationNToM.kt, MigrationPolicy.kt (hand-written migrations and the open policy)
 data/security/       DatabaseKeyStore, KeyCipher, KeystoreKeyCipher, PlaintextDatabase
 data/<feature>/
   local/dao/         *Dao
@@ -56,7 +57,8 @@ di/                  Hilt module
 
 - Write transactions open only through `TransactionRunner` (use cases) or `storageWrite` (repositories). `withWriteTransaction` appears only in `data/database`. A nested `storageWrite` joins the outer transaction as a savepoint.
 - `SQLException` maps to `StorageException` only in `data/database`. `StorageException(` is created only there; `domain/common` holds the definition.
-- A schema change raises `DATABASE_VERSION`, commits the new `app/schemas/.../N.json`, and adds an `AutoMigration` on `@Database` or a `Migration` in `FINOTE_MIGRATIONS` (`data/database/MigrationPolicy.kt`). Extend `MigrationPolicyTest` when rows move. Destructive fallback is allowed only from v1–v7; from v8 a missing migration or a downgrade crashes and keeps the file.
+- Soft delete through `deletedAt` is the rule. The exception: rows of `account_identifiers` are matching keys, not records, and may be hard-deleted when the user removes a masked number. Rows of `category_keyword_rules` are rules, not records, and may be hard-deleted when the user deletes a rule or a category.
+- A schema change raises `DATABASE_VERSION`, commits the new `app/schemas/.../N.json`, and adds an `AutoMigration` on `@Database` or a `Migration` in `FINOTE_MIGRATIONS` (`data/database/migration/MigrationPolicy.kt`). Extend `MigrationPolicyTest` when rows move. Destructive fallback is allowed only from v1–v7; from v8 a missing migration or a downgrade crashes and keeps the file.
 
 `ProjectRulesKonsistTest` enforces both.
 
@@ -97,7 +99,7 @@ Callers outside `ui`:
 Rules 2 and 3 apply to `ui` only. `domain/<f>` and `data/<f>` follow the role folders in Layers; `LayoutKonsistTest` enforces them.
 
 1. Split a package into subfolders only when it mixes two or more roles.
-2. A subfolder should hold three or more files. Exceptions: infrastructure groups (`glass/`, `preview/`) and the `component/` and `logic/` folders of a feature, so every feature has the same shape.
+2. A subfolder should hold three or more files. Exceptions: the infrastructure group `preview/` and the `component/` and `logic/` folders of a feature, so every feature has the same shape.
 3. Do not split when the file suffix already names the role (for example `*Screen`, `*ViewModel`).
 4. At most one level of subfolder under `component/` or `theme/`. A feature may hold sub-features; each sub-feature has its own `component/` and `logic/`.
 
@@ -177,7 +179,7 @@ UI flow is MVI: Screen sends `Intent`, ViewModel calls use cases (reads included
 
 detekt cannot hold two limits in one rule. `LongMethod` and `LongParameterList` set `ignoreAnnotated: ['Composable']`. Konsist checks the 80-line limit, 120 for `*Screen` composables.
 
-Private helpers of a class stay inside the class; detekt `TooManyFunctions` ignores private functions so they need not leave it.
+Private helpers of a class stay inside the class; detekt `TooManyFunctions` ignores private functions so they need not leave it. `TooManyFunctions` also skips DAOs (`local/dao`), repositories (`repository`) and Hilt modules (`di`): one table's queries stay in one DAO, and its operations stay in one repository. Hilt modules may still be split by feature for reading, not for the limit.
 
 When a file co-locates types, the declaration the file is named after comes first and the serving types (style enum, item class, state holder) go below it. detekt `MatchingDeclarationName` (`mustBeFirst`) relies on this order: a file that starts with its only class must be named after that class.
 
@@ -196,7 +198,7 @@ Project rules, checked over all production code:
 git config core.hooksPath .githooks   # once per clone
 ```
 
-`qualityGate` depends on `spotlessCheck`, `detekt`, `detektMain`, `detektTest`, `lintDebug`, `testDebugUnitTest`, `testDebugScreenshotTestDefaultTestSuite`, `assembleDebug`, `assembleRelease`.
+`qualityGate` depends on `spotlessCheck`, `detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest`, `lintDebug`, `testDebugUnitTest`, `testDebugScreenshotTestDefaultTestSuite`, `assembleDebug`, `assembleRelease`.
 
 | Layer | Tool | Enforces |
 |---|---|---|
@@ -208,9 +210,9 @@ git config core.hooksPath .githooks   # once per clone
 | Behavior | Unit tests | Logic |
 
 Facts about the real setup:
-- `detektMain` has type resolution but skips test sources. `detekt` covers `src/main` and `src/test` without type resolution, and not `src/androidTest`. `detektTest` covers `src/test` and `src/androidTest` with type resolution (`detektDebugUnitTest`, `detektReleaseUnitTest`, `detektDebugAndroidTest`). The gate runs all three.
+- `detektMain` has type resolution but skips test sources. `detekt` covers `src/main` and `src/test` without type resolution, and not `src/androidTest`. `detektTest` covers `src/test` and `src/androidTest` with type resolution (`detektDebugUnitTest`, `detektReleaseUnitTest`, `detektDebugAndroidTest`). The gate runs only the typed debug tasks (`detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest`): the dogfood and release passes read the same sources, and a typed run includes every untyped rule.
 - Konsist reads source text, not classes. `app/build.gradle.kts` adds `src/main` as an input of every `Test` task, so a source-only change re-runs `testDebugUnitTest`.
-- `LongParameterList` fires only in `detektMain`. The working-branch hook runs `detekt`, so it misses this rule. The `dev` gate catches it.
+- `LongParameterList` fires only in typed runs (`detektDebug`). The working-branch hook runs `detekt`, so it misses this rule. The `dev` gate catches it.
 - Kotlin sets `extraWarnings = true` on top of `allWarningsAsErrors`. Kotlin 2.4 reports unused variables only then.
 - Lint disables `GradleDependency`, `NewerVersionAvailable`, and `AndroidGradlePluginVersion`. A new library release must not turn the gate red.
 - compose-rules use the ktlint build, not the detekt build.
@@ -256,9 +258,12 @@ Machines cannot enforce these. `reviewer` checks them on every branch.
 - `Effect` names describe a one-time command: `NavigateBack`.
 - A one-shot `suspend` read is named `getX`.
 - Test fixtures hold no real bank notification, balance, or account number.
-- The hero gradient (`brushes.hero`) is used only by `BalanceHeroCard`, at most once per screen.
-- Glass (`finoteGlass`) is only for floating chrome: nav bar, snackbar, and the sheet surface. It blurs only in the scaffold; a modal sheet always takes the opaque `solidFill`. Never for content cards.
+- A `raised` surface (`raisedSurface`) is only for the nav bar, snackbar, sheets, and dialogs. Never for content cards. No gradient, blur, or shadow anywhere.
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
+- D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface.
+- D2, lists of rows: rows in a list card fill the card edge to edge and pad themselves. Dividers come from `FinoteRowList` or `finoteRowItems`, never by hand.
+- D3, spacing tiers: spacing follows the tier table in `docs/design-system.md`.
+- Screen checklist: the yes/no list at the end of `docs/design-system.md` (text roles, colors, spacing, sheets, frame, states, forms, buttons, icons). `reviewer` runs it on every screen a branch touches.
 - A page of a multi-page screen lives in `component/`.
 - A feature `*Activity` exists only for entry from outside the app.
 - A test sits in the package of its subject.

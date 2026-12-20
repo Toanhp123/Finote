@@ -1,7 +1,5 @@
 package io.github.toanhp123.finote.ui.common.component.control
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,18 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * A text field with its [label] above. A non-null [errorText] turns the border red and shows the text below.
- * With [maxLength] the field refuses longer input and shows a counter.
+ * With [maxLength] the field refuses longer input and shows a counter. [visualTransformation] changes only what is
+ * shown; [value] stays raw.
  */
 @Composable
 fun FinoteTextField(
@@ -45,14 +43,15 @@ fun FinoteTextField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val borderColor =
+    val fieldState =
         when {
-            errorText != null -> FinoteTheme.colors.expense.color
-            isFocused -> FinoteTheme.scheme.primary
-            else -> FinoteTheme.colors.glass.stroke
+            errorText != null -> FieldState.Error
+            isFocused -> FieldState.Focused
+            else -> FieldState.Idle
         }
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { if (errorText != null) error(errorText) },
@@ -61,27 +60,28 @@ fun FinoteTextField(
         Text(
             text = label,
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.fieldLabel,
         )
         BasicTextField(
             value = value,
             onValueChange = { onValueChange(if (maxLength == null) it else it.take(maxLength)) },
             modifier = Modifier.fillMaxWidth(),
             textStyle =
-                FinoteTheme.typography.material.bodyLarge
+                FinoteTheme.typography.fieldText
                     .copy(color = FinoteTheme.scheme.onSurface),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
+            visualTransformation = visualTransformation,
             singleLine = singleLine,
             interactionSource = interactionSource,
             cursorBrush = SolidColor(FinoteTheme.scheme.primary),
             decorationBox = { innerTextField ->
-                FieldBox(borderColor = borderColor) {
+                FieldBox(state = fieldState) {
                     if (value.isEmpty() && placeholder != null) {
                         Text(
                             text = placeholder,
                             color = FinoteTheme.scheme.onSurfaceVariant,
-                            style = FinoteTheme.typography.material.bodyLarge,
+                            style = FinoteTheme.typography.fieldText,
                         )
                     }
                     innerTextField()
@@ -94,7 +94,7 @@ fun FinoteTextField(
 
 @Composable
 private fun FieldBox(
-    borderColor: Color,
+    state: FieldState,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -102,9 +102,7 @@ private fun FieldBox(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .clip(FinoteTheme.shapes.md)
-                .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, borderColor, FinoteTheme.shapes.md)
+                .fieldSurface(state)
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -123,13 +121,13 @@ private fun FieldFooter(
             text = errorText.orEmpty(),
             modifier = Modifier.weight(1f),
             color = FinoteTheme.colors.expense.color,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
         )
         if (counter != null) {
             Text(
                 text = counter,
                 color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.material.bodySmall,
+                style = FinoteTheme.typography.caption,
             )
         }
     }

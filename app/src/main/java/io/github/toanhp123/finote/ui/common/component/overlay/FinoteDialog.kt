@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.overlay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import com.composeunstyled.UnstyledDialog
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
+import io.github.toanhp123.finote.ui.common.component.display.hairlineBorder
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -77,9 +79,13 @@ fun FinoteDialog(
     LaunchedEffect(isVisible) { shown = isVisible }
     UnstyledDialog(
         visible = shown,
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (isVisible) onDismiss() },
         overlay = { Scrim(enter = fadeIn(), exit = fadeOut()) },
     ) {
+        CountAsOpenOverlay()
+        // UnstyledDialog hears only key events; predictive back is not one. Composed after the screen's handlers.
+        // Always enabled: the exit keeps this composed, and a Back then must not reach the screen behind.
+        BackHandler { if (isVisible) onDismiss() }
         Box(
             modifier = modifier.fillMaxSize().safeDrawingPadding().padding(FinoteTheme.spacing.xl),
             contentAlignment = Alignment.Center,
@@ -118,15 +124,16 @@ internal fun DialogCard(
                 .widthIn(max = FinoteTheme.sizes.dialogMaxWidth)
                 .fillMaxWidth()
                 .clip(FinoteTheme.shapes.xl)
-                .background(FinoteTheme.colors.card)
+                .background(FinoteTheme.colors.raised)
+                .hairlineBorder(FinoteTheme.shapes.xl)
                 .padding(FinoteTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
     ) {
-        Text(text = title, style = FinoteTheme.typography.material.titleLarge, color = FinoteTheme.scheme.onSurface)
+        Text(text = title, style = FinoteTheme.typography.heading, color = FinoteTheme.scheme.onSurface)
         if (text != null) {
             Text(
                 text = text,
-                style = FinoteTheme.typography.material.bodyMedium,
+                style = FinoteTheme.typography.body,
                 color = FinoteTheme.scheme.onSurfaceVariant,
             )
         }

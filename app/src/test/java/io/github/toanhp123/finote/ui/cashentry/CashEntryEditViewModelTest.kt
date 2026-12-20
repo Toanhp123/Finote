@@ -7,6 +7,8 @@ import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
+import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
@@ -61,12 +63,20 @@ class CashEntryEditViewModelTest {
     }
 
     private val pairs = FakeTransferPairRepository(transactions)
+    private val tags =
+        FakeTagRepository(
+            listOf(
+                testTag("tag1", "Trip"),
+                testTag("old", "Old", isArchived = true),
+                testTag("other-old", "Other old", isArchived = true),
+            ),
+        )
 
     private fun TestScope.open(
         repo: TransactionRepository = transactions,
         transactionId: String? = ROW_ID,
     ): CashEntryViewModel =
-        cashEntryViewModel(transactionId, accounts, categories, repo, clock, pairs).also { runCurrent() }
+        cashEntryViewModel(transactionId, accounts, categories, repo, clock, pairs, tags = tags).also { runCurrent() }
 
     private fun CashEntryViewModel.press(vararg keys: CalcKey) =
         keys.forEach { onIntent(CashEntryIntent.KeyPressed(it)) }
@@ -74,6 +84,29 @@ class CashEntryEditViewModelTest {
     private val CashEntryViewModel.current get() = state.value
 
     private fun TestScope.openEdit(repo: TransactionRepository = transactions) = open(repo)
+
+    @Test
+    fun `start type is ignored in edit mode`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row(TransactionType.EXPENSE)
+
+            val viewModel =
+                cashEntryViewModel(
+                    ROW_ID,
+                    accounts,
+                    categories,
+                    transactions,
+                    clock,
+                    pairs,
+                    tags = tags,
+                    startType = TransactionType.TRANSFER,
+                )
+            runCurrent()
+            val s = viewModel.current
+
+            assertEquals(TransactionType.EXPENSE, s.type)
+        }
 
     /** Stores a row for [ROW_ID] on the cash account, dated today, and returns it. */
     private fun row(
@@ -150,10 +183,64 @@ class CashEntryEditViewModelTest {
         }
 
     @Test
-    fun `a hidden category shows as none`() =
+    fun `a hidden category stays selected`() =
         runTest(mainRule.dispatcher) {
             seed()
             categories.setHidden("c1", hidden = true, updatedAt = 2L)
+            row(categoryId = "c1")
+            val viewModel = openEdit()
+
+            assertEquals("c1", viewModel.current.selectedCategoryIds[TransactionType.EXPENSE])
+            viewModel.onIntent(CashEntryIntent.NoteChanged("lunch"))
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertEquals("c1", transactions.stored.getValue(ROW_ID).categoryId)
+        }
+
+    @Test
+    fun `a hidden category is offered only to its own transaction`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            categories.setHidden("c1", hidden = true, updatedAt = 2L)
+            row(categoryId = "c1")
+
+            assertEquals(listOf("c1", "c2"), openEdit().current.categories.map { it.id })
+            assertEquals(listOf("c2"), open(transactionId = null).current.categories.map { it.id })
+        }
+
+    @Test
+    fun `a hidden category stays when the lists change later`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row(categoryId = "c1")
+            val viewModel = openEdit()
+
+            categories.setHidden("c1", hidden = true, updatedAt = 2L)
+            runCurrent()
+
+            assertEquals("c1", viewModel.current.selectedCategoryIds[TransactionType.EXPENSE])
+            assertEquals(listOf("c1", "c2"), viewModel.current.categories.map { it.id })
+        }
+
+    @Test
+    fun `a hidden category is not offered on the other type`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            categories.setHidden("c1", hidden = true, updatedAt = 2L)
+            row(categoryId = "c1")
+            val viewModel = openEdit()
+
+            viewModel.onIntent(CashEntryIntent.TypeChanged(TransactionType.INCOME))
+
+            assertEquals(listOf("i1"), viewModel.current.categories.map { it.id })
+        }
+
+    @Test
+    fun `a deleted category of the row shows as none`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            categories.stored["c1"] = testCategory("c1").copy(deletedAt = 2L)
             row(categoryId = "c1")
 
             assertNull(openEdit().current.selectedCategoryIds[TransactionType.EXPENSE])
@@ -245,7 +332,7 @@ class CashEntryEditViewModelTest {
             runCurrent()
 
             assertFalse(viewModel.current.isDeleteConfirmOpen)
-            assertTrue(viewModel.current.hasSaveError)
+            assertEquals(CashEntrySaveError.GENERIC, viewModel.current.saveError)
             assertFalse(viewModel.current.isSaving)
             assertTrue(viewModel.current.isVisible)
         }
@@ -261,7 +348,7 @@ class CashEntryEditViewModelTest {
             viewModel.onIntent(CashEntryIntent.DeleteConfirmed)
             runCurrent()
 
-            assertTrue(viewModel.current.hasSaveError)
+            assertEquals(CashEntrySaveError.GENERIC, viewModel.current.saveError)
             assertFalse(viewModel.current.isSaving)
             assertTrue(viewModel.current.isVisible)
         }
@@ -379,7 +466,25 @@ class CashEntryEditViewModelTest {
 
             assertEquals(0, pairs.unpairs)
             assertFalse(viewModel.current.isUnpairConfirmOpen)
-            assertTrue(viewModel.current.hasSaveError)
+            assertEquals(CashEntrySaveError.GENERIC, viewModel.current.saveError)
+            assertFalse(viewModel.current.isSaving)
+            assertTrue(viewModel.current.isVisible)
+        }
+
+    @Test
+    fun `unpair refused for an archived account says so`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            paired()
+            original("o3", TransactionType.INCOME, "archived")
+            val viewModel = openEdit()
+            viewModel.onIntent(CashEntryIntent.UnpairClicked)
+
+            viewModel.onIntent(CashEntryIntent.UnpairConfirmed)
+            runCurrent()
+
+            assertEquals(0, pairs.unpairs)
+            assertEquals(CashEntrySaveError.ACCOUNT_UNUSABLE, viewModel.current.saveError)
             assertFalse(viewModel.current.isSaving)
             assertTrue(viewModel.current.isVisible)
         }
@@ -559,6 +664,62 @@ class CashEntryEditViewModelTest {
             // The note proves the save went through; an unchanged amount alone would also pass on a refused save.
             assertEquals("n", transactions.stored.getValue(ROW_ID).note)
             assertEquals(99_999_999_999_999L, transactions.stored.getValue(ROW_ID).amount)
+        }
+
+    @Test
+    fun `edit mode loads the row's tags and keeps an archived one ticked`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row()
+            tags.replaceTransactionTags(ROW_ID, setOf("tag1", "old"))
+            val viewModel = openEdit()
+
+            val s = viewModel.current
+            assertEquals(setOf("tag1", "old"), s.selectedTagIds)
+            assertEquals(setOf("old"), s.keptTagIds)
+            // The archived tag the row has is offered; the archived one it does not have is not.
+            assertEquals(setOf("tag1", "old"), s.tags.mapTo(mutableSetOf()) { it.id })
+
+            viewModel.onIntent(CashEntryIntent.NoteChanged("n"))
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertEquals(setOf("tag1", "old"), tags.refsOf(ROW_ID))
+        }
+
+    @Test
+    fun `unticking an archived tag drops it from the list after save`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row()
+            tags.replaceTransactionTags(ROW_ID, setOf("tag1", "old"))
+            val viewModel = openEdit()
+
+            viewModel.onIntent(CashEntryIntent.TagToggled("old"))
+            // Unticked, it stays offered until the sheet closes, so a slip can be undone.
+            assertTrue(viewModel.current.tags.any { it.id == "old" })
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertEquals(setOf("tag1"), tags.refsOf(ROW_ID))
+            val reopened = openEdit()
+            assertEquals(setOf("tag1"), reopened.current.selectedTagIds)
+            assertEquals(listOf("tag1"), reopened.current.tags.map { it.id })
+        }
+
+    @Test
+    fun `unticking every tag saves an empty set`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            row()
+            tags.replaceTransactionTags(ROW_ID, setOf("tag1"))
+            val viewModel = openEdit()
+
+            viewModel.onIntent(CashEntryIntent.TagToggled("tag1"))
+            viewModel.onIntent(CashEntryIntent.SaveClicked)
+            runCurrent()
+
+            assertTrue(tags.refsOf(ROW_ID).isEmpty())
         }
 
     private companion object {

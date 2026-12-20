@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.account.local.entity.AccountIdentifierEntity
 import io.github.toanhp123.finote.data.account.mapper.toDomain
 import io.github.toanhp123.finote.data.account.repository.AccountMergeRepositoryImpl
+import io.github.toanhp123.finote.data.category.local.entity.CategoryKeywordRuleEntity
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.database.account
@@ -16,7 +17,10 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
 import io.github.toanhp123.finote.domain.account.model.defaultKind
 import io.github.toanhp123.finote.domain.account.service.balanceDriftKey
+import io.github.toanhp123.finote.domain.category.model.KeywordMatchType
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.common.normalizeKeyword
 import io.github.toanhp123.finote.domain.notification.error.SettlementError
 import io.github.toanhp123.finote.domain.notification.model.AccountTarget
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
@@ -49,7 +53,7 @@ import java.time.ZoneOffset
 @RunWith(AndroidJUnit4::class)
 class NotificationSettlementRepositoryImplTest {
     @get:Rule
-    val dbRule = InMemoryDatabaseRule()
+    val dbRule = InMemoryDatabaseRule(seedSystemCategories = true)
 
     private lateinit var repo: NotificationSettlementRepositoryImpl
 
@@ -161,6 +165,112 @@ class NotificationSettlementRepositoryImplTest {
             val stored = storedLog("b1")
             assertEquals(NotificationStatus.CONFIRMED, stored.status)
             assertEquals("tx-1", stored.linkedTransactionId)
+        }
+
+    private suspend fun addRule(
+        keyword: String,
+        categoryId: String,
+        merchantName: String? = null,
+    ) = dbRule.db.keywordRuleDao().upsert(
+        CategoryKeywordRuleEntity(
+            id = "rule-$keyword",
+            keyword = keyword,
+            normalizedKeyword = normalizeKeyword(keyword),
+            matchType = KeywordMatchType.CONTAINS,
+            normalizedMerchantName = merchantName,
+            categoryId = categoryId,
+            priority = 0,
+            isUserDefined = true,
+            isActive = true,
+            version = 1,
+            createdAt = NOW,
+            updatedAt = NOW,
+        ),
+    )
+
+    @Test
+    fun `book sets category and rule merchant name`() =
+        runTest {
+            val bank = log("b1")
+            seed(bank)
+            addRule("shop", "sys_food_coffee", merchantName = "Coffee House")
+
+            repo.book(book(bank), "tx-1", NOW)
+
+            val tx = dbRule.db.transactionDao().getById("tx-1")!!
+            assertEquals("sys_food_coffee", tx.categoryId)
+            assertEquals("Coffee House", tx.merchantName)
+        }
+
+    @Test
+    fun `book keeps the parsed merchant when the rule has no name`() =
+        runTest {
+            val bank = log("b1")
+            seed(bank)
+            addRule("shop", "sys_food_coffee")
+
+            repo.book(book(bank), "tx-1", NOW)
+
+            val tx = dbRule.db.transactionDao().getById("tx-1")!!
+            assertEquals("sys_food_coffee", tx.categoryId)
+            assertEquals("Shop", tx.merchantName)
+        }
+
+    @Test
+    fun `book uses the wallet merchant of a pair`() =
+        runTest {
+            val bank = log("b1")
+            val wallet = log("w1")
+            seed(bank, wallet)
+            addRule("highlands", "sys_food_coffee", merchantName = "Highlands Coffee")
+
+            repo.book(book(bank, wallet).copy(merchant = "HIGHLANDS COFFEE 12"), "tx-1", NOW)
+
+            val tx = dbRule.db.transactionDao().getById("tx-1")!!
+            assertEquals("sys_food_coffee", tx.categoryId)
+            assertEquals("Highlands Coffee", tx.merchantName)
+        }
+
+    @Test
+    fun `book leaves category null when no rule matches`() =
+        runTest {
+            val bank = log("b1")
+            seed(bank)
+            addRule("other", "sys_food_coffee", merchantName = "Other")
+
+            repo.book(book(bank), "tx-1", NOW)
+
+            val tx = dbRule.db.transactionDao().getById("tx-1")!!
+            assertNull(tx.categoryId)
+            assertEquals("Shop", tx.merchantName)
+        }
+
+    @Test
+    fun `a paired transfer has no category`() =
+        runTest {
+            addRule("shop", "sys_food_coffee")
+            seed(debit(), credit())
+            repo.book(book(debit(), target = newAccount(mask = "1111")), "tx-1", NOW)
+            repo.book(book(credit(), target = newAccount(mask = "2222")), "tx-2", NOW)
+
+            val transfer = liveRows().single()
+
+            assertEquals(TransactionType.TRANSFER, transfer.type)
+            assertNull(transfer.categoryId)
+        }
+
+    @Test
+    fun `auto-created account goes after the user's order`() =
+        runTest {
+            dbRule.db.accountDao().insert(account(id = "user-a", sortOrder = 0))
+            dbRule.db.accountDao().insert(account(id = "user-b", sortOrder = 5))
+            val bank = log("b1")
+            seed(bank)
+
+            repo.book(book(bank), "tx-1", NOW)
+
+            // The user accounts have no bank package, so getAccounts() leaves them out and only the new one is left.
+            assertEquals(6, onlyAccount().sortOrder)
         }
 
     @Test
@@ -473,7 +583,7 @@ class NotificationSettlementRepositoryImplTest {
         }
 
     @Test
-    fun `fail marks both logs`() =
+    fun `fail of a pair gives the bank the reason and the wallet partner_failed`() =
         runTest {
             val a = log("a")
             val b = log("b")
@@ -484,7 +594,39 @@ class NotificationSettlementRepositoryImplTest {
             assertEquals(NotificationStatus.FAILED, storedLog("a").status)
             assertEquals("no account", storedLog("a").failureReason)
             assertEquals(NotificationStatus.FAILED, storedLog("b").status)
+            assertEquals("partner_failed", storedLog("b").failureReason)
             assertFalse(repo.fail(SettlementDecision.Fail(a, b, "again")))
+        }
+
+    @Test
+    fun `fail without a partner gives the log the reason`() =
+        runTest {
+            val a = log("a")
+            seed(a)
+
+            assertTrue(repo.fail(SettlementDecision.Fail(a, null, "no account")))
+
+            assertEquals("no account", storedLog("a").failureReason)
+        }
+
+    @Test
+    fun `fail of a pair writes both or neither`() =
+        runTest {
+            val a = log("a")
+            val b = log("b")
+            seed(a, b)
+            // The wallet update is the second write; making it throw must undo the bank update.
+            dbRule.execSql(
+                "CREATE TRIGGER wallet_fails BEFORE UPDATE ON notification_logs " +
+                    "WHEN NEW.failureReason = 'partner_failed' BEGIN SELECT RAISE(ABORT, 'boom'); END",
+            )
+
+            val thrown = runCatching { repo.fail(SettlementDecision.Fail(a, b, "no account")) }.exceptionOrNull()
+
+            assertTrue(thrown is StorageException)
+            assertEquals(NotificationStatus.PENDING, storedLog("a").status)
+            assertNull(storedLog("a").failureReason)
+            assertEquals(NotificationStatus.PENDING, storedLog("b").status)
         }
 
     @Test

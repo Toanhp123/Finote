@@ -19,12 +19,16 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** A title row. A back button shows when [onBack] is set. [actions] sit at the end. */
+/**
+ * A title row. A back button shows when [onBack] is set. [actions] sit at the end. The title wraps up to two lines.
+ * [isDividerShown] fades in a hairline on the bottom edge; it takes no height.
+ */
 @Composable
 fun FinoteTopBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    isDividerShown: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = FinoteTheme.spacing
@@ -33,6 +37,7 @@ fun FinoteTopBar(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
+                .topBarDivider(isDividerShown)
                 .padding(horizontal = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -52,7 +57,7 @@ fun FinoteTopBar(
                     .semantics { heading() },
             color = FinoteTheme.scheme.onSurface,
             style = FinoteTheme.typography.material.titleLarge,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         actions()
@@ -74,5 +79,13 @@ private fun FinoteTopBarPreview() {
                 )
             },
         )
+    }
+}
+
+@FinotePreviews
+@Composable
+private fun FinoteTopBarDividerPreview() {
+    FinotePreviewSurface {
+        FinoteTopBar(title = "Transactions", onBack = {}, isDividerShown = true)
     }
 }

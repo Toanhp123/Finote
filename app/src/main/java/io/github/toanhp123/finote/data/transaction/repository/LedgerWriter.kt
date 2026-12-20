@@ -21,6 +21,7 @@ internal class LedgerWriter(
 ) {
     private val accounts = db.accountDao()
     private val transactions = db.transactionDao()
+    private val tags = db.tagDao()
     private val rebuilder = AccountBalanceRebuilder(accounts, transactions, db.accountBalanceSnapshotDao(), clock)
 
     /**
@@ -38,8 +39,8 @@ internal class LedgerWriter(
 
     /**
      * Inserts [newOriginal] soft-deleted, soft-deletes [partner], both with `pairedIntoId = transfer.id`; inserts
-     * [transfer]; cold start for both of its accounts; rebuilds every account of the three rows. The partner keeps
-     * its other fields, `updatedAt` included.
+     * [transfer], which takes the tags of both originals; cold start for both of its accounts; rebuilds every account
+     * of the three rows. The partner keeps its other fields, `updatedAt` included.
      */
     suspend fun insertPaired(
         transfer: Transaction,
@@ -50,6 +51,8 @@ internal class LedgerWriter(
         transactions.insert(newOriginal.copy(deletedAt = now, pairedIntoId = transfer.id).toEntity())
         transactions.update(partner.copy(deletedAt = now, pairedIntoId = transfer.id).toEntity())
         transactions.insert(transfer.toEntity())
+        tags.copyRefs(newOriginal.id, transfer.id)
+        tags.copyRefs(partner.id, transfer.id)
         coldStartAll(transfer)
         rebuild(setOfNotNull(newOriginal.accountId, partner.accountId, transfer.accountId, transfer.toAccountId))
     }

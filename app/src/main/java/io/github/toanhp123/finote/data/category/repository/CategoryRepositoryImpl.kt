@@ -7,6 +7,7 @@ import io.github.toanhp123.finote.data.database.mapStorageErrors
 import io.github.toanhp123.finote.data.database.storage
 import io.github.toanhp123.finote.data.database.storageWrite
 import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -18,6 +19,8 @@ class CategoryRepositoryImpl
         private val db: FinoteDatabase,
     ) : CategoryRepository {
         private val categories = db.categoryDao()
+        private val rules = db.keywordRuleDao()
+        private val budgets = db.budgetDao()
 
         override suspend fun getCategory(id: String): Category? = storage { categories.getById(id)?.toDomain() }
 
@@ -44,6 +47,7 @@ class CategoryRepositoryImpl
                         nameKey = if (category.name == old.name) old.nameKey else null,
                     ),
                 )
+                if (old.parentId == null && category.parentId != null) moveBudgets(setOf(old.id), category.parentId)
             }
         }
 
@@ -58,14 +62,54 @@ class CategoryRepositoryImpl
             }
         }
 
-        override suspend fun softDelete(
-            id: String,
+        override suspend fun getLevel(
+            type: CategoryType,
+            parentId: String?,
+        ): List<Category> = storage { categories.getLevel(type, parentId).map { it.toDomain() } }
+
+        override suspend fun countLiveTransactions(categoryIds: Set<String>): Int =
+            storage { categories.countLiveTransactions(categoryIds) }
+
+        override suspend fun countRules(categoryIds: Set<String>): Int =
+            storage { rules.countByCategories(categoryIds) }
+
+        override suspend fun countBudgets(categoryIds: Set<String>): Int =
+            storage { budgets.countByCategories(categoryIds) }
+
+        override suspend fun deleteAndMove(
+            categoryIds: Set<String>,
+            targetId: String?,
             deletedAt: Long,
         ) {
             db.storageWrite {
-                val old = categories.getById(id) ?: return@storageWrite
-                if (old.deletedAt != null) return@storageWrite
-                categories.update(old.copy(deletedAt = deletedAt, updatedAt = deletedAt))
+                categories.moveTransactions(categoryIds, targetId)
+                if (targetId == null) {
+                    rules.deleteByCategories(categoryIds)
+                } else {
+                    rules.deleteDuplicatesOf(categoryIds, targetId)
+                    rules.moveToCategory(categoryIds, targetId)
+                }
+                moveBudgets(categoryIds, targetId?.let { categories.getById(it)?.parentId ?: it })
+                categories.softDeleteAll(categoryIds, deletedAt)
             }
+        }
+
+        /** Null [to] deletes the budgets. A month [to] already budgets keeps its own row; the moved one is dropped. */
+        private suspend fun moveBudgets(
+            from: Set<String>,
+            to: String?,
+        ) {
+            val moving = budgets.getByCategories(from)
+            val taken = to?.let { budgets.getByCategories(setOf(it)).mapTo(mutableSetOf()) { b -> b.monthYear } }
+            val (kept, dropped) = moving.partition { taken?.add(it.monthYear) == true }
+            budgets.deleteByIds(dropped.map { it.id })
+            kept.forEach { budgets.update(it.copy(categoryId = to)) }
+        }
+
+        override suspend fun reorder(
+            orderedIds: List<String>,
+            now: Long,
+        ) {
+            db.storageWrite { orderedIds.forEachIndexed { index, id -> categories.setSortOrder(id, index, now) } }
         }
     }

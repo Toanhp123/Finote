@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +24,10 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * The typed [expression], its [result] as a big amount, and one error line, right-aligned above a keypad. Only an
- * invalid result or a failed save ([hasSaveError]) shows text; a result that is not positive is just unfinished.
+ * invalid result or a failed save ([saveErrorRes]) shows text; a result that is not positive is just unfinished.
+ * The expression line keeps its height while empty ([reserveExpressionLine]), so the keypad of cash entry does not
+ * jump on the first key. Reconcile has a field label right above and drops the empty line, so the label stays by
+ * the amount.
  */
 @Composable
 fun AmountDisplay(
@@ -32,23 +36,27 @@ fun AmountDisplay(
     kind: MoneyKind,
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
-    hasSaveError: Boolean = false,
+    reserveExpressionLine: Boolean = true,
+    @StringRes saveErrorRes: Int? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = verticalArrangement,
         horizontalAlignment = Alignment.End,
     ) {
-        Text(
-            text = expression,
-            color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.StartEllipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 1,
-        )
+        // `minLines` keeps the line while empty, so a keypad under it does not jump on the first key.
+        if (reserveExpressionLine || expression.isNotEmpty()) {
+            Text(
+                text = expression,
+                color = FinoteTheme.scheme.onSurfaceVariant,
+                style = FinoteTheme.typography.body,
+                maxLines = 1,
+                overflow = TextOverflow.StartEllipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 1,
+            )
+        }
         MoneyText(
             amount = result.valueOrNull() ?: 0L,
             kind = kind,
@@ -57,10 +65,10 @@ fun AmountDisplay(
         )
         // Always one line tall, so the keypad does not jump when an error appears.
         Text(
-            text = errorText(result, hasSaveError),
+            text = errorText(result, saveErrorRes),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = FinoteTheme.colors.expense.color,
-            style = FinoteTheme.typography.material.bodySmall,
+            style = FinoteTheme.typography.caption,
             minLines = 1,
         )
     }
@@ -69,7 +77,7 @@ fun AmountDisplay(
 @Composable
 private fun errorText(
     result: AmountResult,
-    hasSaveError: Boolean,
+    @StringRes saveErrorRes: Int?,
 ): String {
     val res =
         when {
@@ -81,8 +89,8 @@ private fun errorText(
                 R.string.cash_entry_error_overflow
             }
 
-            hasSaveError -> {
-                R.string.cash_entry_error_save
+            saveErrorRes != null -> {
+                saveErrorRes
             }
 
             else -> {

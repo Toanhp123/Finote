@@ -6,9 +6,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBalanceDriftUseCase
+import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.notification.model.InboxAlerts
+import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxBannerUseCase
+import io.github.toanhp123.finote.domain.notification.usecase.ObserveFailedInboxUseCase
+import io.github.toanhp123.finote.domain.notification.usecase.ObserveInboxAlertsUseCase
 import io.github.toanhp123.finote.domain.transaction.model.TransactionDay
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
@@ -16,9 +21,13 @@ import io.github.toanhp123.finote.domain.transaction.usecase.ObserveAutoPairedId
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveTransactionListUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -39,38 +48,98 @@ class TransactionListViewModel
         private val reconcileBalance: ReconcileBalanceUseCase,
         private val deleteTransaction: DeleteTransactionUseCase,
         observeAutoPairedIds: ObserveAutoPairedIdsUseCase,
+        observeInboxAlerts: ObserveInboxAlertsUseCase,
+        private val observeInbox: ObserveFailedInboxUseCase,
+        private val dismissInboxBanner: DismissInboxBannerUseCase,
         private val clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<TransactionListState, TransactionListIntent, TransactionListEffect>(
             TransactionListState(today = LocalDate.now(clock)),
             isDebuggable,
         ) {
+        // An attempt starts with each list subscription and each retry run, so the catches of one failure (the list
+        // and the screen's own sources) send one LoadFailed.
+        private val retry = LoadRetry { sendEffect(TransactionListEffect.LoadFailed) }
+
         init {
             // The choices live in the handle only, so they survive process death.
             val selected = savedStateHandle.getStateFlow<String?>(SELECTED_ACCOUNT_KEY, null)
             val pending = savedStateHandle.getStateFlow(PENDING_ONLY_KEY, false)
 
-            // A failed list becomes a null day list for that choice, so picking another chip retries.
+            // A failed list becomes a null day list for a new choice, so picking another chip retries. A reload of
+            // the choice already on screen keeps its rows instead (same-key rule).
             @OptIn(ExperimentalCoroutinesApi::class)
             val listing =
-                combine(selected, pending) { id, isPending -> if (isPending) null to true else id to false }
-                    .flatMapLatest { (id, isPending) ->
-                        observeList(id, isPending)
-                            .map<List<TransactionDay>, Listing> { Listing(id, isPending, it) }
-                            .catchStorage { emit(Listing(id, isPending, null)) }
-                    }
+                combine(selected, pending, ::keyOf).flatMapLatest { (id, isPending) ->
+                    retry.startAttempt()
+                    observeList(id, isPending)
+                        .map<List<TransactionDay>, Listing> { Listing(id, isPending, it) }
+                        .catchStorage {
+                            if (isShown(id, isPending)) retry.loadFailed() else emit(Listing(id, isPending, null))
+                        }
+                }
+            // Each Retry restarts the whole run and subscribes every cold source again: a storage error ends a
+            // collector for good, so without it the banners would stay gone until the screen is recreated.
             viewModelScope.launch {
-                combine(
-                    listing,
-                    observeAccounts(),
-                    observeCategories(),
-                ) { l, a, c ->
-                    Triple(l, a, c)
-                }.catchStorage {
-                    // Not retried: a DB-level failure, and the list flow shares the same DB.
-                    // No message or cause is logged: the content is financial data.
-                    setState { copy(isLoading = false, hasError = true) }
+                retry.collectRuns {
+                    coroutineScope {
+                        launch { showList(combine(listing, observeAccounts(), observeCategories(), ::Triple)) }
+                        // A failed drift flow only hides the banner; the list has its own error state.
+                        launch {
+                            observeDrifts()
+                                .catchStorage { emit(emptyList()) }
+                                .collect { setState { copy(drifts = it) } }
+                        }
+                        // Same for the label: a failed flow only drops it.
+                        launch {
+                            observeAutoPairedIds()
+                                .catchStorage { emit(emptySet()) }
+                                .collect { setState { copy(autoPairedIds = it) } }
+                        }
+                        // The banner is only a hint; a failed flow drops it. Nothing is logged: the inbox holds
+                        // notifications.
+                        launch {
+                            observeInboxAlerts()
+                                .catchStorage {
+                                    emit(InboxAlerts(shownCount = 0, hasUnseen = false, isBannerVisible = false))
+                                }.collect { alerts ->
+                                    setState {
+                                        copy(inboxBannerCount = if (alerts.isBannerVisible) alerts.shownCount else 0)
+                                    }
+                                }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Rows of this choice are on screen: not loading, not an error.
+        private fun isShown(
+            accountId: String?,
+            isPendingOnly: Boolean,
+        ) = with(state.value) {
+            selectedAccountId == accountId && this.isPendingOnly == isPendingOnly && !isLoading && !hasError
+        }
+
+        private fun savedKey(): Pair<String?, Boolean> {
+            val isPending = savedStateHandle.get<Boolean>(PENDING_ONLY_KEY) == true
+            return keyOf(savedStateHandle.get<String>(SELECTED_ACCOUNT_KEY), isPending)
+        }
+
+        // A storage error ends this run only; the user's Retry starts the next. No message or cause is logged: the
+        // content is financial data.
+        private suspend fun showList(inputs: Flow<Triple<Listing, List<Account>, List<Category>>>) {
+            inputs
+                .catchStorage {
+                    val (id, isPending) = savedKey()
+                    if (isShown(id, isPending)) {
+                        retry.loadFailed()
+                    } else {
+                        setState { copy(isLoading = false, hasError = true, days = emptyList()) }
+                    }
                 }.collect { (list, accountList, categoryList) ->
+                    // A list of the choice the user just left can still arrive once; the new one follows.
+                    if (list.key != savedKey()) return@collect
                     val id = list.accountId
                     val chips = accountList.filter(Account::isUsable)
                     if (id != null && chips.none { it.id == id }) {
@@ -78,6 +147,7 @@ class TransactionListViewModel
                         savedStateHandle[SELECTED_ACCOUNT_KEY] = null
                     } else {
                         val dayList = list.days.orEmpty()
+                        retry.resultCollected(list)
                         setState {
                             copy(
                                 isLoading = false,
@@ -93,34 +163,22 @@ class TransactionListViewModel
                         }
                     }
                 }
-            }
-        }
-
-        init {
-            // A failed drift flow only hides the banner; the list has its own error state.
-            viewModelScope.launch {
-                observeDrifts()
-                    .catchStorage { emit(emptyList()) }
-                    .collect { setState { copy(drifts = it) } }
-            }
-            // Same for the label: a failed flow only drops it.
-            viewModelScope.launch {
-                observeAutoPairedIds()
-                    .catchStorage { emit(emptySet()) }
-                    .collect { setState { copy(autoPairedIds = it) } }
-            }
         }
 
         override fun onIntent(intent: TransactionListIntent) {
             when (intent) {
                 is TransactionListIntent.SelectAccount -> {
-                    savedStateHandle[PENDING_ONLY_KEY] = false
-                    savedStateHandle[SELECTED_ACCOUNT_KEY] = intent.accountId
+                    retry.restartAfter(state.value.hasError) {
+                        savedStateHandle[PENDING_ONLY_KEY] = false
+                        savedStateHandle[SELECTED_ACCOUNT_KEY] = intent.accountId
+                    }
                 }
 
                 TransactionListIntent.SelectPending -> {
-                    savedStateHandle[SELECTED_ACCOUNT_KEY] = null
-                    savedStateHandle[PENDING_ONLY_KEY] = true
+                    retry.restartAfter(state.value.hasError) {
+                        savedStateHandle[SELECTED_ACCOUNT_KEY] = null
+                        savedStateHandle[PENDING_ONLY_KEY] = true
+                    }
                 }
 
                 is TransactionListIntent.RowClicked -> {
@@ -146,6 +204,31 @@ class TransactionListViewModel
                 TransactionListIntent.ReconcileDismissed -> {
                     setState { copy(reconcilingAccountId = null) }
                 }
+
+                TransactionListIntent.InboxBannerClicked -> {
+                    sendEffect(TransactionListEffect.OpenInbox)
+                }
+
+                TransactionListIntent.InboxBannerClosed -> {
+                    closeInboxBanner()
+                }
+
+                TransactionListIntent.RetryClicked -> {
+                    retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                TransactionListIntent.Resumed -> {
+                    retry.restartIfFailed()
+                }
+            }
+        }
+
+        // The ids are the items shown now, so the banner returns only for an item that is not among them.
+        // A failed write keeps the banner; nothing is logged: the inbox holds notifications.
+        private fun closeInboxBanner() {
+            launchCatching(onStorageError = {}) {
+                val shown = observeInbox().first().filterNot { it.isHidden }.mapTo(mutableSetOf()) { it.id }
+                dismissInboxBanner(shown)
             }
         }
 
@@ -197,10 +280,18 @@ class TransactionListViewModel
             val accountId: String?,
             val isPendingOnly: Boolean,
             val days: List<TransactionDay>?,
-        )
+        ) {
+            val key get() = accountId to isPendingOnly
+        }
 
         private companion object {
             const val SELECTED_ACCOUNT_KEY = "selected_account_id"
             const val PENDING_ONLY_KEY = "pending_only"
         }
     }
+
+// The pending view lists every account, so it excludes an account choice.
+private fun keyOf(
+    accountId: String?,
+    isPending: Boolean,
+) = if (isPending) null to true else accountId to false

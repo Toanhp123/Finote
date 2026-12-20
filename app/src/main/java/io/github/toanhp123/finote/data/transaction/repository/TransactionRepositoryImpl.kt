@@ -44,7 +44,13 @@ class TransactionRepositoryImpl
             }
 
         override suspend fun getCategoryType(categoryId: String): CategoryType? =
-            storage { db.categoryDao().getById(categoryId)?.type }
+            storage {
+                db
+                    .categoryDao()
+                    .getById(categoryId)
+                    ?.takeIf { it.deletedAt == null }
+                    ?.type
+            }
 
         override suspend fun getLastManualAccountId(): String? = storage { transactions.getLastManualAccountId() }
 
@@ -53,6 +59,26 @@ class TransactionRepositoryImpl
 
         override fun observeTransactions(accountId: String?): Flow<List<Transaction>> =
             transactions.observeTransactions(accountId).map { rows -> rows.map { it.toDomain() } }.mapStorageErrors()
+
+        override fun observeTransactionsBetween(
+            startInclusive: Long,
+            endExclusive: Long,
+        ): Flow<List<Transaction>> =
+            transactions
+                .observeBetween(startInclusive, endExclusive)
+                .map { rows -> rows.map { it.toDomain() } }
+                .mapStorageErrors()
+
+        override fun observeRecent(
+            limit: Int,
+            endExclusive: Long,
+        ): Flow<List<Transaction>> =
+            transactions
+                .observeRecent(limit, endExclusive)
+                .map { rows -> rows.map { it.toDomain() } }
+                .mapStorageErrors()
+
+        override fun observeHasTransactions(): Flow<Boolean> = transactions.observeHasLive().mapStorageErrors()
 
         override suspend fun add(transaction: Transaction) {
             db.storageWrite { ledger.insert(transaction) }

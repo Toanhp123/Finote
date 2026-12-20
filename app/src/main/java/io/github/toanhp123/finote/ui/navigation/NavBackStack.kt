@@ -44,21 +44,19 @@ fun openNotificationCaptureSettings(backStack: MutableList<NavKey>) {
     if (backStack.lastOrNull() != NotificationCaptureSettings) backStack.add(NotificationCaptureSettings)
 }
 
-/** Opens [EditTransaction]. While an editor is on top this does nothing, so a double tap cannot stack a second one. */
-fun openEditor(
-    backStack: MutableList<NavKey>,
-    id: String,
-) {
-    if (backStack.lastOrNull() !is EditTransaction) backStack.add(EditTransaction(id))
+/** Opens [FailedInbox]. A second call while it is on top does nothing, so a double tap cannot stack it. */
+fun openFailedInbox(backStack: MutableList<NavKey>) {
+    if (backStack.lastOrNull() != FailedInbox) backStack.add(FailedInbox)
 }
 
-/** Closes the editor [key]. A second call does nothing. */
-fun closeEditor(
+/** Opens [BookInboxItem]. While a booking sheet is on top this does nothing, so a double tap cannot stack a second. */
+fun openBooking(
     backStack: MutableList<NavKey>,
-    key: EditTransaction,
+    itemId: String,
 ) {
-    backStack.remove(key)
+    if (backStack.lastOrNull() !is BookInboxItem) backStack.add(BookInboxItem(itemId))
 }
 
 /** The bar shows when the screen under any editor sheet is a tab. */
-fun isTabBarVisible(backStack: List<NavKey>): Boolean = backStack.lastOrNull { it !is EditTransaction } in TopLevelTabs
+fun isTabBarVisible(backStack: List<NavKey>): Boolean =
+    backStack.lastOrNull { it !is EditTransaction && it !is AddTransaction && it !is EditBudget } in TopLevelTabs

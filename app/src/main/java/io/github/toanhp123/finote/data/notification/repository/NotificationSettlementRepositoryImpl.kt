@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.data.notification.repository
 import io.github.toanhp123.finote.data.account.local.entity.AccountEntity
 import io.github.toanhp123.finote.data.account.mapper.toDomain
 import io.github.toanhp123.finote.data.account.mapper.toEntity
+import io.github.toanhp123.finote.data.category.mapper.toDomain
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.storage
 import io.github.toanhp123.finote.data.database.storageWrite
@@ -12,6 +13,9 @@ import io.github.toanhp123.finote.data.transaction.repository.LedgerWriter
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.service.isCoveredByAdjustment
+import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.category.model.RuleMatch
+import io.github.toanhp123.finote.domain.category.service.classify
 import io.github.toanhp123.finote.domain.notification.error.SettlementError
 import io.github.toanhp123.finote.domain.notification.model.AccountResolution
 import io.github.toanhp123.finote.domain.notification.model.AccountTarget
@@ -20,9 +24,11 @@ import io.github.toanhp123.finote.domain.notification.model.NotificationStatus
 import io.github.toanhp123.finote.domain.notification.model.ParserRule
 import io.github.toanhp123.finote.domain.notification.model.SettlementDecision
 import io.github.toanhp123.finote.domain.notification.repository.NotificationSettlementRepository
+import io.github.toanhp123.finote.domain.notification.service.FAIL_PARTNER_FAILED
 import io.github.toanhp123.finote.domain.notification.service.resolveAccount
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.service.TRANSFER_PAIR_WINDOW_MILLIS
 import io.github.toanhp123.finote.domain.transaction.service.TransactionRules
 import io.github.toanhp123.finote.domain.transaction.service.buildPairedTransfer
@@ -86,6 +92,7 @@ class NotificationSettlementRepositoryImpl
                 ) {
                     return@storageWrite SettlementError.AdjustedAfter
                 }
+                val (match, categoryType) = categorize(decision.merchant, decision.note, parsed.type)
                 val transaction =
                     Transaction(
                         id = transactionId,
@@ -99,14 +106,15 @@ class NotificationSettlementRepositoryImpl
                         deletedAt = null,
                         createdAt = now,
                         updatedAt = now,
-                        merchantName = decision.merchant,
+                        categoryId = match?.categoryId,
+                        merchantName = match?.merchantName ?: decision.merchant,
                         note = decision.note.orEmpty(),
                         source = TransactionSource.NOTIFICATION_PARSER,
                         postBalance = parsed.postBalance,
                         notificationLogId = bank.id,
                     )
                 TransactionRules
-                    .check(transaction, Instant.ofEpochMilli(now), setOf(account.id), categoryType = null)
+                    .check(transaction, Instant.ofEpochMilli(now), setOf(account.id), categoryType)
                     ?.let { return@storageWrite SettlementError.Refused(it) }
                 val pair = findPair(transaction, account, now)
                 if (pair == null) {
@@ -128,6 +136,18 @@ class NotificationSettlementRepositoryImpl
                 if (error == null) pair?.partner?.notificationLogId?.let { logs.markPairedTransfer(it) }
                 error
             }
+
+        /** The first keyword rule that matches, with the type of its category (for [TransactionRules.check]). */
+        private suspend fun categorize(
+            merchant: String?,
+            note: String?,
+            type: TransactionType,
+        ): Pair<RuleMatch?, CategoryType?> {
+            val categories = db.categoryDao().getLive().associate { it.id to it.toDomain() }
+            val rules = db.keywordRuleDao().getAll().map { it.toDomain() }
+            val match = classify(merchant, note, type, rules, categories)
+            return match to match?.let { categories[it.categoryId]?.type }
+        }
 
         private class PairedBooking(
             val partner: Transaction,
@@ -166,15 +186,21 @@ class NotificationSettlementRepositoryImpl
             return if (refused == null) PairedBooking(partner, transfer) else null
         }
 
+        /**
+         * The bank side gets the decision's reason, the wallet partner [FAIL_PARTNER_FAILED]: only the bank side is an
+         * inbox item. One write, so a crash cannot leave the wallet `PENDING` to be booked alone.
+         */
         override suspend fun fail(decision: SettlementDecision.Fail): Boolean =
-            storage {
-                logs.markSettled(
-                    ids = listOfNotNull(decision.log.id, decision.partner?.id),
-                    status = NotificationStatus.FAILED,
-                    linkedTransactionId = null,
-                    failureReason = decision.reason,
-                ) > 0
+            db.storageWrite {
+                val bank = markFailed(decision.log.id, decision.reason)
+                val wallet = decision.partner?.let { markFailed(it.id, FAIL_PARTNER_FAILED) } ?: 0
+                bank + wallet > 0
             }
+
+        private suspend fun markFailed(
+            id: String,
+            reason: String,
+        ): Int = logs.markSettled(listOf(id), NotificationStatus.FAILED, null, reason)
 
         override suspend fun ignore(decision: SettlementDecision.Ignore): Boolean =
             storage {
@@ -251,7 +277,7 @@ class NotificationSettlementRepositoryImpl
                     currency = "VND",
                     icon = target.type.name.lowercase(),
                     color = ACCOUNT_COLOR,
-                    sortOrder = 0,
+                    sortOrder = (accounts.getMaxSortOrder() ?: -1) + 1,
                     isExcludedFromNetWorth = false,
                     isArchived = false,
                     isIgnored = false,

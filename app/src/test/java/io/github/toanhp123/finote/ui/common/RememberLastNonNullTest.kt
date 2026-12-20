@@ -23,7 +23,7 @@ class RememberLastNonNullTest {
 
     private fun showText() {
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
+            FinoteTheme {
                 Text(rememberLastNonNull(value) ?: "none")
             }
         }

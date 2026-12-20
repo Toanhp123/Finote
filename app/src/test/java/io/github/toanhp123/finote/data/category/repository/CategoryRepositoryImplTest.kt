@@ -1,12 +1,14 @@
 package io.github.toanhp123.finote.data.category.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.data.budget.local.entity.BudgetEntity
 import io.github.toanhp123.finote.data.category.local.entity.CategoryEntity
 import io.github.toanhp123.finote.data.category.mapper.toDomain
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.database.category
 import io.github.toanhp123.finote.data.database.transaction
+import io.github.toanhp123.finote.data.database.userKeywordRule
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import kotlinx.coroutines.flow.first
@@ -155,46 +157,6 @@ class CategoryRepositoryImplTest {
         }
 
     @Test
-    fun `softDelete of a category with transactions succeeds and getCategory still returns it`() =
-        runTest {
-            seed(category(id = "cat-1"))
-            dbRule.db.accountDao().insert(account())
-            dbRule.db.transactionDao().insert(transaction(categoryId = "cat-1"))
-
-            repo.softDelete("cat-1", deletedAt = 8L)
-
-            assertEquals(8L, repo.getCategory("cat-1")?.deletedAt)
-            assertEquals(
-                "cat-1",
-                dbRule.db
-                    .transactionDao()
-                    .getById("tx-1")
-                    ?.categoryId,
-            )
-        }
-
-    @Test
-    fun `softDelete sets deletedAt and updatedAt, second call does nothing`() =
-        runTest {
-            seed(category(id = "cat-1"))
-
-            repo.softDelete("cat-1", deletedAt = 8L)
-            repo.softDelete("cat-1", deletedAt = 9L)
-
-            val after = checkNotNull(rowOf("cat-1"))
-            assertEquals(8L, after.deletedAt)
-            assertEquals(8L, after.updatedAt)
-        }
-
-    @Test
-    fun `softDelete of a missing id does nothing`() =
-        runTest {
-            repo.softDelete("ghost", deletedAt = 8L)
-
-            assertNull(rowOf("ghost"))
-        }
-
-    @Test
     fun `countLiveChildren ignores soft-deleted children`() =
         runTest {
             seed(
@@ -222,5 +184,260 @@ class CategoryRepositoryImplTest {
             assertTrue("cat-2" in ids)
             assertFalse("cat-3" in ids)
             assertNotNull(repo.getCategory("cat-3"))
+        }
+
+    private suspend fun seedTransactions() {
+        seed(category(id = "cat-a"), category(id = "cat-b"), category(id = "cat-child", parentId = "cat-a"))
+        dbRule.db.accountDao().insert(account())
+        val txs = dbRule.db.transactionDao()
+        txs.insert(transaction(id = "tx-live", categoryId = "cat-a"))
+        txs.insert(transaction(id = "tx-gone", categoryId = "cat-a").copy(deletedAt = 5L))
+        txs.insert(transaction(id = "tx-pair", categoryId = "cat-a").copy(pairedIntoId = "tx-live"))
+    }
+
+    private suspend fun txCategory(id: String) =
+        dbRule.db
+            .transactionDao()
+            .getById(id)
+            ?.categoryId
+
+    @Test
+    fun `deleteAndMove moves live, deleted and paired rows`() =
+        runTest {
+            seedTransactions()
+
+            repo.deleteAndMove(setOf("cat-a"), "cat-b", deletedAt = 8L)
+
+            listOf("tx-live", "tx-gone", "tx-pair").forEach { assertEquals(it, "cat-b", txCategory(it)) }
+        }
+
+    @Test
+    fun `deleteAndMove keeps updatedAt`() =
+        runTest {
+            seedTransactions()
+            val before = checkNotNull(dbRule.db.transactionDao().getById("tx-live"))
+            assertEquals(before.createdAt, before.updatedAt)
+
+            repo.deleteAndMove(setOf("cat-a"), "cat-b", deletedAt = 8L)
+
+            val after = checkNotNull(dbRule.db.transactionDao().getById("tx-live"))
+            assertEquals(before.createdAt, after.createdAt)
+            assertEquals(before.updatedAt, after.updatedAt)
+        }
+
+    @Test
+    fun `deleteAndMove to null clears the category`() =
+        runTest {
+            seedTransactions()
+
+            repo.deleteAndMove(setOf("cat-a"), null, deletedAt = 8L)
+
+            assertNull(txCategory("tx-live"))
+            assertNull(txCategory("tx-gone"))
+        }
+
+    @Test
+    fun `deleteAndMove soft-deletes every id`() =
+        runTest {
+            seedTransactions()
+
+            repo.deleteAndMove(setOf("cat-a", "cat-child"), "cat-b", deletedAt = 8L)
+
+            assertEquals(8L, rowOf("cat-a")?.deletedAt)
+            assertEquals(8L, rowOf("cat-child")?.deletedAt)
+            assertNull(rowOf("cat-b")?.deletedAt)
+        }
+
+    @Test
+    fun `deleteAndMove moves rules to the target`() =
+        runTest {
+            seedTransactions()
+            val rules = dbRule.db.keywordRuleDao()
+            rules.upsert(userKeywordRule("r-parent", "cat-a", keyword = "grab"))
+            rules.upsert(userKeywordRule("r-child", "cat-child", keyword = "bus"))
+
+            repo.deleteAndMove(setOf("cat-a", "cat-child"), "cat-b", deletedAt = 8L)
+
+            assertEquals("cat-b", rules.getById("r-parent")?.categoryId)
+            assertEquals("cat-b", rules.getById("r-child")?.categoryId)
+        }
+
+    @Test
+    fun `a moved rule that duplicates a target rule of the same keyword is dropped, the target's rule stays`() =
+        runTest {
+            seedTransactions()
+            val rules = dbRule.db.keywordRuleDao()
+            rules.upsert(userKeywordRule("r-dup", "cat-a", keyword = "grab"))
+            rules.upsert(userKeywordRule("r-new", "cat-a", keyword = "bus"))
+            rules.upsert(userKeywordRule("r-target", "cat-b", keyword = "grab"))
+
+            repo.deleteAndMove(setOf("cat-a"), "cat-b", deletedAt = 8L)
+
+            assertNull(rules.getById("r-dup"))
+            assertEquals("cat-b", rules.getById("r-new")?.categoryId)
+            assertEquals("cat-b", rules.getById("r-target")?.categoryId)
+        }
+
+    @Test
+    fun `deleteAndMove to null deletes the rules`() =
+        runTest {
+            seedTransactions()
+            val rules = dbRule.db.keywordRuleDao()
+            rules.upsert(userKeywordRule("r-a", "cat-a"))
+            rules.upsert(userKeywordRule("r-b", "cat-b"))
+
+            repo.deleteAndMove(setOf("cat-a"), null, deletedAt = 8L)
+
+            assertNull(rules.getById("r-a"))
+            assertNotNull(rules.getById("r-b"))
+        }
+
+    @Test
+    fun `countRules counts user rules of the ids`() =
+        runTest {
+            seedTransactions()
+            val rules = dbRule.db.keywordRuleDao()
+            rules.upsert(userKeywordRule("r-a", "cat-a"))
+            rules.upsert(userKeywordRule("r-child", "cat-child"))
+            rules.upsert(userKeywordRule("r-b", "cat-b"))
+
+            assertEquals(2, repo.countRules(setOf("cat-a", "cat-child")))
+            assertEquals(0, repo.countRules(emptySet()))
+        }
+
+    private fun budget(
+        id: String,
+        categoryId: String?,
+        monthYear: String,
+        limit: Long = 1_000_000L,
+    ) = BudgetEntity(
+        id = id,
+        categoryId = categoryId,
+        limitAmount = limit,
+        monthYear = monthYear,
+        isRollover = false,
+        alertThreshold = 80,
+        lastAlertSentThreshold = null,
+        createdAt = 1L,
+        updatedAt = 1L,
+    )
+
+    private suspend fun budgetsOf(categoryId: String) =
+        dbRule.db
+            .budgetDao()
+            .getByCategories(setOf(categoryId))
+            .associate { it.monthYear to it.limitAmount }
+
+    @Test
+    fun `deleteAndMove moves budgets to the target and the target's own budget wins`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-b"))
+            val budgets = dbRule.db.budgetDao()
+            budgets.insert(budget("a-oct", "cat-a", "2026-10", limit = 100L))
+            budgets.insert(budget("a-nov", "cat-a", "2026-11", limit = 200L))
+            budgets.insert(budget("b-nov", "cat-b", "2026-11", limit = 300L))
+
+            repo.deleteAndMove(setOf("cat-a"), "cat-b", deletedAt = 8L)
+
+            assertEquals(mapOf("2026-10" to 100L, "2026-11" to 300L), budgetsOf("cat-b"))
+            assertTrue(budgetsOf("cat-a").isEmpty())
+        }
+
+    @Test
+    fun `deleteAndMove into a child moves budgets to its parent`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-p"), category(id = "cat-kid", parentId = "cat-p"))
+            dbRule.db.budgetDao().insert(budget("a-oct", "cat-a", "2026-10", limit = 100L))
+
+            repo.deleteAndMove(setOf("cat-a"), "cat-kid", deletedAt = 8L)
+
+            assertEquals(mapOf("2026-10" to 100L), budgetsOf("cat-p"))
+            assertTrue(budgetsOf("cat-kid").isEmpty())
+        }
+
+    @Test
+    fun `deleteAndMove with no target deletes budgets`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-b"))
+            val budgets = dbRule.db.budgetDao()
+            budgets.insert(budget("a-oct", "cat-a", "2026-10"))
+            budgets.insert(budget("b-oct", "cat-b", "2026-10"))
+
+            repo.deleteAndMove(setOf("cat-a"), null, deletedAt = 8L)
+
+            assertTrue(budgetsOf("cat-a").isEmpty())
+            assertEquals(1, budgetsOf("cat-b").size)
+        }
+
+    @Test
+    fun `update turning a budgeted top-level category into a child moves its budgets to the parent`() =
+        runTest {
+            seed(category(id = "cat-1"), category(id = "cat-p"))
+            val budgets = dbRule.db.budgetDao()
+            budgets.insert(budget("b-oct", "cat-1", "2026-10", limit = 100L))
+            budgets.insert(budget("b-nov", "cat-1", "2026-11", limit = 200L))
+            budgets.insert(budget("p-nov", "cat-p", "2026-11", limit = 300L))
+
+            repo.update(category(id = "cat-1", parentId = "cat-p").toDomain())
+
+            assertEquals(mapOf("2026-10" to 100L, "2026-11" to 300L), budgetsOf("cat-p"))
+            assertTrue(budgetsOf("cat-1").isEmpty())
+        }
+
+    @Test
+    fun `update that keeps the level keeps the budgets`() =
+        runTest {
+            seed(category(id = "cat-1"))
+            dbRule.db.budgetDao().insert(budget("b-oct", "cat-1", "2026-10"))
+
+            repo.update(category(id = "cat-1").toDomain().copy(color = 0x11))
+
+            assertEquals(1, budgetsOf("cat-1").size)
+        }
+
+    @Test
+    fun `countBudgets counts the budgets of the ids`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-b"))
+            val budgets = dbRule.db.budgetDao()
+            budgets.insert(budget("a-oct", "cat-a", "2026-10"))
+            budgets.insert(budget("a-nov", "cat-a", "2026-11"))
+            budgets.insert(budget("b-oct", "cat-b", "2026-10"))
+
+            assertEquals(2, repo.countBudgets(setOf("cat-a")))
+            assertEquals(0, repo.countBudgets(emptySet()))
+        }
+
+    @Test
+    fun `countLiveTransactions ignores deleted rows`() =
+        runTest {
+            seedTransactions()
+
+            assertEquals(2, repo.countLiveTransactions(setOf("cat-a")))
+            assertEquals(0, repo.countLiveTransactions(setOf("cat-b", "cat-child")))
+        }
+
+    @Test
+    fun `getLevel returns live rows of one level in order`() =
+        runTest {
+            seed(
+                category(id = "p"),
+                category(id = "y", parentId = "p", sortOrder = 1),
+                category(id = "z", parentId = "p", sortOrder = 0),
+                category(id = "x", parentId = "p", deletedAt = 3L),
+            )
+
+            assertEquals(listOf("z", "y"), repo.getLevel(CategoryType.EXPENSE, "p").map { it.id })
+        }
+
+    @Test
+    fun `reorder writes index as sortOrder`() =
+        runTest {
+            seed(category(id = "c1"), category(id = "c2"), category(id = "c3"))
+
+            repo.reorder(listOf("c3", "c1", "c2"), now = 8L)
+
+            assertEquals(listOf(1, 2, 0), listOf("c1", "c2", "c3").map { rowOf(it)?.sortOrder })
+            assertEquals(8L, rowOf("c3")?.updatedAt)
         }
 }

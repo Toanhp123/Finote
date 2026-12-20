@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.domain.transaction.usecase
 
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -17,8 +18,9 @@ import java.time.ZoneId
 class AddManualTransactionUseCaseTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-10T08:30:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     private val repo = FakeTransactionRepository(activeAccounts = setOf(ACCOUNT, OTHER))
+    private val runner = FakeTransactionRunner()
     private val addManual =
-        AddManualTransactionUseCase(AddTransactionUseCase(repo, FakeTransactionRunner(), clock), clock)
+        AddManualTransactionUseCase(AddTransactionUseCase(repo, FakeTagRepository(), runner, clock), clock)
 
     private suspend fun add(
         date: LocalDate = LocalDate.of(2026, 11, 10),

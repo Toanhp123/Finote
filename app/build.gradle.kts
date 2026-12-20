@@ -14,6 +14,20 @@ detekt {
     config.setFrom("$rootDir/config/detekt/detekt.yml")
 }
 
+// BuildConfig is generated Java, which the plugin leaves off the typed classpath; without it detektDebug reports
+// compiler errors and runs with degraded type resolution. The plugin's classpath is a convention (the Kotlin classes
+// and the compile libraries), and any entry added here drops it, so the block restates both.
+tasks.withType<dev.detekt.gradle.Detekt>().matching { it.name == "detektDebug" }.configureEach {
+    val compileKotlin = project.tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>("compileDebugKotlin")
+    val compileJava = project.tasks.named<JavaCompile>("compileDebugJavaWithJavac")
+    // The provider carries the task dependency, so no separate dependsOn.
+    classpath.from(
+        compileKotlin.map { it.libraries },
+        compileKotlin.flatMap { it.destinationDirectory },
+        compileJava.flatMap { it.destinationDirectory },
+    )
+}
+
 spotless {
     kotlin {
         target("src/**/*.kt")
@@ -53,8 +67,8 @@ android {
         applicationId = "io.github.toanhp123.finote"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -139,12 +153,13 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.haze)
-    implementation(libs.haze.blur)
     implementation(libs.composeunstyled.bottom.sheet)
     implementation(libs.composeunstyled.dialog)
+    implementation(libs.composeunstyled.modal)
     implementation(libs.composeunstyled.modal.bottom.sheet)
     implementation(libs.composeunstyled.toggle.switch)
+    implementation(libs.reorderable)
+    implementation(libs.vico.compose.m3)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     ksp(libs.hilt.compiler)
@@ -176,17 +191,22 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree("src/main")).withPathSensitivity(PathSensitivity.RELATIVE)
     // Robolectric on SDK 37 reaches FileDescriptor internals through SharedSecrets, which Java 21 does not export.
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+    // The screenshot suite renders every preview in one JVM and runs out of the 512 MB default heap.
+    maxHeapSize = "2g"
     providers.gradleProperty("signRuleFeed").orNull?.let { systemProperty("finote.signRuleFeed", it) }
 }
 
 tasks.register("qualityGate") {
     group = "verification"
-    // detektMain skips test sources, so detekt and detektTest cover them (detektTest: unit and androidTest, typed).
+    // Typed detekt on debug only: plain detekt is its untyped subset, and detektMain/detektTest repeat it for
+    // dogfood and release over the same sources.
+    // shortcut: assumes no variant-only Kotlin sources; add that variant's detekt task
+    // if src/release or src/dogfood appears.
     dependsOn(
         "spotlessCheck",
-        "detekt",
-        "detektMain",
-        "detektTest",
+        "detektDebug",
+        "detektDebugUnitTest",
+        "detektDebugAndroidTest",
         "lintDebug",
         "testDebugUnitTest",
         "testDebugScreenshotTestDefaultTestSuite",

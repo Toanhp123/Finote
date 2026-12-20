@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.transactions
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ private fun TransactionListEmptyAccountPreview() =
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun TransactionListErrorPreview() = Frame(populated().copy(days = emptyList(), hasError = true))
 
@@ -59,6 +61,21 @@ private fun TransactionListLoadingPreview() = Frame(TransactionListState(today =
 @Preview(name = "Light", device = PHONE)
 @Composable
 private fun TransactionListReimbursementPreview() = Frame(populated(withReimbursement = true))
+
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun TransactionListExcludedPreview() = Frame(populated(withExcluded = true))
+
+// The transfer seen from its destination account: no fee line.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun TransactionListTransferDestinationPreview() {
+    val all = populated()
+    val rows = all.days.flatMap { it.transactions }
+    Frame(all.copy(selectedAccountId = momo.id, days = groupByDay(rows, zone, momo.id)))
+}
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -76,6 +93,18 @@ private fun TransactionListPendingEmptyPreview() =
 @Composable
 private fun TransactionListDeleteAdjustmentPreview() = Frame(populated().copy(deletingId = "t4"))
 
+// The reconcile sheet over the list: title, account, amounts and keypad scroll; Cancel and Save stay pinned.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Large font", device = PHONE, fontScale = 2f)
+@Composable
+private fun TransactionListReconcilePreview() {
+    val account = bank.copy(currentBalance = 12_500_000)
+    val state = populated()
+    // The other accounts stay, so the rows behind the scrim keep their names.
+    Frame(state.copy(reconcilingAccountId = account.id, accountsById = state.accountsById + (account.id to account)))
+}
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
@@ -91,9 +120,28 @@ private fun TransactionListDriftPreview() =
         ),
     )
 
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TransactionListInboxBannerPreview() = Frame(populated().copy(inboxBannerCount = 3))
+
+// Vietnamese notes and account names with diacritics; category names come from the string resources.
+@PreviewTest
+@Preview(name = "Vietnamese", device = PHONE, locale = "vi")
+@Composable
+private fun TransactionListVietnamesePreview() {
+    val all = populated()
+    val notes = mapOf("t2" to "Cà phê sáng", "t3" to "Nạp ví MoMo", "t6" to "Tiền điện tháng 10")
+    val rows = all.days.flatMap { it.transactions }.map { row -> notes[row.id]?.let { row.copy(note = it) } ?: row }
+    val accounts = listOf(cash.copy(name = "Tiền mặt"), bank.copy(name = "Ngân hàng Á Châu"))
+    val byId = (accounts + momo).associateBy { it.id }
+    Frame(all.copy(accounts = accounts, accountsById = byId, days = groupByDay(rows, zone, null)))
+}
+
 @Composable
 private fun Frame(state: TransactionListState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         // The padding goes on the screen, not the Box: the open sheet then covers the status bar area too.
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             TransactionListScreen(
@@ -129,7 +177,10 @@ private fun pendingMode(all: TransactionListState): TransactionListState {
 }
 
 // withReimbursement marks two expenses; the plain list keeps the references of the list screenshots unchanged.
-private fun populated(withReimbursement: Boolean = false): TransactionListState {
+private fun populated(
+    withReimbursement: Boolean = false,
+    withExcluded: Boolean = false,
+): TransactionListState {
     val yesterday = TODAY.minusDays(1)
     val older = LocalDate.of(2026, 10, 29)
     val rows =
@@ -169,11 +220,17 @@ private fun populated(withReimbursement: Boolean = false): TransactionListState 
             } else {
                 emptyList()
             }
+    val excluded =
+        if (withExcluded) {
+            listOf(row("t8", TransactionType.EXPENSE, 250_000, at(TODAY, 7), note = "Gift", isExcluded = true))
+        } else {
+            emptyList()
+        }
     return TransactionListState(
         isLoading = false,
         today = TODAY,
         accounts = listOf(cash, bank),
-        days = groupByDay(rows, zone, null),
+        days = groupByDay(rows + excluded, zone, null),
         accountsById = listOf(cash, bank, momo).associateBy { it.id },
         categoriesById = categories.associateBy { it.id },
     )
@@ -190,6 +247,7 @@ private fun row(
     fee: Long = 0,
     direction: AdjustmentDirection? = null,
     status: ReimbursementStatus = ReimbursementStatus.NONE,
+    isExcluded: Boolean = false,
 ) = Transaction(
     id = id,
     amount = amount,
@@ -204,7 +262,7 @@ private fun row(
     updatedAt = at,
     categoryId = category,
     note = note,
-    isExcludedFromAnalytics = status != ReimbursementStatus.NONE,
+    isExcludedFromAnalytics = isExcluded || status != ReimbursementStatus.NONE,
     reimbursementStatus = status,
 )
 

@@ -10,27 +10,10 @@ import io.github.toanhp123.finote.domain.account.adjustment
 import io.github.toanhp123.finote.domain.account.model.BalanceDrift
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
-import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
-import io.github.toanhp123.finote.domain.account.usecase.FakeDriftAcknowledgementRepository
-import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ObserveBalanceDriftUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ObserveUsableAccountsUseCase
-import io.github.toanhp123.finote.domain.category.testCategory
-import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
-import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
-import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
-import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
-import io.github.toanhp123.finote.domain.transaction.usecase.ObserveAutoPairedIdsUseCase
-import io.github.toanhp123.finote.domain.transaction.usecase.ObserveTransactionListUseCase
-import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
-import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -40,51 +23,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TransactionListViewModelTest {
-    @get:Rule
-    val mainRule = MainDispatcherRule()
-
-    private val clock = MutableClock(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
-    private val accounts = FakeAccountRepository()
-    private val categories = FakeCategoryRepository()
-    private val fakeTx = FakeTransactionRepository(activeAccounts = setOf(A))
-    private val acks = FakeDriftAcknowledgementRepository()
-
-    private fun seed() {
-        accounts.stored[A] = testAccount(A)
-        accounts.stored[B] = testAccount(B).copy(isArchived = true)
-        categories.stored["cat-1"] = testCategory("cat-1")
-    }
-
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        TransactionListViewModel(
-            savedStateHandle = handle,
-            observeList = ObserveTransactionListUseCase(fakeTx, clock),
-            observeAccounts = ObserveAccountsUseCase(accounts),
-            observeCategories = ObserveCategoriesUseCase(categories),
-            observeDrifts =
-                ObserveBalanceDriftUseCase(
-                    ObserveUsableAccountsUseCase(ObserveAccountsUseCase(accounts)),
-                    fakeTx,
-                    acks,
-                ),
-            reconcileBalance = ReconcileBalanceUseCase(fakeTx, acks, FakeTransactionRunner(), clock),
-            deleteTransaction = DeleteTransactionUseCase(fakeTx, FakeTransactionRunner(), clock),
-            observeAutoPairedIds = ObserveAutoPairedIdsUseCase(FakeTransferPairRepository(fakeTx)),
-            clock = clock,
-            isDebuggable = true,
-        )
-
-    private fun TestScope.open(handle: SavedStateHandle = SavedStateHandle()) = viewModel(handle).also { runCurrent() }
-
+class TransactionListViewModelTest : TransactionListViewModelTestBase() {
     @Test
     fun `starts loading with today from the clock`() =
         runTest(mainRule.dispatcher) {
@@ -235,18 +179,74 @@ class TransactionListViewModelTest {
             assertEquals(C, vm.state.value.selectedAccountId)
         }
 
-    private fun row(
-        id: String,
-        type: TransactionType = TransactionType.EXPENSE,
-        status: ReimbursementStatus = ReimbursementStatus.NONE,
-    ): Transaction =
-        tx(type, 10_000, at = ROW_AT)
-            .copy(id = id, reimbursementStatus = status, isExcludedFromAnalytics = status != ReimbursementStatus.NONE)
+    @Test
+    fun `retry recovers after an account query fails`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            fakeTx.transactionsFlow.value = listOf(tx(TransactionType.EXPENSE, 10_000, at = ROW_AT))
+            accounts.observeFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
 
-    private fun store(vararg rows: Transaction) {
-        rows.forEach { fakeTx.stored[it.id] = it }
-        fakeTx.transactionsFlow.value = rows.toList()
-    }
+            accounts.observeFailure = null
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            assertTrue(vm.state.value.isLoading)
+            runCurrent()
+
+            assertFalse(vm.state.value.hasError)
+            assertFalse(vm.state.value.isLoading)
+            assertEquals(1, vm.state.value.days.size)
+        }
+
+    @Test
+    fun `retry recovers after a listing query fails`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            fakeTx.failObserve = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            fakeTx.failObserve = null
+            fakeTx.transactionsFlow.value = listOf(tx(TransactionType.EXPENSE, 10_000, at = ROW_AT))
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            runCurrent()
+
+            assertFalse(vm.state.value.hasError)
+            assertEquals(1, vm.state.value.days.size)
+        }
+
+    @Test
+    fun `retry restarts the inbox alert banner`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            fakeTx.failObserve = StorageException(SQLiteException("disk"))
+            inbox.observeFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+            assertEquals(0, vm.state.value.inboxBannerCount)
+
+            fakeTx.failObserve = null
+            inbox.observeFailure = null
+            inbox.items.value = listOf(inboxItem("a"))
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            runCurrent()
+
+            assertEquals(1, vm.state.value.inboxBannerCount)
+        }
+
+    @Test
+    fun `retry does nothing without an error`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val vm = open()
+            val subscriptions = fakeTx.observedAccountIds.size
+
+            vm.onIntent(TransactionListIntent.RetryClicked)
+            runCurrent()
+
+            assertFalse(vm.state.value.isLoading)
+            assertEquals(subscriptions, fakeTx.observedAccountIds.size)
+        }
 
     @Test
     fun `pending chip clears the account and an account clears the pending chip`() =
@@ -535,6 +535,44 @@ class TransactionListViewModelTest {
         }
 
     @Test
+    fun `banner shows the shown count`() =
+        runTest(mainRule.dispatcher) {
+            inbox.items.value = listOf(inboxItem("a"), inboxItem("b"), inboxItem("h", isHidden = true))
+
+            val vm = open()
+
+            assertEquals(2, vm.state.value.inboxBannerCount)
+        }
+
+    @Test
+    fun `close hides it until a new item`() =
+        runTest(mainRule.dispatcher) {
+            inbox.items.value = listOf(inboxItem("a"))
+            val vm = open()
+            assertEquals(1, vm.state.value.inboxBannerCount)
+
+            vm.onIntent(TransactionListIntent.InboxBannerClosed)
+            runCurrent()
+            assertEquals(0, vm.state.value.inboxBannerCount)
+
+            inbox.items.value = listOf(inboxItem("a"), inboxItem("b"))
+            runCurrent()
+            assertEquals(2, vm.state.value.inboxBannerCount)
+        }
+
+    @Test
+    fun `click opens the inbox`() =
+        runTest(mainRule.dispatcher) {
+            inbox.items.value = listOf(inboxItem("a"))
+            val vm = open()
+
+            vm.effects.test {
+                vm.onIntent(TransactionListIntent.InboxBannerClicked)
+                assertEquals(TransactionListEffect.OpenInbox, awaitItem())
+            }
+        }
+
+    @Test
     fun `dismiss clears deletingId`() =
         runTest(mainRule.dispatcher) {
             seed()
@@ -547,17 +585,4 @@ class TransactionListViewModelTest {
             assertNull(vm.state.value.deletingId)
             assertNull(fakeTx.stored.getValue("adj").deletedAt)
         }
-}
-
-private const val ROW_AT = 1_793_000_000_000L // 2026-10-26, inside the validator's range for the test clock
-
-private class MutableClock(
-    var now: Instant,
-    private val zone: ZoneId,
-) : Clock() {
-    override fun getZone(): ZoneId = zone
-
-    override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
-
-    override fun instant(): Instant = now
 }

@@ -9,10 +9,12 @@ import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 
 /**
  * Draws a top entry marked with [sheet] as an overlay: the entries below stay composed. The entry draws no UI in the
- * overlay itself, because its content (the bottom sheet) opens its own modal window and handles Back.
+ * overlay itself, because its content (the bottom sheet) draws in the main window through [FinoteModalHost] and
+ * handles Back.
  */
 class SheetSceneStrategy<T : Any> : SceneStrategy<T> {
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {

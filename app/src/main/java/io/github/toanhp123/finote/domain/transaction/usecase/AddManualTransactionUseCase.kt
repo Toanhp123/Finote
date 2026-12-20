@@ -32,6 +32,7 @@ class AddManualTransactionUseCase
             note: String,
             toAccountId: String? = null,
             feeAmount: Long = 0,
+            tagIds: Set<String> = emptySet(),
         ): Outcome<Unit, TransactionError> {
             // Refused here, so a bad combination is an error and never an exception from Transaction.init.
             val refusal =
@@ -56,6 +57,7 @@ class AddManualTransactionUseCase
                     note = note.trim(),
                     source = TransactionSource.MANUAL,
                 ),
+                tagIds,
             )
         }
 

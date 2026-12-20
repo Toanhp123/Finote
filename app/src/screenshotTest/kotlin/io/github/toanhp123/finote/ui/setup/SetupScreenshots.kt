@@ -29,7 +29,7 @@ private fun SetupGrantedPreview() = Frame(SetupState(step = SetupStep.GRANTED, h
 
 @Composable
 private fun Frame(state: SetupState) {
-    FinoteTheme(dynamicColor = false) {
+    FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background).statusBarsPadding()) {
             SetupScreen(state = state, onIntent = {})
         }

@@ -45,12 +45,20 @@ git switch -c release/1.0.0
 # bump versionName and versionCode in app/build.gradle.kts
 git commit -m "build: bump version to 1.0.0"
 ./gradlew.bat qualityGate
+git push -u origin release/1.0.0
+# open a PR release/1.0.0 -> main; merge it with "Create a merge commit" (never squash or rebase)
 git switch main
-git merge --no-ff --no-edit release/1.0.0
-git tag -a v1.0.0 -m "Release 1.0.0"
+git pull --ff-only
+git tag -a v1.0.0 -m "Release 1.0.0"   # on main's merge commit, not on a local merge
+git push origin v1.0.0
 git switch dev
 git merge --no-ff --no-edit release/1.0.0
+git push origin dev
+git push origin --delete release/1.0.0
+git branch -d release/1.0.0
 ```
+
+- Tag only after the PR merges, on the merge commit `main` now holds. A tag on a local merge that never reaches `main` leaves `git describe` broken (this happened with v0.2.0 and was fixed by re-tagging).
 
 A hotfix follows the same steps. It starts with `git switch -c hotfix/1.0.1 main` and merges into `main`, then `dev`.
 
@@ -94,6 +102,7 @@ If a secret reaches a commit, stop and tell the user. Do not rewrite history alo
 - `coder` and `reviewer` never run `commit`, `merge`, `push`, `tag`, or `rebase`.
 - The main session commits only when the user asks.
 - `reviewer` runs once per branch, on the whole diff, before the squash into `dev`. Not on each commit.
+- `reviewer` also reviews each spec and plan in two rounds before code starts (see `CLAUDE.md`, "Review loop"), and each plan task when the plan runs subagent-driven.
 - Merge, tag, and push always ask the user first.
 - Only the user pushes `main`.
 - An approval covers one action. Approval to commit is not approval to push.

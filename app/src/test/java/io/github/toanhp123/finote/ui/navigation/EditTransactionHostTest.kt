@@ -25,6 +25,7 @@ import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryRoute
 import io.github.toanhp123.finote.ui.cashentry.CashEntryViewModel
 import io.github.toanhp123.finote.ui.cashentry.cashEntryViewModel
+import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,6 +80,9 @@ class EditTransactionHostTest {
                         entry<EditTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
                             Text(viewModel { Probe(key.id) }.id)
                         }
+                        entry<AddTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
+                            Text(viewModel { Probe("add-${key.type}") }.id)
+                        }
                     },
             )
         }
@@ -115,6 +119,24 @@ class EditTransactionHostTest {
         assertFalse(probes[1].isCleared)
     }
 
+    @Test
+    fun `closing and reopening the same add key gives a new view model`() {
+        val key = AddTransaction(TransactionType.EXPENSE)
+        showHost()
+
+        rule.runOnIdle { openAddTransaction(backStack, key.type) }
+        rule.waitForIdle()
+        rule.runOnIdle { closeEditor(backStack, key) }
+        rule.waitForIdle()
+        rule.runOnIdle { openAddTransaction(backStack, key.type) }
+        rule.waitForIdle()
+
+        assertEquals(2, probes.size)
+        assertNotSame(probes[0], probes[1])
+        assertTrue(probes[0].isCleared)
+        assertFalse(probes[1].isCleared)
+    }
+
     // CashEntryRoute with the real ViewModel: onClose is how the editor leaves the back stack.
     private val clock = Clock.fixed(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     private val accounts = FakeAccountRepository()
@@ -129,8 +151,10 @@ class EditTransactionHostTest {
         if (isRowStored) transactions.stored[ROW_ID] = row()
         val viewModel = cashEntryViewModel(ROW_ID, accounts, categories, transactions, clock)
         rule.setContent {
-            FinoteTheme(dynamicColor = false) {
-                CashEntryRoute(viewModel = viewModel, onClose = { closeCount++ })
+            FinoteTheme {
+                FinoteModalHost {
+                    CashEntryRoute(viewModel = viewModel, onClose = { closeCount++ })
+                }
             }
         }
         rule.waitForIdle()

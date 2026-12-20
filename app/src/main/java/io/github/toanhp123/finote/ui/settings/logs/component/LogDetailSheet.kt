@@ -1,8 +1,8 @@
 package io.github.toanhp123.finote.ui.settings.logs.component
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -34,50 +32,61 @@ fun LogDetailSheet(
 ) {
     // The sheet keeps its content while it slides out.
     val shownLog = rememberLastNonNull(state.selected)
+    val none = stringResource(R.string.logs_none)
     FinoteBottomSheet(
         isVisible = state.selected != null,
         onDismiss = { onIntent(NotificationLogsIntent.SheetDismissed) },
+        title = shownLog?.title?.ifBlank { none },
     ) {
         shownLog?.let { LogDetailContent(it, state.isCopyEnabled, onIntent) }
     }
 }
 
 @Composable
-private fun ColumnScope.LogDetailContent(
+private fun LogDetailContent(
     log: NotificationLog,
     isCopyEnabled: Boolean,
     onIntent: (NotificationLogsIntent) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val none = stringResource(R.string.logs_none)
-    Text(
-        text = log.title.ifBlank { none },
-        modifier = Modifier.padding(bottom = FinoteTheme.spacing.sm).semantics { heading() },
-        color = FinoteTheme.scheme.onSurface,
-        style = FinoteTheme.typography.material.titleLarge,
-    )
-    Field(R.string.logs_field_content, log.content.ifBlank { none })
-    Field(R.string.logs_field_status, log.status.name)
-    Field(R.string.logs_field_failure, log.failureReason ?: none)
-    Field(R.string.logs_field_post_time, rememberTime(log.postTime, locale))
-    Field(R.string.logs_field_received_at, rememberTime(log.receivedAt, locale))
-    Field(R.string.logs_field_channel, log.channelId ?: none)
-    Field(R.string.logs_field_hash, log.contentHash)
-    Field(R.string.logs_field_rule, log.matchedRuleId ?: none)
-    ParsedSection(log, none)
-    Field(R.string.logs_field_transaction, log.linkedTransactionId ?: none)
-    FinoteButton(
-        text = stringResource(R.string.logs_copy),
-        onClick = { onIntent(NotificationLogsIntent.CopyClicked) },
-        modifier = Modifier.fillMaxWidth().padding(top = FinoteTheme.spacing.md),
-        enabled = isCopyEnabled,
-    )
-    Text(
-        text = stringResource(R.string.logs_copy_note),
-        modifier = Modifier.padding(top = FinoteTheme.spacing.sm),
-        color = FinoteTheme.scheme.onSurfaceVariant,
-        style = FinoteTheme.typography.material.bodySmall,
-    )
+    Column {
+        Field(R.string.logs_field_content, log.content.ifBlank { none })
+        Field(R.string.logs_field_status, log.status.name)
+        Field(R.string.logs_field_failure, log.failureReason ?: none)
+        Field(R.string.logs_field_post_time, rememberTime(log.postTime, locale))
+        Field(R.string.logs_field_received_at, rememberTime(log.receivedAt, locale))
+        Field(R.string.logs_field_channel, log.channelId ?: none)
+        Field(R.string.logs_field_hash, log.contentHash)
+        Field(R.string.logs_field_rule, log.matchedRuleId ?: none)
+        ParsedSection(log, none)
+        Field(R.string.logs_field_transaction, log.linkedTransactionId ?: none)
+        CopyAction(isCopyEnabled, onIntent)
+    }
+}
+
+/** Copy leaves the sheet open, so it is content, not footer. It is its own group, `xl` under the fields. */
+@Composable
+private fun CopyAction(
+    isEnabled: Boolean,
+    onIntent: (NotificationLogsIntent) -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(top = FinoteTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+    ) {
+        FinoteButton(
+            text = stringResource(R.string.logs_copy),
+            onClick = { onIntent(NotificationLogsIntent.CopyClicked) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = isEnabled,
+        )
+        Text(
+            text = stringResource(R.string.logs_copy_note),
+            color = FinoteTheme.scheme.onSurfaceVariant,
+            style = FinoteTheme.typography.caption,
+        )
+    }
 }
 
 @Composable
@@ -106,12 +115,12 @@ private fun Field(
 
 @Composable
 private fun ValueText(text: String) {
-    Text(text = text, color = FinoteTheme.scheme.onSurface, style = FinoteTheme.typography.material.bodyMedium)
+    Text(text = text, color = FinoteTheme.scheme.onSurface, style = FinoteTheme.typography.body)
 }
 
 @Composable
 private fun MoneyAmount(amount: Long) {
-    MoneyText(amount = amount, kind = MoneyKind.Neutral, style = FinoteTheme.typography.material.bodyMedium)
+    MoneyText(amount = amount, kind = MoneyKind.Neutral)
 }
 
 @Composable
@@ -123,7 +132,7 @@ private fun FieldRow(
         Text(
             text = stringResource(labelRes),
             color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.material.labelMedium,
+            style = FinoteTheme.typography.caption,
         )
         value()
     }

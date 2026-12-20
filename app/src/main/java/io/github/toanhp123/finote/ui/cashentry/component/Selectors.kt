@@ -1,7 +1,5 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,8 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,19 +27,25 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
+import io.github.toanhp123.finote.ui.common.component.control.fieldSurface
+import io.github.toanhp123.finote.ui.common.component.display.fitAutoSize
+import io.github.toanhp123.finote.ui.common.component.display.fitMaxLines
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
+import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMediumDate
-import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
 
 private const val NOTE_MAX_LINES = 2
 
+// From this font scale up the date takes a row of its own.
+private const val LARGE_FONT_SCALE = 1.5f
+
 /**
- * Two rows of two cells: account and category (a transfer: destination), then date and note.
+ * Two rows: account and category (a transfer: destination), then date, note and tags.
  * A transfer adds a third row with the fee. Each cell opens its page or picker.
  */
 @Composable
@@ -61,23 +66,56 @@ fun Selectors(
                 CategorySelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) {
-            SelectorRow(
-                label = stringResource(R.string.cash_entry_date),
-                text = dateLabel(state.date, state.isToday),
-                onClick = onDateClick,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-            SelectorRow(
-                label = stringResource(R.string.cash_entry_note),
-                text = state.note.ifBlank { stringResource(R.string.cash_entry_note) },
-                onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.NOTE)) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                maxLines = NOTE_MAX_LINES,
-            )
+        // A large font needs the width: the date takes a row and the note and tags share the next.
+        if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+            DateSelector(state, onDateClick, Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) {
+                NoteSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+                TagSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = gap) {
+                DateSelector(state, onDateClick, Modifier.weight(1f).fillMaxHeight())
+                NoteSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+                TagSelector(state, onIntent, Modifier.weight(1f).fillMaxHeight())
+            }
         }
         if (isTransfer) FeeSelector(state.fee, onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.FEE)) })
     }
+}
+
+@Composable
+private fun DateSelector(
+    state: CashEntryState,
+    onDateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SelectorRow(
+        label = stringResource(R.string.cash_entry_date),
+        text =
+            if (state.isDateMissing) {
+                stringResource(R.string.cash_entry_no_date)
+            } else {
+                dateLabel(state.date, state.isToday)
+            },
+        onClick = onDateClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun NoteSelector(
+    state: CashEntryState,
+    onIntent: (CashEntryIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SelectorRow(
+        label = stringResource(R.string.cash_entry_note),
+        text = state.note.ifBlank { stringResource(R.string.cash_entry_note) },
+        onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.NOTE)) },
+        modifier = modifier,
+        maxLines = NOTE_MAX_LINES,
+    )
 }
 
 @Composable
@@ -137,6 +175,31 @@ private fun DestinationSelector(
     )
 }
 
+/** Shows the name of the one picked tag, "n tags" for more, or the label while none is picked. */
+@Composable
+private fun TagSelector(
+    state: CashEntryState,
+    onIntent: (CashEntryIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.tag_label)
+    // Count the selection, not the list: a selected tag may be missing from the list.
+    val count = state.selectedTagIds.size
+    val only = if (count == 1) state.tags.firstOrNull { it.id in state.selectedTagIds } else null
+    SelectorRow(
+        label = label,
+        text =
+            when {
+                count == 0 -> label
+                only != null -> only.name
+                else -> pluralStringResource(R.plurals.tag_count, count, count)
+            },
+        onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.TAGS)) },
+        modifier = modifier,
+        maxLines = NOTE_MAX_LINES,
+    )
+}
+
 /** Shows "Fee ₫1,100" once the fee is above 0: a bare amount would not say what it is. */
 @Composable
 private fun FeeSelector(
@@ -144,7 +207,7 @@ private fun FeeSelector(
     onClick: () -> Unit,
 ) {
     val label = stringResource(R.string.cash_entry_fee)
-    val money = formatMoney(fee, MoneyKind.Neutral, LocalConfiguration.current.locales[0])
+    val money = moneyString(fee, MoneyKind.Neutral)
     SelectorRow(
         label = label,
         text = if (fee > 0) stringResource(R.string.cash_entry_fee_value, money) else label,
@@ -175,7 +238,8 @@ private fun SelectorRow(
     modifier: Modifier = Modifier,
     icon: Int? = null,
     colorArgb: Int = 0,
-    maxLines: Int = Int.MAX_VALUE,
+    // Left null, a one-word text shrinks to one line; a given count keeps the text at full size.
+    maxLines: Int? = null,
     // One node that reads "label, value"; an empty note shows the label as its text, so read it once.
     // A cell whose visible [text] already holds words around the value passes its own.
     description: String = if (text == label) label else "$label, $text",
@@ -184,9 +248,7 @@ private fun SelectorRow(
         modifier =
             modifier
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .clip(FinoteTheme.shapes.md)
-                .background(FinoteTheme.colors.card)
-                .border(FinoteTheme.sizes.border, FinoteTheme.colors.glass.stroke, FinoteTheme.shapes.md)
+                .fieldSurface()
                 .clickable(role = Role.Button, onClick = onClick)
                 .clearAndSetSemantics { contentDescription = description }
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),
@@ -194,13 +256,15 @@ private fun SelectorRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) CategoryIcon(iconRes = icon, colorArgb = colorArgb, contentDescription = null)
+        val style = FinoteTheme.typography.fieldText
         Text(
             text = text,
             modifier = Modifier.weight(1f),
             color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.bodyMedium,
-            maxLines = maxLines,
+            style = style,
+            maxLines = maxLines ?: fitMaxLines(text, Int.MAX_VALUE),
             overflow = TextOverflow.Ellipsis,
+            autoSize = if (maxLines == null) fitAutoSize(style) else null,
         )
     }
 }

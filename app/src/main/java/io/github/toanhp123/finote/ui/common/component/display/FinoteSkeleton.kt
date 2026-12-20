@@ -19,10 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.shimmerBrush
+
+internal const val SKELETON_TAG = "finoteSkeleton"
 
 /** A grey block with a light band sweeping across it, a placeholder while content loads. The caller sets its size. */
 @Composable
@@ -40,7 +43,7 @@ fun FinoteSkeleton(
             ),
         label = "skeletonShimmer",
     )
-    SkeletonSurface(progress = { progress }, modifier = modifier, shape = shape)
+    SkeletonSurface(progress = { progress }, modifier = modifier.testTag(SKELETON_TAG), shape = shape)
 }
 
 /** The block of [FinoteSkeleton] at a fixed point of the sweep, so a screenshot can show the band. */

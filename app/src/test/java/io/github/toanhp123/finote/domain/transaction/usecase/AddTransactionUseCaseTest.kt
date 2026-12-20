@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -27,7 +28,7 @@ class AddTransactionUseCaseTest {
             categories = mapOf("food" to CategoryType.EXPENSE, "salary" to CategoryType.INCOME),
         )
     private val runner = FakeTransactionRunner()
-    private val add = AddTransactionUseCase(repo, runner, clock)
+    private val add = AddTransactionUseCase(repo, FakeTagRepository(), runner, clock)
 
     private fun valid(
         type: TransactionType = TransactionType.EXPENSE,

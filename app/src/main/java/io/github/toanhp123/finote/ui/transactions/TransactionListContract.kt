@@ -30,6 +30,8 @@ data class TransactionListState(
     val deletingId: String? = null,
     /** Ids of the transfers made by auto-pairing; their row says so. */
     val autoPairedIds: Set<String> = emptySet(),
+    /** Failed notifications waiting in the inbox; above zero shows the banner. */
+    val inboxBannerCount: Int = 0,
 )
 
 sealed interface TransactionListIntent {
@@ -56,6 +58,16 @@ sealed interface TransactionListIntent {
     data object DeleteConfirmed : TransactionListIntent
 
     data object DeleteDismissed : TransactionListIntent
+
+    data object InboxBannerClicked : TransactionListIntent
+
+    data object InboxBannerClosed : TransactionListIntent
+
+    /** Subscribes every source of the screen again; does nothing unless the list failed. */
+    data object RetryClicked : TransactionListIntent
+
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
+    data object Resumed : TransactionListIntent
 }
 
 sealed interface TransactionListEffect {
@@ -63,7 +75,12 @@ sealed interface TransactionListEffect {
         val id: String,
     ) : TransactionListEffect
 
+    data object OpenInbox : TransactionListEffect
+
     data object DeleteFailed : TransactionListEffect
 
     data object ReconcileFailed : TransactionListEffect
+
+    /** A reload of the list on screen failed; the rows stay and the screen offers a Retry. */
+    data object LoadFailed : TransactionListEffect
 }

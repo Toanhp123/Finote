@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.domain.transaction.usecase
 
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.domain.common.TransactionRunner
+import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
@@ -19,6 +20,7 @@ class UpdateTransactionUseCase
     @Inject
     constructor(
         private val repository: TransactionRepository,
+        private val tags: TagRepository,
         private val tx: TransactionRunner,
         private val clock: Clock,
     ) {
@@ -44,7 +46,7 @@ class UpdateTransactionUseCase
                     }
 
                     else -> {
-                        replace(existing, withEdit(existing, edit))
+                        replace(existing, withEdit(existing, edit), edit.tagIds)
                     }
                 }
             }
@@ -96,6 +98,7 @@ class UpdateTransactionUseCase
         private suspend fun replace(
             existing: Transaction,
             updated: Transaction,
+            tagIds: Set<String>?,
         ): Outcome<Unit, TransactionError> {
             val old = setOfNotNull(existing.accountId, existing.toAccountId)
             val usable = repository.getUsableAccountIds(old + setOfNotNull(updated.accountId, updated.toAccountId))
@@ -111,6 +114,7 @@ class UpdateTransactionUseCase
             } else {
                 try {
                     repository.update(updated)
+                    tagIds?.let { tags.replaceTransactionTags(updated.id, it) }
                     Outcome.Ok(Unit)
                 } catch (_: ArithmeticException) {
                     Outcome.Err(TransactionError.AmountOverflow)

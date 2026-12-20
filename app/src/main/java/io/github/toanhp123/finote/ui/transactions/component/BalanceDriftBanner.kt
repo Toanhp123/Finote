@@ -35,17 +35,17 @@ fun BalanceDriftBanner(
             horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
                 Text(
                     text = stringResource(R.string.balance_drift_message, accountName),
                     color = FinoteTheme.scheme.onSurface,
-                    style = FinoteTheme.typography.material.bodyMedium,
+                    style = FinoteTheme.typography.body,
                 )
                 if (otherCount > 0) {
                     Text(
                         text = pluralStringResource(R.plurals.balance_drift_others, otherCount, otherCount),
                         color = FinoteTheme.scheme.onSurfaceVariant,
-                        style = FinoteTheme.typography.material.bodySmall,
+                        style = FinoteTheme.typography.caption,
                     )
                 }
             }

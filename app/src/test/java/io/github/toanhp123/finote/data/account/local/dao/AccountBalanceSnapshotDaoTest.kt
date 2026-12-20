@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.data.account.local.dao
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.database.snapshot
@@ -99,5 +100,42 @@ class AccountBalanceSnapshotDaoTest {
             dao.insert(snapshot(id = "snap-oct", accountId = "acc-1", monthYear = "2026-10"))
             dao.insert(snapshot(id = "snap-other", accountId = "acc-2", monthYear = "2026-11"))
             assertEquals(listOf("2026-10", "2026-12"), dao.getByAccount("acc-1").map { it.monthYear })
+        }
+
+    @Test
+    fun `observeOfLiveAccounts skips soft-deleted accounts`() =
+        runTest {
+            dbRule.db.accountDao().insert(account(id = "acc-1"))
+            dbRule.db.accountDao().insert(account(id = "acc-2", deletedAt = 1L))
+            dao.insert(snapshot(id = "snap-live", accountId = "acc-1"))
+            dao.insert(snapshot(id = "snap-gone", accountId = "acc-2"))
+            assertEquals(listOf("snap-live"), dao.observeOfLiveAccounts().first().map { it.id })
+        }
+
+    @Test
+    fun `observeOfLiveAccounts orders by account then month`() =
+        runTest {
+            dbRule.db.accountDao().insert(account(id = "acc-1"))
+            dbRule.db.accountDao().insert(account(id = "acc-2"))
+            dao.insert(snapshot(id = "b-dec", accountId = "acc-2", monthYear = "2026-12"))
+            dao.insert(snapshot(id = "a-dec", accountId = "acc-1", monthYear = "2026-12"))
+            dao.insert(snapshot(id = "b-oct", accountId = "acc-2", monthYear = "2026-10"))
+            dao.insert(snapshot(id = "a-oct", accountId = "acc-1", monthYear = "2026-10"))
+            assertEquals(
+                listOf("a-oct", "a-dec", "b-oct", "b-dec"),
+                dao.observeOfLiveAccounts().first().map { it.id },
+            )
+        }
+
+    @Test
+    fun `observeOfLiveAccounts emits again after a snapshot insert`() =
+        runTest {
+            dbRule.db.accountDao().insert(account())
+            dao.observeOfLiveAccounts().test {
+                assertEquals(emptyList<String>(), awaitItem().map { it.id })
+                dao.insert(snapshot(id = "snap-1"))
+                assertEquals(listOf("snap-1"), awaitItem().map { it.id })
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 }

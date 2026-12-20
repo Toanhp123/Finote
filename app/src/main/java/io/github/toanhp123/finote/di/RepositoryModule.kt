@@ -7,23 +7,29 @@ import dagger.hilt.components.SingletonComponent
 import io.github.toanhp123.finote.data.account.repository.AccountMergeRepositoryImpl
 import io.github.toanhp123.finote.data.account.repository.AccountRepositoryImpl
 import io.github.toanhp123.finote.data.account.repository.DriftAcknowledgementRepositoryImpl
+import io.github.toanhp123.finote.data.account.repository.MergeDismissalRepositoryImpl
+import io.github.toanhp123.finote.data.budget.repository.BudgetRepositoryImpl
+import io.github.toanhp123.finote.data.budget.repository.NotificationPromptRepositoryImpl
 import io.github.toanhp123.finote.data.category.repository.CategoryRepositoryImpl
+import io.github.toanhp123.finote.data.category.repository.KeywordRuleRepositoryImpl
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
-import io.github.toanhp123.finote.data.notification.repository.NotificationCaptureRepositoryImpl
-import io.github.toanhp123.finote.data.notification.repository.NotificationSettlementRepositoryImpl
-import io.github.toanhp123.finote.data.notification.repository.ParserRuleRepositoryImpl
+import io.github.toanhp123.finote.data.search.repository.SearchRepositoryImpl
 import io.github.toanhp123.finote.data.setup.repository.SetupRepositoryImpl
+import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransferPairRepositoryImpl
 import io.github.toanhp123.finote.domain.account.repository.AccountMergeRepository
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import io.github.toanhp123.finote.domain.account.repository.DriftAcknowledgementRepository
+import io.github.toanhp123.finote.domain.account.repository.MergeDismissalRepository
+import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
+import io.github.toanhp123.finote.domain.budget.repository.NotificationPromptRepository
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
+import io.github.toanhp123.finote.domain.category.repository.KeywordRuleRepository
 import io.github.toanhp123.finote.domain.common.TransactionRunner
-import io.github.toanhp123.finote.domain.notification.repository.NotificationCaptureRepository
-import io.github.toanhp123.finote.domain.notification.repository.NotificationSettlementRepository
-import io.github.toanhp123.finote.domain.notification.repository.ParserRuleRepository
+import io.github.toanhp123.finote.domain.search.repository.SearchRepository
 import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
+import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransferPairRepository
 
@@ -40,7 +46,22 @@ interface RepositoryModule {
     fun bindDriftAcknowledgementRepository(impl: DriftAcknowledgementRepositoryImpl): DriftAcknowledgementRepository
 
     @Binds
+    fun bindMergeDismissalRepository(impl: MergeDismissalRepositoryImpl): MergeDismissalRepository
+
+    @Binds
+    fun bindBudgetRepository(impl: BudgetRepositoryImpl): BudgetRepository
+
+    @Binds
+    fun bindNotificationPromptRepository(impl: NotificationPromptRepositoryImpl): NotificationPromptRepository
+
+    @Binds
     fun bindCategoryRepository(impl: CategoryRepositoryImpl): CategoryRepository
+
+    @Binds
+    fun bindKeywordRuleRepository(impl: KeywordRuleRepositoryImpl): KeywordRuleRepository
+
+    @Binds
+    fun bindTagRepository(impl: TagRepositoryImpl): TagRepository
 
     @Binds
     fun bindTransactionRepository(impl: TransactionRepositoryImpl): TransactionRepository
@@ -49,15 +70,7 @@ interface RepositoryModule {
     fun bindTransferPairRepository(impl: TransferPairRepositoryImpl): TransferPairRepository
 
     @Binds
-    fun bindNotificationCaptureRepository(impl: NotificationCaptureRepositoryImpl): NotificationCaptureRepository
-
-    @Binds
-    fun bindNotificationSettlementRepository(
-        impl: NotificationSettlementRepositoryImpl,
-    ): NotificationSettlementRepository
-
-    @Binds
-    fun bindParserRuleRepository(impl: ParserRuleRepositoryImpl): ParserRuleRepository
+    fun bindSearchRepository(impl: SearchRepositoryImpl): SearchRepository
 
     @Binds
     fun bindSetupRepository(impl: SetupRepositoryImpl): SetupRepository

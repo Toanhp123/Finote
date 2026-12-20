@@ -8,12 +8,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -32,31 +37,50 @@ import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnac
 import io.github.toanhp123.finote.ui.common.theme.FinoteMotion
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.SettingsRoute
+import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditRoute
+import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditViewModel
 import io.github.toanhp123.finote.ui.settings.accounts.AccountsSettingsRoute
 import io.github.toanhp123.finote.ui.settings.capture.NotificationCaptureSettingsRoute
+import io.github.toanhp123.finote.ui.settings.categories.CategoriesSettingsRoute
+import io.github.toanhp123.finote.ui.settings.categoryedit.CategoryEditRoute
+import io.github.toanhp123.finote.ui.settings.categoryedit.CategoryEditViewModel
+import io.github.toanhp123.finote.ui.settings.inbox.FailedInboxRoute
+import io.github.toanhp123.finote.ui.settings.keywordruleedit.KeywordRuleEditRoute
+import io.github.toanhp123.finote.ui.settings.keywordruleedit.KeywordRuleEditViewModel
+import io.github.toanhp123.finote.ui.settings.keywordrules.KeywordRulesRoute
 import io.github.toanhp123.finote.ui.settings.logs.NotificationLogsRoute
 import io.github.toanhp123.finote.ui.setup.SetupRoute
-import io.github.toanhp123.finote.ui.transactions.TransactionListRoute
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun FinoteNavHost(
     shouldStartAtSetup: Boolean,
     isToolsEnabled: Boolean,
+    openTabRequest: Int,
     modifier: Modifier = Modifier,
 ) {
     val start: NavKey = if (shouldStartAtSetup) Setup(isFromOnboarding = true) else Overview
     val backStack = rememberNavBackStack(start)
+    // The activity bumps the counter on a tap on a budget alert; 0 means no request.
+    LaunchedEffect(openTabRequest) { if (openTabRequest > 0) openTabFromAlert(backStack) }
     val snackbarState = rememberFinoteSnackbarState()
     val motion = FinoteTheme.motion
+    val navBar by hiltViewModel<NavBarViewModel>().state.collectAsStateWithLifecycle()
+    // The booking sheet leaves before its message ends, so the message belongs to this scope, not to the entry.
+    val scope = rememberCoroutineScope()
+    val handled = stringResource(R.string.inbox_snack_handled)
     FinoteScaffold(
         modifier = modifier,
         snackbarState = snackbarState,
-        bottomBar =
-            if (isTabBarVisible(backStack)) {
-                { TabBar(selected = currentTab(backStack), onSelect = { selectTab(backStack, it) }) }
-            } else {
-                null
-            },
+        bottomBar = {
+            TabBar(
+                selected = currentTab(backStack),
+                hasSettingsBadge = navBar.hasSettingsBadge,
+                onSelect = { selectTab(backStack, it) },
+            )
+        },
+        isBottomBarVisible = isTabBarVisible(backStack),
     ) { padding ->
         NavDisplay(
             backStack = backStack,
@@ -73,25 +97,24 @@ fun FinoteNavHost(
             predictivePopTransitionSpec = { fadeThrough(motion) },
             entryProvider =
                 entryProvider<NavKey> {
-                    entry<Overview> { ComingSoonScreen(R.string.tab_overview) }
-                    entry<Transactions> {
-                        TransactionListRoute(
-                            viewModel = hiltViewModel(),
-                            snackbarState = snackbarState,
-                            onOpenSetup = { openSetup(backStack) },
-                            onOpenEditor = { id -> openEditor(backStack, id) },
-                            contentPadding = padding,
-                        )
-                    }
-                    entry<Budget> { ComingSoonScreen(R.string.tab_budget) }
+                    // A tab keeps room for the bar and a pushed page does not, each for its whole life.
+                    overviewEntry(backStack, snackbarState, padding.bar)
+                    overviewPushedEntries(backStack, snackbarState, padding)
+                    transactionsEntries(backStack, snackbarState, padding)
+                    budgetEntry(backStack, snackbarState, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
+                    accountEditEntry(backStack, snackbarState, padding.page, scope)
+                    categoryEditEntry(backStack, snackbarState, padding.page)
+                    keywordRuleEntries(backStack, snackbarState, padding)
+                    inboxEntry(backStack, snackbarState, padding)
                     if (isToolsEnabled) logsEntry(backStack, snackbarState, padding)
                     editorEntry(backStack)
+                    bookingEntry(backStack) { scope.launch { snackbarState.show(handled) } }
                     entry<Setup> { key ->
                         SetupRoute(
                             viewModel = hiltViewModel(),
                             onFinish = { finishSetup(backStack, key) },
-                            modifier = Modifier.padding(padding),
+                            modifier = Modifier.padding(padding.page),
                         )
                     }
                 },
@@ -103,56 +126,17 @@ private fun fadeThrough(motion: FinoteMotion): ContentTransform =
     fadeIn(tween(motion.pageFadeInMillis, delayMillis = motion.pageFadeOutMillis)) togetherWith
         fadeOut(tween(motion.pageFadeOutMillis))
 
-/** The Settings tab and the pages it opens. */
-private fun EntryProviderScope<NavKey>.settingsEntries(
-    backStack: MutableList<NavKey>,
-    snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
-) {
-    entry<Settings> {
-        SettingsRoute(
-            viewModel = hiltViewModel(),
-            onOpenCapture = { openNotificationCaptureSettings(backStack) },
-            onOpenAccounts = { openAccountsSettings(backStack) },
-            onOpenLogs = { openNotificationLogs(backStack) },
-            modifier = Modifier.padding(padding),
-        )
-    }
-    entry<AccountsSettings> {
-        AccountsSettingsRoute(
-            viewModel = hiltViewModel(),
-            snackbarState = snackbarState,
-            onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
-        )
-    }
-    entry<NotificationCaptureSettings> {
-        NotificationCaptureSettingsRoute(
-            viewModel = hiltViewModel(),
-            onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
-        )
-    }
-}
-
-/** The notification log page. Registered only when tools are enabled, so a release build has no way to reach it. */
-private fun EntryProviderScope<NavKey>.logsEntry(
-    backStack: MutableList<NavKey>,
-    snackbarState: FinoteSnackbarState,
-    padding: PaddingValues,
-) {
-    entry<NotificationLogs> {
-        NotificationLogsRoute(
-            viewModel = hiltViewModel(),
-            snackbarState = snackbarState,
-            onClose = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
-        )
-    }
-}
-
-/** The edit sheet. It has no inline UI: the sheet opens its own window, so the list below stays visible. */
+/** The cash entry sheets, edit and create. They draw in the main window over the page below, which stays visible. */
 private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey>) {
+    entry<AddTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
+        CashEntryRoute(
+            viewModel =
+                hiltViewModel<CashEntryViewModel, CashEntryViewModel.Factory>(
+                    creationCallback = { it.create(null, null, key.type) },
+                ),
+            onClose = { closeEditor(backStack, key) },
+        )
+    }
     entry<EditTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
         CashEntryRoute(
             viewModel =
@@ -164,12 +148,38 @@ private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey
     }
 }
 
+/** The booking sheet of a failed inbox item: the cash entry sheet in from-log mode, drawn over the inbox. */
+private fun EntryProviderScope<NavKey>.bookingEntry(
+    backStack: MutableList<NavKey>,
+    onShowStaleNotice: () -> Unit,
+) {
+    entry<BookInboxItem>(metadata = SheetSceneStrategy.sheet()) { key ->
+        CashEntryRoute(
+            viewModel =
+                hiltViewModel<CashEntryViewModel, CashEntryViewModel.Factory>(
+                    creationCallback = { it.create(null, key.itemId) },
+                ),
+            onClose = { backStack.remove(key) },
+            onShowStaleNotice = onShowStaleNotice,
+        )
+    }
+}
+
 @Composable
 private fun TabBar(
     selected: NavKey,
+    hasSettingsBadge: Boolean,
     onSelect: (NavKey) -> Unit,
 ) {
-    val items = TopLevelTabs.map { FinoteNavItem(it.iconRes(), stringResource(it.labelRes())) }
+    val items =
+        TopLevelTabs.map {
+            FinoteNavItem(
+                it.iconRes(),
+                stringResource(it.labelRes()),
+                hasBadge =
+                    it == Settings && hasSettingsBadge,
+            )
+        }
     FinoteNavBar(
         items = items,
         selectedIndex = TopLevelTabs.indexOf(selected),
@@ -196,13 +206,3 @@ private fun NavKey.labelRes(): Int =
         Settings -> R.string.tab_settings
         else -> error("not a top-level tab: $this")
     }
-
-/** Opens [AccountsSettings]. A second call while it is on top does nothing, so a double tap cannot stack it. */
-private fun openAccountsSettings(backStack: MutableList<NavKey>) {
-    if (backStack.lastOrNull() != AccountsSettings) backStack.add(AccountsSettings)
-}
-
-/** Opens [NotificationLogs]. A second call while it is on top does nothing, so a double tap cannot stack it. */
-private fun openNotificationLogs(backStack: MutableList<NavKey>) {
-    if (backStack.lastOrNull() != NotificationLogs) backStack.add(NotificationLogs)
-}

@@ -11,14 +11,16 @@ import io.github.toanhp123.finote.data.account.local.dao.AccountDao
 import io.github.toanhp123.finote.data.account.local.dao.AccountIdentifierDao
 import io.github.toanhp123.finote.data.account.local.dao.AccountMergeDao
 import io.github.toanhp123.finote.data.category.local.dao.CategoryDao
+import io.github.toanhp123.finote.data.category.local.dao.CategoryKeywordRuleDao
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.createFinoteDatabase
-import io.github.toanhp123.finote.data.notification.local.dao.NotificationLogDao
-import io.github.toanhp123.finote.data.notification.local.dao.ParserRuleDao
-import io.github.toanhp123.finote.data.transaction.local.dao.TagDao
+import io.github.toanhp123.finote.data.search.local.dao.SearchDao
+import io.github.toanhp123.finote.data.tag.local.dao.TagDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransactionDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
+import io.github.toanhp123.finote.work.BudgetAlertWatcher
 import java.time.Clock
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Module
@@ -29,7 +31,10 @@ object DatabaseModule {
     fun provideDatabase(
         @ApplicationContext context: Context,
         clock: Clock,
-    ): FinoteDatabase = createFinoteDatabase(context, clock)
+        watcher: Provider<BudgetAlertWatcher>,
+    ): FinoteDatabase =
+        // The watcher needs the database, so it comes through a Provider and starts only once the database exists.
+        createFinoteDatabase(context, clock).also { watcher.get().start() }
 
     @Provides
     fun provideAccountDao(db: FinoteDatabase): AccountDao = db.accountDao()
@@ -47,6 +52,9 @@ object DatabaseModule {
     fun provideCategoryDao(db: FinoteDatabase): CategoryDao = db.categoryDao()
 
     @Provides
+    fun provideKeywordRuleDao(db: FinoteDatabase): CategoryKeywordRuleDao = db.keywordRuleDao()
+
+    @Provides
     fun provideTransactionDao(db: FinoteDatabase): TransactionDao = db.transactionDao()
 
     @Provides
@@ -56,8 +64,5 @@ object DatabaseModule {
     fun provideTagDao(db: FinoteDatabase): TagDao = db.tagDao()
 
     @Provides
-    fun provideParserRuleDao(db: FinoteDatabase): ParserRuleDao = db.parserRuleDao()
-
-    @Provides
-    fun provideNotificationLogDao(db: FinoteDatabase): NotificationLogDao = db.notificationLogDao()
+    fun provideSearchDao(db: FinoteDatabase): SearchDao = db.searchDao()
 }

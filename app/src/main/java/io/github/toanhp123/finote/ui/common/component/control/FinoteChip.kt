@@ -2,9 +2,7 @@ package io.github.toanhp123.finote.ui.common.component.control
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,7 +21,10 @@ import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurfa
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** A pill for a filter or a choice. The touch target is the theme size even though the pill itself is lower. */
+/**
+ * A pill for a filter or a choice. It lays out as the pill you see, so a D3 gap is measured to its edge. The 48dp touch
+ * target is Compose's own minimum touch target: a pointer node smaller than 48dp is also hit in the margin around it.
+ */
 @Composable
 fun FinoteChip(
     text: String,
@@ -32,34 +33,29 @@ fun FinoteChip(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
 ) {
-    val contentColor = if (selected) FinoteTheme.scheme.onPrimary else FinoteTheme.scheme.onSurface
-    Box(
+    val contentColor = if (selected) FinoteTheme.colors.background else FinoteTheme.scheme.onSurface
+    Row(
+        // The clip comes first so the ripple of `selectable` follows the pill.
         modifier =
             modifier
-                .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .selectable(selected = selected, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+                .clip(FinoteTheme.shapes.full)
+                .background(if (selected) FinoteTheme.scheme.onSurface else FinoteTheme.colors.fill)
+                .selectable(selected = selected, role = Role.Button, onClick = onClick)
+                .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm)
+                // The icon is taller than a text line below font scale 1: one content height keeps every chip equal.
+                .heightIn(min = FinoteTheme.sizes.iconSm),
+        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .clip(FinoteTheme.shapes.full)
-                    .background(if (selected) FinoteTheme.scheme.primary else FinoteTheme.colors.card)
-                    .border(FinoteTheme.sizes.border, FinoteTheme.colors.glass.stroke, FinoteTheme.shapes.full)
-                    .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (iconRes != null) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(FinoteTheme.sizes.iconSm),
-                    tint = contentColor,
-                )
-            }
-            Text(text = text, color = contentColor, style = FinoteTheme.typography.material.labelLarge)
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(FinoteTheme.sizes.iconSm),
+                tint = contentColor,
+            )
         }
+        Text(text = text, color = contentColor, style = FinoteTheme.typography.material.labelLarge)
     }
 }
 

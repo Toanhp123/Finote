@@ -4,10 +4,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.database.account
+import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.domainTx
 import io.github.toanhp123.finote.domain.account.usecase.FakeDriftAcknowledgementRepository
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
@@ -36,6 +38,9 @@ class TransactionUseCaseTransactionTest {
     private val snapshots get() = dbRule.db.accountBalanceSnapshotDao()
     private val repo by lazy { TransactionRepositoryImpl(dbRule.db, clock) }
     private val runner by lazy { RoomTransactionRunner(dbRule.db) }
+    private val tagRepo by lazy { TagRepositoryImpl(dbRule.db) }
+    private val add by lazy { AddTransactionUseCase(repo, tagRepo, runner, clock) }
+    private val update by lazy { UpdateTransactionUseCase(repo, tagRepo, runner, clock) }
 
     @Test
     fun `add to an archived account returns AccountUnusable and writes nothing`() =
@@ -43,7 +48,7 @@ class TransactionUseCaseTransactionTest {
             accounts.insert(account(id = "acc-1").copy(isArchived = true))
             val before = checkNotNull(accounts.getById("acc-1"))
 
-            val result = AddTransactionUseCase(repo, runner, clock)(domainTx(at = "2026-11-02T00:00:00Z"))
+            val result = add(domainTx(at = "2026-11-02T00:00:00Z"))
 
             assertEquals(Outcome.Err(TransactionError.AccountUnusable), result)
             assertNull(transactions.getById("tx-1"))
@@ -57,10 +62,7 @@ class TransactionUseCaseTransactionTest {
             accounts.insert(account(id = "acc-1", currentBalance = Long.MAX_VALUE - 100L))
             val before = checkNotNull(accounts.getById("acc-1"))
 
-            val result =
-                AddTransactionUseCase(repo, runner, clock)(
-                    domainTx(type = TransactionType.INCOME, amount = 1_000L, at = "2026-11-02T00:00:00Z"),
-                )
+            val result = add(domainTx(type = TransactionType.INCOME, amount = 1_000L, at = "2026-11-02T00:00:00Z"))
 
             assertEquals(Outcome.Err(TransactionError.AmountOverflow), result)
             assertNull(transactions.getById("tx-1"))
@@ -73,21 +75,14 @@ class TransactionUseCaseTransactionTest {
         runTest {
             accounts.insert(account(id = "acc-1", currentBalance = Long.MAX_VALUE - 100L))
             val income = domainTx(type = TransactionType.INCOME, amount = 50L, at = "2026-11-02T00:00:00Z")
-            assertEquals(Outcome.Ok(Unit), AddTransactionUseCase(repo, runner, clock)(income))
+            assertEquals(Outcome.Ok(Unit), add(income))
             val accountBefore = checkNotNull(accounts.getById("acc-1"))
             val rowBefore = checkNotNull(transactions.getById("tx-1"))
             val snapshotsBefore = snapshots.getByAccount("acc-1")
 
-            val edit =
-                TransactionEdit(
-                    fields = TransactionFields(1_000L, 0L, TransactionType.INCOME, "acc-1", null, null),
-                    date = LocalDate.of(2026, 11, 2),
-                    note = "",
-                    isExcludedFromAnalytics = false,
-                    reimbursementStatus = ReimbursementStatus.NONE,
-                )
+            val edit = editOf(1_000L)
 
-            val result = UpdateTransactionUseCase(repo, runner, clock)("tx-1", edit)
+            val result = update("tx-1", edit)
 
             assertEquals(Outcome.Err(TransactionError.AmountOverflow), result)
             assertEquals(rowBefore, transactions.getById("tx-1"))
@@ -99,7 +94,6 @@ class TransactionUseCaseTransactionTest {
     fun `overflowing delete returns AmountOverflow and leaves the row, balance and snapshots unchanged`() =
         runTest {
             accounts.insert(account(id = "acc-1", currentBalance = Long.MIN_VALUE + 1_000L))
-            val add = AddTransactionUseCase(repo, runner, clock)
             val at = "2026-11-02T00:00:00Z"
             val income = domainTx(id = "tx-1", type = TransactionType.INCOME, amount = 1_500L, at = at)
             val expense = domainTx(id = "tx-2", type = TransactionType.EXPENSE, amount = 2_000L, at = at)
@@ -135,5 +129,100 @@ class TransactionUseCaseTransactionTest {
             assertEquals(accountBefore, accounts.getById("acc-1"))
             assertEquals(emptyList<Any>(), transactions.getActiveByAccount("acc-1"))
             assertEquals(emptyList<Any>(), snapshots.getByAccount("acc-1"))
+        }
+
+    private fun editOf(
+        amount: Long,
+        tagIds: Set<String>? = null,
+    ) = TransactionEdit(
+        fields = TransactionFields(amount, 0L, TransactionType.INCOME, "acc-1", null, null),
+        date = LocalDate.of(2026, 11, 2),
+        note = "",
+        isExcludedFromAnalytics = false,
+        reimbursementStatus = ReimbursementStatus.NONE,
+        tagIds = tagIds,
+    )
+
+    private suspend fun seedTags(vararg ids: String) = ids.forEach { tagRepo.insert(testTag(id = it, name = it)) }
+
+    private suspend fun refs(id: String = "tx-1") =
+        dbRule.db
+            .tagDao()
+            .getTagRefs(id)
+            .map { it.tagId }
+            .toSet()
+
+    @Test
+    fun `add with tags writes the row and its tags`() =
+        runTest {
+            accounts.insert(account(id = "acc-1"))
+            seedTags("a", "b")
+
+            val result = add(domainTx(at = "2026-11-02T00:00:00Z"), setOf("a", "b"))
+
+            assertEquals(Outcome.Ok(Unit), result)
+            assertEquals(setOf("a", "b"), refs())
+        }
+
+    @Test
+    fun `add refused by the rules writes no cross-ref`() =
+        runTest {
+            accounts.insert(account(id = "acc-1").copy(isArchived = true))
+            seedTags("a")
+
+            val result = add(domainTx(at = "2026-11-02T00:00:00Z"), setOf("a"))
+
+            assertEquals(Outcome.Err(TransactionError.AccountUnusable), result)
+            assertEquals(emptySet<String>(), refs())
+        }
+
+    @Test
+    fun `overflowing add writes no cross-ref`() =
+        runTest {
+            accounts.insert(account(id = "acc-1", currentBalance = Long.MAX_VALUE - 100L))
+            seedTags("a")
+
+            val result =
+                add(domainTx(type = TransactionType.INCOME, amount = 1_000L, at = "2026-11-02T00:00:00Z"), setOf("a"))
+
+            assertEquals(Outcome.Err(TransactionError.AmountOverflow), result)
+            assertEquals(emptySet<String>(), refs())
+        }
+
+    @Test
+    fun `update replaces the tags of the row`() =
+        runTest {
+            accounts.insert(account(id = "acc-1"))
+            seedTags("a", "b")
+            add(domainTx(type = TransactionType.INCOME, at = "2026-11-02T00:00:00Z"), setOf("a"))
+
+            assertEquals(Outcome.Ok(Unit), update("tx-1", editOf(200_000L, tagIds = setOf("b"))))
+
+            assertEquals(setOf("b"), refs())
+        }
+
+    @Test
+    fun `update without tag ids leaves the tags of the row`() =
+        runTest {
+            accounts.insert(account(id = "acc-1"))
+            seedTags("a")
+            add(domainTx(type = TransactionType.INCOME, at = "2026-11-02T00:00:00Z"), setOf("a"))
+
+            assertEquals(Outcome.Ok(Unit), update("tx-1", editOf(200_000L)))
+
+            assertEquals(setOf("a"), refs())
+        }
+
+    @Test
+    fun `refused update keeps the old tags`() =
+        runTest {
+            accounts.insert(account(id = "acc-1", currentBalance = Long.MAX_VALUE - 100L))
+            seedTags("a", "b")
+            add(domainTx(type = TransactionType.INCOME, amount = 50L, at = "2026-11-02T00:00:00Z"), setOf("a"))
+
+            val result = update("tx-1", editOf(1_000L, tagIds = setOf("b")))
+
+            assertEquals(Outcome.Err(TransactionError.AmountOverflow), result)
+            assertEquals(setOf("a"), refs())
         }
 }
