@@ -11,6 +11,7 @@ import io.github.toanhp123.finote.data.notification.notificationLogEntity
 import io.github.toanhp123.finote.data.notification.parserRuleEntity
 import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
+import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.notification.model.BookInboxResult
 import io.github.toanhp123.finote.domain.notification.model.InboxBooking
@@ -123,11 +124,12 @@ class FailedInboxBookingTest {
         categoryId: String? = null,
         merchantName: String? = null,
         tagIds: Set<String> = emptySet(),
+        type: TransactionType = TransactionType.EXPENSE,
     ) = InboxBooking(
         itemId,
         logIds,
         AMOUNT,
-        TransactionType.EXPENSE,
+        type,
         accountId,
         categoryId,
         "Cafe",
@@ -159,6 +161,37 @@ class FailedInboxBookingTest {
             assertEquals(rows.single().id, log?.linkedTransactionId)
             assertEquals("log-1", rows.single().notificationLogId)
             assertEquals(1_000_000L - AMOUNT, balanceOf(ACC))
+        }
+
+    @Test
+    fun `refund log books an unlinked refund`() =
+        runTest {
+            seed(failedLog("log-1"))
+            dbRule.db.categoryDao().insert(category(id = "cat-food"))
+
+            val result = book(booking(type = TransactionType.REFUND, categoryId = "cat-food"))
+
+            assertEquals(BookInboxResult.Booked, result)
+            val row = txDao.getActiveByAccount(ACC).single()
+            assertEquals(TransactionType.REFUND, row.type)
+            assertNull(row.refundForTransactionId)
+            assertEquals("cat-food", row.categoryId)
+            assertEquals(NotificationStatus.CONFIRMED, statusOf("log-1"))
+            assertEquals(1_000_000L + AMOUNT, balanceOf(ACC))
+        }
+
+    @Test
+    fun `refund booking with an income category is refused`() =
+        runTest {
+            seed(failedLog("log-1"))
+            dbRule.db.categoryDao().insert(category(id = "cat-pay").copy(type = CategoryType.INCOME))
+
+            val result = book(booking(type = TransactionType.REFUND, categoryId = "cat-pay"))
+
+            assertEquals(BookInboxResult.Refused(TransactionError.CategoryTypeMismatch), result)
+            assertTrue(txDao.getActiveByAccount(ACC).isEmpty())
+            assertEquals(NotificationStatus.FAILED, statusOf("log-1"))
+            assertEquals(1_000_000L, balanceOf(ACC))
         }
 
     @Test

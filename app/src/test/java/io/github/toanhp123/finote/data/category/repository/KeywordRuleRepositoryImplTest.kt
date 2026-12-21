@@ -142,6 +142,10 @@ class KeywordRuleRepositoryImplTest {
                 .copy(adjustmentDirection = AdjustmentDirection.OUT),
         )
         dao.insert(transaction(id = "t-deleted", notificationLogId = "log-7").copy(deletedAt = 5L))
+        dao.insert(
+            transaction(id = "t-linked", type = TransactionType.REFUND, notificationLogId = "log-8")
+                .copy(refundForTransactionId = "t-ok"),
+        )
     }
 
     @Test
@@ -151,7 +155,38 @@ class KeywordRuleRepositoryImplTest {
 
             val ids = repo.getUncategorizedNotificationRows().map { it.id }
 
-            assertEquals(setOf("t-ok", "t-income"), ids.toSet())
+            // An unlinked refund (t-refund) waits for a category; a linked one (t-linked) follows its original.
+            assertEquals(setOf("t-ok", "t-income", "t-refund"), ids.toSet())
+        }
+
+    @Test
+    fun `bulk apply rewrites the category of live linked refunds and keeps their updatedAt`() =
+        runTest {
+            seedRows()
+            val dao = dbRule.db.transactionDao()
+            dao.insert(
+                transaction(id = "t-linked-2", type = TransactionType.REFUND, categoryId = "sys_food_coffee")
+                    .copy(refundForTransactionId = "t-ok"),
+            )
+            dao.insert(
+                transaction(id = "t-linked-gone", type = TransactionType.REFUND)
+                    .copy(refundForTransactionId = "t-ok", deletedAt = 5L),
+            )
+            dao.insert(
+                transaction(id = "t-other", type = TransactionType.REFUND)
+                    .copy(refundForTransactionId = "t-manual"),
+            )
+            val rule = userRule().copy(isUserDefined = true)
+
+            repo.setCategory(listOf("t-ok" to RuleMatch(rule, "sys_food_restaurants", null)))
+
+            listOf("t-linked", "t-linked-2").forEach {
+                val refund = checkNotNull(dao.getById(it))
+                assertEquals(it, "sys_food_restaurants", refund.categoryId)
+                assertEquals(it, 1_700_000_000_000L, refund.updatedAt)
+            }
+            assertNull(dao.getById("t-linked-gone")?.categoryId)
+            assertNull(dao.getById("t-other")?.categoryId)
         }
 
     @Test
@@ -174,8 +209,8 @@ class KeywordRuleRepositoryImplTest {
             assertEquals("sys_income_salary", income.categoryId)
             assertEquals("Test merchant", income.merchantName)
             assertEquals(1_700_000_000_000L, income.updatedAt)
-            // A written row is no longer waiting.
-            assertEquals(emptyList<String>(), repo.getUncategorizedNotificationRows().map { it.id })
+            // A written row is no longer waiting; the unlinked refund still is.
+            assertEquals(listOf("t-refund"), repo.getUncategorizedNotificationRows().map { it.id })
         }
 
     @Test

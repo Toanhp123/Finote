@@ -353,6 +353,10 @@ private fun TransactionItem(
                 pendingLabel = stringResource(R.string.reimbursement_pending),
                 settledLabel = stringResource(R.string.reimbursement_settled),
                 autoPairedLabel = stringResource(R.string.transactions_auto_paired).takeIf { isAutoPaired },
+                refundLabel =
+                    stringResource(
+                        R.string.refund_label,
+                    ).takeIf { transaction.type == TransactionType.REFUND },
                 excludedLabel = stringResource(R.string.transactions_not_in_reports),
             ),
         amount = transaction.amount,

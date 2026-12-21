@@ -28,6 +28,8 @@ data class Transaction(
     val toTimestamp: Long? = null,
     /** On a soft-deleted original: the TRANSFER that replaced it. */
     val pairedIntoId: String? = null,
+    /** Refund only: the spend this refund belongs to. */
+    val refundForTransactionId: String? = null,
 ) {
     init {
         require(amount > 0) { "amount must be positive" }
@@ -39,6 +41,7 @@ data class Transaction(
             require(toPostBalance == null && toTimestamp == null) { "only a transfer has receiver fields" }
         }
         require(pairedIntoId == null || deletedAt != null) { "only a deleted row has a pair link" }
+        require(refundForTransactionId == null || type == TransactionType.REFUND) { "only a refund has a refund link" }
         require((type == TransactionType.ADJUSTMENT) == (adjustmentDirection != null)) {
             "only an adjustment has a direction, and it must have one"
         }

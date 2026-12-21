@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
  * Parser-scored fields: sign, amount, accountMask, postBalance, availableCredit, merchant, note, reference.
  * [merchant] and [note] are raw substrings of the text (bigText when present), case preserved; normalization is later.
  * [availableCredit] is a credit-card remaining limit; it is never a balance, so [postBalance] stays null for it.
- * [transactionType] is the end-to-end pipeline label (pairing, refund detection); do not use it to score the parser.
+ * [transactionType] is the end-to-end pipeline label (pairing); the parser is scored on it only for REFUND.
  */
 @Serializable
 data class ExpectedNotification(

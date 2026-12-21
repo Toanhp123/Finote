@@ -17,6 +17,7 @@ import io.github.toanhp123.finote.data.category.seed.SystemKeywordRules
 import io.github.toanhp123.finote.data.database.DATABASE_VERSION
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.TransactionFtsCallback
+import io.github.toanhp123.finote.data.database.createTransactionFtsTriggers
 import io.github.toanhp123.finote.data.notification.repository.NotificationSettlementRepositoryImpl
 import io.github.toanhp123.finote.data.notification.seed.ParserRuleSeeder
 import io.github.toanhp123.finote.data.notification.seed.SystemParserRules
@@ -472,6 +473,36 @@ class MigrationPolicyTest {
                 1L,
                 longColumn("SELECT COUNT(*) FROM transaction_fts WHERE transaction_fts MATCH 'high*'"),
             )
+        }
+
+    @Test
+    fun `v15 rows get a null refund link`() =
+        runTest {
+            helper.createDatabase(15).use { connection ->
+                V8_ROWS.forEach(connection::execSQL)
+                // The helper skips the Room callbacks: add the triggers so the row below is indexed at v15.
+                createTransactionFtsTriggers(connection)
+                connection.execSQL(
+                    "INSERT INTO transactions (id, amount, type, accountId, timestamp, merchantName, note, source, " +
+                        "excludeFromAnalytics, createdAt, updatedAt) VALUES ('tx-duong', 1000, 'EXPENSE', " +
+                        "'acc-a', 1, 'Highlands', '', 'MANUAL', 0, 1, 1)",
+                )
+            }
+
+            helper.runMigrationsAndValidate(16, FINOTE_MIGRATIONS).close()
+
+            assertEquals(
+                2L,
+                longColumn("SELECT COUNT(*) FROM transactions WHERE refundForTransactionId IS NULL"),
+            )
+            assertEquals(
+                1L,
+                longColumn(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' " +
+                        "AND name = 'index_transactions_refundForTransactionId'",
+                ),
+            )
+            assertEquals(1L, longColumn("SELECT COUNT(*) FROM transaction_fts WHERE transaction_fts MATCH 'high*'"))
         }
 
     @Test

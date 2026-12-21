@@ -54,7 +54,7 @@ private val TCB_KEYWORDS =
             "mã giảm đến",
         )
 
-// Regex building blocks. The parser reads named groups only: sign, amount, mask, balance, merchant, note.
+// Regex building blocks. The parser reads named groups only: sign, amount, mask, balance, merchant, note, refund.
 private const val MONEY = """[\d.,]+"""
 
 // Last four digits of an account number. A masked card or wallet number gives the same four.
@@ -127,12 +127,13 @@ private class Bank(
     )
 }
 
-private val vcb = Bank("vcb", "com.VCB", "Vietcombank", VCB_KEYWORDS)
-private val mb = Bank("mb", "com.mbmobile", "MB Bank", MB_KEYWORDS)
-private val momo = Bank("momo", "com.mservice.momotransfer", "MoMo", MOMO_KEYWORDS, accountType = "WALLET")
+// Version 2 (VCB, MB, MoMo): the `refund` group on the refund rule. Techcombank is at 3 for the same reason.
+private val vcb = Bank("vcb", "com.VCB", "Vietcombank", VCB_KEYWORDS, version = 2)
+private val mb = Bank("mb", "com.mbmobile", "MB Bank", MB_KEYWORDS, version = 2)
+private val momo = Bank("momo", "com.mservice.momotransfer", "MoMo", MOMO_KEYWORDS, accountType = "WALLET", version = 2)
 
-// Version 2: keywords and note phrases from the dogfood samples.
-private val tcb = Bank("tcb", "vn.com.techcombank.bb.app", "Techcombank", TCB_KEYWORDS, version = 2)
+// Version 2 added keywords and note phrases from the dogfood samples.
+private val tcb = Bank("tcb", "vn.com.techcombank.bb.app", "Techcombank", TCB_KEYWORDS, version = 3)
 
 private val vcbRules =
     listOf(
@@ -150,9 +151,9 @@ private val vcbRules =
         // Card spend (`GD -… tại SHOP`) and card refund (`hoàn tiền +… từ SHOP`).
         vcb.rule(
             "card",
-            """Th[ẻe] VCB [^.]*\.\.\.(?<mask>\d{4}) (?:GD|ho[àa]n ti[ềe]n) (?<sign>[+-])(?<amount>$MONEY) VND """ +
-                """(?:t[ạa]i|t[ừu]) (?<merchant>.+?) l[úu]c [^.]+\. S[ốo] d[ưu] kh[ảa] d[ụu]ng: """ +
-                """(?<balance>$MONEY) VND""",
+            """Th[ẻe] VCB [^.]*\.\.\.(?<mask>\d{4}) (?:GD|(?<refund>ho[àa]n ti[ềe]n)) """ +
+                """(?<sign>[+-])(?<amount>$MONEY) VND (?:t[ạa]i|t[ừu]) (?<merchant>.+?) l[úu]c [^.]+\. """ +
+                """S[ốo] d[ưu] kh[ảa] d[ụu]ng: (?<balance>$MONEY) VND""",
         ),
     )
 
@@ -167,7 +168,7 @@ private val mbRules =
         // The card line gives the remaining limit, which is not a balance, so there is no balance group.
         mb.rule(
             "card",
-            """Th[ẻe] t[íi]n d[ụu]ng MB [^.]*\.\.\.(?<mask>\d{4}) (?:GD|hoan tien) thanh cong: """ +
+            """Th[ẻe] t[íi]n d[ụu]ng MB [^.]*\.\.\.(?<mask>\d{4}) (?:GD|(?<refund>hoan tien)) thanh cong: """ +
                 """(?<sign>[+-])(?<amount>$MONEY) VND (?:tai|tu) (?<merchant>[^.]+?)\. """ +
                 """Han muc con lai: $MONEY VND""",
             accountType = "CREDIT_CARD",
@@ -192,7 +193,7 @@ private val momoRules =
         ),
         momo.rule(
             "refund",
-            """Bạn đã nhận được hoàn tiền (?<amount>$MONEY)đ từ (?<merchant>[^.]+?)(?: cho [^.]+?)? """ +
+            """Bạn đã nhận được (?<refund>hoàn tiền) (?<amount>$MONEY)đ từ (?<merchant>[^.]+?)(?: cho [^.]+?)? """ +
                 """vào Ví MoMo $MOMO_MASK$MOMO_BALANCE""",
             "INCOME",
         ),
@@ -226,9 +227,9 @@ private val tcbRules =
         ),
         tcb.rule(
             "card",
-            """Th[ẻe] t[íi]n d[ụu]ng [^(]*\(\.{3}(?<mask>\d{4})\) (?:GD th[àa]nh c[ôo]ng|ho[àa]n ti[ềe]n): """ +
-                """(?<sign>[+-])(?<amount>$MONEY) VND (?:t[ạa]i|t[ừu]) (?<merchant>.+?) l[úu]c [^.]+\. """ +
-                """H[ạa]n m[ứu]c kh[ảa] d[ụu]ng: $MONEY VND""",
+            """Th[ẻe] t[íi]n d[ụu]ng [^(]*\(\.{3}(?<mask>\d{4})\) """ +
+                """(?:GD th[àa]nh c[ôo]ng|(?<refund>ho[àa]n ti[ềe]n)): (?<sign>[+-])(?<amount>$MONEY) VND """ +
+                """(?:t[ạa]i|t[ừu]) (?<merchant>.+?) l[úu]c [^.]+\. H[ạa]n m[ứu]c kh[ảa] d[ụu]ng: $MONEY VND""",
             accountType = "CREDIT_CARD",
         ),
     )

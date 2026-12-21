@@ -143,4 +143,47 @@ class FakeTransactionRepository(
         writes++
         stored[id] = checkNotNull(stored[id]).copy(deletedAt = deletedAt)
     }
+
+    override suspend fun getLinkedRefunds(originalId: String): List<Transaction> =
+        stored.values
+            .filter { it.liveRefundOf(originalId) }
+            .sortedWith(compareByDescending<Transaction> { it.timestamp }.thenBy { it.id })
+
+    override suspend fun getRefundCandidates(
+        refundId: String,
+        amount: Long,
+        from: Long,
+        to: Long,
+    ): List<Transaction> =
+        stored.values
+            .filter { it.type == TransactionType.EXPENSE && it.deletedAt == null && it.id != refundId }
+            .filter { it.timestamp in from..to }
+            .filter { spend ->
+                val refunded =
+                    stored.values
+                        .filter {
+                            it.id != refundId &&
+                                it.liveRefundOf(
+                                    spend.id,
+                                )
+                        }.sumOf { it.amount }
+                spend.amount - refunded >= amount
+            }.sortedWith(compareByDescending<Transaction> { it.timestamp }.thenBy { it.id })
+
+    override suspend fun syncLinkedRefunds(
+        originalId: String,
+        categoryId: String?,
+        isExcludedFromAnalytics: Boolean,
+        now: Long,
+    ) {
+        failWrite?.let { throw it }
+        writes++
+        stored.values.filter { it.liveRefundOf(originalId) }.forEach {
+            stored[it.id] =
+                it.copy(categoryId = categoryId, isExcludedFromAnalytics = isExcludedFromAnalytics, updatedAt = now)
+        }
+    }
+
+    private fun Transaction.liveRefundOf(originalId: String) =
+        type == TransactionType.REFUND && deletedAt == null && refundForTransactionId == originalId
 }

@@ -59,4 +59,6 @@ fun openBooking(
 
 /** The bar shows when the screen under any editor sheet is a tab. */
 fun isTabBarVisible(backStack: List<NavKey>): Boolean =
-    backStack.lastOrNull { it !is EditTransaction && it !is AddTransaction && it !is EditBudget } in TopLevelTabs
+    backStack.lastOrNull {
+        it !is EditTransaction && it !is AddTransaction && it !is RecordRefund && it !is EditBudget
+    } in TopLevelTabs

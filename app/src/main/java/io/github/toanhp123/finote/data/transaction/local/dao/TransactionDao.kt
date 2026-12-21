@@ -91,10 +91,14 @@ interface TransactionDao {
     @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE deletedAt IS NULL)")
     fun observeHasLive(): Flow<Boolean>
 
-    /** Live income and expense rows booked from a notification that have no category yet. */
+    /**
+     * Live income, expense and unlinked refund rows booked from a notification that have no category yet. A linked
+     * refund is left out: it follows its original's category.
+     */
     @Query(
         "SELECT * FROM transactions WHERE deletedAt IS NULL AND categoryId IS NULL " +
-            "AND notificationLogId IS NOT NULL AND type IN ('EXPENSE', 'INCOME')",
+            "AND notificationLogId IS NOT NULL AND type IN ('EXPENSE', 'INCOME', 'REFUND') " +
+            "AND (type != 'REFUND' OR refundForTransactionId IS NULL)",
     )
     suspend fun getUncategorizedFromNotifications(): List<TransactionEntity>
 
@@ -122,4 +126,51 @@ interface TransactionDao {
             "AND type = :type AND categoryId IS NOT NULL ORDER BY createdAt DESC, id DESC LIMIT 1",
     )
     suspend fun getLastManualCategoryId(type: TransactionType): String?
+
+    /** Live REFUND rows linked to [originalId], newest first. */
+    @Query(
+        "SELECT * FROM transactions WHERE refundForTransactionId = :originalId AND type = 'REFUND' " +
+            "AND deletedAt IS NULL ORDER BY timestamp DESC, id",
+    )
+    suspend fun getLinkedRefunds(originalId: String): List<TransactionEntity>
+
+    /**
+     * Live spends in [[from], [to]] that still have [amount] of room: their amount minus the live refunds
+     * linked to them, ignoring the row [refundId] (the refund being edited counts as free room).
+     */
+    @Query(
+        "SELECT t.* FROM transactions t WHERE t.type = 'EXPENSE' AND t.deletedAt IS NULL AND t.id != :refundId " +
+            "AND t.timestamp BETWEEN :from AND :to " +
+            "AND t.amount - COALESCE((SELECT SUM(r.amount) FROM transactions r " +
+            "WHERE r.refundForTransactionId = t.id AND r.type = 'REFUND' AND r.deletedAt IS NULL " +
+            "AND r.id != :refundId), 0) >= :amount ORDER BY t.timestamp DESC, t.id",
+    )
+    suspend fun getRefundCandidates(
+        refundId: String,
+        amount: Long,
+        from: Long,
+        to: Long,
+    ): List<TransactionEntity>
+
+    /** Sets category and analytics flag on the live refunds linked to [originalId]. No money moves. */
+    @Query(
+        "UPDATE transactions SET categoryId = :categoryId, excludeFromAnalytics = :isExcludedFromAnalytics, " +
+            "updatedAt = :now WHERE refundForTransactionId = :originalId AND type = 'REFUND' AND deletedAt IS NULL",
+    )
+    suspend fun syncLinkedRefunds(
+        originalId: String,
+        categoryId: String?,
+        isExcludedFromAnalytics: Boolean,
+        now: Long,
+    )
+
+    /** Bulk keyword apply: sets the category of live linked refunds, keeps `updatedAt` (a guess, not an edit). */
+    @Query(
+        "UPDATE transactions SET categoryId = :categoryId " +
+            "WHERE refundForTransactionId = :originalId AND type = 'REFUND' AND deletedAt IS NULL",
+    )
+    suspend fun setLinkedRefundCategory(
+        originalId: String,
+        categoryId: String,
+    )
 }

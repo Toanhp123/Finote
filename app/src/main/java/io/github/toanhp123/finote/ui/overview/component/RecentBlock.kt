@@ -12,6 +12,7 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
@@ -89,6 +90,10 @@ private fun RecentRow(
                 stringResource(R.string.transactions_deleted_account),
                 pendingLabel = stringResource(R.string.reimbursement_pending),
                 settledLabel = stringResource(R.string.reimbursement_settled),
+                refundLabel =
+                    stringResource(
+                        R.string.refund_label,
+                    ).takeIf { transaction.type == TransactionType.REFUND },
                 excludedLabel = stringResource(R.string.transactions_not_in_reports),
             ),
         amount = transaction.amount,

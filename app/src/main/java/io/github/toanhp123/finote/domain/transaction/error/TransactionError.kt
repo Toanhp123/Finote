@@ -30,4 +30,21 @@ sealed interface TransactionError {
 
     /** The balance math left the `Long` range. Nothing was written. */
     data object AmountOverflow : TransactionError
+
+    /** A refund link on a row that is not a refund, or a link target that is not a live expense. */
+    data object InvalidRefundLink : TransactionError
+
+    /** The refund is bigger than what is left of its original; [room] is that rest, in VND. */
+    data class RefundExceedsOriginal(
+        val room: Long,
+    ) : TransactionError {
+        // The amount must not reach a log or crash report.
+        override fun toString() = "RefundExceedsOriginal"
+    }
+
+    /** A spend was lowered below the sum of its live refunds. */
+    data object RefundsExceedAmount : TransactionError
+
+    /** A spend that has live refunds cannot change type. */
+    data object SpendHasRefunds : TransactionError
 }

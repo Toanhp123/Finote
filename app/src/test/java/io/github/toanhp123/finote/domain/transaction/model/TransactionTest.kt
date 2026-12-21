@@ -37,4 +37,16 @@ class TransactionTest {
     fun `soft-deleted row with a pair link builds`() {
         assertEquals("t", expense.copy(deletedAt = 1, pairedIntoId = "t").pairedIntoId)
     }
+
+    @Test
+    fun `refund link on a non refund throws`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            tx(TransactionType.INCOME, 1).copy(refundForTransactionId = "x")
+        }
+    }
+
+    @Test
+    fun `refund with a link builds`() {
+        assertEquals("x", tx(TransactionType.REFUND, 1).copy(refundForTransactionId = "x").refundForTransactionId)
+    }
 }

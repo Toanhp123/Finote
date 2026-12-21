@@ -7,6 +7,7 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
 import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.service.TransactionRules
+import io.github.toanhp123.finote.domain.transaction.service.manualTimestamp
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -49,7 +50,7 @@ class AddManualTransactionUseCase
                     adjustmentDirection = null,
                     accountId = accountId,
                     toAccountId = toAccountId,
-                    timestamp = timestampOf(date),
+                    timestamp = manualTimestamp(date, clock),
                     deletedAt = null,
                     createdAt = 0,
                     updatedAt = 0,
@@ -59,20 +60,5 @@ class AddManualTransactionUseCase
                 ),
                 tagIds,
             )
-        }
-
-        private fun timestampOf(date: LocalDate): Long =
-            if (date == LocalDate.now(clock)) {
-                clock.millis()
-            } else {
-                date
-                    .atTime(NOON, 0)
-                    .atZone(clock.zone)
-                    .toInstant()
-                    .toEpochMilli()
-            }
-
-        private companion object {
-            const val NOON = 12
         }
     }

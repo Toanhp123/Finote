@@ -2,6 +2,9 @@ package io.github.toanhp123.finote.domain.notification.model
 
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 
+/** The types an inbox item books; a refund is booked unlinked (no original). */
+val BOOKABLE_TYPES = setOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND)
+
 /**
  * What the user entered to book inbox item [itemId] (the id of its representative log). [logIds] are the logs the
  * user saw in the item (`FailedInboxItem.logIds`); the booking is refused when any of them was handled meanwhile.
@@ -24,9 +27,7 @@ data class InboxBooking(
 ) {
     init {
         require(itemId in logIds) { "the item's own log is one of its logs" }
-        require(type == TransactionType.EXPENSE || type == TransactionType.INCOME) {
-            "an inbox item books a spend or income"
-        }
+        require(type in BOOKABLE_TYPES) { "an inbox item books a spend, income or refund" }
     }
 
     // Amount, account and note stay out of logs and crash reports.

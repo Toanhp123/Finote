@@ -154,11 +154,19 @@ class KeywordMatcherTest {
     }
 
     @Test
-    fun `transfer, adjustment and refund get no match`() {
+    fun `transfer and adjustment get no match`() {
         val r = rule("grab")
-        listOf(TransactionType.TRANSFER, TransactionType.ADJUSTMENT, TransactionType.REFUND).forEach {
+        listOf(TransactionType.TRANSFER, TransactionType.ADJUSTMENT).forEach {
             assertNull(classifyRow("grab", r, type = it))
         }
+    }
+
+    @Test
+    fun `refund gets an expense category`() {
+        val expense = rule("grab", categoryId = "food")
+        val income = rule("grab", categoryId = "salary")
+        assertEquals("food", classifyRow("grab", expense, income, type = TransactionType.REFUND)?.categoryId)
+        assertNull(classifyRow("grab", income, type = TransactionType.REFUND))
     }
 
     @Test

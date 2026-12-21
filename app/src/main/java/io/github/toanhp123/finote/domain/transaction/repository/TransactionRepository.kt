@@ -70,4 +70,29 @@ interface TransactionRepository {
         id: String,
         deletedAt: Long,
     )
+
+    /** Live REFUND rows linked to [originalId], newest first. */
+    suspend fun getLinkedRefunds(originalId: String): List<Transaction>
+
+    /**
+     * Live spends with `timestamp` in [[from], [to]] that have at least [amount] of room left, newest first.
+     * The refund [refundId] is not counted against a spend's room and is never its own candidate.
+     */
+    suspend fun getRefundCandidates(
+        refundId: String,
+        amount: Long,
+        from: Long,
+        to: Long,
+    ): List<Transaction>
+
+    /**
+     * Sets [categoryId] and [isExcludedFromAnalytics] on the live refunds linked to [originalId]. Call it inside
+     * the caller's write transaction. No balance moves, so no rebuild.
+     */
+    suspend fun syncLinkedRefunds(
+        originalId: String,
+        categoryId: String?,
+        isExcludedFromAnalytics: Boolean,
+        now: Long,
+    )
 }

@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
+import io.github.toanhp123.finote.domain.transaction.service.RefundRules
 import io.github.toanhp123.finote.domain.transaction.service.TransactionRules
 import java.time.Clock
 import java.time.Instant
@@ -28,6 +29,8 @@ class UpdateTransactionUseCase
          * Applies [edit] to a live, non-adjustment row. Read, copy, check and write share one transaction.
          * Keeps `id`, `source`, `notificationLogId`, `merchantName`, `createdAt` and `adjustmentDirection`.
          * The accounts the row leaves and the accounts it moves to must both be usable.
+         * A refund keeps its link, or gets the original's category and flag when linked; a spend's category and
+         * flag are copied to its linked refunds.
          */
         suspend operator fun invoke(
             id: String,
@@ -46,19 +49,116 @@ class UpdateTransactionUseCase
                     }
 
                     else -> {
-                        replace(existing, withEdit(existing, edit), edit.tagIds)
+                        refine(existing, edit)
                     }
                 }
             }
 
+        /** Refund rules around the edit: type change, spend edit, link and follow; then the usual check and write. */
+        private suspend fun refine(
+            existing: Transaction,
+            edit: TransactionEdit,
+        ): Outcome<Unit, TransactionError> {
+            val fields = edit.fields
+            val linked =
+                if (existing.type ==
+                    TransactionType.EXPENSE
+                ) {
+                    repository.getLinkedRefunds(existing.id)
+                } else {
+                    null
+                }
+            return try {
+                val error =
+                    when {
+                        !isTypeChangeAllowed(existing.type, fields.type) -> TransactionError.UnsupportedType
+                        linked == null -> null
+                        else -> RefundRules.checkSpendEdit(fields.amount, fields.type, linked)
+                    }
+                if (error != null) {
+                    Outcome.Err(error)
+                } else {
+                    when (val refund = resolveRefund(existing, edit)) {
+                        is Outcome.Err -> refund
+                        is Outcome.Ok -> replace(existing, withEdit(existing, edit, refund.value), edit.tagIds)
+                    }
+                }
+            } catch (_: ArithmeticException) {
+                Outcome.Err(TransactionError.AmountOverflow)
+            }
+        }
+
+        /** Same type, or none of the two is a refund, or the refund trades with income. */
+        private fun isTypeChangeAllowed(
+            from: TransactionType,
+            to: TransactionType,
+        ) = from == to || TransactionType.REFUND !in setOf(from, to) || setOf(from, to) == INCOME_REFUND
+
+        /** The category, analytics flag and refund link the row ends up with. */
+        private class RefundState(
+            val categoryId: String?,
+            val isExcludedFromAnalytics: Boolean,
+            val refundForTransactionId: String?,
+        )
+
+        private suspend fun resolveRefund(
+            existing: Transaction,
+            edit: TransactionEdit,
+        ): Outcome<RefundState, TransactionError> {
+            val fields = edit.fields
+            val link = fields.refundForTransactionId
+            val target = link?.let { repository.getTransaction(it) }
+            val error =
+                if (fields.type == TransactionType.REFUND && link != null && !isOrphanKept(existing, link, target)) {
+                    RefundRules.checkLink(fields.amount, target, repository.getLinkedRefunds(link), existing.id)
+                } else {
+                    null
+                }
+            return when {
+                error != null -> {
+                    Outcome.Err(error)
+                }
+
+                // A refund leaves the refund world: its expense category means nothing on an income.
+                existing.type == TransactionType.REFUND && fields.type == TransactionType.INCOME -> {
+                    Outcome.Ok(RefundState(null, false, null))
+                }
+
+                fields.type != TransactionType.REFUND -> {
+                    val isExcluded = fields.type == TransactionType.EXPENSE && edit.isExcludedFromAnalytics
+                    Outcome.Ok(RefundState(fields.categoryId, isExcluded, null))
+                }
+
+                link == null -> {
+                    Outcome.Ok(RefundState(fields.categoryId, false, null))
+                }
+
+                isOrphanKept(existing, link, target) -> {
+                    Outcome.Ok(RefundState(fields.categoryId, existing.isExcludedFromAnalytics, link))
+                }
+
+                // checkLink passed, so the target is a live expense; it decides category and flag.
+                else -> {
+                    Outcome.Ok(RefundState(target?.categoryId, target?.isExcludedFromAnalytics == true, link))
+                }
+            }
+        }
+
+        /** The refund already names [link] and that original is gone: keep the link as it is, no cap, no follow. */
+        private fun isOrphanKept(
+            existing: Transaction,
+            link: String,
+            target: Transaction?,
+        ) = link == existing.refundForTransactionId && RefundRules.originalOf(existing, target) == null
+
         private fun withEdit(
             existing: Transaction,
             edit: TransactionEdit,
+            refund: RefundState,
         ): Transaction {
             val fields = edit.fields
             val old = Instant.ofEpochMilli(existing.timestamp).atZone(clock.zone)
             val isSameDate = edit.date == old.toLocalDate()
-            val isExpense = fields.type == TransactionType.EXPENSE
             val isSameReceiver =
                 isSameDate && fields.accountId == existing.accountId && fields.toAccountId == existing.toAccountId
             return existing.copy(
@@ -67,10 +167,12 @@ class UpdateTransactionUseCase
                 type = fields.type,
                 accountId = fields.accountId,
                 toAccountId = fields.toAccountId,
-                categoryId = fields.categoryId,
+                categoryId = refund.categoryId,
                 note = edit.note.trim(),
-                isExcludedFromAnalytics = isExpense && edit.isExcludedFromAnalytics,
-                reimbursementStatus = if (isExpense) edit.reimbursementStatus else ReimbursementStatus.NONE,
+                isExcludedFromAnalytics = refund.isExcludedFromAnalytics,
+                reimbursementStatus =
+                    if (fields.type == TransactionType.EXPENSE) edit.reimbursementStatus else ReimbursementStatus.NONE,
+                refundForTransactionId = refund.refundForTransactionId,
                 timestamp = if (isSameDate) existing.timestamp else movedTimestamp(old.toLocalTime(), edit.date),
                 // The bank printed this balance for the old account and day only.
                 postBalance = existing.postBalance.takeIf { isSameDate && fields.accountId == existing.accountId },
@@ -114,11 +216,30 @@ class UpdateTransactionUseCase
             } else {
                 try {
                     repository.update(updated)
+                    if (isSpendFollowedByRefunds(existing, updated)) {
+                        repository.syncLinkedRefunds(
+                            updated.id,
+                            updated.categoryId,
+                            updated.isExcludedFromAnalytics,
+                            updated.updatedAt,
+                        )
+                    }
                     tagIds?.let { tags.replaceTransactionTags(updated.id, it) }
                     Outcome.Ok(Unit)
                 } catch (_: ArithmeticException) {
                     Outcome.Err(TransactionError.AmountOverflow)
                 }
             }
+        }
+
+        private fun isSpendFollowedByRefunds(
+            before: Transaction,
+            after: Transaction,
+        ) = before.type == TransactionType.EXPENSE &&
+            after.type == TransactionType.EXPENSE &&
+            (before.categoryId != after.categoryId || before.isExcludedFromAnalytics != after.isExcludedFromAnalytics)
+
+        private companion object {
+            val INCOME_REFUND = setOf(TransactionType.INCOME, TransactionType.REFUND)
         }
     }

@@ -31,8 +31,8 @@ fun moneyKindOf(transaction: Transaction): MoneyKind =
 /**
  * [accountName] resolves an id to a display name, null when the account is gone. A reimbursement status adds its
  * label ([pendingLabel], [settledLabel]) after the accounts and before the note. [autoPairedLabel], when not null,
- * sits right after the accounts. [excludedLabel] follows it for a row left out of reports, unless a reimbursement
- * label is shown, because that label already says why.
+ * sits right after the accounts, then [refundLabel] (the caller passes it for a refund row). [excludedLabel] follows
+ * for a row left out of reports, unless a reimbursement label is shown, because that label already says why.
  * An expense, income or refund with a merchant name shows it in place of the note.
  */
 @Suppress("LongParameterList") // why: one label per row state, all from strings.xml; a holder type would only hide them
@@ -43,6 +43,7 @@ fun rowSubtitle(
     pendingLabel: String,
     settledLabel: String,
     autoPairedLabel: String? = null,
+    refundLabel: String? = null,
     excludedLabel: String? = null,
 ): String {
     fun name(id: String) = accountName(id) ?: deletedLabel
@@ -65,6 +66,7 @@ fun rowSubtitle(
     return listOfNotNull(
         accounts,
         autoPairedLabel,
+        refundLabel,
         excludedLabel.takeIf { isOutOfReports },
         label,
         merchant ?: transaction.note.takeIf { it.isNotBlank() },

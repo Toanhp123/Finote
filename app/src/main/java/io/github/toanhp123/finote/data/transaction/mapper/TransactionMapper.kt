@@ -27,6 +27,7 @@ fun TransactionEntity.toDomain(): Transaction =
         toPostBalance = toPostBalance,
         toTimestamp = toTimestamp,
         pairedIntoId = pairedIntoId,
+        refundForTransactionId = refundForTransactionId,
     )
 
 fun Transaction.toEntity(): TransactionEntity =
@@ -53,4 +54,5 @@ fun Transaction.toEntity(): TransactionEntity =
         toPostBalance = toPostBalance,
         toTimestamp = toTimestamp,
         pairedIntoId = pairedIntoId,
+        refundForTransactionId = refundForTransactionId,
     )

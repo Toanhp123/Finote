@@ -8,4 +8,6 @@ data class TransactionFields(
     val accountId: String,
     val toAccountId: String?,
     val categoryId: String?,
+    /** Refund only: the spend it belongs to. */
+    val refundForTransactionId: String? = null,
 )

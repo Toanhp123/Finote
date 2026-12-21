@@ -26,11 +26,12 @@ interface KeywordRuleRepository {
         now: Long,
     )
 
-    /** Live income and expense rows booked from a notification that have no category yet. */
+    /** Live income, expense and unlinked refund rows booked from a notification that have no category yet. */
     suspend fun getUncategorizedNotificationRows(): List<Transaction>
 
     /**
      * Gives each row (by id) the category and merchant name of its match. A null name keeps the stored one.
+     * The live refunds linked to a row take the same category.
      * Leaves `updatedAt` alone: this is the app's own guess, not an edit by the user.
      */
     suspend fun setCategory(rows: List<Pair<String, RuleMatch>>)

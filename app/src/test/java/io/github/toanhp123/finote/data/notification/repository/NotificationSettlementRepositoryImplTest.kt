@@ -12,6 +12,7 @@ import io.github.toanhp123.finote.data.database.transaction
 import io.github.toanhp123.finote.data.notification.mapper.toDomain
 import io.github.toanhp123.finote.data.notification.mapper.toEntity
 import io.github.toanhp123.finote.data.notification.parserRuleEntity
+import io.github.toanhp123.finote.data.notification.seed.SystemParserRules
 import io.github.toanhp123.finote.data.transaction.mapper.toDomain
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
@@ -25,8 +26,10 @@ import io.github.toanhp123.finote.domain.notification.error.SettlementError
 import io.github.toanhp123.finote.domain.notification.model.AccountTarget
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.domain.notification.model.NotificationStatus
+import io.github.toanhp123.finote.domain.notification.model.ParseResult
 import io.github.toanhp123.finote.domain.notification.model.ParsedFields
 import io.github.toanhp123.finote.domain.notification.model.SettlementDecision
+import io.github.toanhp123.finote.domain.notification.service.parseNotification
 import io.github.toanhp123.finote.domain.notification.service.planSettlement
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.notification.usecase.SettlePendingLogsUseCase
@@ -200,6 +203,31 @@ class NotificationSettlementRepositoryImplTest {
             val tx = dbRule.db.transactionDao().getById("tx-1")!!
             assertEquals("sys_food_coffee", tx.categoryId)
             assertEquals("Coffee House", tx.merchantName)
+        }
+
+    @Test
+    fun `vcb card refund notification books an unlinked refund with a keyword category`() =
+        runTest {
+            val text =
+                "Thẻ VCB Visa Debit 412975...9876 hoàn tiền +150,000 VND từ SHOPEE lúc 06/11/2026 16:00:00. " +
+                    "Số dư khả dụng: 8,000,000 VND."
+            val vcbRules = SystemParserRules.filter { it.packageName == "com.VCB" }
+            val parsed = parseNotification("VCB Digibank", text, vcbRules.mapNotNull { it.toDomain() })
+            val fields = (parsed as ParseResult.Parsed).fields
+            dbRule.db.parserRuleDao().insert(vcbRules.single { it.id == "vcb_card_v1" })
+            seed(dueLog("b1", 40, TransactionType.REFUND, null, "vcb_card_v1", "com.VCB").copy(parsed = fields))
+            addRule("shopee", "sys_shopping_household")
+
+            assertFalse(runSettlement())
+
+            val tx = liveRows().single()
+            assertEquals(TransactionType.REFUND, tx.type)
+            assertNull(tx.refundForTransactionId)
+            assertEquals("sys_shopping_household", tx.categoryId)
+            assertEquals(150_000L, tx.amount)
+            val acc = onlyAccount()
+            assertEquals(8_000_000L, acc.currentBalance)
+            assertEquals(7_850_000L, acc.initialBalance)
         }
 
     @Test

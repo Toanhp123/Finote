@@ -41,7 +41,9 @@ private fun applyRule(
     fun group(name: String): String? =
         if (name in names) runCatching { match.groups[name]?.value }.getOrNull() else null
 
-    val type = resolveType(group("sign"), rule.fallbackTransactionType)
+    val signed = resolveType(group("sign"), rule.fallbackTransactionType)
+    // A refund word turns only a credit into a refund; a debit with the word stays an expense.
+    val type = if (signed == TransactionType.INCOME && group("refund") != null) TransactionType.REFUND else signed
     val amount = group("amount")?.let(::parseMoney)?.takeIf { it > 0 }
     return if (type == null || amount == null) {
         null

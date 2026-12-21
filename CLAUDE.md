@@ -92,7 +92,7 @@ Reply to the user in Vietnamese. Write code, identifiers, comments, and commit m
 - Any change to a balance or to `AccountBalanceSnapshot` must run inside one `@Transaction`.
 
 ## Notification parsing
-- Bank regexes use named groups: `(?<amount>…)`, `(?<sign>…)`, `(?<mask>…)`, `(?<balance>…)`, `(?<merchant>…)`, `(?<note>…)`, `(?<time>…)`.
+- Bank regexes use named groups: `(?<amount>…)`, `(?<sign>…)`, `(?<mask>…)`, `(?<balance>…)`, `(?<merchant>…)`, `(?<note>…)`, `(?<time>…)`, `(?<refund>…)` (marks refund wording; an `INCOME` match becomes `REFUND`).
 - A remote JSON OTA rule must never overwrite a rule with `isUserCustom = true`.
 
 ## Privacy

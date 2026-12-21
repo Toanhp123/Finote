@@ -67,6 +67,11 @@ private fun TransactionListReimbursementPreview() = Frame(populated(withReimburs
 @Composable
 private fun TransactionListExcludedPreview() = Frame(populated(withExcluded = true))
 
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Composable
+private fun TransactionListRefundPreview() = Frame(populated(withRefund = true))
+
 // The transfer seen from its destination account: no fee line.
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
@@ -180,6 +185,7 @@ private fun pendingMode(all: TransactionListState): TransactionListState {
 private fun populated(
     withReimbursement: Boolean = false,
     withExcluded: Boolean = false,
+    withRefund: Boolean = false,
 ): TransactionListState {
     val yesterday = TODAY.minusDays(1)
     val older = LocalDate.of(2026, 10, 29)
@@ -226,11 +232,19 @@ private fun populated(
         } else {
             emptyList()
         }
+    val refund =
+        if (withRefund) {
+            listOf(
+                row("t9", TransactionType.REFUND, 45_000, at(TODAY, 10), category = "sys_food_coffee", note = "Latte"),
+            )
+        } else {
+            emptyList()
+        }
     return TransactionListState(
         isLoading = false,
         today = TODAY,
         accounts = listOf(cash, bank),
-        days = groupByDay(rows + excluded, zone, null),
+        days = groupByDay(rows + excluded + refund, zone, null),
         accountsById = listOf(cash, bank, momo).associateBy { it.id },
         categoriesById = categories.associateBy { it.id },
     )

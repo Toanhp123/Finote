@@ -146,7 +146,13 @@ private fun CategorySelector(
     SelectorRow(
         label = stringResource(R.string.cash_entry_category),
         text = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(R.string.cash_entry_no_category),
-        onClick = { onIntent(CashEntryIntent.PageOpened(CashEntryPage.CATEGORY)) },
+        // A refund of a spend takes the spend's category: the link or the refund mode owns it.
+        onClick =
+            if (state.isRefundMode || state.refundLink != null) {
+                null
+            } else {
+                { onIntent(CashEntryIntent.PageOpened(CashEntryPage.CATEGORY)) }
+            },
         modifier = modifier,
         icon = category?.let { iconRes(it.icon) },
         colorArgb = category?.color ?: 0,
@@ -234,7 +240,8 @@ private fun dateLabel(
 private fun SelectorRow(
     label: String,
     text: String,
-    onClick: () -> Unit,
+    // Null makes the cell read-only: it keeps its look but opens nothing.
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     icon: Int? = null,
     colorArgb: Int = 0,
@@ -249,7 +256,7 @@ private fun SelectorRow(
             modifier
                 .heightIn(min = FinoteTheme.sizes.touchTarget)
                 .fieldSurface()
-                .clickable(role = Role.Button, onClick = onClick)
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .clearAndSetSemantics { contentDescription = description }
                 .padding(horizontal = FinoteTheme.spacing.md, vertical = FinoteTheme.spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),

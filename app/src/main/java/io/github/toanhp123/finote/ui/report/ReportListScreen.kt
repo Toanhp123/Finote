@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
@@ -252,6 +253,10 @@ private fun ReportRowItem(
                 stringResource(R.string.transactions_deleted_account),
                 pendingLabel = stringResource(R.string.reimbursement_pending),
                 settledLabel = stringResource(R.string.reimbursement_settled),
+                refundLabel =
+                    stringResource(
+                        R.string.refund_label,
+                    ).takeIf { transaction.type == TransactionType.REFUND },
             ),
         amount = amount,
         kind = kind,

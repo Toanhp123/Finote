@@ -33,11 +33,15 @@ import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUs
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.GetLastManualChoicesUseCase
+import io.github.toanhp123.finote.domain.transaction.usecase.GetLinkedRefundsUseCase
+import io.github.toanhp123.finote.domain.transaction.usecase.GetRefundCandidatesUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.GetTransactionUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.IsAutoPairedUseCase
+import io.github.toanhp123.finote.domain.transaction.usecase.RecordRefundUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.UnpairTransferUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.UpdateTransactionUseCase
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryStartReader
+import io.github.toanhp123.finote.ui.cashentry.logic.RefundActions
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferActions
 import java.time.Clock
 
@@ -56,9 +60,10 @@ internal fun cashEntryViewModel(
     rules: KeywordRuleRepository = FakeKeywordRuleRepository(),
     tags: TagRepository = FakeTagRepository(),
     startType: TransactionType? = null,
+    refundOriginalId: String? = null,
 ): CashEntryViewModel =
     CashEntryFakes(accounts, categories, transactions, pairs, FakeFailedInboxRepository(), rules, tags)
-        .viewModel(transactionId, null, startType, clock)
+        .viewModel(transactionId, null, startType, clock, refundOriginalId)
 
 /** A [CashEntryViewModel] in from-log mode: it books inbox item [inboxItemId] of [inbox]. */
 @Suppress("LongParameterList") // why: one fake per repository the view model reads; tests pass only the ones they set
@@ -81,7 +86,7 @@ internal fun fromLogViewModel(
         inbox,
         rules,
         tags,
-    ).viewModel(null, inboxItemId, startType, clock)
+    ).viewModel(null, inboxItemId, startType, clock, null)
 
 @Suppress("LongParameterList") // why: one fake per repository the view model reads, as in the builders above
 private class CashEntryFakes(
@@ -98,6 +103,7 @@ private class CashEntryFakes(
         inboxItemId: String?,
         startType: TransactionType?,
         clock: Clock,
+        refundOriginalId: String?,
     ): CashEntryViewModel {
         val runner = FakeTransactionRunner()
         val add = AddTransactionUseCase(transactions, tags, runner, clock)
@@ -105,6 +111,7 @@ private class CashEntryFakes(
             transactionId,
             inboxItemId,
             startType,
+            refundOriginalId,
             ObserveUsableAccountsUseCase(ObserveAccountsUseCase(accounts)),
             ObserveCategoriesUseCase(categories),
             ObserveTagsUseCase(tags),
@@ -116,6 +123,7 @@ private class CashEntryFakes(
                 GetInboxItemUseCase(inbox),
                 GetInboxPrefillUseCase(inbox, accounts, rules, categories),
                 GetTransactionTagIdsUseCase(tags),
+                GetLinkedRefundsUseCase(transactions),
             ),
             AddManualTransactionUseCase(add, clock),
             UpdateTransactionUseCase(transactions, tags, runner, clock),
@@ -129,6 +137,11 @@ private class CashEntryFakes(
                 FindRenamingRuleUseCase(rules, categories),
                 CountRuleMatchesUseCase(rules, categories),
                 ApplyRuleToPastUseCase(rules, categories, runner),
+            ),
+            RefundActions(
+                GetRefundCandidatesUseCase(transactions),
+                RecordRefundUseCase(runner, transactions, add, clock),
+                clock,
             ),
             clock,
             isDebuggable = true,

@@ -2,9 +2,11 @@ package io.github.toanhp123.finote.ui.cashentry.logic
 
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.domain.notification.model.BOOKABLE_TYPES
 import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 import io.github.toanhp123.finote.domain.notification.model.InboxBooking
 import io.github.toanhp123.finote.domain.notification.model.InboxPrefill
+import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
@@ -43,6 +45,36 @@ internal fun CashEntryState.filledFrom(
         isToday = date == LocalDate.now(clock),
         reimbursement = row.reimbursementChoice(),
     )
+}
+
+/**
+ * Edit mode, first lists: the form of [CashEntryStart.row] with the live lists, its tags and its refund data. Null when
+ * the row cannot be edited (gone, an adjustment, or its account is not usable), so the sheet closes.
+ */
+internal fun CashEntryState.filledForEdit(
+    start: CashEntryStart,
+    accountList: List<Account>,
+    categoryList: List<Category>,
+    allTags: List<Tag>,
+    clock: Clock,
+): CashEntryState? {
+    val row = start.row
+    if (row == null || row.type == TransactionType.ADJUSTMENT ||
+        accountList.none { it.id == row.accountId }
+    ) {
+        return null
+    }
+    val category =
+        CashEntryDefaults.pickCategory(
+            categoryList,
+            row.categoryId,
+            row.type.toCategoryType(),
+            row.categoryId,
+        )
+    return filledFrom(row, accountList, categoryList.offeredFor(row.type, row.categoryId), category, clock)
+        .copy(isAutoPaired = start.isAutoPaired, keptCategoryId = row.categoryId)
+        .withRowTags(start.tagIds, allTags)
+        .withStoredRefundData(row, start, categoryList)
 }
 
 /** The inbox [item] a from-log sheet books and the [prefill] made of it. */
@@ -117,7 +149,7 @@ internal fun CashEntryState.toInboxBooking(
 ): InboxBooking? {
     val amount = (result as? AmountResult.Ok)?.amount
     val accountId = selectedAccountId
-    val isBookable = isSaveEnabled && (type == TransactionType.EXPENSE || type == TransactionType.INCOME)
+    val isBookable = isSaveEnabled && type in BOOKABLE_TYPES
     if (!isBookable || amount == null || accountId == null) return null
     return InboxBooking(
         itemId = source.item.id,

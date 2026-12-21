@@ -23,9 +23,12 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.component.AccountList
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.CashEntrySaveButton
@@ -33,6 +36,8 @@ import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.DestinationPage
 import io.github.toanhp123.finote.ui.cashentry.component.KeypadPage
 import io.github.toanhp123.finote.ui.cashentry.component.PickerPage
+import io.github.toanhp123.finote.ui.cashentry.component.RefundListPage
+import io.github.toanhp123.finote.ui.cashentry.component.RefundPickerPage
 import io.github.toanhp123.finote.ui.cashentry.component.RuleOfferPage
 import io.github.toanhp123.finote.ui.cashentry.component.TagDraftDialog
 import io.github.toanhp123.finote.ui.cashentry.component.TagsPage
@@ -41,10 +46,12 @@ import io.github.toanhp123.finote.ui.cashentry.component.UnpairConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.isSavePinned
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryList
+import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.BulkApplyDialog
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteCalendar
+import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 private const val FALLBACK_HEIGHT_FRACTION = 0.6f
@@ -55,6 +62,7 @@ fun CashEntryRoute(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onShowStaleNotice: () -> Unit = {},
+    onOpenEditor: (NavKey) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -67,6 +75,7 @@ fun CashEntryRoute(
         when (it) {
             CashEntryEffect.Close -> onClose()
             CashEntryEffect.ShowAlreadyHandled -> onShowStaleNotice()
+            is CashEntryEffect.OpenEditor -> onOpenEditor(it.key)
         }
     }
     // Saved as px: the sub-pages keep the height of the keypad page plus its pinned Save, which they do not show.
@@ -179,7 +188,11 @@ fun CashEntryScreen(
             // The footer brings Save back in the first frame of the way back: the leaving page gives its room up then.
             val isLeaving = transition.targetState == EnterExitState.PostExit
             val pageHeight = with(density) { (baseHeightPx + if (isLeaving) 0 else roomPx).toDp() }
-            PickerPage(title = pageTitle(page), onBack = onPageClose, modifier = Modifier.height(pageHeight)) {
+            PickerPage(
+                title = pageTitle(page, state.refundedTotal),
+                onBack = onPageClose,
+                modifier = Modifier.height(pageHeight),
+            ) {
                 PageContent(page = page, state = state, onIntent = onIntent, onPageClose = onPageClose)
             }
         }
@@ -250,9 +263,45 @@ private fun PageContent(
             )
         }
 
+        CashEntryPage.REFUND_PICKER, CashEntryPage.REFUND_LIST -> {
+            RefundPageContent(page, state, onIntent, breakout)
+        }
+
         CashEntryPage.KEYPAD -> {
             error("The keypad page is not a picker page")
         }
+    }
+}
+
+/** The original picker and the "Đã hoàn" list. Both break out of the side padding like the other pick lists. */
+@Composable
+private fun RefundPageContent(
+    page: CashEntryPage,
+    state: CashEntryState,
+    onIntent: (CashEntryIntent) -> Unit,
+    breakout: Dp,
+) {
+    val modifier = Modifier.escapeSidePadding(FinoteTheme.spacing.lg).fillMaxSize()
+    if (page == CashEntryPage.REFUND_PICKER) {
+        RefundPickerPage(
+            candidates = state.refundCandidates,
+            selectedId = state.refundLink?.id,
+            isNoneSelected = state.type == TransactionType.REFUND && state.refundLink == null,
+            onPick = { onIntent(CashEntryIntent.RefundOriginalPicked(it)) },
+            modifier = modifier,
+            indent = breakout,
+            endIndent = breakout,
+        )
+    } else {
+        RefundListPage(
+            refunds = state.linkedRefunds,
+            isEnabled = !state.isDirty && !state.isSaving,
+            openableAccountIds = state.accounts.mapTo(mutableSetOf()) { it.id },
+            onPick = { onIntent(CashEntryIntent.LinkedRefundClicked(it)) },
+            modifier = modifier,
+            indent = breakout,
+            endIndent = breakout,
+        )
     }
 }
 
@@ -286,8 +335,15 @@ private fun TextPickerPage(
 }
 
 @Composable
-private fun pageTitle(page: CashEntryPage): String =
-    stringResource(
+private fun pageTitle(
+    page: CashEntryPage,
+    refundedTotal: Long,
+): String {
+    // The title of the "Đã hoàn" page holds the amount, so it is a sentence with an argument.
+    if (page == CashEntryPage.REFUND_LIST) {
+        return stringResource(R.string.refund_refunded, moneyString(refundedTotal, MoneyKind.Neutral))
+    }
+    return stringResource(
         when (page) {
             CashEntryPage.ACCOUNT -> R.string.cash_entry_account
             CashEntryPage.DESTINATION -> R.string.cash_entry_to_account
@@ -296,6 +352,8 @@ private fun pageTitle(page: CashEntryPage): String =
             CashEntryPage.DATE -> R.string.cash_entry_date
             CashEntryPage.NOTE -> R.string.cash_entry_note
             CashEntryPage.TAGS -> R.string.tag_label
-            CashEntryPage.KEYPAD -> error("The keypad page has no title")
+            CashEntryPage.REFUND_PICKER -> R.string.refund_for
+            CashEntryPage.REFUND_LIST, CashEntryPage.KEYPAD -> error("The page has no fixed title")
         },
     )
+}

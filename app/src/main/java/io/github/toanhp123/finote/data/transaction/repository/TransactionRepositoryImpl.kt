@@ -124,6 +124,24 @@ class TransactionRepositoryImpl
             }
         }
 
+        override suspend fun getLinkedRefunds(originalId: String): List<Transaction> =
+            storage { transactions.getLinkedRefunds(originalId).map { it.toDomain() } }
+
+        override suspend fun getRefundCandidates(
+            refundId: String,
+            amount: Long,
+            from: Long,
+            to: Long,
+        ): List<Transaction> =
+            storage { transactions.getRefundCandidates(refundId, amount, from, to).map { it.toDomain() } }
+
+        override suspend fun syncLinkedRefunds(
+            originalId: String,
+            categoryId: String?,
+            isExcludedFromAnalytics: Boolean,
+            now: Long,
+        ) = storage { transactions.syncLinkedRefunds(originalId, categoryId, isExcludedFromAnalytics, now) }
+
         /** Inserts one ADJUSTMENT worth [delta] (signed) and rebuilds the account; null and no write when 0. */
         private suspend fun writeAdjustment(
             id: String,

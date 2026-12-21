@@ -229,7 +229,7 @@ private fun CashEntryVietnamesePreview() =
     )
 
 @Composable
-private fun SheetOverScrim(state: CashEntryState) {
+internal fun SheetOverScrim(state: CashEntryState) {
     FinoteTheme {
         Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background)) {
             FinoteBottomSheet(
@@ -247,7 +247,7 @@ private fun SheetOverScrim(state: CashEntryState) {
 }
 
 // A past date: "today" would read as the word "Today" only on that day and change the image.
-private fun keypadState() =
+internal fun keypadState() =
     CashEntryState(
         date = LocalDate.of(2025, 3, 3),
         isToday = false,
@@ -260,7 +260,7 @@ private fun keypadState() =
     )
 
 // Made-up notification text. No account yet, so the archived account is named under the empty field.
-private fun fromLogState() =
+internal fun fromLogState() =
     keypadState().copy(
         expression = "150000",
         result = AmountResult.Ok(150_000),
@@ -278,7 +278,7 @@ private val tags =
         Tag("tag$index", name, PreviewRedArgb, isArchived = index == 4, createdAt = 0, updatedAt = 0, deletedAt = null)
     }
 
-private val cash =
+internal val cash =
     Account(
         id = "sys_cash",
         name = "Cash",
@@ -298,9 +298,9 @@ private val cash =
         deletedAt = null,
     )
 
-private val bank = cash.copy(id = "acc_bank", name = "Bank", nameKey = null, icon = "payments", color = PreviewRedArgb)
+internal val bank = cash.copy(id = "acc_bank", name = "Bank", nameKey = null, icon = "payments", color = PreviewRedArgb)
 
-private val categories =
+internal val categories =
     listOf(
         category("sys_food", parentId = null, icon = "restaurant", sortOrder = 0),
         category("sys_food_groceries", parentId = "sys_food", icon = "restaurant", sortOrder = 1),

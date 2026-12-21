@@ -50,6 +50,10 @@ object TransactionRules {
                     TransactionError.InvalidAmount
                 }
 
+                refundForTransactionId != null && type != TransactionType.REFUND -> {
+                    TransactionError.InvalidRefundLink
+                }
+
                 type == TransactionType.ADJUSTMENT -> {
                     TransactionError.UnsupportedType
                 }
@@ -87,7 +91,7 @@ object TransactionRules {
     ): TransactionError? {
         val expected =
             when (transaction.type) {
-                TransactionType.EXPENSE -> CategoryType.EXPENSE
+                TransactionType.EXPENSE, TransactionType.REFUND -> CategoryType.EXPENSE
                 TransactionType.INCOME -> CategoryType.INCOME
                 else -> null
             }

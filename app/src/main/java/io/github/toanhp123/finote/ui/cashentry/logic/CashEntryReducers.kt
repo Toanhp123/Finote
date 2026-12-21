@@ -46,7 +46,10 @@ internal fun CashEntryState.withEditLists(
         categories = categoryList.offeredFor(type, keptCategoryId),
     )
 
-/** From-log mode, after the first fill: an account that left [accountList] leaves the field empty, so Save is off. */
+/**
+ * From-log and refund mode, after the first fill: an account that left [accountList] leaves the field empty, so Save
+ * is off. [CashEntryState.keptCategoryId] (refund mode only) stays offered.
+ */
 internal fun CashEntryState.withInboxLists(
     accountList: List<Account>,
     categoryList: List<Category>,
@@ -54,8 +57,8 @@ internal fun CashEntryState.withInboxLists(
     copy(
         accounts = accountList,
         selectedAccountId = selectedAccountId?.takeIf { id -> accountList.any { it.id == id } },
-        selectedCategoryIds = selectedCategoryIds.stillIn(categoryList),
-        categories = categoryList.offeredFor(type),
+        selectedCategoryIds = selectedCategoryIds.stillIn(categoryList, keptCategoryId),
+        categories = categoryList.offeredFor(type, keptCategoryId),
     )
 
 /**
@@ -70,9 +73,16 @@ internal fun CashEntryState.afterBooking(result: BookInboxResult): CashEntryStat
         is BookInboxResult.Refused -> copy(isSaving = false, saveError = CashEntrySaveError.GENERIC)
     }
 
-/** Only a refused account has its own text; any other use case error shows the generic one. */
+/** A refused account and the four refund refusals have their own text; any other error shows the generic one. */
 internal fun saveErrorOf(error: TransactionError?): CashEntrySaveError =
-    if (error == TransactionError.AccountUnusable) CashEntrySaveError.ACCOUNT_UNUSABLE else CashEntrySaveError.GENERIC
+    when (error) {
+        TransactionError.AccountUnusable -> CashEntrySaveError.ACCOUNT_UNUSABLE
+        is TransactionError.RefundExceedsOriginal -> CashEntrySaveError.REFUND_ROOM
+        TransactionError.RefundsExceedAmount -> CashEntrySaveError.REFUND_BELOW
+        TransactionError.SpendHasRefunds -> CashEntrySaveError.REFUND_TYPE
+        TransactionError.InvalidRefundLink -> CashEntrySaveError.REFUND_LINK
+        else -> CashEntrySaveError.GENERIC
+    }
 
 private val CATEGORY_TYPES = listOf(TransactionType.EXPENSE, TransactionType.INCOME)
 

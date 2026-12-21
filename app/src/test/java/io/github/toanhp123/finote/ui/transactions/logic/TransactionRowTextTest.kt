@@ -94,6 +94,16 @@ class TransactionRowTextTest {
     }
 
     @Test
+    fun `refund subtitle reads accounts then Hoàn tiền then merchant`() {
+        val refund = tx(TransactionType.REFUND, 1, account = "cash").copy(merchantName = "Grab", note = "Bún bò")
+
+        assertEquals(
+            "Tiền mặt · Hoàn tiền · Grab",
+            rowSubtitle(refund, names::get, deleted, pendingLabel, settledLabel, refundLabel = "Hoàn tiền"),
+        )
+    }
+
+    @Test
     fun `subtitle shows merchant instead of note for expense and income`() {
         listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND).forEach { type ->
             val row = tx(type, 1, account = "cash").copy(merchantName = "Grab", note = "Bún bò")

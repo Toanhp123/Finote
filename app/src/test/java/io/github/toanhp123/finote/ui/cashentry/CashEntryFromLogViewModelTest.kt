@@ -84,6 +84,7 @@ private class InboxFake : FailedInboxRepository {
 private fun inboxItem(
     mask: String = "1234",
     reason: String = "settle_error",
+    type: TransactionType = TransactionType.EXPENSE,
 ) = FailedInboxItem(
     id = ITEM_ID,
     logIds = listOf("log-1", ITEM_ID),
@@ -93,7 +94,7 @@ private fun inboxItem(
     postTime = Instant.parse(POST_TIME).toEpochMilli(),
     receivedAt = Instant.parse(POST_TIME).toEpochMilli(),
     reason = reason,
-    parsed = ParsedFields(150_000L, TransactionType.EXPENSE, mask, null, "Cafe", null),
+    parsed = ParsedFields(150_000L, type, mask, null, "Cafe", null),
     isHidden = false,
     isKeywordHidden = false,
 )
@@ -134,6 +135,23 @@ class CashEntryFromLogViewModelTest {
     }
 
     private fun CashEntryViewModel.save() = send(CashEntryIntent.SaveClicked)
+
+    @Test
+    fun `a from-log refund hides the refund actions and not refund keeps the type`() =
+        runTest(mainRule.dispatcher) {
+            val viewModel = open(inboxItem(type = TransactionType.REFUND))
+
+            assertEquals(TransactionType.REFUND, viewModel.current.type)
+            assertFalse(viewModel.current.shouldShowRefundActions)
+            assertFalse(viewModel.current.shouldShowRefundLink)
+            assertFalse(viewModel.current.shouldShowTypeSwitch)
+            viewModel.send(CashEntryIntent.NotRefundClicked)
+            viewModel.send(CashEntryIntent.RefundLinkClicked)
+            viewModel.send(CashEntryIntent.ChangeRefundLinkClicked)
+
+            assertEquals(TransactionType.REFUND, viewModel.current.type)
+            assertEquals(CashEntryPage.KEYPAD, viewModel.current.page)
+        }
 
     @Test
     fun `from-log mode fills amount note and empty account`() =
@@ -208,6 +226,29 @@ class CashEntryFromLogViewModelTest {
             val booking = inbox.bookCalls.single().first
             assertEquals("food", booking.categoryId)
             assertEquals("Cong Ca Phe", booking.merchantName)
+        }
+
+    @Test
+    fun `from-log refund save books an unlinked refund`() =
+        runTest(mainRule.dispatcher) {
+            val categories = FakeCategoryRepository().apply { stored["food"] = testCategory("food") }
+            val vm =
+                open(
+                    inboxItem(type = TransactionType.REFUND),
+                    categories,
+                    FakeKeywordRuleRepository(listOf(cafeRule())),
+                )
+            inbox.bookAnswers += BookInboxResult.Booked
+            assertEquals(TransactionType.REFUND, vm.current.type)
+            assertTrue(vm.current.isSaveEnabled)
+
+            vm.save()
+
+            val booking = inbox.bookCalls.single().first
+            assertEquals(TransactionType.REFUND, booking.type)
+            assertEquals("food", booking.categoryId)
+            assertEquals(150_000L, booking.amount)
+            assertTrue(transactions.stored.isEmpty())
         }
 
     @Test

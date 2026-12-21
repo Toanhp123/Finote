@@ -11,6 +11,7 @@ import io.github.toanhp123.finote.data.database.transaction
 import io.github.toanhp123.finote.data.database.userKeywordRule
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -209,6 +210,21 @@ class CategoryRepositoryImplTest {
             repo.deleteAndMove(setOf("cat-a"), "cat-b", deletedAt = 8L)
 
             listOf("tx-live", "tx-gone", "tx-pair").forEach { assertEquals(it, "cat-b", txCategory(it)) }
+        }
+
+    @Test
+    fun `category delete moves a linked refund with its original`() =
+        runTest {
+            seedTransactions()
+            dbRule.db.transactionDao().insert(
+                transaction(id = "tx-refund", categoryId = "cat-a", type = TransactionType.REFUND)
+                    .copy(refundForTransactionId = "tx-live"),
+            )
+
+            repo.deleteAndMove(setOf("cat-a"), "cat-b", deletedAt = 8L)
+
+            assertEquals("cat-b", txCategory("tx-live"))
+            assertEquals("cat-b", txCategory("tx-refund"))
         }
 
     @Test

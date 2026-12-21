@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.cashentry.logic
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
@@ -14,11 +15,11 @@ internal fun CashEntryState.backToKeypad() = copy(page = CashEntryPage.KEYPAD)
 internal fun CashEntryState.withoutConfirms() = copy(isDeleteConfirmOpen = false, isUnpairConfirmOpen = false)
 
 /** A save, delete or unpair runs: the sheet is busy and an earlier save error is cleared. */
-internal fun CashEntryState.busy() = copy(isSaving = true, saveError = null)
+internal fun CashEntryState.busy() = copy(isSaving = true, saveError = null, saveErrorRoom = null)
 
 internal fun CashEntryState.afterKey(key: CalcKey): CashEntryState {
     val next = AmountExpression.press(expression, key)
-    return copy(expression = next, result = AmountExpression.evaluate(next), saveError = null)
+    return copy(expression = next, result = AmountExpression.evaluate(next), saveError = null, saveErrorRoom = null)
 }
 
 /** An id that is not in the live list (for example archived while the page was open) changes nothing. */
@@ -43,6 +44,26 @@ internal fun feeOf(text: String): Long =
         .filter { it in '0'..'9' }
         .take(AmountExpression.MAX_DIGITS)
         .toLongOrNull() ?: 0L
+
+/**
+ * What a save of the form writes: a transfer keeps its destination and fee and has no category; a refund keeps its
+ * link id. Null while the amount or the account is missing.
+ */
+internal fun CashEntryState.toFields(): TransactionFields? {
+    val amount = (result as? AmountResult.Ok)?.amount
+    val accountId = selectedAccountId
+    if (amount == null || accountId == null) return null
+    val isTransfer = type == TransactionType.TRANSFER
+    return TransactionFields(
+        amount = amount,
+        feeAmount = if (isTransfer) fee else 0L,
+        type = type,
+        accountId = accountId,
+        toAccountId = if (isTransfer) destinationId else null,
+        categoryId = if (isTransfer) null else selectedCategoryIds[type],
+        refundForTransactionId = if (type == TransactionType.REFUND) refundLinkId else null,
+    )
+}
 
 /** What an edit saves: [fields] with the form's date, note, reimbursement and tags. The tags replace the row's. */
 internal fun CashEntryState.toEdit(fields: TransactionFields): TransactionEdit =
@@ -79,7 +100,7 @@ internal fun CashEntryState.afterForm(
         }
 
         is CashEntryIntent.FeeChanged -> {
-            copy(fee = feeOf(intent.text), saveError = null)
+            copy(fee = feeOf(intent.text), saveError = null, saveErrorRoom = null)
         }
 
         is CashEntryIntent.CategoryPicked -> {

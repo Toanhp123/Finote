@@ -1,15 +1,19 @@
 package io.github.toanhp123.finote.ui.cashentry
 
+import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.tag.error.TagError
 import io.github.toanhp123.finote.domain.tag.model.Tag
+import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CalcKey
 import io.github.toanhp123.finote.ui.cashentry.logic.ReimbursementChoice
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferState
+import io.github.toanhp123.finote.ui.cashentry.logic.toEdit
+import io.github.toanhp123.finote.ui.cashentry.logic.toFields
 import java.time.LocalDate
 
 /**
@@ -71,6 +75,25 @@ data class CashEntryState(
     val keptTagIds: Set<String> = emptySet(),
     /** The new-tag dialog shows while this is set. */
     val tagDraft: TagDraft? = null,
+    /** Way A: the sheet records a refund of a spend. The "Hoàn cho" line is read-only. */
+    val isRefundMode: Boolean = false,
+    /** The spend the refund is linked to, when it reads as linked (live expense); null for an unlinked refund. */
+    val refundLink: RefundLinkUi? = null,
+    /** Edit of a spend: the live refunds linked to it, newest first. */
+    val linkedRefunds: List<RefundLinkUi> = emptyList(),
+    /** The original picker's rows; null while they load. */
+    val refundCandidates: List<RefundLinkUi>? = null,
+    /** The sum of the live [linkedRefunds]. */
+    val refundedTotal: Long = 0,
+    /** The link id save sends for a refund. It outlives [refundLink]: a deleted original keeps its id. */
+    val refundLinkId: String? = null,
+    /** Edit mode: the edit the stored row builds. [isDirty] compares the form with it. Null in every other mode. */
+    val loadedEdit: TransactionEdit? = null,
+    /** Edit mode: the type and amount the stored row has, whatever the form says now. Null in every other mode. */
+    val storedType: TransactionType? = null,
+    val storedAmount: Long? = null,
+    /** The room a refused refund could still have, shown with [CashEntrySaveError.REFUND_ROOM]. */
+    val saveErrorRoom: Long? = null,
 ) {
     /** The accounts a transfer can go to: every live account except the source. */
     val destinationChoices: List<Account> get() = accounts.filter { it.id != selectedAccountId }
@@ -82,6 +105,34 @@ data class CashEntryState(
                 !isSaving &&
                 !isDateMissing &&
                 (type != TransactionType.TRANSFER || destinationId != null)
+
+    /** Edit mode: the form differs from the stored row. A form with no amount or account counts as dirty. */
+    val isDirty: Boolean get() = loadedEdit != null && toFields()?.let { toEdit(it) } != loadedEdit
+
+    /** "Ghi hoàn tiền": a stored spend with room left, its type not changed in the form. */
+    val shouldShowRecordRefund: Boolean
+        get() =
+            storedType == TransactionType.EXPENSE &&
+                type == TransactionType.EXPENSE &&
+                (storedAmount ?: 0) - refundedTotal > 0
+
+    /** "Đây là hoàn tiền": a stored income, its type not changed in the form. */
+    val shouldShowMarkRefund: Boolean get() = storedType == TransactionType.INCOME && type == TransactionType.INCOME
+
+    /** The "Hoàn cho" line: an edited refund, a from-log refund shows none, and a refund mode shows it read-only. */
+    val shouldShowRefundLink: Boolean get() = type == TransactionType.REFUND && (storedType != null || isRefundMode)
+
+    /** The refund actions (change, unlink, "Không phải hoàn tiền"): an edited refund only. */
+    val shouldShowRefundActions: Boolean get() = type == TransactionType.REFUND && storedType != null
+
+    /** "Đã hoàn": a stored spend that has live refunds. */
+    val shouldShowRefundedTotal: Boolean get() = storedType == TransactionType.EXPENSE && linkedRefunds.isNotEmpty()
+
+    /** A link opens an editor only when its account is live and not archived, else the editor would close at once. */
+    fun canOpen(link: RefundLinkUi): Boolean = accounts.any { it.id == link.accountId }
+
+    /** A refund changes type only through "Không phải hoàn tiền", and a refund mode has no type to change. */
+    val shouldShowTypeSwitch: Boolean get() = !isRefundMode && type != TransactionType.REFUND
 }
 
 sealed interface CashEntryIntent {
@@ -196,6 +247,51 @@ sealed interface CashEntryIntent {
     data object TagDraftSaved : TagStep
 
     data object TagDraftDismissed : TagStep
+
+    /** The refund intents. They change the form only; Save writes (spec goal 9). */
+    sealed interface RefundStep : CashEntryIntent
+
+    /** "Ghi hoàn tiền": opens refund mode for this spend. */
+    data object RecordRefundClicked : RefundStep
+
+    /** "Đây là hoàn tiền" on an income: opens the original picker. */
+    data object ThisIsRefundClicked : RefundStep
+
+    /** "Change the link" on an edited refund: opens the original picker. */
+    data object ChangeRefundLinkClicked : RefundStep
+
+    /** A null [id] is "Không có khoản gốc". */
+    data class RefundOriginalPicked(
+        val id: String?,
+    ) : RefundStep
+
+    data object UnlinkRefundClicked : RefundStep
+
+    data object NotRefundClicked : RefundStep
+
+    /** The link line: opens the original, or the picker when the line says "Gắn". */
+    data object RefundLinkClicked : RefundStep
+
+    data object RefundedTotalClicked : RefundStep
+
+    data class LinkedRefundClicked(
+        val id: String,
+    ) : RefundStep
+}
+
+/** A spend or refund as a picker or link row. The composable resolves the title (spec goal 15). */
+data class RefundLinkUi(
+    val id: String,
+    val amount: Long,
+    val timestamp: Long,
+    val merchantName: String?,
+    val note: String,
+    val categoryName: String?,
+    val categoryNameKey: String?,
+    val accountId: String,
+) {
+    // The merchant, the note and the amount must never reach a log or crash report.
+    override fun toString() = "RefundLinkUi(id=$id)"
 }
 
 sealed interface CashEntryEffect {
@@ -204,6 +300,11 @@ sealed interface CashEntryEffect {
 
     /** From-log mode: the notification was handled meanwhile; the host says so and the sheet leaves. */
     data object ShowAlreadyHandled : CashEntryEffect
+
+    /** The host replaces this sheet with the editor [key] (a refund row, its original, or a refund mode). */
+    data class OpenEditor(
+        val key: NavKey,
+    ) : CashEntryEffect
 }
 
 /** The title and text of the notification a from-log sheet books. */
@@ -230,8 +331,13 @@ data class TagDraft(
     override fun toString() = "TagDraft"
 }
 
-/** Why the last save failed; [ACCOUNT_UNUSABLE] means an account in the transaction is archived or ignored. */
-enum class CashEntrySaveError { GENERIC, ACCOUNT_UNUSABLE }
+/**
+ * Why the last save failed; [ACCOUNT_UNUSABLE] means an account in the transaction is archived or ignored.
+ * [REFUND_ROOM]: the refund is above what the original has left (the room is in `saveErrorRoom`); [REFUND_BELOW]: the
+ * spend is below the sum of its refunds; [REFUND_TYPE]: a spend with refunds changes type; [REFUND_LINK]: the original
+ * is gone.
+ */
+enum class CashEntrySaveError { GENERIC, ACCOUNT_UNUSABLE, REFUND_ROOM, REFUND_BELOW, REFUND_TYPE, REFUND_LINK }
 
 /** The content the cash-entry sheet shows. Only [KEYPAD] shows the calculator keypad. */
-enum class CashEntryPage { KEYPAD, ACCOUNT, DESTINATION, CATEGORY, FEE, DATE, NOTE, TAGS }
+enum class CashEntryPage { KEYPAD, ACCOUNT, DESTINATION, CATEGORY, FEE, DATE, NOTE, TAGS, REFUND_PICKER, REFUND_LIST }

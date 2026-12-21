@@ -55,13 +55,17 @@ internal fun ruleOfferFor(
     return RuleOfferState(keyword, name, pickedCategoryId, type.toCategoryType(), null, false, null)
 }
 
-/** Edit mode: the offer for this stored row after a save of [type], [note] and [pickedCategoryId]. */
+/**
+ * Edit mode: the offer for this stored row after a save of [type], [note] and [pickedCategoryId]. A category that
+ * [isFromLink] (a refund takes its original's) is no choice of the user, so it offers nothing.
+ */
 internal fun Transaction.ruleOffer(
     type: TransactionType,
     note: String,
     pickedCategoryId: String?,
+    isFromLink: Boolean = false,
 ): RuleOfferState? =
-    ruleOfferFor(notificationLogId, type, merchantName, note, categoryId, pickedCategoryId)
+    ruleOfferFor(notificationLogId.takeUnless { isFromLink }, type, merchantName, note, categoryId, pickedCategoryId)
         ?.copy(renamedBy = merchantName?.trim()?.takeIf { it.isNotEmpty() }?.let { RowName(it, categoryId) })
 
 /**
@@ -73,7 +77,12 @@ internal fun InboxSource.ruleOffer(booking: InboxBooking): RuleOfferState? =
 
 /** A rule write runs: the step is busy, an earlier error and the bulk apply question are gone. */
 internal fun CashEntryState.ruleWriting(offer: RuleOfferState) =
-    copy(ruleOffer = offer.copy(isSaving = true, error = null), bulkApplyCount = null, saveError = null)
+    copy(
+        ruleOffer = offer.copy(isSaving = true, error = null),
+        bulkApplyCount = null,
+        saveError = null,
+        saveErrorRoom = null,
+    )
 
 /** A rule write failed in storage: the step is back as it was, with the save error. */
 internal fun CashEntryState.ruleWriteFailed(offer: RuleOfferState) =

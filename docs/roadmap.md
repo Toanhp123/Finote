@@ -7,10 +7,10 @@ Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9;
 ## 1. Hiện trạng (2026-12-20)
 
 - Đã xong và nằm trên `dev`: P0 (nền tảng), P1 (lõi dữ liệu, nhập tay), P2a–P2d (bắt thông báo, parser, OTA, đối ánh tài khoản, khử trùng, số dư đầu tự động, gộp và bỏ qua tài khoản, ghép chuyển khoản), nâng cấp clean architecture R1–R6, dọn dẹp nhánh 1–6. Chi tiết ở mục 8.
-- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Bước 20b–20f (UI v2) đã gộp vào `dev`; 20b còn chờ đo trên máy thật. Tiếp theo: `release/0.3.0`. Bước 13b hoãn sang Đoạn C (2026-12-20).
+- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Bước 20b–20f (UI v2) đã gộp vào `dev`; 20b còn chờ đo trên máy thật. `release/0.3.0` đã gộp vào `dev`. Bước 13b hoãn sang Đoạn C (2026-12-20). Đoạn C: bước 22 (`feature/refund`) xong: ghi hoàn tiền từ khoản chi, đánh dấu thu là hoàn, thông báo có chữ hoàn tiền thành dòng hoàn chưa gắn.
 - Dogfood đóng 2026-11-23 (chỉ Techcombank): APK dogfood (R8) chạy ổn trên máy thật; `EncryptedDatabaseTest` qua trên máy thật; chưa gặp báo lệch số dư; luồng bình thường của bản sửa N-03 đã thử trên máy Vivo.
 - Mẫu thật chỉ gom được của Techcombank (2026-11-22): user không có tài khoản VCB, MB, MoMo. Rule VCB, MB, MoMo chỉ kiểm trên mẫu tổng hợp (D4).
-- DB version 15 (migration 14→15 của bước 20: bảng `transaction_fts` và trigger; 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
+- DB version 16 (migration 15→16 của bước 22: cột `refundForTransactionId` và index; 14→15 của bước 20: bảng `transaction_fts` và trigger; 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
 - Màn hình đang có: danh sách giao dịch, sheet nhập tiền mặt (Chi, Thu, Chuyển; có chế độ sửa và xóa giao dịch), setup quyền, Cài đặt (bắt thông báo, tài khoản: gộp, bỏ qua). Tài khoản: danh sách gom theo ngân hàng, tạo, sửa, sao chính, sắp xếp, lưu trữ, xóa, gộp, bỏ qua, số đã che. Quản lý danh mục: danh sách theo Chi, Thu và cha-con, tạo, sửa, đổi icon, ẩn, sắp xếp, xóa kèm chuyển giao dịch. Tổng quan (bước 17): chi, thu, ròng của tháng, nhịp chi so với cùng kỳ tháng trước (biểu đồ Vico), chi theo danh mục và cửa hàng; bấm một số mở danh sách báo cáo có tổng khớp. Danh sách giao dịch hiện phí chuyển khoản, đánh dấu dòng ngoài báo cáo, tab "Tất cả" bỏ dòng của tài khoản bị bỏ qua. Thêm từ bước 13–20: hộp thư lỗi, ngân sách, tài sản ròng, nhãn, tìm kiếm. Bước 20b–20f đổi toàn bộ giao diện sang UI v2 và thiết kế lại Tổng quan.
 
 ## 2. Nguyên tắc làm việc
@@ -177,7 +177,7 @@ DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng 
 | # | Nhánh | Dùng | Ghi chú |
 |---|---|---|---|
 | 13b | `feature/regex-sandbox` (beta) | N2 | Should-Have. Hoãn từ v0.3 (2026-12-20) để phát hành v0.3 sớm. Xem ghi chú dưới bảng |
-| 22 | `feature/refund` | N1, N2, N6 | `REFUND`, `refundForTransactionId`; giảm chi của danh mục gốc, không cộng vào thu |
+| 22 ✅ | `feature/refund` | N1, N2, N6 | Xong 2026-12-21. Spec `docs/superpowers/specs/2026-12-20-refund-design.md`, plan `docs/superpowers/plans/2026-12-20-refund.md`. `REFUND`, `refundForTransactionId`; giảm chi của danh mục gốc, không cộng vào thu |
 | 23 | `feature/credit-card` | N5, bước 5 | `creditLimit`, `statementDay`, `dueDay`; trả nợ thẻ là một `TRANSFER`; chốt cách dùng "hạn mức còn lại" làm mốc |
 | 24 | `feature/recurring-plan` | N1, N3, N7 | Chốt D11 trước; giao dịch tự sinh phải so với giao dịch từ thông báo để không trùng |
 | 25 | `feature/import-csv` → `import-xlsx` | N1, N3, N8 | Ghi theo lô, tính lại số dư một lần; so ứng viên với sổ |
@@ -248,6 +248,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-30 | `SearchBenchmarkTest` treo trên máy thật (CPU 0%) giữa dòng 40.000 và 45.000 khi seed 50.000 dòng trong một `withWriteTransaction`; chưa rõ nguyên nhân (JDWP bị chặn, chưa có stack). Vì vậy chưa chứng minh trên SQLCipher: "dien" tìm ra "Điện" và thời gian dưới 50 ms. Đã chứng minh: migration 14 → 15 tạo FTS4 `remove_diacritics=2` chạy được | Bước 30, cùng lần đo D7 (thử seed nhỏ hơn, hoặc chia transaction) |
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-48 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa). Trước đây ghi nhầm mã N-31 | Bước 13b |
+| N-49 | Hoàn tiền: khôi phục khoản gốc (bước 26) hoặc bỏ ghép chuyển khoản (`TransferPairRepositoryImpl.unpair` đưa dòng gốc sống lại) không kiểm lại trần hoàn và không đồng bộ danh mục của dòng hoàn; dòng hoàn "mồ côi" có thể vượt khoản gốc, sau đó mọi lần sửa khoản gốc bị chặn. Xóa cứng (purge) phải dọn `refundForTransactionId` treo | Bước 26 |
 | N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
 
 ## 7. Quyết định

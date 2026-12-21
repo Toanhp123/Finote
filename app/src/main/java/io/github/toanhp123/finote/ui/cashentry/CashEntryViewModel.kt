@@ -5,7 +5,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveUsableAccountsUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
@@ -15,10 +14,10 @@ import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.notification.model.BookInboxResult
 import io.github.toanhp123.finote.domain.notification.usecase.BookInboxItemUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxItemUseCase
-import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.SaveTagUseCase
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
+import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.AddManualTransactionUseCase
@@ -26,39 +25,39 @@ import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUs
 import io.github.toanhp123.finote.domain.transaction.usecase.UnpairTransferUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.UpdateTransactionUseCase
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
-import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryDefaults
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryLists
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryStart
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryStartReader
 import io.github.toanhp123.finote.ui.cashentry.logic.InboxSource
+import io.github.toanhp123.finote.ui.cashentry.logic.RefundActions
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferActions
 import io.github.toanhp123.finote.ui.cashentry.logic.RuleOfferState
+import io.github.toanhp123.finote.ui.cashentry.logic.SheetMode
 import io.github.toanhp123.finote.ui.cashentry.logic.afterBooking
 import io.github.toanhp123.finote.ui.cashentry.logic.afterForm
+import io.github.toanhp123.finote.ui.cashentry.logic.afterLists
+import io.github.toanhp123.finote.ui.cashentry.logic.afterRefund
 import io.github.toanhp123.finote.ui.cashentry.logic.afterTag
 import io.github.toanhp123.finote.ui.cashentry.logic.afterTagSaved
 import io.github.toanhp123.finote.ui.cashentry.logic.busy
 import io.github.toanhp123.finote.ui.cashentry.logic.draftSaving
 import io.github.toanhp123.finote.ui.cashentry.logic.draftWriteFailed
-import io.github.toanhp123.finote.ui.cashentry.logic.filledFrom
-import io.github.toanhp123.finote.ui.cashentry.logic.filledFromInbox
-import io.github.toanhp123.finote.ui.cashentry.logic.offeredFor
+import io.github.toanhp123.finote.ui.cashentry.logic.editorFor
+import io.github.toanhp123.finote.ui.cashentry.logic.opensPicker
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleOffer
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleWriteFailed
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleWriting
 import io.github.toanhp123.finote.ui.cashentry.logic.saveErrorOf
-import io.github.toanhp123.finote.ui.cashentry.logic.toCategoryType
 import io.github.toanhp123.finote.ui.cashentry.logic.toEdit
+import io.github.toanhp123.finote.ui.cashentry.logic.toFields
 import io.github.toanhp123.finote.ui.cashentry.logic.toInboxBooking
-import io.github.toanhp123.finote.ui.cashentry.logic.withCreateLists
-import io.github.toanhp123.finote.ui.cashentry.logic.withEditLists
-import io.github.toanhp123.finote.ui.cashentry.logic.withInboxLists
+import io.github.toanhp123.finote.ui.cashentry.logic.toLinkUi
 import io.github.toanhp123.finote.ui.cashentry.logic.withKeyword
 import io.github.toanhp123.finote.ui.cashentry.logic.withLiveTags
-import io.github.toanhp123.finote.ui.cashentry.logic.withRowTags
 import io.github.toanhp123.finote.ui.cashentry.logic.withRuleName
 import io.github.toanhp123.finote.ui.cashentry.logic.withoutConfirms
 import io.github.toanhp123.finote.ui.common.BaseViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -76,6 +75,8 @@ class CashEntryViewModel
         @Assisted("inbox") private val inboxItemId: String?,
         // The type a new transaction starts with; ignored in edit and from-log mode, which take it from their source.
         @Assisted("type") startType: TransactionType?,
+        // Not null: the sheet records a refund of this spend (refund mode). Then [transactionId] is null.
+        @Assisted("refund") private val refundOriginalId: String?,
         private val observeUsableAccounts: ObserveUsableAccountsUseCase,
         private val observeCategories: ObserveCategoriesUseCase,
         private val observeTags: ObserveTagsUseCase,
@@ -88,19 +89,21 @@ class CashEntryViewModel
         private val bookInboxItem: BookInboxItemUseCase,
         private val dismissInboxItem: DismissInboxItemUseCase,
         private val ruleOffers: RuleOfferActions,
+        private val refunds: RefundActions,
         private val clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<CashEntryState, CashEntryIntent, CashEntryEffect>(
             CashEntryState(
                 date = LocalDate.now(clock),
                 type =
-                    if (transactionId == null && inboxItemId == null) {
-                        startType ?: TransactionType.EXPENSE
-                    } else {
-                        TransactionType.EXPENSE
+                    when {
+                        refundOriginalId != null -> TransactionType.REFUND
+                        transactionId == null && inboxItemId == null -> startType ?: TransactionType.EXPENSE
+                        else -> TransactionType.EXPENSE
                     },
                 isEditing = transactionId != null,
-                isLoading = transactionId != null || inboxItemId != null,
+                isLoading = transactionId != null || inboxItemId != null || refundOriginalId != null,
+                isRefundMode = refundOriginalId != null,
             ),
             isDebuggable,
         ) {
@@ -110,11 +113,23 @@ class CashEntryViewModel
                 @Assisted("transaction") transactionId: String?,
                 @Assisted("inbox") inboxItemId: String? = null,
                 @Assisted("type") startType: TransactionType? = null,
+                @Assisted("refund") refundOriginalId: String? = null,
             ): CashEntryViewModel
         }
 
         private var allCategories: List<Category> = emptyList()
-        private var allTags: List<Tag> = emptyList()
+
+        // The spends the original picker listed last; a pick reads its category from the row.
+        private var refundRows: List<Transaction> = emptyList()
+        private var pickerLoad: Job? = null
+
+        private val mode =
+            when {
+                inboxItemId != null -> SheetMode.FROM_LOG
+                refundOriginalId != null -> SheetMode.REFUND
+                transactionId == null -> SheetMode.CREATE
+                else -> SheetMode.EDIT
+            }
 
         // The first read; the combine gives the same one with every list. Null until the first lists came.
         private var start: CashEntryStart? = null
@@ -123,7 +138,7 @@ class CashEntryViewModel
             viewModelScope.launch {
                 // The first read is inside the flow, so a failure reaches catch; the lists then stay empty.
                 combine(
-                    flow { emit(startReader.read(transactionId, inboxItemId)) },
+                    flow { emit(startReader.read(transactionId, inboxItemId, refundOriginalId)) },
                     observeUsableAccounts(),
                     observeCategories(),
                     observeTags(),
@@ -131,7 +146,7 @@ class CashEntryViewModel
                     .catchStorage {
                         // Save stays disabled with no accounts. Nothing is logged: accounts and notes are private.
                         if (state.value.isLoading) sendEffect(CashEntryEffect.Close)
-                    }.collect { onLists(it.start, it.accounts, it.categories, it.tags) }
+                    }.collect { onLists(it) }
             }
         }
 
@@ -176,107 +191,63 @@ class CashEntryViewModel
                 is CashEntryIntent.TagStep -> {
                     if (intent == CashEntryIntent.TagDraftSaved) saveTagDraft() else setState { afterTag(intent) }
                 }
+
+                is CashEntryIntent.RefundStep -> {
+                    onRefund(intent)
+                }
             }
         }
 
-        private fun onLists(
-            start: CashEntryStart,
-            accountList: List<Account>,
-            categoryList: List<Category>,
-            tagList: List<Tag>,
-        ) {
-            allCategories = categoryList
-            allTags = tagList
+        private fun onLists(lists: CashEntryLists) {
+            allCategories = lists.categories
             // Create mode: the last choices seed the categories on the first lists only.
-            val isFirst = this.start == null
-            this.start = start
-            when {
-                inboxItemId != null -> onInboxLists(start.inbox, accountList, categoryList)
-                transactionId == null -> setState { withCreateLists(start.choices, isFirst, accountList, categoryList) }
-                state.value.isLoading -> onFirstEditLists(start, accountList, categoryList)
-                else -> onLaterEditLists(accountList, categoryList)
-            }
-            setState { withLiveTags(tagList) }
+            val isFirst = start == null
+            start = lists.start
+            val step = state.value.afterLists(mode, lists, isFirst, clock)
+            setState { step.state.withLiveTags(lists.tags) }
+            step.effects.forEach(::sendEffect)
         }
-
-        // The row fills the form once. A row that cannot be edited, or whose account is gone, closes the screen.
-        private fun onFirstEditLists(
-            start: CashEntryStart,
-            accountList: List<Account>,
-            categoryList: List<Category>,
-        ) {
-            val row = start.row
-            if (row == null || row.type == TransactionType.ADJUSTMENT || accountList.none { it.id == row.accountId }) {
-                sendEffect(CashEntryEffect.Close)
-                return
-            }
-            val category =
-                CashEntryDefaults.pickCategory(categoryList, row.categoryId, row.type.toCategoryType(), row.categoryId)
-            setState {
-                filledFrom(row, accountList, categoryList.offeredFor(row.type, row.categoryId), category, clock)
-                    .copy(isAutoPaired = start.isAutoPaired, keptCategoryId = row.categoryId)
-                    .withRowTags(start.tagIds, allTags)
-            }
-        }
-
-        // Never picks another account: a source that left the list ends the edit. Close is sent on the visible to
-        // hidden step only, so it goes out once; the sheet may never report "settled hidden" itself.
-        private fun onLaterEditLists(
-            accountList: List<Account>,
-            categoryList: List<Category>,
-        ) {
-            if (state.value.isVisible && accountList.none { it.id == state.value.selectedAccountId }) {
-                sendEffect(CashEntryEffect.Close)
-            }
-            setState { withEditLists(accountList, categoryList) }
-        }
-
-        // The item fills the form once. An item that is gone ends the sheet with the "already handled" message.
-        private fun onInboxLists(
-            inbox: InboxSource?,
-            accountList: List<Account>,
-            categoryList: List<Category>,
-        ) {
-            when {
-                inbox == null -> {
-                    if (state.value.isVisible) {
-                        setState { copy(isVisible = false) }
-                        sendEffect(CashEntryEffect.ShowAlreadyHandled)
-                        sendEffect(CashEntryEffect.Close)
-                    }
-                }
-
-                state.value.isLoading -> {
-                    setState { filledFromInbox(inbox, accountList, visible(inbox.prefill.type), clock) }
-                }
-
-                else -> {
-                    setState { withInboxLists(accountList, categoryList) }
-                }
-            }
-        }
-
-        private fun visible(type: TransactionType): List<Category> =
-            allCategories.offeredFor(type, state.value.keptCategoryId)
 
         private fun save() {
             val s = state.value
-            val amount = (s.result as? AmountResult.Ok)?.amount
-            val accountId = s.selectedAccountId
-            if (!s.isSaveEnabled || amount == null || accountId == null) return
-            if (start?.inbox != null) return saveInbox(null)
-            // Destination and fee belong to a transfer only; a transfer has no category.
-            val isTransfer = s.type == TransactionType.TRANSFER
-            val categoryId = if (isTransfer) null else s.selectedCategoryIds[s.type]
-            val toId = if (isTransfer) s.destinationId else null
-            val fee = if (isTransfer) s.fee else 0L
-            val offer = start?.row?.ruleOffer(s.type, s.note, categoryId)
+            val fields = s.toFields()
+            if (!s.isSaveEnabled || fields == null) return
+            when {
+                start?.inbox != null -> {
+                    saveInbox(null)
+                }
+
+                refundOriginalId != null -> {
+                    leaveAfter { refunds.record(refundOriginalId, s, fields) }
+                }
+
+                else -> {
+                    saveRow(s, fields)
+                }
+            }
+        }
+
+        // Create adds, edit updates. A category a refund took from its original is no choice of the user's.
+        private fun saveRow(
+            s: CashEntryState,
+            fields: TransactionFields,
+        ) {
+            val isFromLink = s.type == TransactionType.REFUND && s.refundLink != null
+            val offer = start?.row?.ruleOffer(s.type, s.note, fields.categoryId, isFromLink)
             leaveAfter(offer) {
                 if (transactionId == null) {
-                    val tags = s.selectedTagIds
-                    addManualTransaction(amount, s.type, accountId, categoryId, s.date, s.note, toId, fee, tags)
+                    addManualTransaction(
+                        fields.amount,
+                        s.type,
+                        fields.accountId,
+                        fields.categoryId,
+                        s.date,
+                        s.note,
+                        fields.toAccountId,
+                        fields.feeAmount,
+                        s.selectedTagIds,
+                    )
                 } else {
-                    val fields = TransactionFields(amount, fee, s.type, accountId, toId, categoryId)
                     updateTransaction(transactionId, s.toEdit(fields))
                 }
             }
@@ -337,8 +308,14 @@ class CashEntryViewModel
             setState { busy().withoutConfirms() }
             launchCatching(onStorageError = { showSaveError() }) {
                 when (val outcome = action()) {
-                    is Outcome.Ok -> showOffer(offer)
-                    is Outcome.Err -> showSaveError(saveErrorOf(outcome.error))
+                    is Outcome.Ok -> {
+                        showOffer(offer)
+                    }
+
+                    is Outcome.Err -> {
+                        val room = (outcome.error as? TransactionError.RefundExceedsOriginal)?.room
+                        showSaveError(saveErrorOf(outcome.error), room)
+                    }
                 }
             }
         }
@@ -355,6 +332,32 @@ class CashEntryViewModel
                 CashEntryIntent.DeleteDismissed, CashEntryIntent.UnpairDismissed -> setState { withoutConfirms() }
                 else -> return
             }
+        }
+
+        // The refund intents change the form or open an editor in place of the sheet; nothing is written before Save.
+        // Any of them does nothing while a save runs or the sheet loads.
+        private fun onRefund(intent: CashEntryIntent.RefundStep) {
+            val s = state.value
+            if (s.isSaving || s.isLoading) return
+            val editor = s.editorFor(intent, transactionId)
+            when {
+                editor != null -> sendEffect(CashEntryEffect.OpenEditor(editor))
+                s.opensPicker(intent) -> openRefundPicker()
+                else -> setState { afterRefund(intent, allCategories, refundRows) }
+            }
+        }
+
+        // The picker page shows at once and fills when the spends are read; a storage failure leaves it empty. A newer
+        // open cancels the load before it, so a stale list never overwrites a fresh one.
+        private fun openRefundPicker() {
+            val row = start?.row ?: return
+            setState { copy(page = CashEntryPage.REFUND_PICKER, refundCandidates = null) }
+            pickerLoad?.cancel()
+            pickerLoad =
+                launchCatching(onStorageError = { setState { copy(refundCandidates = emptyList()) } }) {
+                    refundRows = refunds.getCandidates(state.value, row)
+                    setState { copy(refundCandidates = refundRows.map { it.toLinkUi(allCategories) }) }
+                }
         }
 
         // The rule step after a save. Skip leaves even during a rule write (the row is saved); the rest waits for it.
@@ -384,8 +387,10 @@ class CashEntryViewModel
             launchCatching(onStorageError = { setState { ruleWriteFailed(offer) } }) { setState(write()) }
         }
 
-        private fun showSaveError(error: CashEntrySaveError = CashEntrySaveError.GENERIC) =
-            setState { copy(isSaving = false, saveError = error) }
+        private fun showSaveError(
+            error: CashEntrySaveError = CashEntrySaveError.GENERIC,
+            room: Long? = null,
+        ) = setState { copy(isSaving = false, saveError = error, saveErrorRoom = room) }
 
         companion object {
             const val MAX_NOTE_LENGTH = 200

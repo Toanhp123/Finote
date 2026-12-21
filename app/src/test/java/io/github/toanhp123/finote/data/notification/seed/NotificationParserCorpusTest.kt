@@ -70,9 +70,10 @@ class NotificationParserCorpusTest {
     ): List<String> {
         if (parsed == null) return listOf("unparsed")
         val type =
-            when (expected.sign) {
-                "+" -> TransactionType.INCOME
-                "-" -> TransactionType.EXPENSE
+            when {
+                expected.transactionType == "REFUND" -> TransactionType.REFUND
+                expected.sign == "+" -> TransactionType.INCOME
+                expected.sign == "-" -> TransactionType.EXPENSE
                 else -> null
             }
         return buildList {
@@ -164,6 +165,82 @@ class NotificationParserCorpusTest {
         val expenses = texts.filter { (it as? ParseResult.Parsed)?.fields?.type == TransactionType.EXPENSE }
 
         assertTrue("an expense was parsed", expenses.isEmpty())
+    }
+
+    private fun typeOf(
+        packageName: String,
+        content: String,
+    ) = (seededParse(packageName, "", content) as ParseResult.Parsed).fields.type
+
+    @Test
+    fun `vcb card refund books REFUND`() {
+        val text =
+            "Thẻ VCB Visa Debit 412975...9876 hoàn tiền +150,000 VND từ SHOPEE lúc 06/11/2026 16:00:00. " +
+                "Số dư khả dụng: 8,000,000 VND."
+
+        assertEquals(TransactionType.REFUND, typeOf("com.VCB", text))
+    }
+
+    @Test
+    fun `vcb card spend still books EXPENSE`() {
+        val text =
+            "Thẻ VCB Visa Debit 412975...9876 GD -150,000 VND tại SHOPEE lúc 06/11/2026 16:00:00. " +
+                "Số dư khả dụng: 8,000,000 VND."
+
+        assertEquals(TransactionType.EXPENSE, typeOf("com.VCB", text))
+    }
+
+    @Test
+    fun `mb card refund books REFUND`() {
+        val text =
+            "The tin dung MB Visa 472074...1234 hoan tien thanh cong: +320.000 VND tu LOTTE MART. " +
+                "Han muc con lai: 25.000.000 VND."
+
+        assertEquals(TransactionType.REFUND, typeOf("com.mbmobile", text))
+    }
+
+    @Test
+    fun `tcb card refund books REFUND`() {
+        val text =
+            "Thẻ tín dụng Techcombank Visa Platinum (...3456) hoàn tiền: +450,000 VND từ LOTTE CINEMA " +
+                "lúc 06/11/2026 20:00:00. Hạn mức khả dụng: 46,000,000 VND."
+
+        assertEquals(TransactionType.REFUND, typeOf(techcombank, text))
+    }
+
+    // Decision Q1: an account alert has no refund wording to trust, so a refund in its note stays an income.
+    @Test
+    fun `tcb account alert with refund words in the note stays INCOME`() {
+        val text =
+            "TK 19031234567890 GD: +120,000 VND lúc 06/11/2026 09:00:00. Số dư: 3,000,000 VND. " +
+                "ND: SHOPEE HOAN TIEN DON 123"
+
+        assertEquals(TransactionType.INCOME, typeOf(techcombank, text))
+    }
+
+    @Test
+    fun `tcb card spend still books EXPENSE`() {
+        val text =
+            "Thẻ tín dụng Techcombank Visa Platinum (...3456) GD thành công: -450,000 VND tại LOTTE CINEMA " +
+                "lúc 06/11/2026 20:00:00. Hạn mức khả dụng: 46,000,000 VND."
+
+        assertEquals(TransactionType.EXPENSE, typeOf(techcombank, text))
+    }
+
+    @Test
+    fun `momo refund books REFUND`() {
+        val text =
+            "Bạn đã nhận được hoàn tiền 45.000đ từ Grab cho chuyến đi bị hủy vào Ví MoMo (090***1234). " +
+                "Số dư ví: 713.000đ."
+
+        assertEquals(TransactionType.REFUND, typeOf(momoPackage, text))
+    }
+
+    @Test
+    fun `momo received money still books INCOME`() {
+        val text = "Bạn đã nhận được 50.000đ từ NGUYEN VAN A (090***1234). Lời nhắn: an trua"
+
+        assertEquals(TransactionType.INCOME, typeOf(momoPackage, text))
     }
 
     @Test

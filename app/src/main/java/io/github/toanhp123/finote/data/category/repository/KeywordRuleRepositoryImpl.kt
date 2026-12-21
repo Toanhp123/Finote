@@ -62,7 +62,11 @@ class KeywordRuleRepositoryImpl
 
         override suspend fun setCategory(rows: List<Pair<String, RuleMatch>>) {
             db.storageWrite {
-                rows.forEach { (id, match) -> transactions.setCategory(id, match.categoryId, match.merchantName) }
+                rows.forEach { (id, match) ->
+                    transactions.setCategory(id, match.categoryId, match.merchantName)
+                    // Matches nothing for a row that is not a spend.
+                    transactions.setLinkedRefundCategory(id, match.categoryId)
+                }
             }
         }
     }

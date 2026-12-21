@@ -19,4 +19,11 @@ class CommittedRuleFeedTest {
     fun `committed feed equals SystemParserRules`() {
         assertEquals(SystemParserRules.mapNotNull { it.toDomain() }, decodeRuleFeed(feed, key))
     }
+
+    @Test
+    fun `committed feed with refund groups decodes`() {
+        val refundIds = decodeRuleFeed(feed, key).filter { "(?<refund>" in it.regexPattern }.map { it.id }.toSet()
+
+        assertEquals(setOf("vcb_card_v1", "mb_card_v1", "tcb_card_v1", "momo_refund_v1"), refundIds)
+    }
 }

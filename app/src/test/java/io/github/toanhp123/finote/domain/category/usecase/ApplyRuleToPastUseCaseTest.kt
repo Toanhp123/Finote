@@ -81,6 +81,22 @@ class ApplyRuleToPastUseCaseTest {
         }
 
     @Test
+    fun `apply to past categorizes an unlinked refund with an expense category`() =
+        runTest {
+            val repo =
+                FakeKeywordRuleRepository(
+                    uncategorized = listOf(testRow(id = "t-1", merchantName = "GRAB", type = TransactionType.REFUND)),
+                )
+
+            assertEquals(1, apply(repo, testRule(keyword = "grab", categoryId = "food")))
+            assertEquals(listOf("t-1"), repo.categorized.map { it.first })
+
+            // An income category does not fit a refund.
+            val other = FakeKeywordRuleRepository(uncategorized = repo.uncategorized)
+            assertEquals(0, apply(other, testRule(keyword = "grab", categoryId = "salary")))
+        }
+
+    @Test
     fun `a hidden or deleted category writes nothing`() =
         runTest {
             val repo = FakeKeywordRuleRepository(uncategorized = listOf(testRow()))

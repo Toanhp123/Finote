@@ -93,6 +93,12 @@ data class EditTransaction(
     val id: String,
 ) : NavKey
 
+/** The cash entry sheet in refund mode for the spend [originalId]: it records a refund of it. */
+@Serializable
+data class RecordRefund(
+    val originalId: String,
+) : NavKey
+
 private val ADDABLE_TYPES = setOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
 /** The cash entry sheet in create mode, starting with [type]: only an expense, income or transfer is added by hand. */

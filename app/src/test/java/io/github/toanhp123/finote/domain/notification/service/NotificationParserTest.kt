@@ -141,6 +141,19 @@ class NotificationParserTest {
     }
 
     @Test
+    fun `refund group on a credit books REFUND`() {
+        val pattern = "(?:GD|(?<refund>hoan tien)) (?<sign>[+-])(?<amount>[\\d,.]+) VND"
+        assertEquals(TransactionType.REFUND, parsedFields(parse("hoan tien +1,000 VND", rule("r1", 1, pattern))).type)
+        assertEquals(TransactionType.INCOME, parsedFields(parse("GD +1,000 VND", rule("r1", 1, pattern))).type)
+    }
+
+    @Test
+    fun `refund group with a minus sign stays EXPENSE`() {
+        val pattern = "(?:GD|(?<refund>hoan tien)) (?<sign>[+-])(?<amount>[\\d,.]+) VND"
+        assertEquals(TransactionType.EXPENSE, parsedFields(parse("hoan tien -1,000 VND", rule("r1", 1, pattern))).type)
+    }
+
+    @Test
     fun `no sign and no fallback rejects`() {
         assertEquals(ParseResult.NoMatch, parse("1,000 VND", rule("r1", 1, "(?<amount>[\\d,.]+) VND")))
     }

@@ -126,7 +126,10 @@ private fun fadeThrough(motion: FinoteMotion): ContentTransform =
     fadeIn(tween(motion.pageFadeInMillis, delayMillis = motion.pageFadeOutMillis)) togetherWith
         fadeOut(tween(motion.pageFadeOutMillis))
 
-/** The cash entry sheets, edit and create. They draw in the main window over the page below, which stays visible. */
+/**
+ * The cash entry sheets: create, edit and refund mode. They draw in the main window over the page below, which stays
+ * visible. A row of the sheet that opens another editor replaces the one on top.
+ */
 private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey>) {
     entry<AddTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
         CashEntryRoute(
@@ -135,6 +138,7 @@ private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey
                     creationCallback = { it.create(null, null, key.type) },
                 ),
             onClose = { closeEditor(backStack, key) },
+            onOpenEditor = { replaceEditor(backStack, it) },
         )
     }
     entry<EditTransaction>(metadata = SheetSceneStrategy.sheet()) { key ->
@@ -144,6 +148,17 @@ private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey
                     creationCallback = { it.create(key.id) },
                 ),
             onClose = { closeEditor(backStack, key) },
+            onOpenEditor = { replaceEditor(backStack, it) },
+        )
+    }
+    entry<RecordRefund>(metadata = SheetSceneStrategy.sheet()) { key ->
+        CashEntryRoute(
+            viewModel =
+                hiltViewModel<CashEntryViewModel, CashEntryViewModel.Factory>(
+                    creationCallback = { it.create(null, null, null, key.originalId) },
+                ),
+            onClose = { closeEditor(backStack, key) },
+            onOpenEditor = { replaceEditor(backStack, it) },
         )
     }
 }

@@ -1,6 +1,5 @@
 package io.github.toanhp123.finote.ui.cashentry.component
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,10 +23,10 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * The typed [expression], its [result] as a big amount, and one error line, right-aligned above a keypad. Only an
- * invalid result or a failed save ([saveErrorRes]) shows text; a result that is not positive is just unfinished.
- * The expression line keeps its height while empty ([reserveExpressionLine]), so the keypad of cash entry does not
- * jump on the first key. Reconcile has a field label right above and drops the empty line, so the label stays by
- * the amount.
+ * invalid result or a failed save ([saveError], a resolved text) shows text; a result that is not positive is just
+ * unfinished. The expression line keeps its height while empty ([reserveExpressionLine]), so the keypad of cash entry
+ * does not jump on the first key. Reconcile has a field label right above and drops the empty line, so the label stays
+ * by the amount.
  */
 @Composable
 fun AmountDisplay(
@@ -37,7 +36,7 @@ fun AmountDisplay(
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     reserveExpressionLine: Boolean = true,
-    @StringRes saveErrorRes: Int? = null,
+    saveError: String? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -65,7 +64,7 @@ fun AmountDisplay(
         )
         // Always one line tall, so the keypad does not jump when an error appears.
         Text(
-            text = errorText(result, saveErrorRes),
+            text = errorText(result, saveError),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = FinoteTheme.colors.expense.color,
             style = FinoteTheme.typography.caption,
@@ -77,25 +76,18 @@ fun AmountDisplay(
 @Composable
 private fun errorText(
     result: AmountResult,
-    @StringRes saveErrorRes: Int?,
-): String {
-    val res =
-        when {
-            result is AmountResult.Invalid && result.reason == InvalidReason.DIVIDE_BY_ZERO -> {
-                R.string.cash_entry_error_divide_by_zero
-            }
-
-            result is AmountResult.Invalid -> {
-                R.string.cash_entry_error_overflow
-            }
-
-            saveErrorRes != null -> {
-                saveErrorRes
-            }
-
-            else -> {
-                return ""
-            }
+    saveError: String?,
+): String =
+    when {
+        result is AmountResult.Invalid && result.reason == InvalidReason.DIVIDE_BY_ZERO -> {
+            stringResource(R.string.cash_entry_error_divide_by_zero)
         }
-    return stringResource(res)
-}
+
+        result is AmountResult.Invalid -> {
+            stringResource(R.string.cash_entry_error_overflow)
+        }
+
+        else -> {
+            saveError.orEmpty()
+        }
+    }

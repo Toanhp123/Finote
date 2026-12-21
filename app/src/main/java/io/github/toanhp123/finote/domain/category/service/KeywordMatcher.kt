@@ -28,7 +28,8 @@ private val RULE_ORDER =
 
 /**
  * The first active rule that matches [merchant] or [note], each field on its own, whose category is live, shown and
- * of the row's type. `null` for a type that carries no category (transfer, adjustment, refund).
+ * of the row's type. A refund takes an expense category. `null` for a type that carries no category (transfer,
+ * adjustment).
  */
 fun classify(
     merchant: String?,
@@ -39,7 +40,7 @@ fun classify(
 ): RuleMatch? {
     val categoryType =
         when (type) {
-            TransactionType.EXPENSE -> CategoryType.EXPENSE
+            TransactionType.EXPENSE, TransactionType.REFUND -> CategoryType.EXPENSE
             TransactionType.INCOME -> CategoryType.INCOME
             else -> return null
         }

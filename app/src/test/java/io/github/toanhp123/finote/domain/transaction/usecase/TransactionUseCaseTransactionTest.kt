@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.database.account
+import io.github.toanhp123.finote.data.database.category
 import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.domainTx
@@ -224,5 +225,60 @@ class TransactionUseCaseTransactionTest {
 
             assertEquals(Outcome.Err(TransactionError.AmountOverflow), result)
             assertEquals(setOf("a"), refs())
+        }
+
+    @Test
+    fun `income turned into a refund keeps id, postBalance, tags and balance`() =
+        runTest {
+            accounts.insert(account(id = "acc-1", currentBalance = 1_000_000L))
+            dbRule.db.categoryDao().insert(category(id = "cat-1"))
+            seedTags("a")
+            val at = "2026-11-02T00:00:00Z"
+            assertEquals(
+                Outcome.Ok(Unit),
+                add(domainTx(id = "spend", amount = 100_000L, at = at).copy(categoryId = "cat-1")),
+            )
+            val income = domainTx(id = "inc", type = TransactionType.INCOME, amount = 40_000L, at = at)
+            assertEquals(Outcome.Ok(Unit), add(income.copy(postBalance = 7L, notificationLogId = null), setOf("a")))
+            val balanceBefore = checkNotNull(accounts.getById("acc-1")).currentBalance
+            val fields = TransactionFields(40_000L, 0L, TransactionType.REFUND, "acc-1", null, null, "spend")
+            val edit = editOf(40_000L).copy(fields = fields)
+
+            assertEquals(Outcome.Ok(Unit), update("inc", edit))
+
+            val row = checkNotNull(transactions.getById("inc"))
+            assertEquals(TransactionType.REFUND, row.type)
+            assertEquals("spend", row.refundForTransactionId)
+            assertEquals("cat-1", row.categoryId)
+            assertEquals(7L, row.postBalance)
+            assertEquals(setOf("a"), refs("inc"))
+            assertEquals(balanceBefore, accounts.getById("acc-1")?.currentBalance)
+        }
+
+    @Test
+    fun `changing a spend category rewrites its linked refund in the same transaction`() =
+        runTest {
+            accounts.insert(account(id = "acc-1"))
+            dbRule.db.categoryDao().insert(category(id = "cat-1"))
+            dbRule.db.categoryDao().insert(category(id = "cat-2"))
+            val at = "2026-11-02T00:00:00Z"
+            assertEquals(
+                Outcome.Ok(Unit),
+                add(domainTx(id = "spend", amount = 100_000L, at = at).copy(categoryId = "cat-1")),
+            )
+            val refund = domainTx(id = "ref", type = TransactionType.REFUND, amount = 30_000L, at = at)
+            assertEquals(Outcome.Ok(Unit), add(refund.copy(categoryId = "cat-1", refundForTransactionId = "spend")))
+            val spendEdit =
+                editOf(
+                    100_000L,
+                ).copy(fields = TransactionFields(100_000L, 0L, TransactionType.EXPENSE, "acc-1", null, "cat-2"))
+
+            assertEquals(Outcome.Ok(Unit), update("spend", spendEdit))
+
+            assertEquals("cat-2", transactions.getById("ref")?.categoryId)
+
+            val tooLow = editOf(29_999L).copy(fields = spendEdit.fields.copy(amount = 29_999L))
+            assertEquals(Outcome.Err(TransactionError.RefundsExceedAmount), update("spend", tooLow))
+            assertEquals(100_000L, transactions.getById("spend")?.amount)
         }
 }

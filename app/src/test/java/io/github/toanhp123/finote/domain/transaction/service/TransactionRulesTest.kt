@@ -88,6 +88,18 @@ class TransactionRulesTest {
     }
 
     @Test
+    fun `refund with an income category is CategoryTypeMismatch`() {
+        val refund = tx(TransactionType.REFUND, 1_000, at = now.toEpochMilli()).copy(categoryId = "food")
+        assertEquals(TransactionError.CategoryTypeMismatch, check(refund, categoryType = CategoryType.INCOME))
+    }
+
+    @Test
+    fun `refund with an expense category passes`() {
+        val refund = tx(TransactionType.REFUND, 1_000, at = now.toEpochMilli()).copy(categoryId = "food")
+        assertNull(check(refund, categoryType = CategoryType.EXPENSE))
+    }
+
+    @Test
     fun `other types accept any existing category`() {
         val transfer =
             tx(TransactionType.TRANSFER, 1_000, to = B, at = now.toEpochMilli()).copy(categoryId = "any")
@@ -117,7 +129,14 @@ class TransactionRulesTest {
         type: TransactionType = TransactionType.EXPENSE,
         to: String? = null,
         categoryId: String? = null,
-    ) = TransactionFields(amount, fee, type, A, to, categoryId)
+        refundFor: String? = null,
+    ) = TransactionFields(amount, fee, type, A, to, categoryId, refundFor)
+
+    @Test
+    fun `link on a non refund is InvalidRefundLink`() {
+        assertEquals(TransactionError.InvalidRefundLink, TransactionRules.checkFields(fields(refundFor = "o")))
+        assertNull(TransactionRules.checkFields(fields(type = TransactionType.REFUND, refundFor = "o")))
+    }
 
     private fun transferFields(
         amount: Long = 100L,
