@@ -85,7 +85,7 @@ A hotfix follows the same steps. It starts with `git switch -c hotfix/1.0.1 main
 
 1. Stage files by name. Never `git add -A`, `git add .`, or `git commit -a`.
 2. Read `git diff --cached`. Every line must belong to this commit.
-3. After a logic change (parser, dedup, pairing, balance), run `testDebugUnitTest` (agents: through `gradle-run`) and read the result.
+3. After a logic change (parser, dedup, pairing, balance), run `testDebugUnitTest` (agents: through `gradle-run`) and read the result. A passing run on the same code counts.
 4. Check privacy. See below.
 
 ## Privacy and secrets
@@ -100,9 +100,9 @@ If a secret reaches a commit, stop and tell the user. Do not rewrite history alo
 ## Agent rules
 
 - `coder` and `reviewer` never run `commit`, `merge`, `push`, `tag`, or `rebase`.
-- The main session commits only when the user asks.
+- The main session commits only when the user asks. Exception: while executing a plan, it commits each finished task (a risky one after its review passes) on the work branch without asking. Limits: see `CLAUDE.md`, "Git".
 - `reviewer` runs once per branch, on the whole diff, before the squash into `dev`. Not on each commit.
-- `reviewer` also reviews each spec and plan in two rounds before code starts (see `CLAUDE.md`, "Review loop"), and each plan task when the plan runs subagent-driven.
+- `reviewer` also reviews each spec and plan in two rounds before code starts (see `CLAUDE.md`, "Review loop"), and the risky plan tasks when the plan runs subagent-driven (see `CLAUDE.md`, "Working in this repo").
 - Merge, tag, and push always ask the user first.
 - Only the user pushes `main`.
 - An approval covers one action. Approval to commit is not approval to push.

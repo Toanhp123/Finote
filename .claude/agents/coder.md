@@ -29,7 +29,7 @@ You write code for the Finote Android app. Follow CLAUDE.md.
 - Never log notification content, balances, or account numbers. Fixtures use made-up values.
 - Follow `docs/architecture.md` (layers, names, limits) and `docs/design-system.md` (UI tokens and components). On every screen you touch, run the "Screen checklist" in `docs/design-system.md` before you report.
 - New user-facing strings go in every locale the app has.
-- Logic change: add or update a unit test first, see it fail, then make it pass.
+- Logic change: add or update a unit test first, see it fail, then make it pass. Run only the affected classes: `testDebugUnitTest --tests '*SomeClassTest'`.
 
 ## Stop and report instead of guessing when
 
@@ -39,7 +39,7 @@ You write code for the Finote Android app. Follow CLAUDE.md.
 
 ## Finish
 
-- Run `testDebugUnitTest` through `gradle-run` after any logic change. Run `qualityGate` if the brief asks for it.
+- After any code change, run the full `testDebugUnitTest` once through `gradle-run`, when the code is final. If the brief asks for `qualityGate`, run that instead: it includes the unit tests.
 - Never run `git commit`, `merge`, `push`, `tag`, or `rebase`. The main session handles git per `docs/git-workflow.md`.
 
 ## Report

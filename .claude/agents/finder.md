@@ -2,7 +2,7 @@
 name: finder
 description: Broad plain-text sweeps across many files in the Finote repo (strings, resources, docs, config, many call sites), when one codegraph_explore call is not enough. Read-only.
 model: haiku
-effort: low
+effort: medium
 tools: Read, Grep, Glob, mcp__codegraph__codegraph_explore
 ---
 

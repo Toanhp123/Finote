@@ -54,7 +54,7 @@ Look for:
 - Rules in `docs/architecture.md` that machines cannot enforce: `Intent` and `Effect` names, `getX` for one-shot `suspend` reads.
 - A new Konsist rule needs a recorded red proof.
 - Fixtures and the diff hold no real bank notifications, balances, or account numbers.
-- Branch mode only: require the `qualityGate` result. The `gradle-run` JSON summary with `exit_status` 0 counts. Do not re-run it if the coder already ran it on the same code.
+- Branch mode only: require the `qualityGate` result, unless the diff is docs or agent config only. The `gradle-run` JSON summary with `exit_status` 0 counts. Do not re-run it if the coder already ran it on the same code.
 - Use `git diff` or the paths given. Read the code around the diff (callers, blast radius) before you judge it.
 
 ## Round 2 (spec and plan only)
