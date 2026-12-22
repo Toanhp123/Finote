@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.domain.account.usecase
 
 import io.github.toanhp123.finote.domain.account.error.AccountError
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.Outcome
@@ -72,6 +73,32 @@ class SaveAccountUseCaseTest {
             save(testAccount().copy(bankPackageName = "bank.two"), startBalance = null)
 
             assertEquals("bank.one", repo.stored.getValue("acc-1").bankPackageName)
+        }
+
+    private fun card(limit: Long?) = testAccount(type = AccountType.CREDIT_CARD).copy(creditLimit = limit)
+
+    @Test
+    fun `clearing a set limit is refused`() =
+        runTest {
+            repo.stored["acc-1"] = card(limit = 10_000_000L)
+
+            val outcome = save(card(limit = null), startBalance = null)
+
+            assertEquals(Outcome.Err(AccountError.CreditLimitCleared), outcome)
+            assertEquals(0, repo.writes)
+        }
+
+    @Test
+    fun `only a changed limit is set`() =
+        runTest {
+            repo.stored["acc-1"] = card(limit = null)
+
+            save(card(limit = null), startBalance = null)
+            save(card(limit = 10_000_000L), startBalance = null)
+            save(card(limit = 10_000_000L), startBalance = null)
+            save(card(limit = 12_000_000L), startBalance = null)
+
+            assertEquals(listOf(10_000_000L, 12_000_000L), repo.limits)
         }
 
     @Test

@@ -206,12 +206,16 @@
     </plurals>
     <string name="balance_drift_adjust">実際の残高を入力</string>
     <string name="balance_drift_adjust_cd">%1$sの実際の残高を入力</string>
+    <string name="balance_drift_card_message">%1$sの利用残高がずれている可能性があります。利用限度額を確認してください</string>
+    <string name="balance_drift_card_adjust">実際の利用残高を入力</string>
+    <string name="balance_drift_card_adjust_cd">%1$sの実際の利用残高を入力</string>
     <plurals name="inbox_banner_message">
         <item quantity="other">%d 件の取引を記録できませんでした · 確認</item>
     </plurals>
     <string name="inbox_banner_close">閉じる</string>
     <string name="reconcile_title">実際の残高</string>
     <string name="reconcile_field">銀行アプリの残高</string>
+    <string name="reconcile_debt_field">実際の利用残高</string>
     <string name="reconcile_in_app">アプリ内</string>
     <string name="reconcile_difference">差額</string>
     <string name="reconcile_error">残高を保存できませんでした</string>
@@ -219,6 +223,7 @@
     <string name="settings_accounts_title">口座</string>
     <string name="settings_accounts_subtitle">口座の追加、編集、グループ化、並べ替え</string>
     <string name="accounts_ignored_label">無視中</string>
+    <string name="accounts_due_date">支払日 %1$s</string>
     <string name="accounts_merge_into">統合先…</string>
     <string name="accounts_add">口座を追加</string>
     <string name="accounts_reorder">並べ替え</string>
@@ -262,6 +267,7 @@
     <string name="account_type_wallet">電子マネー</string>
     <string name="account_type_cash">現金</string>
     <string name="account_type_savings">貯蓄</string>
+    <string name="account_type_credit_card">クレジットカード</string>
     <string name="account_edit_icon">アイコン</string>
     <string name="account_edit_icon_cd">アイコン %1$d</string>
     <string name="account_edit_color">色</string>
@@ -272,6 +278,17 @@
     <string name="account_edit_no_merge_target">統合できる同じ銀行の他の口座がありません</string>
     <string name="account_edit_start_balance">開始残高</string>
     <string name="account_edit_start_hint">不明な場合は空のままにします</string>
+    <string name="account_edit_debt_now">現在の利用残高</string>
+    <string name="account_edit_debt_start">開始時の利用残高</string>
+    <string name="account_edit_credit_limit">利用限度額</string>
+    <string name="account_edit_statement_day">締め日（1～31）</string>
+    <string name="account_edit_due_day">支払日（1～31）</string>
+    <string name="account_card_debt">利用残高</string>
+    <string name="account_card_available">利用可能額</string>
+    <string name="account_card_used">利用率</string>
+    <string name="account_card_used_percent">%1$d%%</string>
+    <string name="account_card_next_statement">次回の締め日</string>
+    <string name="account_card_next_due">次回の支払日</string>
     <string name="account_edit_correct_balance">残高を修正</string>
     <string name="account_edit_exclude">合計残高に含めない</string>
     <string name="account_edit_star">メイン口座にする</string>
@@ -308,6 +325,10 @@
     <string name="account_error_unusable">メイン口座にできるのは使用中の口座だけです</string>
     <string name="account_error_no_bank">先に銀行アプリを選んでください</string>
     <string name="account_error_identifier_taken">この番号は口座 %1$s のものです</string>
+    <string name="account_error_card_field">利用限度額・締め日・支払日はクレジットカードのみ設定できます</string>
+    <string name="account_error_credit_limit">利用限度額は0より大きくしてください</string>
+    <string name="account_error_card_day">日付は1～31で入力してください</string>
+    <string name="account_error_limit_cleared">設定した利用限度額は空にできません</string>
     <string name="account_merge_rejected_same">統合できません：同じ口座です</string>
     <string name="account_merge_rejected_gone">統合できません：相手の口座が存在しません</string>
     <string name="account_merge_rejected_bank">統合できません：銀行が異なります</string>

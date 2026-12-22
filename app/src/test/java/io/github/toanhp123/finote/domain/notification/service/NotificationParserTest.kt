@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.notification.model.ParserRule
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -113,6 +114,21 @@ class NotificationParserTest {
         val fields = parsedFields(parse("-100,000 VND SD 0 VND", rule("r1", 1, pattern)))
         assertEquals(0L, fields.postBalance)
         assertEquals(TransactionType.EXPENSE, fields.type)
+    }
+
+    @Test
+    fun `available group fills availableCredit`() {
+        val pattern = "(?<sign>[+-])(?<amount>[\\d,.]+) VND.*KD (?<available>[\\d,.]+ ?VND)"
+        val fields = parsedFields(parse("-100,000 VND KD 4,900,000 VND", rule("r1", 1, pattern)))
+        assertEquals(4_900_000L, fields.availableCredit)
+        assertNull(fields.postBalance)
+        assertFalse(fields.toString().contains("4900000"))
+    }
+
+    @Test
+    fun `rule without available leaves it null`() {
+        val rule = rule("r1", 1, "(?<sign>[+-])(?<amount>[\\d,.]+) VND")
+        assertNull(parsedFields(parse("-100,000 VND KD 4,900,000 VND", rule)).availableCredit)
     }
 
     @Test

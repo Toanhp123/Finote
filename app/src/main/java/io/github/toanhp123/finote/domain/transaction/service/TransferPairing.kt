@@ -23,7 +23,8 @@ fun isPairable(row: Transaction): Boolean =
 
 /**
  * Best partner of [row] among [candidates], or null. Rules: both pairable, one EXPENSE one INCOME, same amount,
- * different accounts, both accounts in [usableAccounts] and not CREDIT_CARD, |pairingTime| diff <= window.
+ * different accounts, both accounts in [usableAccounts], |pairingTime| diff <= window. A CREDIT_CARD row pairs only
+ * as the INCOME side (a card payment), so a card EXPENSE never pairs and two cards never pair.
  * Nearest pairingTime wins, then createdAt ascending, then id ascending.
  */
 fun findTransferPartner(
@@ -31,15 +32,18 @@ fun findTransferPartner(
     candidates: List<Transaction>,
     usableAccounts: Map<String, Account>,
 ): Transaction? {
-    fun ok(id: String) = usableAccounts[id]?.let { it.type != AccountType.CREDIT_CARD } == true
-    if (!isPairable(row) || !ok(row.accountId)) return null
+    fun allowed(candidate: Transaction): Boolean {
+        val account = usableAccounts[candidate.accountId] ?: return false
+        return account.type != AccountType.CREDIT_CARD || candidate.type == TransactionType.INCOME
+    }
+    if (!isPairable(row) || !allowed(row)) return null
     return candidates
         .filter {
             isPairable(it) &&
                 it.type != row.type &&
                 it.amount == row.amount &&
                 it.accountId != row.accountId &&
-                ok(it.accountId) &&
+                allowed(it) &&
                 abs(pairingTime(it) - pairingTime(row)) <= TRANSFER_PAIR_WINDOW_MILLIS
         }.minWithOrNull(
             compareBy<Transaction> { abs(pairingTime(it) - pairingTime(row)) }

@@ -12,7 +12,7 @@ private const val ABROAD_TITLE = "- KRW 11,111/VND 1,111,111"
 private const val ABROAD_CONTENT =
     "1% Foreign Transaction Fee (Conditions Apply)\nCredit card: 1 .... .... 1111\n" +
         "Converted amount: VND 1,111,111\nAvailable limit: VND 111,111\n" +
-        "Payment at (JOO)GIMCHISEUKOOL on 11/11/1111 at 11:11:11"
+        "Payment at (JOO)SAMPLESIKDANG on 11/11/1111 at 11:11:11"
 private const val PROMO_TITLE = "🥤 Mời bạn ly cà phê đầu tuần"
 private const val PROMO_CONTENT =
     "Miễn phí loạt mã Highlands mua 1+1, Katinat mua 1+1, giảm 11K Circle K...  dành riêng cho bạn, " +
@@ -133,7 +133,7 @@ class MoneySignalsTest {
     fun `dash in a date is no sign`() = assertNull(extractSignedType("", "GD ngay 11-11-2026 so tien 50,000 VND"))
 
     @Test
-    fun `abroad merchant`() = assertEquals("(JOO)GIMCHISEUKOOL", extractMerchant(ABROAD_TITLE, ABROAD_CONTENT))
+    fun `abroad merchant`() = assertEquals("(JOO)SAMPLESIKDANG", extractMerchant(ABROAD_TITLE, ABROAD_CONTENT))
 
     @Test
     fun `merchant after tai runs to end of line`() =

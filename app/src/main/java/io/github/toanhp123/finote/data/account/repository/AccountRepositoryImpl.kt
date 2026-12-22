@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.mapStorageErrors
 import io.github.toanhp123.finote.data.database.storage
 import io.github.toanhp123.finote.data.database.storageWrite
+import io.github.toanhp123.finote.data.transaction.repository.LedgerWriter
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
@@ -28,6 +29,7 @@ class AccountRepositoryImpl
         private val identifiers = db.accountIdentifierDao()
         private val snapshots = db.accountBalanceSnapshotDao()
         private val rebuilder = AccountBalanceRebuilder(accounts, transactions, snapshots, clock)
+        private val ledger = LedgerWriter(db, clock)
 
         override suspend fun getAccount(id: String): Account? = storage { accounts.getById(id)?.toDomain() }
 
@@ -54,6 +56,8 @@ class AccountRepositoryImpl
                         color = account.color,
                         sortOrder = account.sortOrder,
                         isExcludedFromNetWorth = account.isExcludedFromNetWorth,
+                        statementDay = account.statementDay,
+                        dueDay = account.dueDay,
                         updatedAt = account.updatedAt,
                     ),
                 )
@@ -117,6 +121,42 @@ class AccountRepositoryImpl
                 val old = accounts.getById(id) ?: return@storageWrite
                 accounts.update(old.copy(initialBalance = initialBalance, isInitialized = true, updatedAt = now))
                 rebuilder.rebuild(setOf(id))
+            }
+        }
+
+        override suspend fun setCreditLimit(
+            id: String,
+            limit: Long,
+            now: Long,
+        ) {
+            db.storageWrite {
+                val old = accounts.getById(id) ?: return@storageWrite
+                // The first limit shifts nothing: rows from before it have no reading.
+                val delta = old.creditLimit?.let { Math.subtractExact(limit, it) } ?: 0L
+                if (delta != 0L) shiftReadings(id, delta)
+                accounts.update(old.copy(creditLimit = limit, updatedAt = now))
+                ledger.coldStart(id)
+                ledger.rebuild(setOf(id))
+            }
+        }
+
+        /**
+         * A reading is (available limit - limit), so a limit raised by [delta] lowers it by [delta]. Nothing else on
+         * the row changes: a new `updatedAt` would stop a waiting card income from pairing. Shifted here, not in SQL,
+         * which turns an overflow into a REAL.
+         */
+        private suspend fun shiftReadings(
+            id: String,
+            delta: Long,
+        ) {
+            fun Long.shifted() = Math.subtractExact(this, delta)
+            transactions.getReadingRowsOfAccount(id).forEach { row ->
+                transactions.update(
+                    row.copy(
+                        postBalance = if (row.accountId == id) row.postBalance?.shifted() else row.postBalance,
+                        toPostBalance = if (row.toAccountId == id) row.toPostBalance?.shifted() else row.toPostBalance,
+                    ),
+                )
             }
         }
 

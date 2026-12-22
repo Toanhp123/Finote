@@ -108,11 +108,18 @@ class BalanceAnchorTest {
     }
 
     @Test
-    fun `credit card has no anchor`() {
+    fun `card anchors on its newest reading`() {
         val card = account.copy(type = AccountType.CREDIT_CARD)
-        val row = tx(TransactionType.EXPENSE, 100, at = 1).copy(postBalance = 5)
+        val rows = listOf(mine("new", t(10, 5), postBalance = -20), mine("old", t(10, 0), postBalance = -10))
 
-        assertNull(findBalanceAnchor(card, listOf(row)))
+        assertEquals(-20L, findBalanceAnchor(card, rows)?.postBalance)
+    }
+
+    @Test
+    fun `card without readings has no anchor`() {
+        val card = account.copy(type = AccountType.CREDIT_CARD)
+
+        assertNull(findBalanceAnchor(card, listOf(mine("m", t(10, 0)))))
     }
 
     @Test

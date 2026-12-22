@@ -10,10 +10,12 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 private const val DAY_SKELETON = "MMddEEE"
+private const val MONTH_DAY_SKELETON = "MMdd"
 private const val DAY_YEAR_SKELETON = "yMMddEEE"
 private const val MONTH_YEAR_SKELETON = "yMMMM"
 private const val SHORT_MONTH_SKELETON = "MMM"
 private const val VIETNAMESE = "vi"
+private const val VIETNAMESE_MONTH_DAY_PATTERN = "dd/MM"
 
 /** Weekday and day for [locale], with the year unless [date] is in the year of [today]. The locale sets the order. */
 fun formatDayDate(
@@ -23,6 +25,21 @@ fun formatDayDate(
 ): String {
     val skeleton = if (date.year == today.year) DAY_SKELETON else DAY_YEAR_SKELETON
     val pattern = DateTimePatternGenerator.getInstance(locale).getBestPattern(skeleton)
+    return DateTimeFormatter.ofPattern(pattern, locale).format(date)
+}
+
+/** Day and month in digits: `05/12` in Vietnamese, the order and separator of the locale elsewhere. */
+fun formatMonthDay(
+    date: LocalDate,
+    locale: Locale,
+): String {
+    // The CLDR pattern for Vietnamese is `dd-MM`; the app writes `dd/MM`.
+    val pattern =
+        if (locale.language == VIETNAMESE) {
+            VIETNAMESE_MONTH_DAY_PATTERN
+        } else {
+            DateTimePatternGenerator.getInstance(locale).getBestPattern(MONTH_DAY_SKELETON)
+        }
     return DateTimeFormatter.ofPattern(pattern, locale).format(date)
 }
 

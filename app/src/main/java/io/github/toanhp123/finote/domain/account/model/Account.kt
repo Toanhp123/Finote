@@ -35,6 +35,12 @@ data class Account(
     val isIgnored: Boolean = false,
     /** The default account of the user. At most one live account holds it. */
     val isPrimary: Boolean = false,
+    /** VND, above 0. Credit cards only, like the two days below. */
+    val creditLimit: Long? = null,
+    /** Day of month, 1..31. */
+    val statementDay: Int? = null,
+    /** Day of month, 1..31. */
+    val dueDay: Int? = null,
 ) {
     /** Live, not archived, not ignored: the account can take new or edited transactions and shows in pickers. */
     val isUsable: Boolean get() = deletedAt == null && !isArchived && !isIgnored

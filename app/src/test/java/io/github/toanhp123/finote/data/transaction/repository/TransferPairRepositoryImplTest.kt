@@ -20,6 +20,7 @@ import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.domain.notification.model.NotificationStatus
 import io.github.toanhp123.finote.domain.notification.model.ParsedFields
 import io.github.toanhp123.finote.domain.notification.model.SettlementDecision
+import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
 import kotlinx.coroutines.flow.first
@@ -54,13 +55,15 @@ class TransferPairRepositoryImplTest {
         pairs = TransferPairRepositoryImpl(dbRule.db, clock)
     }
 
+    @Suppress("LongParameterList") // why: one named default per log field the pairing tests vary
     private fun log(
         id: String,
         type: TransactionType,
         mask: String?,
-        postBalance: Long,
+        postBalance: Long?,
         postTime: Long,
         packageName: String = PKG,
+        availableCredit: Long? = null,
     ) = NotificationLog(
         id = id,
         packageName = packageName,
@@ -73,7 +76,7 @@ class TransferPairRepositoryImplTest {
         status = NotificationStatus.PENDING,
         failureReason = null,
         matchedRuleId = "rule",
-        parsed = ParsedFields(500_000L, type, mask, postBalance, "Parsed shop", null),
+        parsed = ParsedFields(500_000L, type, mask, postBalance, "Parsed shop", null, availableCredit),
     )
 
     private fun debit() = log("d", TransactionType.EXPENSE, "1111", 1_500_000L, 1_000L)
@@ -215,6 +218,54 @@ class TransferPairRepositoryImplTest {
             assertEquals(700_000L, balanceOf(accountOf("2222").id))
             assertNoDrift(accountOf("1111").id)
             assertNoDrift(accountOf("2222").id)
+        }
+
+    @Test
+    fun `unpair of a card payment restores both rows`() =
+        runTest {
+            dbRule.db.accountDao().insert(
+                account(
+                    id = "card",
+                    type = AccountType.CREDIT_CARD,
+                    currentBalance = -3_000_000L,
+                    bankPackageName = PKG,
+                ).copy(creditLimit = 10_000_000L),
+            )
+            val payment =
+                log("c", TransactionType.INCOME, "9999", null, 1_000L + 5 * MINUTE, availableCredit = 7_500_000L)
+            seed(debit(), payment)
+            book(debit(), "tx-1")
+            val expenseBefore = row("tx-1")
+            // The rule's account type is what makes the writer resolve the stored card.
+            settlement.book(
+                SettlementDecision.Book(
+                    payment,
+                    null,
+                    AccountTarget.Existing("card"),
+                    merchant = "Shop",
+                    note = null,
+                    rule = testRule(id = "rule", packageName = PKG, accountType = AccountType.CREDIT_CARD),
+                ),
+                "tx-2",
+                NOW,
+            )
+            val transferId = liveRows().single().id
+            val paymentPaired = row("tx-2")
+
+            pairs.unpair(transferId, UNPAIR_NOW)
+
+            assertEquals(expenseBefore.copy(updatedAt = UNPAIR_NOW), row("tx-1"))
+            assertEquals(
+                paymentPaired.copy(deletedAt = null, pairedIntoId = null, updatedAt = UNPAIR_NOW),
+                row("tx-2"),
+            )
+            assertEquals("card", row("tx-2").accountId)
+            assertEquals(-2_500_000L, row("tx-2").postBalance)
+            assertEquals(listOf("tx-1", "tx-2"), liveRows().map { it.id }.sorted())
+            assertEquals(1_500_000L, balanceOf(accountOf("1111").id))
+            assertEquals(-2_500_000L, balanceOf("card"))
+            assertNoDrift(accountOf("1111").id)
+            assertNoDrift("card")
         }
 
     @Test

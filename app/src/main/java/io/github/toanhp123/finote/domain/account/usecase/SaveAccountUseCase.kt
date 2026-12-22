@@ -17,36 +17,36 @@ class SaveAccountUseCase
         private val clock: Clock,
     ) {
         /**
-         * Saves the display fields, links the bank app when the account has none yet, and, while the stored start is
+         * Saves the display fields and, on a card, the statement and due days; links the bank app when the account has
+         * none yet; sets a changed credit limit, which shifts the card readings; and, while the stored start is
          * provisional, fixes it to [startBalance] when that differs. A rename alone keeps a provisional account
-         * provisional. Only the name is checked: currency is not editable.
+         * provisional. Checks the name and the card fields, a set limit cannot be cleared; currency is not editable.
+         * All in one write: an amount past the `Long` range saves nothing.
          */
         suspend operator fun invoke(
             account: Account,
             startBalance: Long?,
         ): Outcome<Unit, AccountError> {
             val now = clock.millis()
-            return tx.write {
-                val old = repository.getAccount(account.id)
-                val error = AccountRules.checkUpdate(account)
-                when {
-                    old == null || old.deletedAt != null -> {
-                        Outcome.Err(AccountError.NotFound)
+            return try {
+                tx.write {
+                    val old = repository.getAccount(account.id)
+                    if (old == null || old.deletedAt != null) return@write Outcome.Err(AccountError.NotFound)
+                    val error = AccountRules.checkUpdate(account) ?: AccountRules.checkCardUpdate(old, account)
+                    if (error != null) return@write Outcome.Err(error)
+                    repository.update(account.copy(updatedAt = now))
+                    account.bankPackageName?.let { repository.setBankPackage(account.id, it, now) }
+                    // Before the start: setInitialBalance locks it, and a locked start no longer follows the readings.
+                    account.creditLimit
+                        ?.takeIf { it != old.creditLimit }
+                        ?.let { repository.setCreditLimit(account.id, it, now) }
+                    if (!old.isInitialized && startBalance != null && startBalance != old.initialBalance) {
+                        repository.setInitialBalance(account.id, startBalance, now)
                     }
-
-                    error != null -> {
-                        Outcome.Err(error)
-                    }
-
-                    else -> {
-                        repository.update(account.copy(updatedAt = now))
-                        account.bankPackageName?.let { repository.setBankPackage(account.id, it, now) }
-                        if (!old.isInitialized && startBalance != null && startBalance != old.initialBalance) {
-                            repository.setInitialBalance(account.id, startBalance, now)
-                        }
-                        Outcome.Ok(Unit)
-                    }
+                    Outcome.Ok(Unit)
                 }
+            } catch (_: ArithmeticException) {
+                Outcome.Err(AccountError.AmountOverflow)
             }
         }
     }

@@ -57,6 +57,7 @@ private fun applyRule(
                 postBalance = group("balance")?.let(::parseMoney),
                 merchant = group("merchant").cleaned(),
                 note = group("note").cleaned(),
+                availableCredit = group("available")?.let(::parseMoney),
             ),
         )
     }

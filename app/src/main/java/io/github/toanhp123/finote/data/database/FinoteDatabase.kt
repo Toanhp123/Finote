@@ -32,7 +32,7 @@ import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
 
 /** Schema version. Raising it needs a new `app/schemas/.../N.json` and a migration; see `MigrationPolicy.kt`. */
-const val DATABASE_VERSION = 16
+const val DATABASE_VERSION = 17
 
 @Database(
     entities =

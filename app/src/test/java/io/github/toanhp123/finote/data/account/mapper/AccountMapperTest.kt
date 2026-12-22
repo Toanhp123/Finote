@@ -43,6 +43,17 @@ class AccountMapperTest {
     }
 
     @Test
+    fun `mapper round trips the three card fields`() {
+        val entity =
+            account(type = AccountType.CREDIT_CARD).copy(creditLimit = 10_000_000L, statementDay = 5, dueDay = 20)
+        val account = entity.toDomain()
+        assertEquals(10_000_000L, account.creditLimit)
+        assertEquals(5, account.statementDay)
+        assertEquals(20, account.dueDay)
+        assertEquals(entity, account.toEntity())
+    }
+
+    @Test
     fun `isPrimary round trips`() {
         val entity = account().copy(isPrimary = true)
         assertEquals(true, entity.toDomain().isPrimary)

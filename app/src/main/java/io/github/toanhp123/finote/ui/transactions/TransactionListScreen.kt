@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -308,6 +309,7 @@ private fun DriftBanners(
         onReconcile = { onIntent(TransactionListIntent.ReconcileClicked(drift.accountId)) },
         modifier = modifier,
         otherCount = shown.size - 1,
+        isCard = account.type == AccountType.CREDIT_CARD,
     )
 }
 

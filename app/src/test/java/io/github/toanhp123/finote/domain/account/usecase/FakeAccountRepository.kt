@@ -73,6 +73,8 @@ class FakeAccountRepository : AccountRepository {
                 color = account.color,
                 sortOrder = account.sortOrder,
                 isExcludedFromNetWorth = account.isExcludedFromNetWorth,
+                statementDay = account.statementDay,
+                dueDay = account.dueDay,
                 updatedAt = account.updatedAt,
             )
         notifyChanged()
@@ -151,6 +153,20 @@ class FakeAccountRepository : AccountRepository {
                     updatedAt = now,
                 )
         }
+        notifyChanged()
+    }
+
+    /** Each limit given to [setCreditLimit], in order. The fake shifts no readings. */
+    val limits = mutableListOf<Long>()
+
+    override suspend fun setCreditLimit(
+        id: String,
+        limit: Long,
+        now: Long,
+    ) {
+        writes++
+        limits += limit
+        stored[id]?.let { stored[id] = it.copy(creditLimit = limit, updatedAt = now) }
         notifyChanged()
     }
 

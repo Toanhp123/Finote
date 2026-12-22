@@ -18,7 +18,7 @@ content: 1% Foreign Transaction Fee (Conditions Apply)
          Credit card: 1 .... .... 1111
          Converted amount: VND 1,111,111
          Available limit: VND 111,111
-         Payment at (JOO)GIMCHISEUKOOL on 11/11/1111 at 11:11:11
+         Payment at (JOO)SAMPLESIKDANG on 11/11/1111 at 11:11:11
 
 # Promotion that passed the filter
 title:   🥤 Mời bạn ly cà phê đầu tuần

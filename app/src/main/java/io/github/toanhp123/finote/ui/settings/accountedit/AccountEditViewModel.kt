@@ -30,6 +30,7 @@ import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUse
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.AccountDraft
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
+import io.github.toanhp123.finote.ui.settings.accountedit.logic.cardSummaryOf
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.isDirtyAgainst
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.isLastIdentifier
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.lockedBy
@@ -39,6 +40,8 @@ import io.github.toanhp123.finote.ui.settings.accountedit.logic.toAccount
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
 import java.util.UUID
 
 /**
@@ -69,6 +72,7 @@ class AccountEditViewModel
         private val getDroppedStart: GetMergeDroppedStartUseCase,
         private val countTrashable: CountTrashableTransactionsUseCase,
         private val reconcile: ReconcileBalanceUseCase,
+        private val clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<AccountEditState, AccountEditIntent, AccountEditEffect>(
             AccountEditState(draft = if (id == null) NewAccountDraft else null),
@@ -161,6 +165,7 @@ class AccountEditViewModel
                     identifiers = masks,
                     draft = draft ?: account.toDraft(),
                     loadedStart = if (draft == null) account.initialBalance else loadedStart,
+                    cardSummary = cardSummaryOf(account, LocalDate.now(clock)),
                 )
             }
             pendingMergeTarget?.let { targetId ->

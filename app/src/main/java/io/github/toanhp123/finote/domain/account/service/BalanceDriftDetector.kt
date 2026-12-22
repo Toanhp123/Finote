@@ -22,14 +22,14 @@ internal fun hasAnchorDrift(
 
 /**
  * Non-null when the bank balance readings of the account no longer chain from its start, whatever order they arrived
- * in. The key is the bank time of the newest reading and the ledger balance through it. Null for a credit card, with no
- * reading, or when an adjustment is ordered after the newest reading (the user already settled it).
+ * in. The key is the bank time of the newest reading and the ledger balance through it. Null with no reading, or when
+ * an adjustment is ordered after the newest reading (the user already settled it). On a credit card also null when the
+ * newest reading equals that ledger balance: a limit change makes older readings unusable.
  */
 fun balanceDriftKey(
     account: Account,
     transactions: List<Transaction>,
 ): DriftKey? {
-    if (account.type == AccountType.CREDIT_CARD) return null
     val x = account.id
     val mine = transactions.filter { it.touches(x) }.sortedWith(effectiveOrder(x))
     val b = mine.indexOfLast { it.balanceEdge(x) != null }
@@ -47,6 +47,7 @@ private fun driftKeyAt(
     val x = account.id
     val time = effectiveTime(mine[b], x)
     val key = DriftKey(time, BalanceCalculator.balance(x, account.initialBalance, mine.take(b + 1)))
+    if (account.type == AccountType.CREDIT_CARD && mine[b].anchorBalance(x) == key.ledgerBalance) return null
     val c = mine.checkpointBefore(account, b, time - BALANCE_ORDER_WINDOW_MILLIS)
     val start = c?.let { checkNotNull(mine[it].anchorBalance(x)) } ?: account.initialBalance
     val window = mine.subList((c ?: -1) + 1, b + 1)

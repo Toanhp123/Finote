@@ -383,7 +383,7 @@ class AccountMergeTest {
         }
 
     @Test
-    fun `merge keeps a credit card start`() =
+    fun `merge re-anchors a credit card on its reading`() =
         runTest {
             bank("acc-a")
             bank("acc-b", type = AccountType.CREDIT_CARD, balance = -500_000L)
@@ -391,8 +391,90 @@ class AccountMergeTest {
 
             mergeRepo.merge("acc-a", "acc-b", NOW)
 
+            assertEquals(100_123L, rowOf("acc-b").initialBalance)
+            assertEquals(123L, rowOf("acc-b").currentBalance)
+        }
+
+    private suspend fun card(
+        id: String,
+        creditLimit: Long?,
+        statementDay: Int?,
+        dueDay: Int?,
+    ) {
+        bank(id, type = AccountType.CREDIT_CARD)
+        dbRule.db.accountDao().update(
+            rowOf(id).copy(creditLimit = creditLimit, statementDay = statementDay, dueDay = dueDay),
+        )
+    }
+
+    private suspend fun cardFieldsOf(id: String) = rowOf(id).let { Triple(it.creditLimit, it.statementDay, it.dueDay) }
+
+    @Test
+    fun `merge of two cards keeps the target limit`() =
+        runTest {
+            card("acc-a", creditLimit = 20_000_000L, statementDay = 5, dueDay = 20)
+            card("acc-b", creditLimit = 30_000_000L, statementDay = 10, dueDay = 25)
+
+            mergeRepo.merge("acc-a", "acc-b", NOW)
+
+            assertEquals(Triple(30_000_000L, 10, 25), cardFieldsOf("acc-b"))
+        }
+
+    @Test
+    fun `merge fills a missing target limit from the source`() =
+        runTest {
+            card("acc-a", creditLimit = 20_000_000L, statementDay = 5, dueDay = 20)
+            card("acc-b", creditLimit = null, statementDay = null, dueDay = null)
+
+            mergeRepo.merge("acc-a", "acc-b", NOW)
+
+            assertEquals(Triple(20_000_000L, 5, 20), cardFieldsOf("acc-b"))
+        }
+
+    @Test
+    fun `merge of two cards re-anchors on the newest reading`() =
+        runTest {
+            card("acc-a", creditLimit = 20_000_000L, statementDay = 5, dueDay = 20)
+            card("acc-b", creditLimit = null, statementDay = null, dueDay = null)
+            tx("b1", "acc-b", "11-05T00:00:00Z", postBalance = -300_000L)
+            tx("a1", "acc-a", "11-08T00:00:00Z", postBalance = -700_000L)
+
+            mergeRepo.merge("acc-a", "acc-b", NOW)
+
+            assertEquals(-700_000L, rowOf("acc-b").currentBalance)
             assertEquals(-500_000L, rowOf("acc-b").initialBalance)
-            assertEquals(-600_000L, rowOf("acc-b").currentBalance)
+            assertEquals(Triple(20_000_000L, 5, 20), cardFieldsOf("acc-b"))
+        }
+
+    // Each reading is a debt computed with its own card's limit, so different limits (a reissued card) shift nothing.
+    @Test
+    fun `merge of cards with different limits keeps the source reading as stored`() =
+        runTest {
+            card("acc-a", creditLimit = 20_000_000L, statementDay = null, dueDay = null)
+            card("acc-b", creditLimit = 30_000_000L, statementDay = null, dueDay = null)
+            dbRule.db.accountDao().update(rowOf("acc-b").copy(initialBalance = -6_000_000L))
+            tx("a1", "acc-a", "11-08T00:00:00Z", postBalance = -6_000_000L)
+
+            mergeRepo.merge("acc-a", "acc-b", NOW)
+
+            assertEquals(-6_000_000L, txOf("a1").postBalance)
+            assertEquals(-6_000_000L, rowOf("acc-b").currentBalance)
+            assertNull(driftKeyOf("acc-b"))
+        }
+
+    @Test
+    fun `merge into a provisional card with another limit chains both readings`() =
+        runTest {
+            card("acc-a", creditLimit = 20_000_000L, statementDay = null, dueDay = null)
+            card("acc-b", creditLimit = 30_000_000L, statementDay = null, dueDay = null)
+            dbRule.db.accountDao().update(rowOf("acc-b").copy(isInitialized = false))
+            tx("a1", "acc-a", "11-05T00:00:00Z", amount = 6_000_000L, postBalance = -6_000_000L)
+            tx("b1", "acc-b", "11-08T00:00:00Z", amount = 1_000_000L, postBalance = -7_000_000L)
+
+            mergeRepo.merge("acc-a", "acc-b", NOW)
+
+            assertEquals(-7_000_000L, rowOf("acc-b").currentBalance)
+            assertNull(driftKeyOf("acc-b"))
         }
 
     @Test

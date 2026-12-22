@@ -1348,5 +1348,68 @@
       "reference": null,
       "transactionType": null
     }
+  },
+  {
+    "id": "real_tcb_card_alert_abroad",
+    "packageName": "vn.com.techcombank.bb.app",
+    "postTime": 1795230000000,
+    "channelId": "TCBNotificationChannelId",
+    "title": "- KRW 11,111/VND 1,111,111",
+    "content": "1% Foreign Transaction Fee (Conditions Apply)\nCredit card: 1 .... .... 1111\nConverted amount: VND 1,111,111\nAvailable limit: VND 111,111\nPayment at (JOO)SAMPLESIKDANG on 11/11/1111 at 11:11:11",
+    "expected": {
+      "shouldIgnore": false,
+      "ignoreReason": null,
+      "sign": "-",
+      "amount": 1111111,
+      "accountMask": "1111",
+      "postBalance": null,
+      "availableCredit": 111111,
+      "merchant": "(JOO)SAMPLESIKDANG",
+      "note": null,
+      "reference": null,
+      "transactionType": "EXPENSE"
+    }
+  },
+  {
+    "id": "tcb-card-alert-vnd",
+    "packageName": "vn.com.techcombank.bb.app",
+    "postTime": 1793980000000,
+    "channelId": "CREDIT_ALERT",
+    "title": "- VND 50,000",
+    "content": "Credit card: 4 .... .... 2468\nAvailable limit: VND 9,950,000\nPayment at SAMPLE MERCHANT on 06/11/2026 at 23:06:40",
+    "expected": {
+      "shouldIgnore": false,
+      "ignoreReason": null,
+      "sign": "-",
+      "amount": 50000,
+      "accountMask": "2468",
+      "postBalance": null,
+      "availableCredit": 9950000,
+      "merchant": "SAMPLE MERCHANT",
+      "note": null,
+      "reference": null,
+      "transactionType": "EXPENSE"
+    }
+  },
+  {
+    "id": "tcb-card-alert-payoff",
+    "packageName": "vn.com.techcombank.bb.app",
+    "postTime": 1793990000000,
+    "channelId": "CREDIT_ALERT",
+    "title": "+ VND 500,000",
+    "content": "Card number: 4 .... .... 2468\nAvailable limit: VND 10,450,000\nPaying off credit card balance on 07/11/2026",
+    "expected": {
+      "shouldIgnore": false,
+      "ignoreReason": null,
+      "sign": "+",
+      "amount": 500000,
+      "accountMask": "2468",
+      "postBalance": null,
+      "availableCredit": 10450000,
+      "merchant": null,
+      "note": null,
+      "reference": null,
+      "transactionType": "INCOME"
+    }
   }
 ]

@@ -17,6 +17,8 @@ import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accounts.logic.groupAccounts
+import io.github.toanhp123.finote.ui.settings.accounts.logic.nextDueDates
+import java.time.LocalDate
 
 private fun account(
     id: String,
@@ -100,6 +102,24 @@ private fun AccountsLoadingPreview() = Screen(AccountsSettingsState())
 @Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AccountsErrorPreview() = Screen(AccountsSettingsState(isLoading = false, hasError = true))
+
+private val tcbCard =
+    account("tcbCard", "TCB ••4321", -4_500_000L, sortOrder = 6, bank = "tcb")
+        .copy(type = AccountType.CREDIT_CARD, creditLimit = 20_000_000L, dueDay = 5)
+
+// The group total leaves the card out; the card row shows its due date.
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun AccountsCardGroupPreview() =
+    Screen(
+        AccountsSettingsState(
+            isLoading = false,
+            items = groupAccounts(listOf(cash, tcb, tcbCard), bankNames),
+            nextDue = nextDueDates(listOf(tcbCard), LocalDate.of(2026, 1, 10)),
+            expanded = setOf("tcb"),
+        ),
+    )
 
 @Composable
 private fun Screen(state: AccountsSettingsState) {

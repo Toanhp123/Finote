@@ -87,7 +87,7 @@ private fun ReorderableCollectionItemScope.ReorderRow(
             subtitle = count?.let { pluralStringResource(R.plurals.accounts_group_count, it, it) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MoneyText(amount = item.balance(), kind = MoneyKind.Neutral)
+                    item.balance()?.let { MoneyText(amount = it, kind = MoneyKind.Neutral) }
                     val move = { to: Int -> onIntent(AccountsSettingsIntent.ReorderMoved(index, to)) }
                     ReorderHandle(
                         title = title,
@@ -101,7 +101,7 @@ private fun ReorderableCollectionItemScope.ReorderRow(
     }
 }
 
-private fun AccountListItem.balance(): Long =
+private fun AccountListItem.balance(): Long? =
     when (this) {
         is AccountListItem.Single -> account.currentBalance
         is AccountListItem.Group -> total

@@ -51,7 +51,10 @@ sealed interface TransactionListIntent {
 
     data class ReconcileSubmitted(
         val actualBalance: Long,
-    ) : TransactionListIntent
+    ) : TransactionListIntent {
+        // The typed balance stays out of logs and crash reports.
+        override fun toString() = "ReconcileSubmitted"
+    }
 
     data object ReconcileDismissed : TransactionListIntent
 

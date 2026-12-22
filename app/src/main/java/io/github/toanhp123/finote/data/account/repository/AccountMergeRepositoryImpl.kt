@@ -84,7 +84,8 @@ class AccountMergeRepositoryImpl
          * Both rows are one real bank account, so its balance already includes the source's transactions. A provisional
          * target takes the young-account start of the merged set (and locks when its balance rows span the order
          * window); an initialized one re-anchors on the latest bank balance. With neither, keep the old start (or the
-         * source's). Runs after the move, so the target's live rows are the merged set.
+         * source's). Runs after the move, so the target's live rows are the merged set. A card field the target lacks
+         * comes from the source.
          */
         private suspend fun withMergedStart(
             source: AccountEntity,
@@ -97,21 +98,27 @@ class AccountMergeRepositoryImpl
                 } else {
                     provisionalStart(target.toDomain(), rows)
                 }
-            return when {
-                start != null -> {
-                    target.copy(
-                        initialBalance = start,
-                        isInitialized = target.isInitialized || isStartLocked(target.id, rows),
-                    )
-                }
+            val merged =
+                when {
+                    start != null -> {
+                        target.copy(
+                            initialBalance = start,
+                            isInitialized = target.isInitialized || isStartLocked(target.id, rows),
+                        )
+                    }
 
-                source.isInitialized && !target.isInitialized -> {
-                    target.copy(initialBalance = source.initialBalance, isInitialized = true)
-                }
+                    source.isInitialized && !target.isInitialized -> {
+                        target.copy(initialBalance = source.initialBalance, isInitialized = true)
+                    }
 
-                else -> {
-                    target
+                    else -> {
+                        target
+                    }
                 }
-            }
+            return merged.copy(
+                creditLimit = target.creditLimit ?: source.creditLimit,
+                statementDay = target.statementDay ?: source.statementDay,
+                dueDay = target.dueDay ?: source.dueDay,
+            )
         }
     }

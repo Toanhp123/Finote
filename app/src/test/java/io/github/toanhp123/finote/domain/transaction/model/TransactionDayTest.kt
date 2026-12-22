@@ -5,6 +5,7 @@ import io.github.toanhp123.finote.domain.account.B
 import io.github.toanhp123.finote.domain.account.adjustment
 import io.github.toanhp123.finote.domain.account.tx
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
@@ -25,6 +26,12 @@ class TransactionDayTest {
     @Test
     fun `empty list gives no days`() {
         assertEquals(emptyList<TransactionDay>(), groupByDay(emptyList(), vn, null))
+    }
+
+    @Test
+    fun `toString of a day hides its money`() {
+        val day = groupByDay(listOf(tx(TransactionType.INCOME, 987_654, at = noon)), vn, null).single()
+        assertFalse(day.toString().contains("987654"))
     }
 
     @Test

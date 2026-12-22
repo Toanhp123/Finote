@@ -47,6 +47,66 @@ class AccountRulesTest {
         assertNull(AccountRules.checkUpdate(testAccount()))
     }
 
+    // card fields
+
+    private fun card(
+        limit: Long? = null,
+        statementDay: Int? = null,
+        dueDay: Int? = null,
+    ) = testAccount(type = AccountType.CREDIT_CARD).copy(
+        bankPackageName = "vcb",
+        creditLimit = limit,
+        statementDay = statementDay,
+        dueDay = dueDay,
+    )
+
+    private fun assertCardError(
+        expected: AccountError?,
+        account: Account,
+    ) {
+        assertEquals(expected, AccountRules.checkNew(account))
+        assertEquals(expected, AccountRules.checkUpdate(account))
+        assertEquals(expected, AccountRules.checkCardUpdate(card(), account))
+    }
+
+    @Test
+    fun `card fields on a bank account is CardFieldOnNonCard`() {
+        assertCardError(AccountError.CardFieldOnNonCard, testAccount().copy(creditLimit = 1_000_000L))
+        assertCardError(AccountError.CardFieldOnNonCard, testAccount().copy(statementDay = 5))
+        assertCardError(AccountError.CardFieldOnNonCard, testAccount().copy(dueDay = 20))
+    }
+
+    @Test
+    fun `credit limit 0 is InvalidCreditLimit`() {
+        assertCardError(AccountError.InvalidCreditLimit, card(limit = 0L))
+        assertCardError(AccountError.InvalidCreditLimit, card(limit = -1L))
+    }
+
+    @Test
+    fun `statement day 32 is InvalidCardDay`() = assertCardError(AccountError.InvalidCardDay, card(statementDay = 32))
+
+    @Test
+    fun `due day 0 is InvalidCardDay`() = assertCardError(AccountError.InvalidCardDay, card(dueDay = 0))
+
+    @Test
+    fun `card with limit and days 1 and 31 is allowed`() {
+        assertCardError(null, card(limit = 1L, statementDay = 1, dueDay = 31))
+        assertCardError(null, card(limit = 10_000_000L, statementDay = 31, dueDay = 1))
+    }
+
+    @Test
+    fun `new card without bank app is NoBankApp`() =
+        assertEquals(AccountError.NoBankApp, AccountRules.checkNew(testAccount(type = AccountType.CREDIT_CARD)))
+
+    @Test
+    fun `clearing a set limit is CreditLimitCleared`() {
+        assertEquals(
+            AccountError.CreditLimitCleared,
+            AccountRules.checkCardUpdate(card(limit = 5_000_000L), card()),
+        )
+        assertNull(AccountRules.checkCardUpdate(card(limit = 5_000_000L), card(limit = 6_000_000L)))
+    }
+
     // checkDelete
 
     @Test

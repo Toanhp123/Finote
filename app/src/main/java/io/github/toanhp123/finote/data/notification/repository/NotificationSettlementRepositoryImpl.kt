@@ -12,6 +12,8 @@ import io.github.toanhp123.finote.data.transaction.mapper.toDomain
 import io.github.toanhp123.finote.data.transaction.repository.LedgerWriter
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
+import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.domain.account.service.cardReading
 import io.github.toanhp123.finote.domain.account.service.isCoveredByAdjustment
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.model.RuleMatch
@@ -21,6 +23,7 @@ import io.github.toanhp123.finote.domain.notification.model.AccountResolution
 import io.github.toanhp123.finote.domain.notification.model.AccountTarget
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.domain.notification.model.NotificationStatus
+import io.github.toanhp123.finote.domain.notification.model.ParsedFields
 import io.github.toanhp123.finote.domain.notification.model.ParserRule
 import io.github.toanhp123.finote.domain.notification.model.SettlementDecision
 import io.github.toanhp123.finote.domain.notification.repository.NotificationSettlementRepository
@@ -110,7 +113,7 @@ class NotificationSettlementRepositoryImpl
                         merchantName = match?.merchantName ?: decision.merchant,
                         note = decision.note.orEmpty(),
                         source = TransactionSource.NOTIFICATION_PARSER,
-                        postBalance = parsed.postBalance,
+                        postBalance = bankBalance(account, parsed),
                         notificationLogId = bank.id,
                     )
                 TransactionRules
@@ -135,6 +138,17 @@ class NotificationSettlementRepositoryImpl
                 // The partner's own log is already CONFIRMED; a missing one (deleted, link cleared) needs nothing.
                 if (error == null) pair?.partner?.notificationLogId?.let { logs.markPairedTransfer(it) }
                 error
+            }
+
+        /** A card's balance comes from its available limit; its balance group is never read. */
+        private fun bankBalance(
+            account: AccountEntity,
+            parsed: ParsedFields,
+        ): Long? =
+            if (account.type == AccountType.CREDIT_CARD) {
+                cardReading(account.creditLimit, parsed.availableCredit)
+            } else {
+                parsed.postBalance
             }
 
         /** The first keyword rule that matches, with the type of its category (for [TransactionRules.check]). */

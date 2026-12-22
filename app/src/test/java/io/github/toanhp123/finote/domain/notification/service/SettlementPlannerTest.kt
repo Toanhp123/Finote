@@ -60,6 +60,7 @@ class SettlementPlannerTest {
         key: String? = null,
         content: String = text,
         linkedTx: String? = null,
+        available: Long? = null,
     ) = testLog(
         id = "id${seq++}",
         packageName = pkg,
@@ -69,7 +70,7 @@ class SettlementPlannerTest {
         postTime = postTime,
         status = status,
         matchedRuleId = ruleId,
-        parsed = parsed,
+        parsed = parsed?.copy(availableCredit = available),
         linkedTransactionId = linkedTx,
         notificationKey = key,
     )
@@ -535,6 +536,36 @@ class SettlementPlannerTest {
     fun `different keys with identical text use the text rule`() {
         val a = log(vcb, old(0), key = "k1", text = "same")
         val b = log(vcb, old(2_000), key = "k2", text = "same")
+        assertEquals(listOf(b to a), reposts(plan(a, b)))
+    }
+
+    @Test
+    fun `two equal card spends with different available both book`() {
+        val a = log(vcb, old(0), available = 9_000_000L, key = k)
+        val b = log(vcb, old(min), available = 8_950_000L, key = k)
+        assertEquals(listOf(a, b), booked(plan(a, b)))
+    }
+
+    @Test
+    fun `card rule with a fixed balance still books two equal spends`() {
+        val a = log(vcb, old(0), balance = 1_000_000L, available = 9_000_000L, key = k)
+        val b = log(vcb, old(min), balance = 1_000_000L, available = 8_950_000L, key = k)
+        assertEquals(listOf(a, b), booked(plan(a, b)))
+    }
+
+    @Test
+    fun `two equal card spends across two runs both book`() {
+        val a =
+            log(vcb, old(0), available = 9_000_000L, key = k, status = NotificationStatus.CONFIRMED, linkedTx = "tx")
+        val b = log(vcb, old(min), available = 8_950_000L, key = k)
+        assertEquals(listOf(b), booked(plan(b, settled = listOf(a))))
+    }
+
+    @Test
+    fun `card repost with same available is a repost`() {
+        // No key: only the text rule, whose window is 3 s for a log with no balance signal.
+        val a = log(vcb, old(0), available = 9_000_000L, text = "same")
+        val b = log(vcb, old(min), available = 9_000_000L, text = "same")
         assertEquals(listOf(b to a), reposts(plan(a, b)))
     }
 }

@@ -217,4 +217,16 @@ class AccountResolverTest {
             new("1234", kind = IdentifierKind.CARD),
             resolve("1234", listOf(account()), listOf(identifier()), rule(maskKind = IdentifierKind.CARD)),
         )
+
+    @Test
+    fun `first card notification attaches to the hand-made card`() =
+        assertEquals(
+            existing("card", attach = AccountIdentifier(pkg, IdentifierKind.CARD, "1234", "card")),
+            resolve(
+                "1234",
+                listOf(account("bank"), account("card", type = AccountType.CREDIT_CARD)),
+                listOf(identifier("bank", mask = "9999")),
+                rule(AccountType.CREDIT_CARD),
+            ),
+        )
 }

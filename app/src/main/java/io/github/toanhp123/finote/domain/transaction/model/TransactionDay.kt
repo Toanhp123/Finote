@@ -46,4 +46,7 @@ data class TransactionDay(
     val date: LocalDate,
     val net: Long,
     val transactions: List<Transaction>,
-)
+) {
+    // The net stays out of logs and crash reports.
+    override fun toString() = "TransactionDay(date=$date, rows=${transactions.size})"
+}

@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.cashentry
 
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.category.model.CategoryType
@@ -479,6 +480,20 @@ class CashEntryViewModelTest {
             assertEquals(listOf(BANK), viewModel.current.destinationChoices.map { it.id })
             assertNull(viewModel.current.destinationId)
             assertEquals(CashEntryPage.DESTINATION, viewModel.current.page)
+        }
+
+    @Test
+    fun `transfer target list offers a card`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            accounts.stored[BANK] = testAccount(BANK, type = AccountType.CREDIT_CARD).copy(sortOrder = 1)
+            val viewModel = open()
+            viewModel.openTransfer(destination = null)
+
+            assertEquals(listOf(BANK), viewModel.current.destinationChoices.map { it.id })
+            viewModel.onIntent(CashEntryIntent.DestinationPicked(BANK))
+
+            assertEquals(BANK, viewModel.current.destinationId)
         }
 
     @Test

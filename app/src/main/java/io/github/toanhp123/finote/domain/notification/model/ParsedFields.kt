@@ -10,8 +10,10 @@ data class ParsedFields(
     val postBalance: Long?,
     val merchant: String?,
     val note: String?,
+    /** What is left of a card limit, as the notification reports it. */
+    val availableCredit: Long? = null,
 ) {
-    // Amount, mask, balance and text stay out of logs and crash reports.
+    // Amount, mask, balance, available credit and text stay out of logs and crash reports.
     override fun toString() =
         "ParsedFields(type=$type, hasMask=${accountMask != null}, hasPostBalance=${postBalance != null})"
 }

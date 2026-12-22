@@ -113,13 +113,35 @@ class BalanceDriftKeyTest {
         assertNull(key(bank("b", 300, m(1), 1_200), bank("a", -100, m(2), 900), future))
     }
 
-    @Test fun `credit card has no banner`() =
-        assertNull(
+    @Test fun `old card with a mismatched reading drifts`() =
+        assertEquals(
+            DriftKey(m(1), 900),
             balanceDriftKey(
                 testAccount(A, initialBalance = 1_000, type = AccountType.CREDIT_CARD),
                 listOf(bank("a", -100, m(1), 123)),
             ),
         )
+
+    /** The first reading is from before a limit raise, so it is off by the raise; the newest one is [newestPost]. */
+    private fun raisedLimitKey(
+        type: AccountType,
+        newestPost: Long = -1_500_000,
+    ) = balanceDriftKey(
+        testAccount(A, initialBalance = -1_000_000, type = type),
+        listOf(bank("a", -200_000, m(1), -3_200_000), bank("b", -300_000, m(60 * 24), newestPost)),
+    )
+
+    @Test fun `card whose newest reading matches does not drift after a limit raise`() =
+        assertNull(raisedLimitKey(AccountType.CREDIT_CARD))
+
+    @Test fun `card whose newest reading is off still drifts`() =
+        assertEquals(
+            DriftKey(m(60 * 24), -1_500_000),
+            raisedLimitKey(AccountType.CREDIT_CARD, newestPost = -1_600_000),
+        )
+
+    @Test fun `bank account with a broken chain still drifts when the newest balance matches`() =
+        assertEquals(DriftKey(m(60 * 24), -1_500_000), raisedLimitKey(AccountType.BANK))
 
     @Test fun `paired transfer receiver edge chains`() {
         val spend = bank("e", -100, m(2), 900)

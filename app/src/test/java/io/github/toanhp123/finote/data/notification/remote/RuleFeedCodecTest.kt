@@ -79,6 +79,12 @@ class RuleFeedCodecTest {
     }
 
     @Test
+    fun `codec loads a rule with an available group`() {
+        val rule = good.copy(regexPattern = "(?<sign>[+-])(?<amount>\\d+) KD (?<available>\\d+)")
+        assertEquals(listOf(rule), decodeRuleFeed(feed(rule), keys.public))
+    }
+
+    @Test
     fun `feed without accountType decodes to null`() {
         val envelope =
             resigned(listOf(good)) { payload ->

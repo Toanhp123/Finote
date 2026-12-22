@@ -506,6 +506,48 @@ class MigrationPolicyTest {
         }
 
     @Test
+    fun `migration 16 to 17 adds card and log columns as null`() =
+        runTest {
+            helper.createDatabase(16).use { connection -> V8_ROWS.forEach(connection::execSQL) }
+
+            helper.runMigrationsAndValidate(17, FINOTE_MIGRATIONS).close()
+
+            assertEquals(
+                2L,
+                longColumn(
+                    "SELECT COUNT(*) FROM accounts " +
+                        "WHERE creditLimit IS NULL AND statementDay IS NULL AND dueDay IS NULL",
+                ),
+            )
+            assertEquals(1L, longColumn("SELECT COUNT(*) FROM notification_logs WHERE parsedAvailableCredit IS NULL"))
+        }
+
+    @Test
+    fun `migration 16 to 17 clears the balance a card row got from a bank number`() =
+        runTest {
+            helper.createDatabase(16).use { connection ->
+                connection.execSQL(insertAccountSql("acc-bank"))
+                connection.execSQL(insertAccountSql("acc-card"))
+                connection.execSQL("UPDATE accounts SET type = 'CREDIT_CARD' WHERE id = 'acc-card'")
+                listOf("bank", "card").forEach {
+                    connection.execSQL(
+                        "INSERT INTO transactions (id, amount, type, accountId, timestamp, note, source, " +
+                            "excludeFromAnalytics, createdAt, updatedAt, postBalance) VALUES ('tx-$it', 1000, " +
+                            "'EXPENSE', 'acc-$it', 1, '', 'NOTIFICATION_PARSER', 0, 1, 1, 500000)",
+                    )
+                }
+            }
+
+            helper.runMigrationsAndValidate(17, FINOTE_MIGRATIONS).close()
+
+            assertEquals(
+                1L,
+                longColumn("SELECT COUNT(*) FROM transactions WHERE id = 'tx-card' AND postBalance IS NULL"),
+            )
+            assertEquals(500_000L, longColumn("SELECT postBalance FROM transactions WHERE id = 'tx-bank'"))
+        }
+
+    @Test
     fun `migrated schema validates`() = runTest { migrateKeyedRows() }
 
     private suspend fun migrateKeyedRows() {

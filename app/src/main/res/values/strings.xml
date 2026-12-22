@@ -206,12 +206,16 @@
     </plurals>
     <string name="balance_drift_adjust">Nhập số dư thật</string>
     <string name="balance_drift_adjust_cd">Nhập số dư thật của %1$s</string>
+    <string name="balance_drift_card_message">Dư nợ %1$s có thể lệch, kiểm tra hạn mức</string>
+    <string name="balance_drift_card_adjust">Nhập dư nợ thật</string>
+    <string name="balance_drift_card_adjust_cd">Nhập dư nợ thật của %1$s</string>
     <plurals name="inbox_banner_message">
         <item quantity="other">%d giao dịch chưa ghi được · Xem</item>
     </plurals>
     <string name="inbox_banner_close">Ẩn thông báo</string>
     <string name="reconcile_title">Số dư thật</string>
     <string name="reconcile_field">Số dư trong app ngân hàng</string>
+    <string name="reconcile_debt_field">Dư nợ thực tế</string>
     <string name="reconcile_in_app">Trong app</string>
     <string name="reconcile_difference">Chênh lệch</string>
     <string name="reconcile_error">Không lưu được số dư</string>
@@ -219,6 +223,7 @@
     <string name="settings_accounts_title">Tài khoản</string>
     <string name="settings_accounts_subtitle">Thêm, sửa, nhóm và sắp xếp tài khoản</string>
     <string name="accounts_ignored_label">Đã bỏ qua</string>
+    <string name="accounts_due_date">Đến hạn %1$s</string>
     <string name="accounts_merge_into">Gộp vào…</string>
     <string name="accounts_add">Thêm tài khoản</string>
     <string name="accounts_reorder">Sắp xếp</string>
@@ -262,6 +267,7 @@
     <string name="account_type_wallet">Ví điện tử</string>
     <string name="account_type_cash">Tiền mặt</string>
     <string name="account_type_savings">Tiết kiệm</string>
+    <string name="account_type_credit_card">Thẻ tín dụng</string>
     <string name="account_edit_icon">Biểu tượng</string>
     <string name="account_edit_icon_cd">Biểu tượng %1$d</string>
     <string name="account_edit_color">Màu</string>
@@ -272,6 +278,17 @@
     <string name="account_edit_no_merge_target">Không có tài khoản nào khác của ngân hàng này để gộp</string>
     <string name="account_edit_start_balance">Số dư đầu</string>
     <string name="account_edit_start_hint">Để trống nếu chưa biết</string>
+    <string name="account_edit_debt_now">Dư nợ hiện tại</string>
+    <string name="account_edit_debt_start">Dư nợ đầu</string>
+    <string name="account_edit_credit_limit">Hạn mức tín dụng</string>
+    <string name="account_edit_statement_day">Ngày sao kê (1–31)</string>
+    <string name="account_edit_due_day">Ngày đến hạn (1–31)</string>
+    <string name="account_card_debt">Dư nợ</string>
+    <string name="account_card_available">Hạn mức còn lại</string>
+    <string name="account_card_used">Đã dùng</string>
+    <string name="account_card_used_percent">%1$d%%</string>
+    <string name="account_card_next_statement">Sao kê tiếp theo</string>
+    <string name="account_card_next_due">Đến hạn tiếp theo</string>
     <string name="account_edit_correct_balance">Chỉnh số dư</string>
     <string name="account_edit_exclude">Không tính vào tổng số dư</string>
     <string name="account_edit_star">Đặt làm tài khoản chính</string>
@@ -308,6 +325,10 @@
     <string name="account_error_unusable">Chỉ tài khoản đang dùng mới đặt làm chính được</string>
     <string name="account_error_no_bank">Chọn ứng dụng ngân hàng trước</string>
     <string name="account_error_identifier_taken">Số này đã thuộc tài khoản %1$s</string>
+    <string name="account_error_card_field">Chỉ thẻ tín dụng mới có hạn mức và ngày sao kê, ngày đến hạn</string>
+    <string name="account_error_credit_limit">Hạn mức phải lớn hơn 0</string>
+    <string name="account_error_card_day">Ngày phải từ 1 đến 31</string>
+    <string name="account_error_limit_cleared">Không thể bỏ trống hạn mức đã đặt</string>
     <string name="account_merge_rejected_same">Không gộp được: cùng một tài khoản</string>
     <string name="account_merge_rejected_gone">Không gộp được: tài khoản kia không còn nữa</string>
     <string name="account_merge_rejected_bank">Không gộp được: khác ngân hàng</string>

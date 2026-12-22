@@ -54,8 +54,12 @@ private val TCB_KEYWORDS =
             "mã giảm đến",
         )
 
-// Regex building blocks. The parser reads named groups only: sign, amount, mask, balance, merchant, note, refund.
+// Regex building blocks. The parser reads named groups only: sign, amount, mask, balance, available, merchant, note,
+// refund.
 private const val MONEY = """[\d.,]+"""
+
+// Comma groups of three only, so a number cut by dots or inside a group is no match.
+private const val GROUPED_MONEY = """\d{1,3}(?:,\d{3})*"""
 
 // Last four digits of an account number. A masked card or wallet number gives the same four.
 private const val ACCOUNT_MASK = """\d*(?<mask>\d{4})"""
@@ -127,13 +131,14 @@ private class Bank(
     )
 }
 
-// Version 2 (VCB, MB, MoMo): the `refund` group on the refund rule. Techcombank is at 3 for the same reason.
+// Version 2 (VCB, MB, MoMo): the `refund` group on the refund rule. MB 3: the `available` group on the card rule.
 private val vcb = Bank("vcb", "com.VCB", "Vietcombank", VCB_KEYWORDS, version = 2)
-private val mb = Bank("mb", "com.mbmobile", "MB Bank", MB_KEYWORDS, version = 2)
+private val mb = Bank("mb", "com.mbmobile", "MB Bank", MB_KEYWORDS, version = 3)
 private val momo = Bank("momo", "com.mservice.momotransfer", "MoMo", MOMO_KEYWORDS, accountType = "WALLET", version = 2)
 
-// Version 2 added keywords and note phrases from the dogfood samples.
-private val tcb = Bank("tcb", "vn.com.techcombank.bb.app", "Techcombank", TCB_KEYWORDS, version = 3)
+// Version 2 added keywords and note phrases from the dogfood samples, 3 the `refund` group, 4 the card alert rule and
+// the `available` group.
+private val tcb = Bank("tcb", "vn.com.techcombank.bb.app", "Techcombank", TCB_KEYWORDS, version = 4)
 
 private val vcbRules =
     listOf(
@@ -165,12 +170,12 @@ private val mbRules =
             """TK $ACCOUNT_MASK GD: (?<sign>[+-])(?<amount>$MONEY) ?VND [^.]+""" +
                 """(?:\. SD: (?<balance>$MONEY) ?VND(?:\. ND: $MB_NOTE)?)?""",
         ),
-        // The card line gives the remaining limit, which is not a balance, so there is no balance group.
+        // The card line gives the remaining limit, which is not a balance: it is `available`, never `balance`.
         mb.rule(
             "card",
             """Th[ẻe] t[íi]n d[ụu]ng MB [^.]*\.\.\.(?<mask>\d{4}) (?:GD|(?<refund>hoan tien)) thanh cong: """ +
                 """(?<sign>[+-])(?<amount>$MONEY) VND (?:tai|tu) (?<merchant>[^.]+?)\. """ +
-                """Han muc con lai: $MONEY VND""",
+                """Han muc con lai: (?<available>$MONEY) VND""",
             accountType = "CREDIT_CARD",
         ),
     )
@@ -229,7 +234,21 @@ private val tcbRules =
             "card",
             """Th[ẻe] t[íi]n d[ụu]ng [^(]*\(\.{3}(?<mask>\d{4})\) """ +
                 """(?:GD th[àa]nh c[ôo]ng|(?<refund>ho[àa]n ti[ềe]n)): (?<sign>[+-])(?<amount>$MONEY) VND """ +
-                """(?:t[ạa]i|t[ừu]) (?<merchant>.+?) l[úu]c [^.]+\. H[ạa]n m[ứu]c kh[ảa] d[ụu]ng: $MONEY VND""",
+                """(?:t[ạa]i|t[ừu]) (?<merchant>.+?) l[úu]c [^.]+\. """ +
+                """H[ạa]n m[ứu]c kh[ảa] d[ụu]ng: (?<available>$MONEY) VND""",
+            accountType = "CREDIT_CARD",
+        ),
+        // The English card push: title `- KRW x/VND y` (foreign) or `± VND y`, then one field per line. The skipped
+        // lines are the fee and `Converted amount`. The VND numbers are strictly grouped and end their line, so most
+        // cuts do not match; a plain cut exactly after a group cannot be detected. A merchant cut by "…" or ".." is
+        // dropped.
+        tcb.rule(
+            "card_alert",
+            """\A(?<sign>[+-]) (?:[A-Z]{3} $MONEY/)?VND (?<amount>$GROUPED_MONEY)\n""" +
+                """(?:[^\n]*\n){0,3}?(?:Credit card|Card number): \d[ .]*(?<mask>\d{4})\n""" +
+                """(?:[^\n]*\n){0,3}?Available limit: VND (?<available>$GROUPED_MONEY)(?=\n|\s*\z)""" +
+                """(?:\nPayment at (?![^\n]*\.\.)(?<merchant>[^\n…]+?)""" +
+                """(?: on \d{2}/\d{2}/\d{4} at [\d:]+)?(?=\n|\s*\z))?""",
             accountType = "CREDIT_CARD",
         ),
     )

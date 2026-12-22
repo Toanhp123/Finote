@@ -10,6 +10,7 @@ import io.github.toanhp123.finote.data.database.transaction
 import io.github.toanhp123.finote.domain.account.error.AccountError
 import io.github.toanhp123.finote.domain.account.error.MergeRejection
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -46,6 +47,25 @@ class AccountUseCaseTransactionTest {
             assertEquals(Outcome.Err(AccountError.MergeRejected(MergeRejection.DIFFERENT_BANK)), result)
             assertEquals(before, accounts.getById("src"))
             assertEquals("src", transactions.getById("tx-1")?.accountId)
+        }
+
+    @Test
+    fun `merge that overflows the balance returns AmountOverflow and changes nothing`() =
+        runTest {
+            accounts.insert(account(id = "src", bankPackageName = "bank.one"))
+            accounts.insert(account(id = "dst", currentBalance = Long.MAX_VALUE - 10L, bankPackageName = "bank.one"))
+            // The rebuild of the merged account overflows, after the row has moved.
+            val income = transaction(id = "tx-1", accountId = "src", type = TransactionType.INCOME)
+            transactions.insert(income)
+            val source = accounts.getById("src")
+            val target = accounts.getById("dst")
+
+            val result = MergeAccountsUseCase(repo, mergeRepo, runner, clock)("src", "dst")
+
+            assertEquals(Outcome.Err(AccountError.AmountOverflow), result)
+            assertEquals(source, accounts.getById("src"))
+            assertEquals(target, accounts.getById("dst"))
+            assertEquals(income, transactions.getById("tx-1"))
         }
 
     @Test

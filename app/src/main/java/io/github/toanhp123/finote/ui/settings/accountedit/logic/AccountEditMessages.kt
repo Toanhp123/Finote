@@ -21,6 +21,11 @@ fun AccountError.messageRes(): Int =
         AccountError.NoBankApp -> R.string.account_error_no_bank
         AccountError.InvalidMask -> R.string.account_edit_mask_error
         is AccountError.IdentifierTaken -> R.string.account_error_identifier_taken
+        AccountError.CardFieldOnNonCard -> R.string.account_error_card_field
+        AccountError.InvalidCreditLimit -> R.string.account_error_credit_limit
+        AccountError.InvalidCardDay -> R.string.account_error_card_day
+        AccountError.CreditLimitCleared -> R.string.account_error_limit_cleared
+        AccountError.AmountOverflow -> R.string.cash_entry_error_overflow
     }
 
 @StringRes

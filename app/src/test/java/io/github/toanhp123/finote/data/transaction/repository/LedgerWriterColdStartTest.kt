@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.data.transaction.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -90,6 +91,19 @@ class LedgerWriterColdStartTest {
             book(bank("late", 50, 0, 850))
 
             assertEquals(1_000L, acc().initialBalance)
+        }
+
+    @Test
+    fun `young card takes its start from its readings`() =
+        runTest {
+            dbRule.db.accountDao().insert(
+                account(type = AccountType.CREDIT_CARD, currentBalance = 0L).copy(isInitialized = false),
+            )
+
+            book(bank("b", -50, 2, -350), bank("a", -100, 1, -300))
+
+            assertEquals(-200L, acc().initialBalance)
+            assertEquals(-350L, acc().currentBalance)
         }
 
     @Test

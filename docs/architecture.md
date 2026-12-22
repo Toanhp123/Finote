@@ -90,7 +90,7 @@ Callers outside `ui`:
 
 | Caller | `Outcome.Err` | `StorageException` | Other exception |
 |---|---|---|---|
-| `SettleWorker` | per-log status, decided by the settlement use case | `Result.retry()` (today's behavior) | `Result.retry()` (today's behavior) |
+| `SettleWorker` | per-log status, decided by the settlement use case | `Result.retry()` (today's behavior); a reparse failure after a rule upgrade is ignored and the next run tries again | `Result.retry()` (today's behavior); a reparse failure after a rule upgrade is ignored and the next run tries again |
 | `RuleUpdateWorker` | the use case returns `RuleUpdateResult`, mapped as today | recorded as `RuleUpdateResult.Error` by the use case | same |
 | `FinoteNotificationListener` | the capture use case records a log status | dropped; the next `onListenerConnected` rescan retries (today's behavior) | same |
 

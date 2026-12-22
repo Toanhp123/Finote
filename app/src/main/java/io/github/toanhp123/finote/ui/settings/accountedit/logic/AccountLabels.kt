@@ -13,11 +13,11 @@ fun IdentifierKind.labelRes(): Int =
         IdentifierKind.WALLET -> R.string.account_edit_kind_wallet
     }
 
-/** Only the four types the create screen offers; a credit card is never created here. */
 @StringRes
 fun AccountType.labelRes(): Int =
     when (this) {
-        AccountType.BANK, AccountType.CREDIT_CARD -> R.string.account_type_bank
+        AccountType.BANK -> R.string.account_type_bank
+        AccountType.CREDIT_CARD -> R.string.account_type_credit_card
         AccountType.WALLET -> R.string.account_type_wallet
         AccountType.CASH -> R.string.account_type_cash
         AccountType.SAVINGS -> R.string.account_type_savings

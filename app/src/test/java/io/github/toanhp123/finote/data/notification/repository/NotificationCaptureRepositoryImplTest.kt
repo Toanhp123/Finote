@@ -202,6 +202,29 @@ class NotificationCaptureRepositoryImplTest {
         }
 
     @Test
+    fun `capture stores availableCredit on the log`() =
+        runTest {
+            val parsed = ParsedFields(100_000L, TransactionType.EXPENSE, "1234", null, null, null, 4_900_000L)
+            repo.insertLog(log("a", "h").copy(matchedRuleId = "r", parsed = parsed))
+
+            assertEquals(4_900_000L, storedLog("a").parsedAvailableCredit)
+        }
+
+    @Test
+    fun `reparse stores availableCredit on the log`() =
+        runTest {
+            seedLog("a", NotificationStatus.FAILED)
+            val parsed = ParsedFields(100_000L, TransactionType.EXPENSE, "1234", null, null, null, 4_900_000L)
+
+            repo.updateFailedOutcome(
+                "a",
+                Classification(NotificationStatus.PENDING, null, ParseResult.Parsed("r", parsed), false),
+            )
+
+            assertEquals(4_900_000L, storedLog("a").parsedAvailableCredit)
+        }
+
+    @Test
     fun `observeRecentLogs maps rows to domain`() =
         runTest {
             dbRule.db.notificationLogDao().insert(

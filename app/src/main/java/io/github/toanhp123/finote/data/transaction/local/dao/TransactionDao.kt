@@ -30,6 +30,16 @@ interface TransactionDao {
     suspend fun getActiveByAccount(accountId: String): List<TransactionEntity>
 
     /**
+     * Rows that carry a bank balance of this account: `postBalance` of its own rows, `toPostBalance` of transfers into
+     * it. Deleted rows are included: an unpair or a restore brings them back.
+     */
+    @Query(
+        "SELECT * FROM transactions WHERE (accountId = :accountId AND postBalance IS NOT NULL) " +
+            "OR (type = 'TRANSFER' AND toAccountId = :accountId AND toPostBalance IS NOT NULL)",
+    )
+    suspend fun getReadingRowsOfAccount(accountId: String): List<TransactionEntity>
+
+    /**
      * Live rows that touch this account, as source or as a transfer destination.
      * Same rule as `Transaction.touches`.
      */

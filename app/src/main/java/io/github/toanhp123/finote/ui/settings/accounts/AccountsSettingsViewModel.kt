@@ -13,9 +13,12 @@ import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
 import io.github.toanhp123.finote.ui.settings.accounts.logic.groupAccounts
+import io.github.toanhp123.finote.ui.settings.accounts.logic.nextDueDates
 import io.github.toanhp123.finote.ui.settings.accounts.logic.reorderedIds
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -28,6 +31,7 @@ class AccountsSettingsViewModel
         observeSuggestions: ObserveMergeSuggestionsUseCase,
         private val dismissSuggestion: DismissMergeSuggestionUseCase,
         private val reorderAccounts: ReorderAccountsUseCase,
+        clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<AccountsSettingsState, AccountsSettingsIntent, AccountsSettingsEffect>(
             AccountsSettingsState(),
@@ -46,6 +50,7 @@ class AccountsSettingsViewModel
                             items = groupAccounts(accounts, names),
                             archived = archived.sortedBy { it.sortOrder },
                             suggestions = suggestions,
+                            nextDue = nextDueDates(accounts, LocalDate.now(clock)),
                         )
                     }.catchStorage {
                         // Ends this run only; the user's Retry starts the next. Nothing is logged: accounts and
@@ -60,6 +65,7 @@ class AccountsSettingsViewModel
                                 items = loaded.items,
                                 archived = loaded.archived,
                                 suggestions = loaded.suggestions,
+                                nextDue = loaded.nextDue,
                             )
                         }
                     }

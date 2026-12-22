@@ -67,6 +67,7 @@ class NotificationLogDaoTest {
                         null,
                         null,
                         null,
+                        null,
                     )
                 }
 

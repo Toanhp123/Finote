@@ -62,6 +62,7 @@ class AccountsSettingsRouteTest {
                 ObserveMergeSuggestionsUseCase(accounts, FakeAccountMergeRepository(), dismissals),
                 DismissMergeSuggestionUseCase(dismissals),
                 ReorderAccountsUseCase(accounts, FakeTransactionRunner(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
+                Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
                 isDebuggable = true,
             )
         rule.setContent {

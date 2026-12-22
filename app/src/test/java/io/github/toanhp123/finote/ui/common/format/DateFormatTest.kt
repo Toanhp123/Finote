@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
@@ -34,5 +35,13 @@ class DateFormatTest {
             val short = formatShortMonth(november, it)
             assertTrue(short, short.isNotBlank() && short != formatMonthYear(november, it))
         }
+    }
+
+    @Test
+    fun `formatMonthDay puts the day first in Vietnamese`() {
+        val date = LocalDate.of(2026, 12, 5)
+        assertEquals("05/12", formatMonthDay(date, Locale.forLanguageTag("vi")))
+        assertEquals("05/12", formatMonthDay(date, Locale.forLanguageTag("vi-VN")))
+        assertEquals("12/05", formatMonthDay(date, Locale.US))
     }
 }

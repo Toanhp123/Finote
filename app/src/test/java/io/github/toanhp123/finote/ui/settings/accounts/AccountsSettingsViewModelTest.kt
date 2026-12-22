@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.settings.accounts
 
 import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.account.model.Account
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.DismissMergeSuggestionUseCase
@@ -30,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -70,6 +72,7 @@ class AccountsSettingsViewModelTest {
                 ObserveMergeSuggestionsUseCase(repo, FakeAccountMergeRepository(), dismissals),
                 DismissMergeSuggestionUseCase(dismissals),
                 ReorderAccountsUseCase(repo, FakeTransactionRunner(), clock),
+                clock,
                 isDebuggable = true,
             )
         runCurrent()
@@ -280,5 +283,14 @@ class AccountsSettingsViewModelTest {
                 assertEquals(AccountsSettingsEffect.ActionFailed, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `list state carries next due date of a card`() =
+        runTest(mainRule.dispatcher) {
+            val card = bank("card").copy(type = AccountType.CREDIT_CARD, dueDay = 15)
+            val vm = viewModel(card, bank("a"))
+
+            assertEquals(mapOf("card" to LocalDate.of(1970, 1, 15)), vm.state.value.nextDue)
         }
 }

@@ -1,8 +1,10 @@
 package io.github.toanhp123.finote.ui.settings.accounts.logic
 
 import io.github.toanhp123.finote.domain.account.model.Account
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,8 +19,9 @@ class AccountGroupsTest {
         isIgnored: Boolean = false,
         isArchived: Boolean = false,
         deletedAt: Long? = null,
+        type: AccountType = AccountType.BANK,
     ): Account =
-        testAccount(id = id, name = id, initialBalance = balance).copy(
+        testAccount(id = id, name = id, initialBalance = balance, type = type).copy(
             bankPackageName = pkg,
             sortOrder = sortOrder,
             isIgnored = isIgnored,
@@ -110,5 +113,34 @@ class AccountGroupsTest {
             )
 
         assertEquals(listOf("v1", "v2", "cash"), reorderedIds(items))
+    }
+
+    @Test
+    fun `group total leaves cards out`() {
+        val items =
+            groupAccounts(
+                listOf(
+                    account("a", balance = 100L),
+                    account("b", balance = 20L),
+                    account("card", balance = -50L, type = AccountType.CREDIT_CARD),
+                ),
+                names,
+            )
+
+        assertEquals(120L, (items.single() as AccountListItem.Group).total)
+    }
+
+    @Test
+    fun `group of only cards has no total`() {
+        val items =
+            groupAccounts(
+                listOf(
+                    account("c1", balance = -50L, type = AccountType.CREDIT_CARD),
+                    account("c2", balance = -20L, type = AccountType.CREDIT_CARD),
+                ),
+                names,
+            )
+
+        assertNull((items.single() as AccountListItem.Group).total)
     }
 }

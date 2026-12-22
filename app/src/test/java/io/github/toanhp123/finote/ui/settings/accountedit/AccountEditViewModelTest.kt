@@ -9,36 +9,17 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
 import io.github.toanhp123.finote.domain.account.model.SYSTEM_CASH_ACCOUNT_ID
 import io.github.toanhp123.finote.domain.account.testAccount
-import io.github.toanhp123.finote.domain.account.usecase.AddAccountIdentifierUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ArchiveAccountUseCase
-import io.github.toanhp123.finote.domain.account.usecase.CountMergeMovesUseCase
-import io.github.toanhp123.finote.domain.account.usecase.CountTrashableTransactionsUseCase
-import io.github.toanhp123.finote.domain.account.usecase.CreateAccountUseCase
-import io.github.toanhp123.finote.domain.account.usecase.DeleteAccountUseCase
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountMergeRepository
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
-import io.github.toanhp123.finote.domain.account.usecase.FakeDriftAcknowledgementRepository
-import io.github.toanhp123.finote.domain.account.usecase.GetMergeDroppedStartUseCase
-import io.github.toanhp123.finote.domain.account.usecase.MergeAccountsUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountIdentifiersUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
-import io.github.toanhp123.finote.domain.account.usecase.RemoveAccountIdentifierUseCase
-import io.github.toanhp123.finote.domain.account.usecase.SaveAccountUseCase
-import io.github.toanhp123.finote.domain.account.usecase.SetAccountIgnoredUseCase
-import io.github.toanhp123.finote.domain.account.usecase.SetPrimaryAccountUseCase
-import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
-import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -74,43 +55,7 @@ class AccountEditViewModelTest {
         vararg accounts: Account,
     ): AccountEditViewModel {
         accounts.forEach { repo.stored[it.id] = it }
-        val tx = FakeTransactionRunner()
-        return AccountEditViewModel(
-            id,
-            mergeTargetId,
-            ObserveAccountsUseCase(repo),
-            ObserveAccountIdentifiersUseCase(repo),
-            ObserveBankAppsUseCase(rules),
-            CreateAccountUseCase(repo, tx, clock),
-            SaveAccountUseCase(repo, tx, clock),
-            SetPrimaryAccountUseCase(repo, tx, clock),
-            ArchiveAccountUseCase(repo, tx, clock),
-            DeleteAccountUseCase(repo, tx, clock),
-            SetAccountIgnoredUseCase(repo, tx, clock),
-            AddAccountIdentifierUseCase(repo, mergeRepo, tx),
-            RemoveAccountIdentifierUseCase(repo, tx),
-            MergeAccountsUseCase(repo, mergeRepo, tx, clock),
-            CountMergeMovesUseCase(repo),
-            GetMergeDroppedStartUseCase(mergeRepo),
-            CountTrashableTransactionsUseCase(repo),
-            ReconcileBalanceUseCase(txRepo, FakeDriftAcknowledgementRepository(), tx, clock),
-            isDebuggable = true,
-        )
-    }
-
-    /** The first effect that [action] causes. */
-    private suspend fun TestScope.effectOf(
-        vm: AccountEditViewModel,
-        action: () -> Unit,
-    ): AccountEditEffect {
-        var effect: AccountEditEffect? = null
-        vm.effects.test {
-            action()
-            runCurrent()
-            effect = awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
-        return checkNotNull(effect)
+        return accountEditViewModel(id, mergeTargetId, repo, mergeRepo, txRepo, rules, clock)
     }
 
     @Test

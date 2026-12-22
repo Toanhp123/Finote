@@ -148,6 +148,24 @@ class AccountRepositoryImplTest {
         }
 
     @Test
+    fun `statement and due day are saved by update`() =
+        runTest {
+            dbRule.db.accountDao().insert(account(type = AccountType.CREDIT_CARD).copy(creditLimit = 10_000_000L))
+            val card = checkNotNull(repo.getAccount("acc-1"))
+
+            repo.update(card.copy(statementDay = 20, dueDay = 5, creditLimit = 1L))
+
+            assertEquals(20, rowOf("acc-1")?.statementDay)
+            assertEquals(5, rowOf("acc-1")?.dueDay)
+            assertEquals(10_000_000L, rowOf("acc-1")?.creditLimit)
+
+            repo.update(card.copy(statementDay = null, dueDay = null))
+
+            assertNull(rowOf("acc-1")?.statementDay)
+            assertNull(rowOf("acc-1")?.dueDay)
+        }
+
+    @Test
     fun `update keeps an uninitialized account uninitialized`() =
         runTest {
             dbRule.db.accountDao().insert(account().copy(isInitialized = false))

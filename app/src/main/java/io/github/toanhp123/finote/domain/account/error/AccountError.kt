@@ -30,11 +30,26 @@ sealed interface AccountError {
         val reason: MergeRejection,
     ) : AccountError
 
-    /** A masked number needs a bank app, and this account has none (cash, or no bank package yet). */
+    /** A masked number or a new credit card needs a bank app, and this account has none. */
     data object NoBankApp : AccountError
 
     /** A masked number is not exactly four digits. */
     data object InvalidMask : AccountError
+
+    /** A credit limit, statement day or due day on an account that is not a credit card. */
+    data object CardFieldOnNonCard : AccountError
+
+    /** The credit limit is 0 or less. */
+    data object InvalidCreditLimit : AccountError
+
+    /** A statement or due day is outside 1..31. */
+    data object InvalidCardDay : AccountError
+
+    /** A set credit limit cannot be removed. */
+    data object CreditLimitCleared : AccountError
+
+    /** The change would push an amount past the `Long` range. */
+    data object AmountOverflow : AccountError
 
     /**
      * A live [holder] already owns the key. [mergeRejection] is null when merging into [holder] is allowed, else the

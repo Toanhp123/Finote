@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.settings.accounts.component
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -11,6 +12,7 @@ import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -53,5 +56,23 @@ class AccountRowTest {
         val padding = 24f
         val strip = row.height.value - touchTarget
         assertEquals("strip height", maxOf(touchTarget, text.height.value + padding), strip, 0.5f)
+    }
+
+    @Test
+    fun `a card row shows its due date, an ignored one keeps the ignored label`() {
+        val card = testAccount(type = AccountType.CREDIT_CARD)
+        val due = LocalDate.of(2026, 1, 5)
+        rule.setContent {
+            FinoteTheme {
+                Column {
+                    AccountRow(account = card, onIntent = {}, nextDue = due)
+                    AccountRow(account = card.copy(isIgnored = true), onIntent = {}, nextDue = due)
+                }
+            }
+        }
+
+        // The test locale is en-US: month before day.
+        rule.onNodeWithText(context.getString(R.string.accounts_due_date, "01/05")).assertExists()
+        rule.onNodeWithText(context.getString(R.string.accounts_ignored_label)).assertExists()
     }
 }

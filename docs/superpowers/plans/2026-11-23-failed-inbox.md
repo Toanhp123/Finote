@@ -56,7 +56,7 @@
 ```kotlin
 private val abroadTitle = "- KRW 11,111/VND 1,111,111"
 private val abroadContent = "1% Foreign Transaction Fee (Conditions Apply)\nCredit card: 1 .... .... 1111\n" +
-    "Converted amount: VND 1,111,111\nAvailable limit: VND 111,111\nPayment at (JOO)GIMCHISEUKOOL on 11/11/1111 at 11:11:11"
+    "Converted amount: VND 1,111,111\nAvailable limit: VND 111,111\nPayment at (JOO)SAMPLESIKDANG on 11/11/1111 at 11:11:11"
 private val promoTitle = "🥤 Mời bạn ly cà phê đầu tuần"
 private val promoContent = "Miễn phí loạt mã Highlands mua 1+1, Katinat mua 1+1, giảm 11K Circle K...  dành riêng cho bạn, số lượng có hạn. Bấm vào nhận ngay!"
 
@@ -76,7 +76,7 @@ private val promoContent = "Miễn phí loạt mã Highlands mua 1+1, Katinat mu
 @Test fun `abroad mask is 1111`() = assertEquals("1111", extractMaskLast4(abroadTitle, abroadContent))
 @Test fun `abroad sign is expense`() = assertEquals(TransactionType.EXPENSE, extractSignedType(abroadTitle, abroadContent))
 @Test fun `dash in a date is no sign`() = assertNull(extractSignedType("", "GD ngay 11-11-2026 so tien 50,000 VND"))
-@Test fun `abroad merchant`() = assertEquals("(JOO)GIMCHISEUKOOL", extractMerchant(abroadTitle, abroadContent))
+@Test fun `abroad merchant`() = assertEquals("(JOO)SAMPLESIKDANG", extractMerchant(abroadTitle, abroadContent))
 ```
 
 - [ ] **Step 2: Run** `testDebugUnitTest --tests '*MoneySignalsTest*'` through `gradle-run`. Expected: FAIL, unresolved references.

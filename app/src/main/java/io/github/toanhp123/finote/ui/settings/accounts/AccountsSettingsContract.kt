@@ -2,12 +2,14 @@ package io.github.toanhp123.finote.ui.settings.accounts
 
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
+import java.time.LocalDate
 
 /**
  * [items] are the live accounts as rows and [archived] the archived ones. [suggestions] maps an account id to the id
- * of the account it may duplicate. [expanded] holds the packages of the open groups. [reorder] is the draft order of
- * the top-level rows while the reorder mode is on, and null otherwise. [isLoading] is true until the first result;
- * [hasError] is a first load that failed (a reload that fails with the list on screen keeps it).
+ * of the account it may duplicate. [nextDue] maps a card id to its next due date. [expanded] holds the packages of the
+ * open groups. [reorder] is the draft order of the top-level rows while the reorder mode is on, and null otherwise.
+ * [isLoading] is true until the first result; [hasError] is a first load that failed (a reload that fails with the list
+ * on screen keeps it).
  */
 data class AccountsSettingsState(
     val isLoading: Boolean = true,
@@ -15,6 +17,7 @@ data class AccountsSettingsState(
     val items: List<AccountListItem> = emptyList(),
     val archived: List<Account> = emptyList(),
     val suggestions: Map<String, String> = emptyMap(),
+    val nextDue: Map<String, LocalDate> = emptyMap(),
     val expanded: Set<String> = emptySet(),
     val isArchivedExpanded: Boolean = false,
     val reorder: List<AccountListItem>? = null,

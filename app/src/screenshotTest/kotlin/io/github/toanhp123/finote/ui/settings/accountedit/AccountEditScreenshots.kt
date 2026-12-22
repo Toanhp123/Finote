@@ -18,7 +18,9 @@ import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
+import io.github.toanhp123.finote.ui.settings.accountedit.logic.cardSummaryOf
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
+import java.time.LocalDate
 
 private val apps =
     listOf(
@@ -73,6 +75,7 @@ private fun editing(
     identifiers = identifiers,
     bankApps = apps,
     dialog = dialog,
+    cardSummary = cardSummaryOf(stored, LocalDate.of(2026, 1, 10)),
 )
 
 private val provisional = account("vcb1", "VCB ••1234", 12_450_000L, isInitialized = false)
@@ -167,6 +170,32 @@ private fun AccountEditLoadErrorPreview() = Screen(AccountEditState(hasError = t
 @ScreenPreviews
 @Composable
 private fun AccountEditLoadingPreview() = Screen(AccountEditState())
+
+private val card =
+    account("card1", "TCB ••4321", -4_500_000L, AccountType.CREDIT_CARD, bank = "tcb")
+        .copy(creditLimit = 20_000_000L, statementDay = 20, dueDay = 5)
+
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun AccountEditCreateCardPreview() =
+    Screen(
+        AccountEditState(
+            draft = NewAccountDraft.copy(type = AccountType.CREDIT_CARD, bankPackageName = "tcb"),
+            bankApps = apps,
+        ),
+    )
+
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun AccountEditCardPreview() = Screen(editing(card, masks("4321")))
+
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun AccountEditCardWithoutLimitPreview() =
+    Screen(editing(card.copy(creditLimit = null, statementDay = null, dueDay = null), masks("4321")))
 
 @Composable
 private fun Screen(state: AccountEditState) {

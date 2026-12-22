@@ -25,6 +25,9 @@ fun AccountEntity.toDomain(): Account =
         bankPackageName = bankPackageName,
         mergedIntoId = mergedIntoId,
         isPrimary = isPrimary,
+        creditLimit = creditLimit,
+        statementDay = statementDay,
+        dueDay = dueDay,
     )
 
 fun Account.toEntity(): AccountEntity =
@@ -49,4 +52,7 @@ fun Account.toEntity(): AccountEntity =
         bankPackageName = bankPackageName,
         mergedIntoId = mergedIntoId,
         isPrimary = isPrimary,
+        creditLimit = creditLimit,
+        statementDay = statementDay,
+        dueDay = dueDay,
     )

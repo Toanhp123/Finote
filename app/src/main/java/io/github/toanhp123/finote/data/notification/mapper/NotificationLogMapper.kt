@@ -26,6 +26,7 @@ fun NotificationLog.toEntity(): NotificationLogEntity =
         failureReason = failureReason,
         linkedTransactionId = linkedTransactionId,
         notificationKey = notificationKey,
+        parsedAvailableCredit = parsed?.availableCredit,
     )
 
 /** [ParsedFields] is restored only when amount and a known type are both stored. */
@@ -45,7 +46,15 @@ fun NotificationLogEntity.toDomain(): NotificationLog {
         matchedRuleId = matchedRuleId,
         parsed =
             if (parsedAmount != null && type != null) {
-                ParsedFields(parsedAmount, type, parsedAccountMask, parsedPostBalance, parsedMerchant, parsedNote)
+                ParsedFields(
+                    parsedAmount,
+                    type,
+                    parsedAccountMask,
+                    parsedPostBalance,
+                    parsedMerchant,
+                    parsedNote,
+                    parsedAvailableCredit,
+                )
             } else {
                 null
             },

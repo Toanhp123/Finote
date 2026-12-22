@@ -36,12 +36,15 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.format.GroupedDigitsTransformation
+import io.github.toanhp123.finote.ui.common.format.balanceFromInput
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
+import io.github.toanhp123.finote.ui.common.format.inputFromBalance
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.AccountDraft
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.labelRes
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.parseStartBalance
+import io.github.toanhp123.finote.ui.settings.accountedit.logic.withType
 
 private const val NAME_MAX_LENGTH = 40
 
@@ -49,12 +52,13 @@ private const val NAME_MAX_LENGTH = 40
 private val AccountIcons =
     listOf("payments", "work", "home", "storefront", "shopping_bag", "trending_up", "card_giftcard", "stars")
 
-private val CreatableTypes = listOf(AccountType.BANK, AccountType.WALLET, AccountType.CASH, AccountType.SAVINGS)
+private val CreatableTypes =
+    listOf(AccountType.BANK, AccountType.WALLET, AccountType.CASH, AccountType.SAVINGS, AccountType.CREDIT_CARD)
 
 /**
  * The fields of an account that the user edits. [stored] is null in create mode. The type picker shows in create mode
  * only; the bank app picker never for cash and as a locked row once a bank app is stored; the start balance field in
- * create mode and while the stored start is still provisional.
+ * create mode and while the stored start is still provisional. A credit card adds its [CardSection].
  */
 @Composable
 fun AccountFormSection(
@@ -86,7 +90,7 @@ fun AccountFormSection(
                         FinoteChip(
                             text = stringResource(type.labelRes()),
                             selected = draft.type == type,
-                            onClick = { onDraftChange(draft.copy(type = type)) },
+                            onClick = { onDraftChange(draft.withType(type)) },
                         )
                     }
                 }
@@ -97,7 +101,10 @@ fun AccountFormSection(
             ColorPicker(draft.color, onPick = { onDraftChange(draft.copy(color = it)) })
         }
         if (draft.type != AccountType.CASH) BankAppPicker(draft, stored, bankApps, onDraftChange)
-        if (stored == null || !stored.isInitialized) StartBalanceField(draft, onDraftChange)
+        if (stored == null || !stored.isInitialized) {
+            StartBalanceField(draft, isNew = stored == null, onDraftChange = onDraftChange)
+        }
+        if (draft.type == AccountType.CREDIT_CARD) CardSection(draft, onDraftChange)
         FinoteCard(modifier = Modifier.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
             FinoteSwitchRow(
                 title = stringResource(R.string.account_edit_exclude),
@@ -126,13 +133,24 @@ private fun Labeled(
 @Composable
 private fun StartBalanceField(
     draft: AccountDraft,
+    isNew: Boolean,
     onDraftChange: (AccountDraft) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    // A card asks for its debt as a positive number; the draft stays signed.
+    val labelRes =
+        when {
+            draft.type != AccountType.CREDIT_CARD -> R.string.account_edit_start_balance
+            isNew -> R.string.account_edit_debt_now
+            else -> R.string.account_edit_debt_start
+        }
     FinoteTextField(
-        value = draft.startBalance?.toString().orEmpty(),
-        onValueChange = { onDraftChange(draft.copy(startBalance = parseStartBalance(it))) },
-        label = stringResource(R.string.account_edit_start_balance),
+        value = draft.startBalance?.let { inputFromBalance(it, draft.type).toString() }.orEmpty(),
+        onValueChange = { text ->
+            val typed = parseStartBalance(text)?.let { balanceFromInput(it, draft.type) }
+            onDraftChange(draft.copy(startBalance = typed))
+        },
+        label = stringResource(labelRes),
         modifier = Modifier.fillMaxWidth(),
         // Empty means unknown only for a bank app account; elsewhere it means 0, so no hint.
         placeholder = if (draft.bankPackageName != null) stringResource(R.string.account_edit_start_hint) else null,

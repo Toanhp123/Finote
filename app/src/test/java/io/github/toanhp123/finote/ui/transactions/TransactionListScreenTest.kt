@@ -14,12 +14,16 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.domain.account.model.BalanceDrift
+import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.model.groupByDay
@@ -61,7 +65,10 @@ class TransactionListScreenTest {
         }
     }
 
-    private fun text(id: Int) = context.getString(id)
+    private fun text(
+        id: Int,
+        vararg args: Any,
+    ) = context.getString(id, *args)
 
     // One row per day, the newest first, so the list is longer than the screen.
     private fun withDays(count: Int) =
@@ -153,6 +160,44 @@ class TransactionListScreenTest {
 
         rule.onNodeWithText(text(R.string.transactions_empty_pending)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.overview_add_expense)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `reconcile sheet of a card asks for the debt and submits it negated`() {
+        val card = testAccount("card", initialBalance = -1_200_000, type = AccountType.CREDIT_CARD)
+        val intents = mutableListOf<TransactionListIntent>()
+        show(
+            loaded.copy(reconcilingAccountId = card.id, accountsById = mapOf(card.id to card)),
+            onIntent = { intents += it },
+        )
+
+        rule.onNodeWithText(text(R.string.account_card_debt)).assertExists()
+        rule.onNodeWithText(text(R.string.reconcile_title)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.reconcile_debt_field)).assertExists()
+        rule.onNodeWithText(text(R.string.reconcile_field)).assertDoesNotExist()
+        listOf("5", "000").forEach { rule.onNodeWithText(it).performScrollTo().performClick() }
+        rule.onNodeWithText(text(R.string.cash_entry_save)).performClick()
+
+        assertEquals(listOf<TransactionListIntent>(TransactionListIntent.ReconcileSubmitted(-5_000)), intents)
+    }
+
+    @Test
+    fun `drift banner of a card speaks of its debt`() {
+        val card = testAccount("card", type = AccountType.CREDIT_CARD)
+        show(loaded.copy(drifts = listOf(BalanceDrift(card.id)), accountsById = mapOf(card.id to card)))
+
+        rule.onNodeWithText(text(R.string.balance_drift_card_message, card.name)).assertExists()
+        rule.onNodeWithContentDescription(text(R.string.balance_drift_card_adjust_cd, card.name)).assertExists()
+        rule.onNodeWithText(text(R.string.balance_drift_adjust)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `drift banner of a bank account speaks of its balance`() {
+        val bank = testAccount("bank")
+        show(loaded.copy(drifts = listOf(BalanceDrift(bank.id)), accountsById = mapOf(bank.id to bank)))
+
+        rule.onNodeWithText(text(R.string.balance_drift_message, bank.name)).assertExists()
+        rule.onNodeWithText(text(R.string.balance_drift_card_adjust)).assertDoesNotExist()
     }
 
     @Test

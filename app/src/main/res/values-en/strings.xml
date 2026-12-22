@@ -211,6 +211,9 @@
     </plurals>
     <string name="balance_drift_adjust">Enter real balance</string>
     <string name="balance_drift_adjust_cd">Enter the real balance of %1$s</string>
+    <string name="balance_drift_card_message">%1$s debt may be off. Check the credit limit</string>
+    <string name="balance_drift_card_adjust">Enter real debt</string>
+    <string name="balance_drift_card_adjust_cd">Enter the real debt of %1$s</string>
     <plurals name="inbox_banner_message">
         <item quantity="one">%d transaction could not be recorded · Review</item>
         <item quantity="other">%d transactions could not be recorded · Review</item>
@@ -218,6 +221,7 @@
     <string name="inbox_banner_close">Dismiss</string>
     <string name="reconcile_title">Real balance</string>
     <string name="reconcile_field">Balance in your bank app</string>
+    <string name="reconcile_debt_field">Actual debt</string>
     <string name="reconcile_in_app">In app</string>
     <string name="reconcile_difference">Difference</string>
     <string name="reconcile_error">Could not save the balance</string>
@@ -225,6 +229,7 @@
     <string name="settings_accounts_title">Accounts</string>
     <string name="settings_accounts_subtitle">Add, edit, group and order accounts</string>
     <string name="accounts_ignored_label">Ignored</string>
+    <string name="accounts_due_date">Due %1$s</string>
     <string name="accounts_merge_into">Merge into…</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_reorder">Reorder</string>
@@ -271,6 +276,7 @@
     <string name="account_type_wallet">E-wallet</string>
     <string name="account_type_cash">Cash</string>
     <string name="account_type_savings">Savings</string>
+    <string name="account_type_credit_card">Credit card</string>
     <string name="account_edit_icon">Icon</string>
     <string name="account_edit_icon_cd">Icon %1$d</string>
     <string name="account_edit_color">Color</string>
@@ -281,6 +287,17 @@
     <string name="account_edit_no_merge_target">No other account of this bank to merge into</string>
     <string name="account_edit_start_balance">Starting balance</string>
     <string name="account_edit_start_hint">Leave empty if unknown</string>
+    <string name="account_edit_debt_now">Current debt</string>
+    <string name="account_edit_debt_start">Starting debt</string>
+    <string name="account_edit_credit_limit">Credit limit</string>
+    <string name="account_edit_statement_day">Statement day (1–31)</string>
+    <string name="account_edit_due_day">Due day (1–31)</string>
+    <string name="account_card_debt">Debt</string>
+    <string name="account_card_available">Available credit</string>
+    <string name="account_card_used">Used</string>
+    <string name="account_card_used_percent">%1$d%%</string>
+    <string name="account_card_next_statement">Next statement</string>
+    <string name="account_card_next_due">Next due date</string>
     <string name="account_edit_correct_balance">Correct balance</string>
     <string name="account_edit_exclude">Leave out of total balance</string>
     <string name="account_edit_star">Make primary account</string>
@@ -317,6 +334,10 @@
     <string name="account_error_unusable">Only an active account can be the primary one</string>
     <string name="account_error_no_bank">Pick a bank app first</string>
     <string name="account_error_identifier_taken">This number already belongs to %1$s</string>
+    <string name="account_error_card_field">Only a credit card has a limit, statement day and due day</string>
+    <string name="account_error_credit_limit">The limit must be above 0</string>
+    <string name="account_error_card_day">The day must be from 1 to 31</string>
+    <string name="account_error_limit_cleared">A set limit cannot be cleared</string>
     <string name="account_merge_rejected_same">Cannot merge: same account</string>
     <string name="account_merge_rejected_gone">Cannot merge: the other account is gone</string>
     <string name="account_merge_rejected_bank">Cannot merge: different banks</string>

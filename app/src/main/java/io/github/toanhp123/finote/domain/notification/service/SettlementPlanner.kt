@@ -57,6 +57,9 @@ const val REPOST_WINDOW_NO_BALANCE_MILLIS = 3_000L
 
 private val LOG_ORDER = compareBy<NotificationLog>({ it.postTime }, { it.id })
 
+/** The bank amount that tells two equal payments apart: a card's available limit, else the balance. */
+private fun NotificationLog.balanceSignal(): Long? = parsed?.availableCredit ?: parsed?.postBalance
+
 /**
  * Decides what becomes of the [pending] logs. A log is due once it is [PAIR_WINDOW_MILLIS] old; until then it waits
  * (but can still be the partner of a due log). Result order: every Book and Fail by the time of the log that
@@ -105,7 +108,7 @@ private fun findReposts(
     val clusters = KeyClusters(settled)
     ordered.forEachIndexed { index, log ->
         val window =
-            if (log.parsed?.postBalance != null) {
+            if (log.balanceSignal() != null) {
                 REPOST_WINDOW_WITH_BALANCE_MILLIS
             } else {
                 REPOST_WINDOW_NO_BALANCE_MILLIS
@@ -132,10 +135,10 @@ private fun NotificationLog.sameText(other: NotificationLog) =
  * matched to it. A log joins the nearest root (then the earlier root) of the same package and key with equal
  * amount, type and mask (any mask when the root was booked from the inbox without a rule), within
  * [REPOST_WINDOW_WITH_BALANCE_MILLIS] of the root, never of a member, and whose
- * non-null balances in the cluster all equal its own. A settled root may be later than the log (a reparsed first
- * version); a pending root is always earlier in plan order. Only parsed logs take part, so a failed first version
- * is never a root.
- * shortcut: one fixed key per app, equal amount, type and mask, at most one of them with a balance, within 10 min
+ * non-null balance signals (see [balanceSignal]) in the cluster all equal its own. A settled root may be later than the
+ * log (a reparsed first version); a pending root is always earlier in plan order. Only parsed logs take part, so a
+ * failed first version is never a root.
+ * shortcut: one fixed key per app, equal amount, type and mask, at most one with a balance signal, within 10 min
  * merges two payments; so does an inbox-booked root with a later payment of another card (its mask is unknown);
  * upgrade: per-rule opt-out of the key rule, and match the new mask against the root's booked account.
  */
@@ -151,13 +154,13 @@ private class KeyClusters(
 
     init {
         for (root in roots) {
-            // Balances of a root's deduplicated siblings count: they were part of the same booked payment.
+            // Balance signals of a root's deduplicated siblings count: they were part of the same booked payment.
             val siblings =
                 settled.filter {
                     it.status == NotificationStatus.DEDUPLICATED && it.notificationKey == root.notificationKey &&
                         it.linkedTransactionId != null && it.linkedTransactionId == root.linkedTransactionId
                 }
-            balances[root.id] = (listOf(root) + siblings).mapNotNullTo(HashSet()) { it.parsed?.postBalance }
+            balances[root.id] = (listOf(root) + siblings).mapNotNullTo(HashSet()) { it.balanceSignal() }
         }
     }
 
@@ -168,7 +171,7 @@ private class KeyClusters(
             roots
                 .filter { it.accepts(log) }
                 .minWithOrNull(compareBy<NotificationLog> { abs(it.postTime - log.postTime) }.then(LOG_ORDER))
-        val balance = log.parsed?.postBalance
+        val balance = log.balanceSignal()
         if (root == null) {
             roots += log
             balances[log.id] = listOfNotNull(balance).toMutableSet()
@@ -195,11 +198,12 @@ private class KeyClusters(
     private fun NotificationLog.accepts(log: NotificationLog): Boolean {
         val a = parsed
         val b = log.parsed
+        val balance = log.balanceSignal()
         return a != null && b != null &&
             packageName == log.packageName && notificationKey == log.notificationKey &&
             a.amount == b.amount && a.type == b.type && (a.accountMask == b.accountMask || isInboxBooked()) &&
             abs(log.postTime - postTime) <= REPOST_WINDOW_WITH_BALANCE_MILLIS &&
-            (b.postBalance == null || balances.getValue(id).all { it == b.postBalance })
+            (balance == null || balances.getValue(id).all { it == balance })
     }
 }
 

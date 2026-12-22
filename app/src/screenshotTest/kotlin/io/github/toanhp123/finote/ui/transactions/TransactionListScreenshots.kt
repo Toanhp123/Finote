@@ -110,6 +110,17 @@ private fun TransactionListReconcilePreview() {
     Frame(state.copy(reconcilingAccountId = account.id, accountsById = state.accountsById + (account.id to account)))
 }
 
+// The same sheet for a credit card: "In app" shows the debt as a positive number and the field asks for the debt.
+@PreviewTest
+@Preview(name = "Light", device = PHONE)
+@Preview(name = "Dark", device = PHONE, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TransactionListReconcileCardPreview() {
+    val card = bank.copy(name = "Visa", type = AccountType.CREDIT_CARD, currentBalance = -1_200_000)
+    val state = populated()
+    Frame(state.copy(reconcilingAccountId = card.id, accountsById = state.accountsById + (card.id to card)))
+}
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable
@@ -124,6 +135,16 @@ private fun TransactionListDriftPreview() =
                 ),
         ),
     )
+
+@PreviewTest
+@Preview(name = "Vietnamese", device = PHONE, locale = "vi")
+@Preview(name = "Large font", device = PHONE, fontScale = 2f)
+@Composable
+private fun TransactionListCardDriftPreview() {
+    val card = bank.copy(name = "Visa", type = AccountType.CREDIT_CARD, currentBalance = -1_200_000)
+    val state = populated()
+    Frame(state.copy(drifts = listOf(BalanceDrift(card.id)), accountsById = state.accountsById + (card.id to card)))
+}
 
 @PreviewTest
 @Preview(name = "Light", device = PHONE)

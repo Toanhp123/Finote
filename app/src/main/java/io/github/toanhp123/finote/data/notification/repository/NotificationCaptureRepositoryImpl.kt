@@ -61,6 +61,7 @@ class NotificationCaptureRepositoryImpl
                     parsedPostBalance = fields?.postBalance,
                     parsedMerchant = fields?.merchant,
                     parsedNote = fields?.note,
+                    parsedAvailableCredit = fields?.availableCredit,
                 ) == 1
             }
         }

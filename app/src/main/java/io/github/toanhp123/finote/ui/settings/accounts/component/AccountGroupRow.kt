@@ -20,8 +20,9 @@ import io.github.toanhp123.finote.ui.settings.accounts.AccountsSettingsIntent
 import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
 
 /**
- * The row of one bank with several accounts: its name, how many accounts it holds and their total. A tap opens or
- * closes the group. [hasSuggestion] adds a line in text, so the marker never relies on color alone.
+ * The row of one bank with several accounts: its name, how many accounts it holds and their total (none when all of
+ * them are cards). A tap opens or closes the group. [hasSuggestion] adds a line in text, so the marker never relies on
+ * color alone.
  */
 @Composable
 fun AccountGroupRow(
@@ -40,7 +41,7 @@ fun AccountGroupRow(
                     horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MoneyText(amount = group.total, kind = MoneyKind.Neutral)
+                    group.total?.let { MoneyText(amount = it, kind = MoneyKind.Neutral) }
                     ExpandChevron(isExpanded)
                 }
             },

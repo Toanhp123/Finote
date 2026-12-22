@@ -3,21 +3,32 @@ package io.github.toanhp123.finote.ui.settings.accountedit
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.domain.account.service.cardSummary
+import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.ui.common.component.display.SKELETON_TAG
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
+import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,6 +78,44 @@ class AccountEditScreenTest {
         rule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(FIELD_BLOCKS)
         rule.onNodeWithText(text(R.string.cash_entry_save)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.load_error)).assertDoesNotExist()
+    }
+
+    private fun typeInto(
+        label: Int,
+        value: String,
+    ) = rule
+        .onNode(hasSetTextAction() and hasAnySibling(hasText(text(label))), useUnmergedTree = true)
+        .performScrollTo()
+        .performTextInput(value)
+
+    private val lastDraft get() = (intents.last() as AccountEditIntent.DraftChanged).draft
+
+    @Test
+    fun `the debt and limit fields of a new card draft a negative balance and a positive limit`() {
+        show(AccountEditState(draft = NewAccountDraft.copy(type = AccountType.CREDIT_CARD)))
+
+        typeInto(R.string.account_edit_debt_now, "500000")
+        assertEquals(-500_000L, lastDraft.startBalance)
+
+        typeInto(R.string.account_edit_credit_limit, "20000000")
+        assertEquals(20_000_000L, lastDraft.creditLimit)
+
+        typeInto(R.string.account_edit_due_day, "153")
+        assertEquals(15, lastDraft.dueDay)
+    }
+
+    @Test
+    fun `a card without a limit and days shows only its debt`() {
+        val card =
+            testAccount(type = AccountType.CREDIT_CARD, initialBalance = -1_000L).copy(bankPackageName = "vcb")
+        val summary = cardSummary(card, LocalDate.of(2026, 1, 1))
+        show(AccountEditState(draft = card.toDraft(), stored = card, cardSummary = summary))
+
+        rule.onNodeWithText(text(R.string.account_card_debt)).assertExists()
+        rule.onNodeWithText(text(R.string.account_card_available)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.account_card_used)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.account_card_next_statement)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.account_card_next_due)).assertDoesNotExist()
     }
 
     private companion object {

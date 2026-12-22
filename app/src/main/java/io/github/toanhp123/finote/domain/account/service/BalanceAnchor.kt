@@ -1,7 +1,6 @@
 package io.github.toanhp123.finote.domain.account.service
 
 import io.github.toanhp123.finote.domain.account.model.Account
-import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 
@@ -24,14 +23,14 @@ internal data class BalanceAnchor(
 }
 
 /**
- * Null for a credit card, or when no candidate row passes the order check. A transfer received by the account anchors
- * only through its receiver balance; a plain post balance on it belongs to the sender.
+ * Null when no candidate row passes the order check. A transfer received by the account anchors only through its
+ * receiver balance; a plain post balance on it belongs to the sender. On a credit card a bank balance is the card
+ * reading (available limit minus limit).
  */
 internal fun findBalanceAnchor(
     account: Account,
     transactions: List<Transaction>,
 ): BalanceAnchor? {
-    if (account.type == AccountType.CREDIT_CARD) return null
     val x = account.id
     val mine = transactions.filter { it.touches(x) }.sortedWith(LEDGER_ORDER)
     // shortcut: O(n) per candidate, worst case O(n²) when many candidates fail; fine per account until step 30.

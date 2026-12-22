@@ -1,13 +1,12 @@
 package io.github.toanhp123.finote.domain.account.service
 
 import io.github.toanhp123.finote.domain.account.model.Account
-import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 
 /**
  * Start of a young (provisional) account, derived from the bank balances of its rows whatever order they arrived in.
- * Null for a credit card, or when no row carries a bank balance.
+ * Null when no row carries a bank balance.
  *
  * When every row chains (no balance-less row, no ADJUSTMENT) and the edges have one possible start, that start. Else
  * the bank balance before the first balance row, minus the effect of the rows before it: a gap is never folded in.
@@ -17,9 +16,7 @@ fun provisionalStart(
     transactions: List<Transaction>,
 ): Long? {
     val x = account.id
-    val isCard = account.type == AccountType.CREDIT_CARD
-    // A card gets an empty list, so it returns null below (keeps the function at two returns for detekt ReturnCount).
-    val mine = if (isCard) emptyList() else transactions.filter { it.touches(x) }.sortedWith(effectiveOrder(x))
+    val mine = transactions.filter { it.touches(x) }.sortedWith(effectiveOrder(x))
     val first = mine.indexOfFirst { it.balanceEdge(x) != null }
     if (first < 0) return null
     val edges = mine.map { it.balanceEdge(x) }

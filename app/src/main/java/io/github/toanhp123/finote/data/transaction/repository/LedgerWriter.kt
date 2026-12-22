@@ -1,6 +1,5 @@
 package io.github.toanhp123.finote.data.transaction.repository
 
-import io.github.toanhp123.finote.data.account.local.entity.AccountEntity
 import io.github.toanhp123.finote.data.account.mapper.toDomain
 import io.github.toanhp123.finote.data.account.repository.AccountBalanceRebuilder
 import io.github.toanhp123.finote.data.database.FinoteDatabase
@@ -60,15 +59,14 @@ internal class LedgerWriter(
     suspend fun rebuild(accountIds: Set<String>) = rebuilder.rebuild(accountIds)
 
     private suspend fun coldStartAll(transaction: Transaction) =
-        listOfNotNull(transaction.accountId, transaction.toAccountId).forEach {
-            coldStart(checkNotNull(accounts.getById(it)))
-        }
+        listOfNotNull(transaction.accountId, transaction.toAccountId).forEach { coldStart(it) }
 
     /**
      * A provisional account (`isInitialized = false`) recomputes its start from the bank balance chain, and locks it
-     * once its balance rows span the order window. A credit card has no start to derive, so it stays untouched.
+     * once its balance rows span the order window. A credit card chains on its readings; with none it stays untouched.
      */
-    private suspend fun coldStart(account: AccountEntity) {
+    suspend fun coldStart(accountId: String) {
+        val account = checkNotNull(accounts.getById(accountId))
         if (account.isInitialized) return
         val rows = transactions.getActiveByAccount(account.id).map { it.toDomain() }
         provisionalStart(account.toDomain(), rows)?.let {

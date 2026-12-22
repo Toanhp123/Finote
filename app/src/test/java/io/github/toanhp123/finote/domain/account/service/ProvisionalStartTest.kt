@@ -59,11 +59,12 @@ class ProvisionalStartTest {
         assertEquals(1_040L, start(adj, bank("a", -100, m(1), 900)))
     }
 
-    @Test fun `credit card gives null`() =
-        assertNull(
+    @Test fun `young card takes its start from readings`() =
+        assertEquals(
+            -200L,
             provisionalStart(
                 testAccount(A, type = AccountType.CREDIT_CARD),
-                listOf(bank("a", -100, m(1), 900)),
+                listOf(bank("b", -50, m(2), -350), bank("a", -100, m(1), -300)),
             ),
         )
 

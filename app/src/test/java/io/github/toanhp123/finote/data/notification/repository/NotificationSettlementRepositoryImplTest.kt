@@ -76,6 +76,7 @@ class NotificationSettlementRepositoryImplTest {
         type: TransactionType = TransactionType.EXPENSE,
         mask: String? = "1234",
         packageName: String = PKG,
+        availableCredit: Long? = null,
     ) = NotificationLog(
         id = id,
         packageName = packageName,
@@ -88,7 +89,7 @@ class NotificationSettlementRepositoryImplTest {
         status = status,
         failureReason = null,
         matchedRuleId = "rule",
-        parsed = ParsedFields(amount, type, mask, postBalance, "Parsed shop", null),
+        parsed = ParsedFields(amount, type, mask, postBalance, "Parsed shop", null, availableCredit),
     )
 
     private suspend fun seed(vararg logs: NotificationLog) =
@@ -403,7 +404,7 @@ class NotificationSettlementRepositoryImplTest {
         }
 
     @Test
-    fun `credit card skips cold start`() =
+    fun `new card without a limit keeps a zero start`() =
         runTest {
             val bank = log("b1")
             seed(bank)
@@ -414,6 +415,71 @@ class NotificationSettlementRepositoryImplTest {
             assertFalse(acc.isInitialized)
             assertEquals(0L, acc.initialBalance)
             assertEquals(-50_000L, acc.currentBalance)
+        }
+
+    @Test
+    fun `first card spend with limit sets the card start so the balance equals the reading`() =
+        runTest {
+            dbRule.db.accountDao().insert(
+                account(type = AccountType.CREDIT_CARD, currentBalance = 0L, bankPackageName = PKG)
+                    .copy(creditLimit = 10_000_000L, isInitialized = false),
+            )
+            val bank = log("b1", postBalance = null, availableCredit = 7_000_000L)
+            seed(bank)
+
+            val decision = book(bank, target = newAccount(AccountType.CREDIT_CARD))
+            assertNull(repo.book(decision, "tx-1", NOW))
+
+            val acc = onlyAccount()
+            assertEquals(-2_950_000L, acc.initialBalance)
+            assertEquals(-3_000_000L, acc.currentBalance)
+        }
+
+    /** Books [bank] into a stored account of [type] and returns the row's post balance. */
+    private suspend fun bookedPostBalance(
+        type: AccountType,
+        creditLimit: Long?,
+        bank: NotificationLog,
+    ): Long? {
+        dbRule.db.accountDao().insert(account(bankPackageName = PKG).copy(type = type, creditLimit = creditLimit))
+        seed(bank)
+        // The writer resolves by the rule's account type, so the New target only supplies that type.
+        assertNull(repo.book(book(bank, target = newAccount(type)), "tx-1", NOW))
+        val row = checkNotNull(dbRule.db.transactionDao().getById("tx-1"))
+        assertEquals("acc-1", row.accountId)
+        return row.postBalance
+    }
+
+    @Test
+    fun `card spend with limit books postBalance available minus limit`() =
+        runTest {
+            val bank = log("b1", postBalance = null, availableCredit = 9_950_000L)
+
+            assertEquals(-50_000L, bookedPostBalance(AccountType.CREDIT_CARD, 10_000_000L, bank))
+        }
+
+    @Test
+    fun `card spend without limit books null postBalance`() =
+        runTest {
+            val bank = log("b1", availableCredit = 9_950_000L)
+
+            assertNull(bookedPostBalance(AccountType.CREDIT_CARD, null, bank))
+        }
+
+    @Test
+    fun `card rule with a balance group still books only the reading`() =
+        runTest {
+            val bank = log("b1", postBalance = 950_000L, availableCredit = 9_900_000L)
+
+            assertEquals(-100_000L, bookedPostBalance(AccountType.CREDIT_CARD, 10_000_000L, bank))
+        }
+
+    @Test
+    fun `bank spend keeps its parsed balance`() =
+        runTest {
+            val bank = log("b1", postBalance = 950_000L, availableCredit = 9_900_000L)
+
+            assertEquals(950_000L, bookedPostBalance(AccountType.BANK, null, bank))
         }
 
     @Test
@@ -779,6 +845,80 @@ class NotificationSettlementRepositoryImplTest {
             assertEquals(1_500_000L, a.currentBalance)
             assertEquals(200_000L, b.initialBalance)
             assertEquals(700_000L, b.currentBalance)
+        }
+
+    @Test
+    fun `card payment push after the bank alert books one transfer with toPostBalance as the card reading`() =
+        runTest {
+            dbRule.db.accountDao().insert(
+                account(
+                    id = "card",
+                    type = AccountType.CREDIT_CARD,
+                    currentBalance = -3_000_000L,
+                    bankPackageName = PKG,
+                ).copy(creditLimit = 10_000_000L),
+            )
+            val payment =
+                log(
+                    id = "c",
+                    postBalance = null,
+                    postTime = 1_000L + 5 * MINUTE,
+                    amount = 500_000L,
+                    type = TransactionType.INCOME,
+                    mask = "9999",
+                    availableCredit = 7_500_000L,
+                )
+            seed(debit(), payment)
+            repo.book(book(debit(), target = newAccount(mask = "1111")), "tx-1", NOW)
+
+            repo.book(book(payment, target = newAccount(AccountType.CREDIT_CARD, "9999")), "tx-2", NOW)
+
+            val bank = accountOf("1111")
+            val card = accountOf("9999")
+            val transfer = liveRows().single()
+            assertEquals(TransactionType.TRANSFER, transfer.type)
+            assertEquals(bank.id, transfer.accountId)
+            assertEquals("card", transfer.toAccountId)
+            assertEquals(1_500_000L, transfer.postBalance)
+            assertEquals(-2_500_000L, transfer.toPostBalance)
+            assertEquals(1_500_000L, bank.currentBalance)
+            assertEquals(-2_500_000L, card.currentBalance)
+            listOf(bank, card).forEach { account ->
+                val rows =
+                    dbRule.db
+                        .transactionDao()
+                        .getActiveByAccount(account.id)
+                        .map { it.toDomain() }
+                assertNull(balanceDriftKey(account, rows))
+            }
+            assertEquals(NotificationStatus.PAIRED_TRANSFER, storedLog("d").status)
+            assertEquals(NotificationStatus.PAIRED_TRANSFER, storedLog("c").status)
+        }
+
+    @Test
+    fun `tcb card alert on a card with a limit books the reading`() =
+        runTest {
+            val bankPackage = "vn.com.techcombank.bb.app"
+            val tcbRules = SystemParserRules.filter { it.packageName == bankPackage }
+            val content =
+                "Credit card: 4 .... .... 2468\nAvailable limit: VND 9,950,000\n" +
+                    "Payment at SAMPLE MERCHANT on 06/11/2026 at 23:06:40"
+            val parsed = parseNotification("- VND 50,000", content, tcbRules.mapNotNull { it.toDomain() })
+            val fields = (parsed as ParseResult.Parsed).fields
+            dbRule.db.parserRuleDao().insert(tcbRules.single { it.id == parsed.ruleId })
+            dbRule.db.accountDao().insert(
+                account(type = AccountType.CREDIT_CARD, currentBalance = 0L, bankPackageName = bankPackage)
+                    .copy(creditLimit = 10_000_000L, isInitialized = false),
+            )
+            seed(dueLog("b1", 40, fields.type, fields.accountMask, parsed.ruleId, bankPackage).copy(parsed = fields))
+
+            assertFalse(runSettlement())
+
+            val tx = liveRows().single()
+            assertEquals("acc-1", tx.accountId)
+            assertEquals(50_000L, tx.amount)
+            assertEquals(-50_000L, tx.postBalance)
+            assertEquals(-50_000L, onlyAccount().currentBalance)
         }
 
     @Test

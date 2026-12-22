@@ -32,6 +32,7 @@ data class NotificationLogEntity(
     val failureReason: String?,
     val linkedTransactionId: String?,
     val notificationKey: String?,
+    val parsedAvailableCredit: Long? = null,
 ) {
     // Text, key, amounts, balance and mask must never reach a log or crash report.
     override fun toString() = "NotificationLogEntity(id=$id, packageName=$packageName, status=$status)"

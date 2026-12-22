@@ -3,12 +3,15 @@ package io.github.toanhp123.finote.data.transaction.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.transactions.logic.reconcileBalance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -66,5 +69,31 @@ class TransactionRepositoryReconcileTest {
             assertEquals(200_000L, tx?.amount)
             assertTrue(stored().isInitialized)
             assertEquals(1_200_000L, stored().currentBalance)
+        }
+
+    @Test
+    fun `card reconcile of debt clears the drift`() =
+        runTest {
+            dbRule.db.accountDao().insert(
+                account(id = "card", type = AccountType.CREDIT_CARD, currentBalance = -1_000_000L)
+                    .copy(creditLimit = 5_000_000L),
+            )
+            // The bank says the debt is 1,200,000 after a 100,000 spend: another 100,000 spend was missed.
+            repo.add(domainTx(accountId = "card", amount = 100_000L).copy(postBalance = -1_200_000L))
+            assertNotNull(repo.getDriftKey("card"))
+
+            val typed = checkNotNull(reconcileBalance(1_200_000L, AccountType.CREDIT_CARD))
+            val adjustment = repo.reconcile("adj-1", "card", typed, clock.millis())
+
+            assertEquals(AdjustmentDirection.OUT, adjustment?.adjustmentDirection)
+            assertEquals(100_000L, adjustment?.amount)
+            assertEquals(
+                -1_200_000L,
+                dbRule.db
+                    .accountDao()
+                    .getById("card")
+                    ?.currentBalance,
+            )
+            assertNull(repo.getDriftKey("card"))
         }
 }

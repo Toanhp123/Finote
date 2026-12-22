@@ -356,6 +356,11 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
         }
 
     @Test
+    fun `toString of a reconcile intent hides the typed balance`() {
+        assertFalse(TransactionListIntent.ReconcileSubmitted(123_456L).toString().contains("123456"))
+    }
+
+    @Test
     fun `ReconcileSubmitted calls reconcile and closes the sheet`() =
         runTest(mainRule.dispatcher) {
             seed()

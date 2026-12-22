@@ -5,6 +5,7 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.BankApp
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
+import io.github.toanhp123.finote.domain.account.service.CardSummary
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.AccountDraft
 
@@ -14,6 +15,7 @@ import io.github.toanhp123.finote.ui.settings.accountedit.logic.AccountDraft
  * null when the account is gone. [dialog] is the open confirmation or input, if any. [loadedStart] is the stored start
  * the draft was filled from: Save sends a start only when the draft differs from it. [hasError] is a load of the
  * stored account that failed before the form showed (the form loads once, so a later failure keeps what is on screen).
+ * [cardSummary] is what a stored credit card shows of itself, and null for any other account.
  */
 data class AccountEditState(
     val draft: AccountDraft? = null,
@@ -24,6 +26,7 @@ data class AccountEditState(
     val isSaving: Boolean = false,
     val loadedStart: Long? = null,
     val hasError: Boolean = false,
+    val cardSummary: CardSummary? = null,
 ) {
     // The loaded start stays out of logs and crash reports.
     override fun toString() = "AccountEditState(isSaving=$isSaving)"

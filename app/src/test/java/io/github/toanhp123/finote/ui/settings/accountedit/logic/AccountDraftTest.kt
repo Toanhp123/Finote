@@ -127,4 +127,52 @@ class AccountDraftTest {
 
         assertNull(draft.lockedBy(stored = null, previous = NewAccountDraft).bankPackageName)
     }
+
+    @Test
+    fun `card draft round trips limit and days`() {
+        val card =
+            stored.copy(
+                type = AccountType.CREDIT_CARD,
+                bankPackageName = "vcb",
+                creditLimit = 20_000_000L,
+                statementDay = 20,
+                dueDay = 5,
+            )
+        val draft = card.toDraft()
+
+        assertEquals(card, draft.toAccount(card, "a"))
+        assertTrue(draft.copy(dueDay = 6).isDirtyAgainst(card))
+        val created = draft.toAccount(base = null, id = "new")
+        assertEquals(Triple(20_000_000L, 20, 5), Triple(created.creditLimit, created.statementDay, created.dueDay))
+        val edited = draft.copy(creditLimit = 1L, statementDay = 2, dueDay = 3).toAccount(card, "a")
+        assertEquals(Triple(1L, 2, 3), Triple(edited.creditLimit, edited.statementDay, edited.dueDay))
+    }
+
+    @Test
+    fun `switching type away from card clears card fields`() {
+        val card =
+            NewAccountDraft.copy(
+                type = AccountType.CREDIT_CARD,
+                creditLimit = 20_000_000L,
+                statementDay = 20,
+                dueDay = 5,
+            )
+
+        val bank = card.copy(type = AccountType.BANK).lockedBy(stored = null, previous = card)
+
+        assertEquals(NewAccountDraft, bank)
+        assertEquals(card, card.lockedBy(stored = null, previous = card))
+    }
+
+    @Test
+    fun `the typed number stays when the type changes to or from card`() {
+        val bank = NewAccountDraft.copy(startBalance = 500L)
+
+        val card = bank.withType(AccountType.CREDIT_CARD)
+
+        assertEquals(-500L, card.startBalance)
+        assertEquals(bank, card.withType(AccountType.BANK))
+        assertEquals(500L, bank.withType(AccountType.WALLET).startBalance)
+        assertNull(NewAccountDraft.withType(AccountType.CREDIT_CARD).startBalance)
+    }
 }

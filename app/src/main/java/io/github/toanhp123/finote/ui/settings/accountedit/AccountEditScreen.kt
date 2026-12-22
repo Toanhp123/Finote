@@ -42,6 +42,7 @@ import io.github.toanhp123.finote.ui.common.rememberLastNonNull
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.component.AccountFormSection
 import io.github.toanhp123.finote.ui.settings.accountedit.component.AddIdentifierDialog
+import io.github.toanhp123.finote.ui.settings.accountedit.component.CardSummarySection
 import io.github.toanhp123.finote.ui.settings.accountedit.component.DeleteAccountDialog
 import io.github.toanhp123.finote.ui.settings.accountedit.component.IdentifierSection
 import io.github.toanhp123.finote.ui.settings.accountedit.component.IgnoreDialog
@@ -152,8 +153,8 @@ fun AccountEditScreen(
 }
 
 /**
- * What an existing account adds to the form, each block a group of the form (`xl` apart): balance, star, masked
- * numbers and the actions on the account. Delete comes last.
+ * What an existing account adds to the form, each block a group of the form (`xl` apart): the card summary, balance,
+ * star, masked numbers and the actions on the account. Delete comes last.
  */
 @Composable
 private fun ColumnScope.EditSections(
@@ -161,6 +162,7 @@ private fun ColumnScope.EditSections(
     stored: Account,
     onIntent: (AccountEditIntent) -> Unit,
 ) {
+    state.cardSummary?.let { CardSummarySection(it) }
     BalanceAndStar(stored, onIntent)
     if (stored.type != AccountType.CASH) {
         IdentifierSection(stored = stored, identifiers = state.identifiers, onIntent = onIntent)

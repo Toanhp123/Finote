@@ -200,11 +200,22 @@ private fun AccountList(
             ) { row ->
                 when (row) {
                     is AccountsRow.Single -> {
-                        AccountRow(row.account, onIntent, partner = partnerOf(row.account))
+                        AccountRow(
+                            row.account,
+                            onIntent,
+                            partner = partnerOf(row.account),
+                            nextDue = state.nextDue[row.account.id],
+                        )
                     }
 
                     is AccountsRow.Member -> {
-                        AccountRow(row.account, onIntent, indent = spacing.lg, partner = partnerOf(row.account))
+                        AccountRow(
+                            row.account,
+                            onIntent,
+                            indent = spacing.lg,
+                            partner = partnerOf(row.account),
+                            nextDue = state.nextDue[row.account.id],
+                        )
                     }
 
                     is AccountsRow.Header -> {

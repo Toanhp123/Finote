@@ -81,6 +81,7 @@ class NotificationParserCorpusTest {
             if (differs(expected.amount, parsed.amount, false)) add("amount")
             if (differs(expected.accountMask, parsed.accountMask, collapsed)) add("accountMask")
             if (differs(expected.postBalance, parsed.postBalance, collapsed)) add("postBalance")
+            if (differs(expected.availableCredit, parsed.availableCredit, collapsed)) add("availableCredit")
             // A card limit is never a balance.
             if (expected.availableCredit != null && parsed.postBalance != null) add("postBalance")
             if (differs(expected.merchant, parsed.merchant, collapsed)) add("merchant")

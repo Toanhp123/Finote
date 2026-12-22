@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.ui.cashentry.component.AmountDisplay
 import io.github.toanhp123.finote.ui.cashentry.component.CashKeypad
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountExpression
@@ -29,12 +30,16 @@ import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
+import io.github.toanhp123.finote.ui.common.format.inputFromBalance
 import io.github.toanhp123.finote.ui.common.rememberLastNonNull
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.transactions.logic.reconcileBalance
+import io.github.toanhp123.finote.ui.transactions.logic.reconcileDifference
 
 /**
  * Asks for the real balance of [account] (null hides the sheet) and shows how far it is from the app's. The amount is
- * typed on the cash-entry keypad; Save sends it, the app never computes an adjustment by itself.
+ * typed on the cash-entry keypad; Save sends it, the app never computes an adjustment by itself. A credit card shows
+ * and takes its debt, and [onSubmit] still gets the signed balance.
  */
 @Composable
 fun ReconcileSheet(
@@ -47,11 +52,19 @@ fun ReconcileSheet(
     var expression by rememberSaveable { mutableStateOf("") }
     val result = remember(expression) { AmountExpression.evaluate(expression) }
     // A real balance of zero is valid, so an unfinished result is not an error; only an empty field blocks Save.
-    val actual = result.valueOrNull()
+    val actual = shownAccount?.let { reconcileBalance(result.valueOrNull(), it.type) }
     FinoteBottomSheet(
         isVisible = account != null,
         onDismiss = onDismiss,
-        title = stringResource(R.string.reconcile_title),
+        // A card is typed as its debt: a "real balance" title would invite the opposite sign.
+        title =
+            stringResource(
+                if (shownAccount?.type == AccountType.CREDIT_CARD) {
+                    R.string.account_card_debt
+                } else {
+                    R.string.reconcile_title
+                },
+            ),
         onDismissComplete = { expression = "" },
         footer = { Buttons(actual, onSubmit, onDismiss) },
     ) {
@@ -80,23 +93,30 @@ private fun ReconcileContent(
             color = FinoteTheme.scheme.onSurfaceVariant,
             style = FinoteTheme.typography.body,
         )
-        Amounts(account.currentBalance, expression, result)
+        Amounts(account, expression, result)
         CashKeypad(onKey = onKey)
     }
 }
 
 @Composable
 private fun Amounts(
-    appBalance: Long,
+    account: Account,
     expression: String,
     result: AmountResult,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
-        LabeledMoney(R.string.reconcile_in_app, appBalance)
+        LabeledMoney(R.string.reconcile_in_app, inputFromBalance(account.currentBalance, account.type))
         // A field label and its control sit `xs` apart.
         Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
             Text(
-                text = stringResource(R.string.reconcile_field),
+                text =
+                    stringResource(
+                        if (account.type == AccountType.CREDIT_CARD) {
+                            R.string.reconcile_debt_field
+                        } else {
+                            R.string.reconcile_field
+                        },
+                    ),
                 color = FinoteTheme.scheme.onSurfaceVariant,
                 style = FinoteTheme.typography.fieldLabel,
             )
@@ -108,7 +128,8 @@ private fun Amounts(
                 reserveExpressionLine = false,
             )
         }
-        differenceOf(result.valueOrNull(), appBalance)?.let { LabeledMoney(R.string.reconcile_difference, it) }
+        reconcileDifference(result.valueOrNull(), account.currentBalance, account.type)
+            ?.let { LabeledMoney(R.string.reconcile_difference, it) }
     }
 }
 
@@ -151,17 +172,4 @@ private fun LabeledMoney(
         )
         MoneyText(amount = amount, kind = MoneyKind.Neutral)
     }
-}
-
-/** The signed gap between the typed and the app's balance; null with no typed amount or when it overflows Long. */
-private fun differenceOf(
-    actual: Long?,
-    appBalance: Long,
-): Long? {
-    if (actual == null) return null
-    val difference = actual - appBalance
-    // The sign bits show an overflow: the operands differ in sign and the result's sign is not the minuend's.
-    val overflowed = ((actual xor appBalance) and (actual xor difference)) < 0
-    // formatMoney refuses Long.MIN_VALUE.
-    return if (overflowed || difference == Long.MIN_VALUE) null else difference
 }

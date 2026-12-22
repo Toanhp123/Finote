@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.domain.account.usecase
 
 import io.github.toanhp123.finote.domain.account.error.AccountError
+import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.Outcome
@@ -86,5 +87,14 @@ class CreateAccountUseCaseTest {
             create(testAccount(initialBalance = -300_000L), isStartKnown = true)
 
             assertEquals(-300_000L, repo.stored.getValue("acc-1").currentBalance)
+        }
+
+    @Test
+    fun `card create without bank app shows NoBankApp`() =
+        runTest {
+            val outcome = create(testAccount(type = AccountType.CREDIT_CARD), isStartKnown = true)
+
+            assertEquals(Outcome.Err(AccountError.NoBankApp), outcome)
+            assertEquals(0, repo.writes)
         }
 }

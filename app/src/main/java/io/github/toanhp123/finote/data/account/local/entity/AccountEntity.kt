@@ -33,6 +33,9 @@ data class AccountEntity(
     val mergedIntoId: String?,
     /** At most one live account holds it; the repository keeps that. No index: Room cannot declare a partial one. */
     @ColumnInfo(defaultValue = "0") val isPrimary: Boolean = false,
+    val creditLimit: Long? = null,
+    val statementDay: Int? = null,
+    val dueDay: Int? = null,
 ) {
     // Balances must never reach a log or crash report.
     override fun toString() = "AccountEntity(id=$id, type=$type)"

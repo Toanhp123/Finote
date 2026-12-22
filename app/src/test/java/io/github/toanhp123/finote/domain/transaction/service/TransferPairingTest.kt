@@ -59,6 +59,10 @@ class TransferPairingTest {
         accounts: Map<String, Account> = usable,
     ) = findTransferPartner(row, candidates.toList(), accounts)
 
+    /** [usable] with the accounts in [ids] turned into credit cards. */
+    private fun cards(vararg ids: String) =
+        usable.mapValues { (id, a) -> if (id in ids) a.copy(type = AccountType.CREDIT_CARD) else a }
+
     @Test
     fun `pairs debit with credit five minutes apart`() {
         val credit = credit(t(10, 5))
@@ -97,10 +101,30 @@ class TransferPairingTest {
     }
 
     @Test
-    fun `no pair when the row's own account is a credit card`() {
-        val card = mapOf(A to testAccount(A).copy(type = AccountType.CREDIT_CARD), B to testAccount(B))
+    fun `card expense and bank income do not pair`() {
+        val spend = debit(t(10, 0))
+        val income = credit(t(10, 1))
 
-        assertNull(partner(debit(t(10, 0)), credit(t(10, 1)), accounts = card))
+        assertNull(partner(spend, income, accounts = cards(A)))
+        assertNull(partner(income, spend, accounts = cards(A)))
+    }
+
+    @Test
+    fun `two cards do not pair`() {
+        val spend = debit(t(10, 0))
+        val payment = credit(t(10, 1))
+
+        assertNull(partner(spend, payment, accounts = cards(A, B)))
+        assertNull(partner(payment, spend, accounts = cards(A, B)))
+    }
+
+    @Test
+    fun `card refund does not pair`() {
+        val spend = debit(t(10, 0))
+        val refund = row("r", TransactionType.REFUND, B, t(10, 1))
+
+        assertNull(partner(spend, refund, accounts = cards(B)))
+        assertNull(partner(refund, spend, accounts = cards(B)))
     }
 
     @Test
@@ -164,10 +188,22 @@ class TransferPairingTest {
     }
 
     @Test
-    fun `no pair for a credit card account`() {
-        val card = mapOf(A to testAccount(A), B to testAccount(B).copy(type = AccountType.CREDIT_CARD))
+    fun `card income and bank expense pair into a transfer to the card`() {
+        val expense = debit(t(10, 0))
+        val payment = credit(t(10, 1))
 
-        assertNull(partner(debit(t(10, 0)), credit(t(10, 1)), accounts = card))
+        assertEquals(payment, partner(expense, payment, accounts = cards(B)))
+        val transfer = buildPairedTransfer(expense, payment, "new", now = 1)
+        assertEquals(A, transfer.accountId)
+        assertEquals(B, transfer.toAccountId)
+    }
+
+    @Test
+    fun `bank expense first then card income pairs`() {
+        val expense = debit(t(10, 0))
+        val payment = credit(t(10, 1))
+
+        assertEquals(expense, partner(payment, expense, accounts = cards(B)))
     }
 
     @Test

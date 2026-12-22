@@ -53,7 +53,7 @@ A candidate partner for a newly booked notification row `N` is a row `C` where:
 - both are untouched by the user: `updatedAt == createdAt` (book sets both to `now`; any edit or an unpair changes `updatedAt`);
 - one is `EXPENSE`, the other `INCOME`, with the same `amount`;
 - different `accountId`s (two accounts in the same bank app pair fine);
-- neither account is a `CREDIT_CARD` (card payments are step 23's call; a card never anchors anyway);
+- a `CREDIT_CARD` row pairs only as the `INCOME` side (a card payment, see the credit card design, Goal 7): a card `EXPENSE` never pairs, and two cards never pair;
 - `|pairingTime(N) - pairingTime(C)| <= 30 min`, where `pairingTime(row) = row.timestamp` today. This function is the single place approach C will change. The window is two-sided: a debit held back 15 minutes by the phone is booked after its credit, so the partner can be later than `N`. The DAO query reads `[t - 30 min, t + 30 min]`;
 - both accounts are usable (`isUsable`) at write time.
 
@@ -116,7 +116,7 @@ In this branch: roadmap step 5 text (drop "log stays PENDING until the window en
 
 - Pairs: VCB debit + MB credit, same amount, 5 min apart → one `TRANSFER`, two soft-deleted originals, both logs `PAIRED_TRANSFER`.
 - Same worker run (both logs pending together) → same result; the second booked row is never written live on its own.
-- Credit card account on either side → no pair. `TransactionRules` refusing `T` → `N` booked alone, no error.
+- Card `INCOME` + bank `EXPENSE` → `TRANSFER` into the card, in both arrival orders. Card `EXPENSE` + bank `INCOME`, or two cards → no pair. `TransactionRules` refusing `T` → `N` booked alone, no error.
 - Unpair with an archived account → typed error, nothing changes.
 - Late partner at 29 min pairs; at 31 min does not; a partner later than `N` (debit held back, booked after its credit) pairs.
 - Receiver anchor: used when nothing lies in the closed range; ignored when a row lies inside, including one booked after the pair was written and one at the same millisecond.

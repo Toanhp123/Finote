@@ -49,6 +49,7 @@ class AccountsSettingsViewModelLoadFailureTest {
                 ObserveMergeSuggestionsUseCase(accounts, FakeAccountMergeRepository(), dismissals),
                 DismissMergeSuggestionUseCase(dismissals),
                 ReorderAccountsUseCase(accounts, FakeTransactionRunner(), clock),
+                clock,
                 isDebuggable = true,
             )
         runCurrent()

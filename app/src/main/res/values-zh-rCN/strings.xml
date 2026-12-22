@@ -206,12 +206,16 @@
     </plurals>
     <string name="balance_drift_adjust">输入真实余额</string>
     <string name="balance_drift_adjust_cd">输入%1$s的真实余额</string>
+    <string name="balance_drift_card_message">%1$s的欠款可能有误，请检查信用额度</string>
+    <string name="balance_drift_card_adjust">输入真实欠款</string>
+    <string name="balance_drift_card_adjust_cd">输入%1$s的真实欠款</string>
     <plurals name="inbox_banner_message">
         <item quantity="other">%d 笔交易未能记录 · 查看</item>
     </plurals>
     <string name="inbox_banner_close">关闭</string>
     <string name="reconcile_title">真实余额</string>
     <string name="reconcile_field">银行应用中的余额</string>
+    <string name="reconcile_debt_field">实际欠款</string>
     <string name="reconcile_in_app">应用内</string>
     <string name="reconcile_difference">差额</string>
     <string name="reconcile_error">无法保存余额</string>
@@ -219,6 +223,7 @@
     <string name="settings_accounts_title">账户</string>
     <string name="settings_accounts_subtitle">添加、编辑、分组和排序账户</string>
     <string name="accounts_ignored_label">已忽略</string>
+    <string name="accounts_due_date">还款日 %1$s</string>
     <string name="accounts_merge_into">合并到…</string>
     <string name="accounts_add">添加账户</string>
     <string name="accounts_reorder">排序</string>
@@ -262,6 +267,7 @@
     <string name="account_type_wallet">电子钱包</string>
     <string name="account_type_cash">现金</string>
     <string name="account_type_savings">储蓄</string>
+    <string name="account_type_credit_card">信用卡</string>
     <string name="account_edit_icon">图标</string>
     <string name="account_edit_icon_cd">图标 %1$d</string>
     <string name="account_edit_color">颜色</string>
@@ -272,6 +278,17 @@
     <string name="account_edit_no_merge_target">没有可合并的同一银行的其他账户</string>
     <string name="account_edit_start_balance">初始余额</string>
     <string name="account_edit_start_hint">不确定可留空</string>
+    <string name="account_edit_debt_now">当前欠款</string>
+    <string name="account_edit_debt_start">初始欠款</string>
+    <string name="account_edit_credit_limit">信用额度</string>
+    <string name="account_edit_statement_day">账单日（1–31）</string>
+    <string name="account_edit_due_day">还款日（1–31）</string>
+    <string name="account_card_debt">欠款</string>
+    <string name="account_card_available">可用额度</string>
+    <string name="account_card_used">已用额度</string>
+    <string name="account_card_used_percent">%1$d%%</string>
+    <string name="account_card_next_statement">下一账单日</string>
+    <string name="account_card_next_due">下一还款日</string>
     <string name="account_edit_correct_balance">校正余额</string>
     <string name="account_edit_exclude">不计入总余额</string>
     <string name="account_edit_star">设为主账户</string>
@@ -308,6 +325,10 @@
     <string name="account_error_unusable">只有正在使用的账户才能设为主账户</string>
     <string name="account_error_no_bank">请先选择银行应用</string>
     <string name="account_error_identifier_taken">此尾号已属于账户 %1$s</string>
+    <string name="account_error_card_field">只有信用卡才能设置额度、账单日和还款日</string>
+    <string name="account_error_credit_limit">额度必须大于 0</string>
+    <string name="account_error_card_day">日期必须在 1 到 31 之间</string>
+    <string name="account_error_limit_cleared">已设置的额度不能清空</string>
     <string name="account_merge_rejected_same">无法合并：是同一个账户</string>
     <string name="account_merge_rejected_gone">无法合并：另一个账户已不存在</string>
     <string name="account_merge_rejected_bank">无法合并：银行不同</string>

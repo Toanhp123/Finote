@@ -43,6 +43,7 @@ interface NotificationLogDao {
             "matchedRuleId = :matchedRuleId, parsedAmount = :parsedAmount, parsedType = :parsedType, " +
             "parsedAccountMask = :parsedAccountMask, parsedPostBalance = :parsedPostBalance, " +
             "parsedMerchant = :parsedMerchant, parsedNote = :parsedNote, " +
+            "parsedAvailableCredit = :parsedAvailableCredit, " +
             "title = CASE WHEN :isSecret THEN '' ELSE title END, " +
             "content = CASE WHEN :isSecret THEN '' ELSE content END " +
             "WHERE id = :id AND ((status = 'FAILED' AND failureReason = 'no_rule_matched') OR " +
@@ -60,6 +61,7 @@ interface NotificationLogDao {
         parsedPostBalance: Long?,
         parsedMerchant: String?,
         parsedNote: String?,
+        parsedAvailableCredit: Long?,
     ): Int
 
     @Query("SELECT * FROM notification_logs WHERE status = 'PENDING' ORDER BY postTime ASC, id ASC")

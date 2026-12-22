@@ -25,9 +25,9 @@ interface AccountRepository {
     suspend fun add(account: Account)
 
     /**
-     * Takes only `name`, `icon`, `color`, `sortOrder`, `isExcludedFromNetWorth` and `updatedAt` from [account]; every
-     * other field (type, currency, bank key, mask, balances, `isInitialized`, flags) stays as stored, so an edit
-     * cannot break notification matching or the balance.
+     * Takes only `name`, `icon`, `color`, `sortOrder`, `isExcludedFromNetWorth`, `statementDay`, `dueDay` and
+     * `updatedAt` from [account]; every other field (type, currency, bank key, mask, balances, `isInitialized`, flags,
+     * `creditLimit`) stays as stored, so an edit cannot break notification matching or the balance.
      *
      * Contract for `name`: pass the stored `name` (the English fallback) unchanged unless the user edited the name
      * field. A different `name` clears `nameKey`. Passing the translated string the UI shows is a different `name`,
@@ -75,6 +75,18 @@ interface AccountRepository {
     suspend fun setInitialBalance(
         id: String,
         initialBalance: Long,
+        now: Long,
+    )
+
+    /**
+     * Stores `creditLimit`. A change of a set limit by `d` moves every stored card reading by `-d`, deleted rows
+     * included: `postBalance` of the card's rows and `toPostBalance` of transfers into it. Nothing else on those rows
+     * changes. A provisional card then recomputes its start from the readings, and the balance is rebuilt. Throws
+     * `ArithmeticException` when a shifted reading leaves the `Long` range.
+     */
+    suspend fun setCreditLimit(
+        id: String,
+        limit: Long,
         now: Long,
     )
 

@@ -3,6 +3,10 @@ package io.github.toanhp123.finote.domain.account.service
 import io.github.toanhp123.finote.domain.account.error.AccountError
 import io.github.toanhp123.finote.domain.account.error.MergeRejection
 import io.github.toanhp123.finote.domain.account.model.Account
+import io.github.toanhp123.finote.domain.account.model.AccountType
+
+/** Days of month a card may close or fall due on. */
+private val CARD_DAYS = 1..31
 
 /** Pure account rules. `null` means allowed. */
 object AccountRules {
@@ -10,11 +14,21 @@ object AccountRules {
         when {
             account.name.isBlank() -> AccountError.BlankName
             account.currency != "VND" -> AccountError.UnsupportedCurrency
-            else -> null
+            account.type == AccountType.CREDIT_CARD && account.bankPackageName == null -> AccountError.NoBankApp
+            else -> checkCardFields(account)
         }
 
-    /** Currency is not editable, so only the name is checked. */
-    fun checkUpdate(account: Account): AccountError? = if (account.name.isBlank()) AccountError.BlankName else null
+    /** Currency is not editable, so only the name and the card fields are checked. */
+    fun checkUpdate(account: Account): AccountError? =
+        if (account.name.isBlank()) AccountError.BlankName else checkCardFields(account)
+
+    /** The card fields of an edit from [old] to [new]. */
+    fun checkCardUpdate(
+        old: Account,
+        new: Account,
+    ): AccountError? =
+        checkCardFields(new)
+            ?: AccountError.CreditLimitCleared.takeIf { old.creditLimit != null && new.creditLimit == null }
 
     /** [liveTransactions]: live rows where the account is source or transfer destination. */
     fun checkDelete(liveTransactions: Int): AccountError? =
@@ -56,4 +70,15 @@ object AccountRules {
                 null
             }
         }
+
+    private fun checkCardFields(account: Account): AccountError? {
+        val days = listOfNotNull(account.statementDay, account.dueDay)
+        val hasCardField = account.creditLimit != null || days.isNotEmpty()
+        return when {
+            account.type != AccountType.CREDIT_CARD && hasCardField -> AccountError.CardFieldOnNonCard
+            account.creditLimit != null && account.creditLimit <= 0 -> AccountError.InvalidCreditLimit
+            days.any { it !in CARD_DAYS } -> AccountError.InvalidCardDay
+            else -> null
+        }
+    }
 }

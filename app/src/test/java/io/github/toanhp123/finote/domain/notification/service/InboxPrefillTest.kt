@@ -21,7 +21,7 @@ private const val ABROAD_TITLE = "- KRW 11,111/VND 1,111,111"
 private const val ABROAD_CONTENT =
     "1% Foreign Transaction Fee (Conditions Apply)\nCredit card: 1 .... .... 1111\n" +
         "Converted amount: VND 1,111,111\nAvailable limit: VND 111,111\n" +
-        "Payment at (JOO)GIMCHISEUKOOL on 11/11/1111 at 11:11:11"
+        "Payment at (JOO)SAMPLESIKDANG on 11/11/1111 at 11:11:11"
 
 private fun item(
     reason: String = FAIL_NO_RULE_MATCHED,
@@ -106,7 +106,7 @@ class InboxPrefillTest {
 
         assertEquals(TransactionType.EXPENSE, prefill.type)
         assertEquals(1_111_111L, prefill.amount)
-        assertEquals("(JOO)GIMCHISEUKOOL", prefill.note)
+        assertEquals("(JOO)SAMPLESIKDANG", prefill.note)
         assertEquals(5_000L, prefill.timestamp)
         assertNull(prefill.accountId)
     }
