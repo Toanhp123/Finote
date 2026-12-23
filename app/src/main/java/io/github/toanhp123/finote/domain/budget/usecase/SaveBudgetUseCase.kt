@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.domain.budget.usecase
 import io.github.toanhp123.finote.domain.budget.error.BudgetError
 import io.github.toanhp123.finote.domain.budget.model.Budget
 import io.github.toanhp123.finote.domain.budget.model.BudgetDraft
+import io.github.toanhp123.finote.domain.budget.model.PromptTopic
 import io.github.toanhp123.finote.domain.budget.model.SaveBudgetResult
 import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.repository.NotificationPromptRepository
@@ -119,8 +120,8 @@ class SaveBudgetUseCase
                 } == true
 
         private fun askOnce(): Boolean {
-            val isFirst = !prompt.wasAsked()
-            if (isFirst) prompt.markAsked()
+            val isFirst = !prompt.wasAsked(PromptTopic.BUDGET)
+            if (isFirst) prompt.markAsked(PromptTopic.BUDGET)
             return isFirst
         }
     }

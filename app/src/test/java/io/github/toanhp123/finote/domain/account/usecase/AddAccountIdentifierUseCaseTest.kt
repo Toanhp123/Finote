@@ -122,6 +122,20 @@ class AddAccountIdentifierUseCaseTest {
         }
 
     @Test
+    fun `a merge with a transfer plan between the two is refused`() =
+        runTest {
+            seed(bank("acc-1"))
+            seed(bank("acc-2"))
+            repo.identifiers += key("acc-2")
+            mergeRepo.transferPlanCounts[setOf("acc-1", "acc-2")] = 1
+
+            val result = add("acc-1", IdentifierKind.ACCOUNT, "1234")
+
+            val refused = AccountError.IdentifierTaken(bank("acc-2"), MergeRejection.HAS_RECURRING_PLAN)
+            assertEquals(Outcome.Err(refused), result)
+        }
+
+    @Test
     fun `taken key on an archived holder names it`() =
         runTest {
             seed(bank("acc-1"))

@@ -9,9 +9,9 @@ fun orderedPair(
 ): Pair<String, String> = if (a <= b) a to b else b to a
 
 /**
- * Pairs of live accounts that look like one real bank account: `AccountRules.checkMerge` allows them (transfers are
- * not counted here), at least one has no identifier, and the pair is not dismissed. [identified] may hold ids of
- * deleted owners; only ids of [accounts] are looked up.
+ * Pairs of live accounts that look like one real bank account: `AccountRules.checkMerge` allows them (transfers and
+ * transfer plans are not counted here), at least one has no identifier, and the pair is not dismissed. [identified]
+ * may hold ids of deleted owners; only ids of [accounts] are looked up.
  */
 fun mergeCandidatePairs(
     accounts: List<Account>,
@@ -24,14 +24,14 @@ fun mergeCandidatePairs(
         .filter { (a, b) ->
             (a.id !in identified || b.id !in identified) &&
                 orderedPair(a.id, b.id) !in dismissed &&
-                AccountRules.checkMerge(a.id, b.id, a, b, transfersBetween = 0) == null
+                AccountRules.checkMerge(a.id, b.id, a, b, transfersBetween = 0, plansBetween = 0) == null
         }
 }
 
 /**
- * Account id to the id of the account it should merge with. [hasTransferBetween] gets the pair as `(min, max)` and is
- * asked for candidate pairs only. Per account the partner with identifiers wins, then the oldest `createdAt`, then
- * the lowest id.
+ * Account id to the id of the account it should merge with. [hasTransferBetween] (a transfer or a transfer plan) gets
+ * the pair as `(min, max)` and is asked for candidate pairs only. Per account the partner with identifiers wins, then
+ * the oldest `createdAt`, then the lowest id.
  */
 fun mergeSuggestions(
     accounts: List<Account>,

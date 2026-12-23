@@ -39,6 +39,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             viewModel = hiltViewModel(),
             onOpenCapture = { openNotificationCaptureSettings(backStack) },
             onOpenAccounts = { openPage(backStack, AccountsSettings) },
+            onOpenRecurring = { openPage(backStack, RecurringSettings) },
             onOpenCategories = { openPage(backStack, CategoriesSettings) },
             onOpenKeywordRules = { openPage(backStack, KeywordRulesSettings) },
             onOpenTags = { openPage(backStack, TagsSettings) },

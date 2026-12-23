@@ -5,6 +5,7 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.FakeNotificationPromptRepository
 import io.github.toanhp123.finote.domain.budget.error.BudgetError
+import io.github.toanhp123.finote.domain.budget.model.PromptTopic
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.budget.usecase.CalculateBudgetStatusUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
@@ -167,7 +168,7 @@ class BudgetEditViewModelTest {
             assertEquals(BudgetEditError.INVALID_CATEGORY, vm.state.value.formError)
 
             vm.onIntent(BudgetEditIntent.CategoryPicked("food"))
-            prompt.asked = true
+            prompt.asked += PromptTopic.BUDGET
             vm.onIntent(BudgetEditIntent.SaveClicked)
             assertNull(vm.state.value.formError)
             advanceUntilIdle()
@@ -207,7 +208,7 @@ class BudgetEditViewModelTest {
         runTest(mainRule.dispatcher) {
             givenCategories()
             setUp()
-            prompt.asked = true
+            prompt.asked += PromptTopic.BUDGET
             val vm = open()
 
             vm.effects.test {

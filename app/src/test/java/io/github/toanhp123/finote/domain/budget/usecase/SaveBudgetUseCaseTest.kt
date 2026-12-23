@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.FakeNotificationPromptRepository
 import io.github.toanhp123.finote.domain.budget.error.BudgetError
 import io.github.toanhp123.finote.domain.budget.model.BudgetDraft
+import io.github.toanhp123.finote.domain.budget.model.PromptTopic
 import io.github.toanhp123.finote.domain.budget.model.SaveBudgetResult
 import io.github.toanhp123.finote.domain.budget.service.BudgetRules
 import io.github.toanhp123.finote.domain.budget.testBudget
@@ -232,7 +233,7 @@ class SaveBudgetUseCaseTest {
 
             assertEquals(Outcome.Ok(SaveBudgetResult(true)), save(draft(categoryId = null)))
             assertEquals(Outcome.Ok(SaveBudgetResult(false)), save(draft(categoryId = "food")))
-            assertTrue(prompt.asked)
+            assertTrue(PromptTopic.BUDGET in prompt.asked)
         }
 
     @Test
@@ -242,6 +243,6 @@ class SaveBudgetUseCaseTest {
 
             save(draft(limit = 0))
 
-            assertFalse(prompt.asked)
+            assertFalse(PromptTopic.BUDGET in prompt.asked)
         }
 }

@@ -12,9 +12,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.category.model.DeleteImpact
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.ui.common.component.display.SKELETON_TAG
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.settings.categoryedit.logic.DeleteChoice
+import io.github.toanhp123.finote.ui.settings.categoryedit.logic.DeleteSheet
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.toDraft
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -105,6 +108,28 @@ class CategoryEditScreenTest {
         rule.onNodeWithText(text(R.string.cash_entry_save)).assertDoesNotExist()
         // Reorder mode keeps its own Done button.
         rule.onNodeWithText(text(R.string.accounts_reorder_done)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the delete sheet counts the recurring plans`() {
+        val stored = testCategory(id = "c", name = "Bills")
+        show(
+            CategoryEditState(
+                type = stored.type,
+                draft = stored.toDraft(),
+                stored = stored,
+                categories = listOf(stored),
+                delete =
+                    DeleteSheet(
+                        impact = DeleteImpact(transactions = 0, rules = 0, budgets = 0, plans = 2),
+                        targets = emptyList(),
+                        choice = DeleteChoice.Unset,
+                    ),
+            ),
+        )
+
+        val notice = context.resources.getQuantityString(R.plurals.category_delete_plans_text, 2, 2)
+        rule.onNodeWithText(notice).assertIsDisplayed()
     }
 
     private companion object {

@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.budget.component
+package io.github.toanhp123.finote.ui.common.component.display
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -11,12 +11,14 @@ import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
-import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** Tells the user that budget alerts are off. [onEnable] asks again or opens the system settings. */
+/** Tells the user that some notifications are off; [text] says which. [onEnable] asks again or opens the settings. */
 @Composable
 fun NotificationOffBanner(
+    text: String,
     onEnable: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -26,16 +28,22 @@ fun NotificationOffBanner(
             horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md),
         ) {
             Text(
-                text = stringResource(R.string.budget_alerts_off),
+                text = text,
                 modifier = Modifier.weight(1f),
                 color = FinoteTheme.scheme.onSurface,
                 style = FinoteTheme.typography.body,
             )
             FinoteButton(
-                text = stringResource(R.string.budget_alerts_on),
+                text = stringResource(R.string.notifications_turn_on),
                 onClick = onEnable,
                 style = FinoteButtonStyle.Secondary,
             )
         }
     }
+}
+
+@FinotePreviews
+@Composable
+private fun NotificationOffBannerPreview() {
+    FinotePreviewSurface { NotificationOffBanner(text = "Budget alerts are off", onEnable = {}) }
 }

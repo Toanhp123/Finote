@@ -8,12 +8,13 @@ import javax.inject.Inject
  * Runs [TransactionRunner.write] in one Room write transaction. An `Err` result rolls back
  * by throwing a private signal from inside the transaction and catching it outside.
  *
- * Room 3.0.3 source: `withWriteTransaction` calls `useWriterConnection` and then
- * `withTransaction(IMMEDIATE)` (`RoomDatabase.kt`). The outermost call runs `BEGIN IMMEDIATE TRANSACTION`.
- * A nested call finds the connection already confined to the coroutine and runs `SAVEPOINT '<depth>'`
- * instead of a new transaction; it ends with `RELEASE SAVEPOINT`, or `ROLLBACK TO SAVEPOINT` on failure
- * (`ConnectionPoolImpl.kt`, `beginTransaction` and `endTransaction`). So an inner `storageWrite` joins the
- * outer transaction, and a failure that escapes the outer block rolls back everything.
+ * Room 3.0.3: `SQLCipherDriver` and `AndroidSQLiteDriver` both report `hasConnectionPool = true`, so Room uses
+ * `PassthroughConnectionPool`. A nested call sends a plain nested `BEGIN`, not a savepoint, and the driver's session
+ * counts it as one more level of the same transaction. So an inner `storageWrite` joins the outer transaction.
+ *
+ * A nested write that fails marks the outer transaction as failed: the outer `END` then rolls everything back
+ * without throwing, even when the block goes on and returns `Ok`. So after an inner `Err`, or a caught exception
+ * from a nested write, a block must return `Err` or throw.
  */
 class RoomTransactionRunner
     @Inject

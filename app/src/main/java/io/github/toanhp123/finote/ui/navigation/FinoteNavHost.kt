@@ -34,6 +34,7 @@ import io.github.toanhp123.finote.ui.common.component.layout.FinoteNavItem
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.notification.OpenTabRequest
 import io.github.toanhp123.finote.ui.common.theme.FinoteMotion
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.SettingsRoute
@@ -57,13 +58,13 @@ import kotlinx.coroutines.launch
 fun FinoteNavHost(
     shouldStartAtSetup: Boolean,
     isToolsEnabled: Boolean,
-    openTabRequest: Int,
+    openTabRequest: OpenTabRequest?,
     modifier: Modifier = Modifier,
 ) {
     val start: NavKey = if (shouldStartAtSetup) Setup(isFromOnboarding = true) else Overview
     val backStack = rememberNavBackStack(start)
-    // The activity bumps the counter on a tap on a budget alert; 0 means no request.
-    LaunchedEffect(openTabRequest) { if (openTabRequest > 0) openTabFromAlert(backStack) }
+    // The activity sends a new request for each tap on an alert.
+    LaunchedEffect(openTabRequest) { openTabRequest?.let { openTabFromAlert(backStack, it.target) } }
     val snackbarState = rememberFinoteSnackbarState()
     val motion = FinoteTheme.motion
     val navBar by hiltViewModel<NavBarViewModel>().state.collectAsStateWithLifecycle()
@@ -106,6 +107,7 @@ fun FinoteNavHost(
                     accountEditEntry(backStack, snackbarState, padding.page, scope)
                     categoryEditEntry(backStack, snackbarState, padding.page)
                     keywordRuleEntries(backStack, snackbarState, padding)
+                    recurringEntries(backStack, snackbarState, padding, scope)
                     inboxEntry(backStack, snackbarState, padding)
                     if (isToolsEnabled) logsEntry(backStack, snackbarState, padding)
                     editorEntry(backStack)

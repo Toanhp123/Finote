@@ -17,6 +17,8 @@ sealed interface SettingsIntent {
 
     data object AccountsClicked : SettingsIntent
 
+    data object RecurringClicked : SettingsIntent
+
     data object CategoriesClicked : SettingsIntent
 
     data object KeywordRulesClicked : SettingsIntent
@@ -32,6 +34,8 @@ sealed interface SettingsEffect {
     data object OpenCaptureSettings : SettingsEffect
 
     data object OpenAccountsSettings : SettingsEffect
+
+    data object OpenRecurringSettings : SettingsEffect
 
     data object OpenCategoriesSettings : SettingsEffect
 

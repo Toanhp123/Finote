@@ -91,6 +91,8 @@ class AccountRepositoryImpl
         override suspend fun getLiveTransactionCount(id: String): Int =
             storage { transactions.countActiveByAccount(id) }
 
+        override suspend fun countRecurringPlans(id: String): Int = storage { accounts.countRecurringPlans(id) }
+
         override suspend fun setIgnored(
             id: String,
             ignored: Boolean,

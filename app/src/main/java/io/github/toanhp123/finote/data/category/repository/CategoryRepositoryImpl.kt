@@ -76,6 +76,9 @@ class CategoryRepositoryImpl
         override suspend fun countBudgets(categoryIds: Set<String>): Int =
             storage { budgets.countByCategories(categoryIds) }
 
+        override suspend fun countRecurringPlans(categoryIds: Set<String>): Int =
+            storage { categories.countRecurringPlans(categoryIds) }
+
         override suspend fun deleteAndMove(
             categoryIds: Set<String>,
             targetId: String?,
@@ -83,6 +86,7 @@ class CategoryRepositoryImpl
         ) {
             db.storageWrite {
                 categories.moveTransactions(categoryIds, targetId)
+                categories.moveRecurringPlans(categoryIds, targetId)
                 if (targetId == null) {
                     rules.deleteByCategories(categoryIds)
                 } else {

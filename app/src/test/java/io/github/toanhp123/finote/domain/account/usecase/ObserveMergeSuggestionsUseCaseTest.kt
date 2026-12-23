@@ -41,4 +41,16 @@ class ObserveMergeSuggestionsUseCaseTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun `a merge with a transfer plan between the two is refused, so it is not suggested`() =
+        runTest {
+            seed()
+            merges.transferPlanCounts[setOf("a", "b")] = 1
+
+            observe().test {
+                assertEquals(emptyMap<String, String>(), awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

@@ -55,9 +55,9 @@ di/                  Hilt module
 
 ### Storage rules
 
-- Write transactions open only through `TransactionRunner` (use cases) or `storageWrite` (repositories). `withWriteTransaction` appears only in `data/database`. A nested `storageWrite` joins the outer transaction as a savepoint.
+- Write transactions open only through `TransactionRunner` (use cases) or `storageWrite` (repositories). `withWriteTransaction` appears only in `data/database`. A nested `storageWrite` joins the outer transaction; it is not a savepoint. When a nested write fails, the whole transaction rolls back at its end without an error, so after an inner `Err` the outer block must return `Err` or throw, never `Ok`.
 - `SQLException` maps to `StorageException` only in `data/database`. `StorageException(` is created only there; `domain/common` holds the definition.
-- Soft delete through `deletedAt` is the rule. The exception: rows of `account_identifiers` are matching keys, not records, and may be hard-deleted when the user removes a masked number. Rows of `category_keyword_rules` are rules, not records, and may be hard-deleted when the user deletes a rule or a category.
+- Soft delete through `deletedAt` is the rule. The exception: rows of `account_identifiers` are matching keys, not records, and may be hard-deleted when the user removes a masked number. Rows of `category_keyword_rules` are rules, not records, and may be hard-deleted when the user deletes a rule or a category. Rows of `recurring_plans` and `recurring_periods` are plans, not records: they may be hard-deleted when the user deletes or changes a plan, or pauses it.
 - A schema change raises `DATABASE_VERSION`, commits the new `app/schemas/.../N.json`, and adds an `AutoMigration` on `@Database` or a `Migration` in `FINOTE_MIGRATIONS` (`data/database/migration/MigrationPolicy.kt`). Extend `MigrationPolicyTest` when rows move. Destructive fallback is allowed only from v1–v7; from v8 a missing migration or a downgrade crashes and keeps the file.
 
 `ProjectRulesKonsistTest` enforces both.
@@ -91,8 +91,9 @@ Callers outside `ui`:
 
 | Caller | `Outcome.Err` | `StorageException` | Other exception |
 |---|---|---|---|
-| `SettleWorker` | per-log status, decided by the settlement use case | `Result.retry()` (today's behavior); a failure of the balance refresh or of the reparse after a rule upgrade is ignored and the next run tries again | `Result.retry()` (today's behavior); a failure of the balance refresh or of the reparse after a rule upgrade is ignored and the next run tries again |
-| `BalanceRefresher` | none | the next round (one minute) tries again | not caught |
+| `SettleWorker` | per-log status, decided by the settlement use case | `Result.retry()` (today's behavior); a failure of the balance refresh, of the reparse after a rule upgrade or of the recurring sync is ignored and the next run tries again | `Result.retry()` (today's behavior); a failure of the balance refresh, of the reparse after a rule upgrade or of the recurring sync is ignored and the next run tries again |
+| `BalanceRefresher` | none | the next round (one minute) tries again; the day counts as synced for the recurring plans only after a success | not caught |
+| `RecurringWorker` | none | a failed balance refresh is ignored; a failed sync gives `Result.retry()` | not caught |
 | `RuleUpdateWorker` | the use case returns `RuleUpdateResult`, mapped as today | recorded as `RuleUpdateResult.Error` by the use case | same |
 | `FinoteNotificationListener` | the capture use case records a log status | dropped; the next `onListenerConnected` rescan retries (today's behavior) | same |
 

@@ -3,7 +3,7 @@ package io.github.toanhp123.finote.data.account.local.dao
 import androidx.room3.Dao
 import androidx.room3.Query
 
-/** Queries that only serve the account merge. They span the accounts and transactions tables. */
+/** Queries that only serve the account merge. They span the accounts, transactions and recurring_plans tables. */
 @Dao
 interface AccountMergeDao {
     /** Transfers between the two accounts in either direction, deleted ones included. */
@@ -32,6 +32,27 @@ interface AccountMergeDao {
         from: String,
         to: String,
     ): Int
+
+    @Query(
+        "SELECT COUNT(*) FROM recurring_plans " +
+            "WHERE (accountId = :a AND toAccountId = :b) OR (accountId = :b AND toAccountId = :a)",
+    )
+    suspend fun countTransferPlansBetween(
+        a: String,
+        b: String,
+    ): Int
+
+    @Query("UPDATE recurring_plans SET accountId = :to WHERE accountId = :from")
+    suspend fun movePlanSource(
+        from: String,
+        to: String,
+    )
+
+    @Query("UPDATE recurring_plans SET toAccountId = :to WHERE toAccountId = :from")
+    suspend fun movePlanDestination(
+        from: String,
+        to: String,
+    )
 
     /** Points every row merged into [from] at [to], so a chain of merges stays one hop. */
     @Query("UPDATE accounts SET mergedIntoId = :to WHERE mergedIntoId = :from")

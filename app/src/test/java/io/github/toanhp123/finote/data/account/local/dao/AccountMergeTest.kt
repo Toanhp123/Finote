@@ -10,12 +10,14 @@ import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.database.snapshot
 import io.github.toanhp123.finote.data.database.transaction
+import io.github.toanhp123.finote.data.recurring.repository.RecurringRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
 import io.github.toanhp123.finote.data.transaction.mapper.toDomain
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
 import io.github.toanhp123.finote.domain.account.service.balanceDriftKey
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -632,6 +634,55 @@ class AccountMergeTest {
             assertEquals(2, mergeRepo.countTransfersBetween("acc-a", "acc-b"))
             assertEquals(2, mergeRepo.countTransfersBetween("acc-b", "acc-a"))
             assertEquals(1, mergeRepo.countTransfersBetween("acc-a", "acc-c"))
+        }
+
+    private val plans by lazy { RecurringRepositoryImpl(dbRule.db) }
+
+    private suspend fun transferPlan(
+        id: String,
+        from: String,
+        to: String,
+        isActive: Boolean = true,
+    ) = plans.insertPlan(
+        testPlan(id = id, type = TransactionType.TRANSFER, accountId = from, toAccountId = to, isActive = isActive),
+    )
+
+    private suspend fun sidesOf(planId: String) =
+        checkNotNull(plans.getPlan(planId)).let { it.accountId to it.toAccountId }
+
+    @Test
+    fun `a merge moves plans of both sides`() =
+        runTest {
+            bank("acc-a")
+            bank("acc-b")
+            bank("acc-c", pkg = "other")
+            plans.insertPlan(testPlan(id = "bill", accountId = "acc-a"))
+            transferPlan("out", from = "acc-a", to = "acc-c", isActive = false)
+            transferPlan("in", from = "acc-c", to = "acc-a", isActive = false)
+
+            mergeRepo.merge("acc-a", "acc-b", NOW)
+
+            assertEquals("acc-b" to null, sidesOf("bill"))
+            assertEquals("acc-b" to "acc-c", sidesOf("out"))
+            assertEquals("acc-c" to "acc-b", sidesOf("in"))
+        }
+
+    @Test
+    fun `countTransferPlansBetween counts plans in either direction, paused ones too`() =
+        runTest {
+            bank("acc-a")
+            bank("acc-b")
+            bank("acc-c")
+            plans.insertPlan(testPlan(id = "bill", accountId = "acc-a"))
+            assertEquals(0, mergeRepo.countTransferPlansBetween("acc-a", "acc-b"))
+
+            transferPlan("t1", from = "acc-b", to = "acc-a")
+            transferPlan("t2", from = "acc-a", to = "acc-b", isActive = false)
+            transferPlan("t3", from = "acc-a", to = "acc-c")
+
+            assertEquals(2, mergeRepo.countTransferPlansBetween("acc-a", "acc-b"))
+            assertEquals(2, mergeRepo.countTransferPlansBetween("acc-b", "acc-a"))
+            assertEquals(1, mergeRepo.countTransferPlansBetween("acc-a", "acc-c"))
         }
 
     @Test

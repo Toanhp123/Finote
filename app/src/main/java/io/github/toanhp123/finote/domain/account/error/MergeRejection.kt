@@ -7,5 +7,6 @@ enum class MergeRejection {
     DIFFERENT_BANK,
     DIFFERENT_TYPE,
     HAS_TRANSFER,
+    HAS_RECURRING_PLAN,
     ACCOUNT_ARCHIVED,
 }

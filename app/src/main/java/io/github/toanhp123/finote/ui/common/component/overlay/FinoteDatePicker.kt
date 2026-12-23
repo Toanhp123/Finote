@@ -33,7 +33,8 @@ import java.time.LocalDate
 /**
  * Picks one day in a bottom sheet. The picker starts on [selected] each time it opens, and [onConfirm]
  * gets the chosen day; [onDismiss] covers Cancel, a swipe down, a tap outside and Back. [onDismissComplete] runs
- * once the sheet has finished closing (see [FinoteBottomSheet]).
+ * once the sheet has finished closing (see [FinoteBottomSheet]). Days and years before [earliest] or after [latest]
+ * cannot be picked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +45,8 @@ fun FinoteDatePicker(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onDismissComplete: () -> Unit = {},
+    latest: LocalDate? = null,
+    earliest: LocalDate? = null,
 ) {
     ModalSheet(
         isVisible = isVisible,
@@ -52,7 +55,13 @@ fun FinoteDatePicker(
         modifier = modifier,
         contentPadding = PaddingValues(bottom = FinoteTheme.spacing.lg),
     ) {
-        DatePickerContent(selected = selected, onConfirm = onConfirm, onDismiss = onDismiss)
+        DatePickerContent(
+            selected = selected,
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+            latest = latest,
+            earliest = earliest,
+        )
     }
 }
 
@@ -62,8 +71,14 @@ internal fun DatePickerContent(
     selected: LocalDate,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
+    latest: LocalDate? = null,
+    earliest: LocalDate? = null,
 ) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = selected.toUtcEpochMillis())
+    val state =
+        rememberDatePickerState(
+            initialSelectedDateMillis = selected.toUtcEpochMillis(),
+            selectableDates = selectableBetween(earliest, latest),
+        )
     // The picker draws some icons with the content color instead of its own colors, and nothing here sets it.
     CompositionLocalProvider(LocalContentColor provides FinoteTheme.scheme.onSurface) {
         DatePicker(state = state, modifier = Modifier.fillMaxWidth(), colors = finoteDatePickerColors())

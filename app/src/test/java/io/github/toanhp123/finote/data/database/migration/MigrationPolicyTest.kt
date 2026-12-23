@@ -548,6 +548,20 @@ class MigrationPolicyTest {
         }
 
     @Test
+    fun `migration 17 to 18 adds empty recurring tables and keeps rows`() =
+        runTest {
+            helper.createDatabase(17).use { connection -> V8_ROWS.forEach(connection::execSQL) }
+
+            helper.runMigrationsAndValidate(18, FINOTE_MIGRATIONS).close()
+
+            assertTrue(rowExists("accounts", "acc-a"))
+            assertTrue(rowExists("categories", "cat-1"))
+            assertTrue(rowExists("transactions", "tx-1"))
+            assertEquals(0L, longColumn("SELECT COUNT(*) FROM recurring_plans"))
+            assertEquals(0L, longColumn("SELECT COUNT(*) FROM recurring_periods"))
+        }
+
+    @Test
     fun `migrated schema validates`() = runTest { migrateKeyedRows() }
 
     private suspend fun migrateKeyedRows() {

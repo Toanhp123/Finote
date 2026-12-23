@@ -118,6 +118,20 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `recurring row opens the recurring screen`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel(isToolsEnabled = false)
+
+            vm.effects.test {
+                vm.onIntent(SettingsIntent.RecurringClicked)
+                runCurrent()
+
+                assertEquals(SettingsEffect.OpenRecurringSettings, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `categories row opens the categories page`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel(isToolsEnabled = false)

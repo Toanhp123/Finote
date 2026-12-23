@@ -1,7 +1,10 @@
 package io.github.toanhp123.finote.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.notification.OPEN_TAB_RECURRING
+import io.github.toanhp123.finote.ui.common.notification.OpenTabRequest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,5 +38,47 @@ class BudgetNavigationTest {
         selectTab(stack, Budget)
 
         assertEquals(Budget, currentTab(stack))
+    }
+
+    private fun tapRecurring(vararg keys: NavKey): List<NavKey> {
+        val stack = keys.toMutableList()
+        openTabFromAlert(stack, OPEN_TAB_RECURRING)
+        return stack
+    }
+
+    private val recurringStack = listOf(Overview, Settings, RecurringSettings)
+
+    @Test
+    fun `a recurring tap from an empty stack opens Recurring above Settings`() {
+        assertEquals(recurringStack, tapRecurring())
+    }
+
+    @Test
+    fun `a recurring tap closes an open sheet`() {
+        assertEquals(recurringStack, tapRecurring(Overview, Transactions, EditTransaction("t1")))
+    }
+
+    @Test
+    fun `a recurring tap does nothing during onboarding setup`() {
+        assertEquals(listOf<NavKey>(Setup(isFromOnboarding = true)), tapRecurring(Setup(isFromOnboarding = true)))
+    }
+
+    @Test
+    fun `a recurring tap does nothing when Recurring is on top`() {
+        assertEquals(listOf(Overview, RecurringSettings), tapRecurring(Overview, RecurringSettings))
+    }
+
+    @Test
+    fun `each tap is a new request, also for the same target`() {
+        assertNotEquals(OpenTabRequest(OPEN_TAB_RECURRING), OpenTabRequest(OPEN_TAB_RECURRING))
+    }
+
+    @Test
+    fun `an unknown target does nothing`() {
+        val stack = mutableListOf<NavKey>(Overview, Transactions)
+
+        openTabFromAlert(stack, "settings")
+
+        assertEquals(listOf(Overview, Transactions), stack)
     }
 }

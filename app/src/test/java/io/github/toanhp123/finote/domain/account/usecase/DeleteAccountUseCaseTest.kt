@@ -72,4 +72,15 @@ class DeleteAccountUseCaseTest {
             repo.liveCounts["acc-1"] = 0
             assertEquals(Outcome.Ok(Unit), delete("acc-1"))
         }
+
+    @Test
+    fun `deleting an account with a plan is refused`() =
+        runTest {
+            repo.stored["acc-1"] = testAccount()
+            repo.planCounts["acc-1"] = 1
+
+            assertEquals(Outcome.Err(AccountError.HasRecurringPlans), delete("acc-1"))
+            assertEquals(0, repo.writes)
+            assertNull(repo.stored.getValue("acc-1").deletedAt)
+        }
 }

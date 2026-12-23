@@ -1,11 +1,15 @@
 package io.github.toanhp123.finote.data.database
 
 import io.github.toanhp123.finote.data.account.mapper.toDomain
+import io.github.toanhp123.finote.data.recurring.mapper.toEntity
 import io.github.toanhp123.finote.data.transaction.mapper.toDomain
 import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
+import io.github.toanhp123.finote.domain.recurring.testPeriod
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.time.LocalDate
 
 class MoneyToStringTest {
     private val accountRow =
@@ -32,6 +36,25 @@ class MoneyToStringTest {
 
         assertEquals("AccountBalanceSnapshotEntity(accountId=acc-1, monthYear=2026-11)", snapshot().toString())
         assertEquals("MonthlyBalance(accountId=acc-1, monthYear=2026-11)", monthly.toString())
+    }
+
+    @Test
+    fun `recurring plans hide name, amount and merchant`() {
+        val plan = testPlan(name = "N-SECRET", amount = 987_654L, merchantName = "Test merchant")
+        val tail = "type=EXPENSE, accountId=cash, startDate=2027-01-01, nextDueDate=2027-01-01)"
+
+        assertEquals("RecurringPlanEntity(id=plan, $tail", plan.toEntity().toString())
+        assertEquals("RecurringPlan(id=plan, $tail", plan.toString())
+        assertNoMoney(plan.toEntity().toString(), plan.toString())
+    }
+
+    @Test
+    fun `recurring periods name only ids, date and status`() {
+        val period = testPeriod(dueDate = LocalDate.of(2027, 1, 1))
+        val fields = "(id=plan-2027-01-01, planId=plan, dueDate=2027-01-01, status=OPEN)"
+
+        assertEquals("RecurringPeriodEntity$fields", period.toEntity().toString())
+        assertEquals("RecurringPeriod$fields", period.toString())
     }
 
     private fun assertNoMoney(vararg texts: String) {

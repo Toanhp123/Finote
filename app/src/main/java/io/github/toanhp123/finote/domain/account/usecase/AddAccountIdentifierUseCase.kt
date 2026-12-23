@@ -69,6 +69,7 @@ class AddAccountIdentifierUseCase
                     account,
                     holder,
                     mergeRepository.countTransfersBetween(account.id, holder.id),
+                    mergeRepository.countTransferPlansBetween(account.id, holder.id),
                 )
             }
 

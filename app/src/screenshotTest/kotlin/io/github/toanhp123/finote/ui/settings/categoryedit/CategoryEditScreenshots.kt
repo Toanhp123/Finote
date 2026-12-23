@@ -113,7 +113,7 @@ private fun CategoryEditDeleteMovePreview() =
         editing.copy(
             delete =
                 DeleteSheet(
-                    impact = DeleteImpact(transactions = 12, rules = 3, budgets = 1),
+                    impact = DeleteImpact(transactions = 12, rules = 3, budgets = 1, plans = 2),
                     targets =
                         listOf(
                             category("ride", "Transport"),

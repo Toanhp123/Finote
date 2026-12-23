@@ -105,6 +105,11 @@ class FakeAccountRepository : AccountRepository {
 
     override suspend fun getLiveTransactionCount(id: String): Int = liveCounts[id] ?: 0
 
+    /** What [countRecurringPlans] answers per account id; 0 when absent. */
+    val planCounts = mutableMapOf<String, Int>()
+
+    override suspend fun countRecurringPlans(id: String): Int = planCounts[id] ?: 0
+
     data class IgnoreCall(
         val id: String,
         val ignored: Boolean,

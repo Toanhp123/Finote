@@ -9,8 +9,10 @@ import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.database.category
 import io.github.toanhp123.finote.data.database.transaction
 import io.github.toanhp123.finote.data.database.userKeywordRule
+import io.github.toanhp123.finote.data.recurring.repository.RecurringRepositoryImpl
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -422,6 +424,54 @@ class CategoryRepositoryImplTest {
 
             assertEquals(2, repo.countBudgets(setOf("cat-a")))
             assertEquals(0, repo.countBudgets(emptySet()))
+        }
+
+    private val plans by lazy { RecurringRepositoryImpl(dbRule.db) }
+
+    private suspend fun seedPlans(vararg categoryIds: String) {
+        dbRule.db.accountDao().insert(account(id = "cash"))
+        categoryIds.forEach { plans.insertPlan(testPlan(id = "plan-$it", categoryId = it)) }
+    }
+
+    private suspend fun categoryOfPlan(categoryId: String) = checkNotNull(plans.getPlan("plan-$categoryId")).categoryId
+
+    @Test
+    fun `plans move to the target`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-b"), category(id = "cat-p"))
+            seed(category(id = "cat-kid", parentId = "cat-p"))
+            seed(category(id = "cat-child", parentId = "cat-a"))
+            seedPlans("cat-a", "cat-b")
+            plans.insertPlan(testPlan(id = "plan-cat-child", categoryId = "cat-child", isActive = false))
+
+            repo.deleteAndMove(setOf("cat-a", "cat-child"), "cat-kid", deletedAt = 8L)
+
+            // The child itself, not its top-level parent as for a budget.
+            assertEquals("cat-kid", categoryOfPlan("cat-a"))
+            assertEquals("cat-kid", categoryOfPlan("cat-child"))
+            assertEquals("cat-b", categoryOfPlan("cat-b"))
+        }
+
+    @Test
+    fun `a delete without a target clears the category`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-b"))
+            seedPlans("cat-a", "cat-b")
+
+            repo.deleteAndMove(setOf("cat-a"), null, deletedAt = 8L)
+
+            assertNull(categoryOfPlan("cat-a"))
+            assertEquals("cat-b", categoryOfPlan("cat-b"))
+        }
+
+    @Test
+    fun `countRecurringPlans counts the plans of the ids`() =
+        runTest {
+            seed(category(id = "cat-a"), category(id = "cat-b"), category(id = "cat-c"))
+            seedPlans("cat-a", "cat-b", "cat-c")
+
+            assertEquals(2, repo.countRecurringPlans(setOf("cat-a", "cat-b")))
+            assertEquals(0, repo.countRecurringPlans(emptySet()))
         }
 
     @Test

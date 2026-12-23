@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,7 +19,7 @@ import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.isNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.notification.EXTRA_OPEN_TAB
-import io.github.toanhp123.finote.ui.common.notification.OPEN_TAB_BUDGET
+import io.github.toanhp123.finote.ui.common.notification.OpenTabRequest
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.navigation.FinoteNavHost
 import io.github.toanhp123.finote.work.BalanceRefresher
@@ -43,8 +43,8 @@ class MainActivity : AppCompatActivity() {
     @JvmField
     var isToolsEnabled: Boolean = false
 
-    // Bumped for each tap on a budget alert; the nav host reacts to the change.
-    private var openTabRequest by mutableIntStateOf(0)
+    // A new instance for each tap on an alert; the nav host reacts to the change.
+    private var openTabRequest by mutableStateOf<OpenTabRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,7 +74,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun consumeOpenTab(intent: Intent) {
-        if (intent.getStringExtra(EXTRA_OPEN_TAB) == OPEN_TAB_BUDGET) openTabRequest++
+        // Any app can send the extra: openTabFromAlert acts on the targets it knows and on nothing else.
+        intent.getStringExtra(EXTRA_OPEN_TAB)?.let { openTabRequest = OpenTabRequest(it) }
         intent.removeExtra(EXTRA_OPEN_TAB)
     }
 }

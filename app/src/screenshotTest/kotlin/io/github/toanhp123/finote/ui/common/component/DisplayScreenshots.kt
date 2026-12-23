@@ -44,6 +44,7 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.display.FinoteShareBar
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSparkline
+import io.github.toanhp123.finote.ui.common.component.display.NotificationOffBanner
 import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.display.SectionAction
 import io.github.toanhp123.finote.ui.common.component.display.ShareSegment
@@ -822,4 +823,11 @@ private fun FinoteSkeletonListPreview() {
 private fun FinoteErrorStatePreview() {
     // The state fills the space it is given, so the preview gives it a height.
     FinotePreviewSurface { FinoteErrorState(onRetry = {}, modifier = Modifier.height(300.dp)) }
+}
+
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun NotificationOffBannerPreview() {
+    FinotePreviewSurface { NotificationOffBanner(text = "Thông báo định kỳ đang tắt", onEnable = {}) }
 }

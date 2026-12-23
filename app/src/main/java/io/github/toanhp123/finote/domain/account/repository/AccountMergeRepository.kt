@@ -30,4 +30,10 @@ interface AccountMergeRepository {
         sourceId: String,
         targetId: String,
     ): Int
+
+    /** Recurring transfer plans between the two accounts in either direction, paused ones included. */
+    suspend fun countTransferPlansBetween(
+        sourceId: String,
+        targetId: String,
+    ): Int
 }

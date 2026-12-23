@@ -37,7 +37,11 @@ class DeleteAccountUseCase
                     }
 
                     else -> {
-                        val error = AccountRules.checkDelete(repository.getLiveTransactionCount(id))
+                        val error =
+                            AccountRules.checkDelete(
+                                repository.getLiveTransactionCount(id),
+                                repository.countRecurringPlans(id),
+                            )
                         if (error != null) {
                             Outcome.Err(error)
                         } else {

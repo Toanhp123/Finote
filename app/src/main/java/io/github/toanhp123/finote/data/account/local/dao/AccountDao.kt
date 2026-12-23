@@ -21,6 +21,9 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE deletedAt IS NULL ORDER BY sortOrder ASC, createdAt ASC, id ASC")
     fun observeAccounts(): Flow<List<AccountEntity>>
 
+    @Query("SELECT COUNT(*) FROM recurring_plans WHERE accountId = :id OR toAccountId = :id")
+    suspend fun countRecurringPlans(id: String): Int
+
     /** Live accounts with a live row in `[from, until)`. Same touch rule as `TransactionDao.getActiveByAccount`. */
     @Query(
         "SELECT id FROM accounts WHERE deletedAt IS NULL AND EXISTS (SELECT 1 FROM transactions AS t " +

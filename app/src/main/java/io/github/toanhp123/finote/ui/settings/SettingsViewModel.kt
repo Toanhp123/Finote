@@ -48,6 +48,10 @@ class SettingsViewModel
                     sendEffect(SettingsEffect.OpenAccountsSettings)
                 }
 
+                SettingsIntent.RecurringClicked -> {
+                    sendEffect(SettingsEffect.OpenRecurringSettings)
+                }
+
                 SettingsIntent.CategoriesClicked -> {
                     sendEffect(SettingsEffect.OpenCategoriesSettings)
                 }

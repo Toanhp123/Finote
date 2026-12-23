@@ -17,7 +17,10 @@ class ObserveMergeSuggestionsUseCase
         private val merges: AccountMergeRepository,
         private val dismissals: MergeDismissalRepository,
     ) {
-        /** Account id to the id of the account it should merge with. Transfers are counted for candidate pairs only. */
+        /**
+         * Account id to the id of the account it should merge with. Transfers and transfer plans are counted for
+         * candidate pairs only.
+         */
         operator fun invoke(): Flow<Map<String, String>> =
             combine(
                 accounts.observeAccounts(),
@@ -27,8 +30,9 @@ class ObserveMergeSuggestionsUseCase
                 val withTransfer =
                     mergeCandidatePairs(list, identified, dismissed)
                         .map { (a, b) -> orderedPair(a.id, b.id) }
-                        .filter { (lo, hi) -> merges.countTransfersBetween(lo, hi) > 0 }
-                        .toSet()
+                        .filter { (lo, hi) ->
+                            merges.countTransfersBetween(lo, hi) > 0 || merges.countTransferPlansBetween(lo, hi) > 0
+                        }.toSet()
                 mergeSuggestions(list, identified, dismissed) { lo, hi -> (lo to hi) in withTransfer }
             }
     }

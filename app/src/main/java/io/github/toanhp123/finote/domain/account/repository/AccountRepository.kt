@@ -51,6 +51,9 @@ interface AccountRepository {
     /** Live transactions where the account is source or transfer destination. */
     suspend fun getLiveTransactionCount(id: String): Int
 
+    /** Recurring plans, paused ones included, where the account is source or destination. */
+    suspend fun countRecurringPlans(id: String): Int
+
     /**
      * Sets `isIgnored`; ignoring also clears `isPrimary`. When [ignored] and [shouldTrashOldTransactions], one write
      * transaction also soft-deletes the live non-transfer rows with `accountId = id` and rebuilds its balance.

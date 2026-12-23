@@ -51,6 +51,15 @@ interface CategoryDao {
         to: String?,
     )
 
+    @Query("SELECT COUNT(*) FROM recurring_plans WHERE categoryId IN (:ids)")
+    suspend fun countRecurringPlans(ids: Collection<String>): Int
+
+    @Query("UPDATE recurring_plans SET categoryId = :to WHERE categoryId IN (:ids)")
+    suspend fun moveRecurringPlans(
+        ids: Collection<String>,
+        to: String?,
+    )
+
     @Query("UPDATE categories SET deletedAt = :now, updatedAt = :now WHERE id IN (:ids) AND deletedAt IS NULL")
     suspend fun softDeleteAll(
         ids: Collection<String>,

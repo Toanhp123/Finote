@@ -25,6 +25,9 @@ class FakeCategoryRepository : CategoryRepository {
 
     /** Budget id to category id; stands in for the budgets table. Only counted: moves are tested on the real DAO. */
     val budgetCategory = mutableMapOf<String, String>()
+
+    /** Plan id to category id; stands in for the recurring plans. Only counted: moves are tested on the real DAO. */
+    val planCategory = mutableMapOf<String, String>()
     private val version = MutableStateFlow(0)
     var writes = 0
         private set
@@ -86,6 +89,9 @@ class FakeCategoryRepository : CategoryRepository {
     override suspend fun countRules(categoryIds: Set<String>): Int = ruleCategory.values.count { it in categoryIds }
 
     override suspend fun countBudgets(categoryIds: Set<String>): Int = budgetCategory.values.count { it in categoryIds }
+
+    override suspend fun countRecurringPlans(categoryIds: Set<String>): Int =
+        planCategory.values.count { it in categoryIds }
 
     override suspend fun deleteAndMove(
         categoryIds: Set<String>,

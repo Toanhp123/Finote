@@ -4,21 +4,21 @@ Bản v2, viết lại ngày 2026-11-15 sau khi rà toàn bộ luồng tiền v�
 
 Nguồn: spec `docs/Tài liệu Đặc tả...(MVP).txt` mục 2.2, 3, 4, 5–9; `CLAUDE.md`; `docs/git-workflow.md`; `docs/architecture.md`.
 
-## 1. Hiện trạng (2026-12-22)
+## 1. Hiện trạng (2026-12-23)
 
 - Đã xong và nằm trên `dev`: P0 (nền tảng), P1 (lõi dữ liệu, nhập tay), P2a–P2d (bắt thông báo, parser, OTA, đối ánh tài khoản, khử trùng, số dư đầu tự động, gộp và bỏ qua tài khoản, ghép chuyển khoản), nâng cấp clean architecture R1–R6, dọn dẹp nhánh 1–6. Chi tiết ở mục 8.
-- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Bước 20b–20f (UI v2) đã gộp vào `dev`; 20b còn chờ đo trên máy thật. `release/0.3.0` đã gộp vào `dev`. Bước 13b hoãn sang Đoạn C (2026-12-20). Đoạn C: bước 22 (`feature/refund`) xong: ghi hoàn tiền từ khoản chi, đánh dấu thu là hoàn, thông báo có chữ hoàn tiền thành dòng hoàn chưa gắn. Bước 23 (`feature/credit-card`) xong: dư nợ thẻ neo theo hạn mức còn lại, trả nợ thẻ là chuyển khoản, đọc biến động thẻ Techcombank. Bước 23b (`fix/future-balance`) xong: số dư chỉ tính giao dịch tới hết hôm nay, tự tính lại khi sang ngày mới.
+- Đoạn A xong: v0.2.0 phát hành 2026-11-23 (tag `v0.2.0`). Đoạn B: bước 13 (`feature/failed-inbox`), bước 14 (`feature/account-manage`) và bước 15 (`feature/category-ui`), bước 16 (`feature/merchant-normalize`) và bước 17 (`feature/dashboard`) và bước 18 (`feature/budget`) và bước 19 (`feature/net-worth`) xong. Bước 20 xong (`feature/tags`, `feature/fts-search`); đo tốc độ tìm kiếm trên máy thật còn chờ user (D7). Bước 20b–20f (UI v2) đã gộp vào `dev`; 20b còn chờ đo trên máy thật. `release/0.3.0` đã gộp vào `dev`. Bước 13b hoãn sang Đoạn C (2026-12-20). Đoạn C: bước 22 (`feature/refund`) xong: ghi hoàn tiền từ khoản chi, đánh dấu thu là hoàn, thông báo có chữ hoàn tiền thành dòng hoàn chưa gắn. Bước 23 (`feature/credit-card`) xong: dư nợ thẻ neo theo hạn mức còn lại, trả nợ thẻ là chuyển khoản, đọc biến động thẻ Techcombank. Bước 23b (`fix/future-balance`) xong: số dư chỉ tính giao dịch tới hết hôm nay, tự tính lại khi sang ngày mới. Bước 24 (`feature/recurring-plan`) xong: khoản định kỳ (tiền nhà, internet, gói đăng ký) nhắc đúng hạn, tự ghi trên tài khoản không theo dõi nếu user bật, chờ thông báo ngân hàng trên tài khoản có theo dõi, không ghi trùng. Chưa thử trên máy thật.
 - Dogfood đóng 2026-11-23 (chỉ Techcombank): APK dogfood (R8) chạy ổn trên máy thật; `EncryptedDatabaseTest` qua trên máy thật; chưa gặp báo lệch số dư; luồng bình thường của bản sửa N-03 đã thử trên máy Vivo.
 - Mẫu thật chỉ gom được của Techcombank (2026-11-22): user không có tài khoản VCB, MB, MoMo. Rule VCB, MB, MoMo chỉ kiểm trên mẫu tổng hợp (D4).
-- DB version 17 (migration 16→17 của bước 23: cột `creditLimit`, `statementDay`, `dueDay`, `notification_logs.parsedAvailableCredit`; 15→16 của bước 22: cột `refundForTransactionId` và index; 14→15 của bước 20: bảng `transaction_fts` và trigger; 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
-- Màn hình đang có: danh sách giao dịch, sheet nhập tiền mặt (Chi, Thu, Chuyển; có chế độ sửa và xóa giao dịch), setup quyền, Cài đặt (bắt thông báo, tài khoản: gộp, bỏ qua). Tài khoản: danh sách gom theo ngân hàng, tạo, sửa, sao chính, sắp xếp, lưu trữ, xóa, gộp, bỏ qua, số đã che. Quản lý danh mục: danh sách theo Chi, Thu và cha-con, tạo, sửa, đổi icon, ẩn, sắp xếp, xóa kèm chuyển giao dịch. Tổng quan (bước 17): chi, thu, ròng của tháng, nhịp chi so với cùng kỳ tháng trước (biểu đồ Vico), chi theo danh mục và cửa hàng; bấm một số mở danh sách báo cáo có tổng khớp. Danh sách giao dịch hiện phí chuyển khoản, đánh dấu dòng ngoài báo cáo, tab "Tất cả" bỏ dòng của tài khoản bị bỏ qua. Thêm từ bước 13–20: hộp thư lỗi, ngân sách, tài sản ròng, nhãn, tìm kiếm. Bước 20b–20f đổi toàn bộ giao diện sang UI v2 và thiết kế lại Tổng quan.
+- DB version 18 (migration 17→18 của bước 24: bảng `recurring_plans` và `recurring_periods`; 16→17 của bước 23: cột `creditLimit`, `statementDay`, `dueDay`, `notification_logs.parsedAvailableCredit`; 15→16 của bước 22: cột `refundForTransactionId` và index; 14→15 của bước 20: bảng `transaction_fts` và trigger; 13→14 của bước 18; 12→13 của bước 16; 11→12 của bước 14), có migration thật: từ v8, thiếu migration hoặc hạ version thì app crash và giữ file; chỉ v1–v7 bị xóa.
+- Màn hình đang có: danh sách giao dịch, sheet nhập tiền mặt (Chi, Thu, Chuyển; có chế độ sửa và xóa giao dịch), setup quyền, Cài đặt (bắt thông báo, tài khoản: gộp, bỏ qua). Tài khoản: danh sách gom theo ngân hàng, tạo, sửa, sao chính, sắp xếp, lưu trữ, xóa, gộp, bỏ qua, số đã che. Quản lý danh mục: danh sách theo Chi, Thu và cha-con, tạo, sửa, đổi icon, ẩn, sắp xếp, xóa kèm chuyển giao dịch. Tổng quan (bước 17): chi, thu, ròng của tháng, nhịp chi so với cùng kỳ tháng trước (biểu đồ Vico), chi theo danh mục và cửa hàng; bấm một số mở danh sách báo cáo có tổng khớp. Danh sách giao dịch hiện phí chuyển khoản, đánh dấu dòng ngoài báo cáo, tab "Tất cả" bỏ dòng của tài khoản bị bỏ qua. Thêm từ bước 13–20: hộp thư lỗi, ngân sách, tài sản ròng, nhãn, tìm kiếm. Bước 20b–20f đổi toàn bộ giao diện sang UI v2 và thiết kế lại Tổng quan. Bước 24 thêm Cài đặt → Định kỳ: danh sách (cần xác nhận, sắp tới, tạm dừng), sheet trả lời một kỳ, form tạo và sửa.
 
 ## 2. Nguyên tắc làm việc
 
 - Mỗi tính năng là một nhánh từ `dev`, squash vào `dev`. `reviewer` chạy một lần cho mỗi nhánh, trước khi squash. Spec và plan được `reviewer` phản biện hai vòng trước khi viết code.
 - Thay đổi logic (parser, dedup, pairing, balance) phải chạy `testDebugUnitTest` qua `gradle-run`.
 - Tiền là `Long` VND. Mọi thay đổi số dư và `AccountBalanceSnapshot` nằm trong một transaction.
-- Xóa mềm bằng `deletedAt`. Chỉ WorkManager dọn thùng rác mới xóa cứng. Ngoại lệ: dòng `account_identifiers` là khóa so khớp, dòng `category_keyword_rules` là quy tắc, và dòng `budgets` là kế hoạch, không phải bản ghi; xóa cứng được khi user xóa số đã che, quy tắc, ngân sách hoặc danh mục. Dòng `budgets` cũng bị xóa cứng khi danh mục chuyển vào danh mục cha đã có ngân sách trong tháng đó.
+- Xóa mềm bằng `deletedAt`. Chỉ WorkManager dọn thùng rác mới xóa cứng. Ngoại lệ: dòng `account_identifiers` là khóa so khớp, dòng `category_keyword_rules` là quy tắc, và dòng `budgets` là kế hoạch, không phải bản ghi; xóa cứng được khi user xóa số đã che, quy tắc, ngân sách hoặc danh mục. Dòng `budgets` cũng bị xóa cứng khi danh mục chuyển vào danh mục cha đã có ngân sách trong tháng đó. Dòng `recurring_plans` và `recurring_periods` cũng là kế hoạch: xóa cứng được khi user xóa, sửa hoặc tạm dừng khoản định kỳ.
 - Không log nội dung thông báo, số dư, số tài khoản. Fixture test dùng dữ liệu giả.
 - Instrumented test chỉ chạy khi user yêu cầu. Test Room chạy trong `testDebugUnitTest`.
 - **Mới:** thứ tự nhánh theo ba ưu tiên: (1) đúng tiền, (2) nền móng dùng chung làm trước tính năng dùng nó, (3) Must-Have trước Should-Have.
@@ -44,11 +44,11 @@ Rà code ngày 2026-11-15. Mỗi dòng là một chỗ mà nhiều tính năng s
 |---|---|---|---|---|
 | N1 | **Một đường ghi sổ** | Xong: mọi dòng sổ chèn qua `LedgerWriter.insert`; `book` dựng `Transaction` và chạy `TransactionRules` trước khi ghi | Ghép chuyển khoản, failed-inbox, định kỳ, import, hoàn tiền, tự gán danh mục, FTS | Bước 2 |
 | N2 | **Form giao dịch dùng chung** | Sheet tạo mới Chi, Thu, Chuyển (đích, phí). Đã có chế độ sửa | Chuyển, sửa giao dịch, failed-inbox (điền sẵn từ log), hoàn tiền, nhãn, tách giao dịch | Bước 3, 4 |
-| N3 | **Bộ so khớp** (matcher) | Hai bộ: `SettlementPlanner` (ngân hàng + ví, cùng chiều, 30 giây, trước khi ghi) và `TransferPairing.kt` (chuyển khoản, ngược chiều, 30 phút, khi ghi dòng thứ hai) | Ghép chuyển khoản; so "ứng viên với sổ" cho bóc lại log, failed-inbox, định kỳ, import | Bước 5 (tách vị từ), bước 11 (ứng viên với sổ) |
+| N3 | **Bộ so khớp** (matcher) | Ba bộ: `SettlementPlanner` (ngân hàng + ví, cùng chiều, 30 giây, trước khi ghi) và `TransferPairing.kt` (chuyển khoản, ngược chiều, 30 phút, khi ghi dòng thứ hai), `RecurringMatcher` (kỳ định kỳ với dòng sổ, cùng số tiền, lệch vài ngày; import dùng lại được) | Ghép chuyển khoản; so "ứng viên với sổ" cho bóc lại log, failed-inbox, định kỳ, import | Bước 5 (tách vị từ), bước 11 (ứng viên với sổ) |
 | N4 | **Migration thật** | Xong: `applyMigrationPolicy`, test `MigrationPolicyTest` | Mọi nhánh thêm bảng hoặc cột sau khi có dữ liệu thật | Bước 6 |
 | N5 | **Định danh tài khoản** | Xong: bảng `account_identifiers` `(packageName, kind, mask)`; gộp chuyển định danh | Thẻ ghi nợ, MoMo nguồn ngân hàng, màn tài khoản (liên kết 4 số cuối), thẻ tín dụng, thêm ngân hàng | Bước 10 |
 | N6 | **Lõi báo cáo** (`domain/report`) | Xong: `ReportCalculator` đọc giao dịch, không đọc snapshot; tổng theo danh mục lá (`expenseByCategory`) cho ngân sách | Dashboard, ngân sách, hoàn tiền, merchant, tách giao dịch | Bước 17 |
-| N7 | **Thông báo của app** (kênh, quyền `POST_NOTIFICATIONS`) | Xong: kênh `budget`; xin `POST_NOTIFICATIONS` ở lần lưu ngân sách đầu tiên; bấm thông báo mở thẳng tab Ngân sách | Cảnh báo ngân sách, nhắc hóa đơn định kỳ, nhắc đòi tiền chi hộ | Bước 18 |
+| N7 | **Thông báo của app** (kênh, quyền `POST_NOTIFICATIONS`) | Xong: kênh `budget`; xin `POST_NOTIFICATIONS` ở lần lưu ngân sách đầu tiên; bấm thông báo mở thẳng tab Ngân sách. Bước 24 thêm kênh `recurring`, mở thẳng màn Định kỳ | Cảnh báo ngân sách, nhắc hóa đơn định kỳ, nhắc đòi tiền chi hộ | Bước 18 |
 | N8 | **Ghi theo lô** | Mỗi lần ghi tính lại toàn bộ tài khoản, O(số giao dịch) | Import (nghìn dòng), định kỳ, hiệu năng 50.000 giao dịch | Bước 25 (lô), bước 30 (tính lại từ tháng sửa) |
 
 Quy ước rút ra:
@@ -133,7 +133,7 @@ Trạng thái: ✅ xong, 🔧 đang làm, ⬜ chưa làm, ⏸ chờ điều ki�
 
 **11. `fix/double-booking`** (L3, L4; thay cho `fix/notification-text-lines`). Spec `docs/superpowers/specs/2026-11-23-double-booking-design.md`.
 - Log lưu `notificationKey` (`sbn.key`), migration 9 → 10. Cùng key, cùng số tiền, chiều, 4 số cuối, cách gốc của cụm tối đa 10 phút, số dư không mâu thuẫn → đăng lại. Số dư khác nhau luôn là hai giao dịch.
-- So "ứng viên với sổ" (N3): `isCoveredByAdjustment` — có dòng điều chỉnh sau log và một số dư ngân hàng nằm giữa hai mốc → log `FAILED` với `adjusted_after`, kiểm trong transaction ghi. Failed-inbox, định kỳ và import dùng chung hàm này.
+- So "ứng viên với sổ" (N3): `isCoveredByAdjustment` — có dòng điều chỉnh sau log và một số dư ngân hàng nằm giữa hai mốc → log `FAILED` với `adjusted_after`, kiểm trong transaction ghi. Failed-inbox và import dùng chung hàm này; định kỳ có kiểm tra riêng (`hasAdjustmentAfter`).
 - Bước 13 phải hiện cặp ngân hàng + ví `adjusted_after` thành một mục.
 
 **11b. `fix/ledger-order`** (N-03). Spec `docs/superpowers/specs/2026-11-23-ledger-order-design.md`.
@@ -180,9 +180,9 @@ DoD (spec mục 8): tìm kiếm dưới 50 ms và biểu đồ tài sản ròng 
 | 22 ✅ | `feature/refund` | N1, N2, N6 | Xong 2026-12-21. Spec `docs/superpowers/specs/2026-12-20-refund-design.md`, plan `docs/superpowers/plans/2026-12-20-refund.md`. `REFUND`, `refundForTransactionId`; giảm chi của danh mục gốc, không cộng vào thu |
 | 23 ✅ | `feature/credit-card` | N5, bước 5 | Xong 2026-12-22. Spec `docs/superpowers/specs/2026-12-21-credit-card-design.md`, plan `docs/superpowers/plans/2026-12-21-credit-card.md`. `creditLimit`, `statementDay`, `dueDay`; trả nợ thẻ là một `TRANSFER`; dư nợ neo theo hạn mức còn lại trừ hạn mức |
 | 23b ✅ | `fix/future-balance` | N1 | Xong 2026-12-22. Đóng T2, chốt D11. [spec](superpowers/specs/2026-12-22-future-balance-design.md), [plan](superpowers/plans/2026-12-22-future-balance.md). Số dư chỉ tính giao dịch tới hết hôm nay; tính lại khi sang ngày mới, kể cả lúc app đang mở |
-| 24 | `feature/recurring-plan` | N1, N3, N7 | Giao dịch tự sinh phải so với giao dịch từ thông báo để không trùng |
+| 24 ✅ | `feature/recurring-plan` | N1, N3, N7 | Xong 2026-12-23. [spec](superpowers/specs/2026-12-23-recurring-plan-design.md), [plan](superpowers/plans/2026-12-23-recurring-plan.md). Mỗi khoản có một dòng cho mỗi kỳ; kỳ khớp với giao dịch trong sổ thì thành đã trả, nên không ghi trùng. Chưa thử trên máy thật: nâng cấp 17→18 với SQLCipher, giờ nhắc trên Vivo/Xiaomi |
 | 25 | `feature/import-csv` → `import-xlsx` | N1, N3, N8 | Ghi theo lô, tính lại số dư một lần; so ứng viên với sổ |
-| 26 | `feature/trash-purge` | | WorkManager xóa cứng mục `deletedAt` quá 30 ngày; kèm màn thùng rác và khôi phục |
+| 26 | `feature/trash-purge` | | WorkManager xóa cứng mục `deletedAt` quá 30 ngày; kèm màn thùng rác và khôi phục. Khoản định kỳ: xóa cứng giao dịch phải gỡ `transactionId` ở kỳ đã trả; tài khoản bị xóa cứng phải không còn khoản định kỳ nào; khôi phục một giao dịch có thể làm kỳ đã trả lời bị ghi hai lần |
 | 27 | `feature/export` → `release/0.4.0` | | `.json` mã hóa và `.xlsx`; làm cuối để schema đã ổn định. Khi phát hành: `feed.json` phải lên `main` cùng lúc với app mới, vì bản 0.3.0 bật tự cập nhật rule sẽ ghi trả nợ thẻ thành một khoản thu và một khoản chi |
 
 - **13b. `regex-sandbox` (beta)**: dạy mẫu cho thông báo chưa có rule: user bôi đen số tiền, số dư, 4 số cuối; app sinh regex rule `isUserCustom = true` rồi gọi `ReparseFailedLogsUseCase`. Mở từ một mục trong hộp thư lỗi. Gắn nhãn beta. Còn phải bàn: ngân hàng chưa có rule bị `NotTracked` nên không có dòng `FAILED` để dạy.
@@ -222,7 +222,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 
 | Mã | Vấn đề | Sửa ở |
 |---|---|---|
-| T4 | Không có khóa chống trùng giữa import, định kỳ và thông báo. Bước 11 đã dựng `isCoveredByAdjustment` (log với dòng điều chỉnh); còn thiếu so ứng viên với giao dịch thường | Bước 24, 25 |
+| T4 | Không có khóa chống trùng giữa import và sổ. Bước 11 đã dựng `isCoveredByAdjustment` (log với dòng điều chỉnh), bước 24 đã so kỳ định kỳ với giao dịch trong sổ; còn thiếu so dòng import với giao dịch thường | Bước 25 |
 
 ### Nợ nhỏ
 
@@ -237,7 +237,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-14 | `MainActivity` inject thẳng `SetupRepository`, đọc prefs trên main thread; `settleNow()` chạy mỗi `onCreate` (nợ #6 cũ) | Bước 30 |
 | N-15 | Hash dòng bí mật dò ngược được OTP 6 số (nợ #4 cũ); OTA một khóa ghim, chưa xoay khóa | Bước 32 |
 | N-16 | Chuỗi `ja`, `zh-rCN` do máy viết, cần người bản ngữ xem | Trước bước 33 |
-| N-17 | Mục nhỏ của audit 2026-11-10: UI không dùng (`FinoteDatePicker`), test mẫu, dependency thừa, test dùng đồng hồ thật | Bước 32 |
+| N-17 | Mục nhỏ của audit 2026-11-10: test mẫu, dependency thừa, test dùng đồng hồ thật | Bước 32 |
 | N-19 | Dòng gốc bị ẩn vì ghép (`pairedIntoId`) và chuyển khoản đã tách: thùng rác phải ẩn; không dọn dòng gốc khi `T` còn sống, dọn cùng `T` | Bước 26 |
 | N-20 | Ghép theo giờ thông báo đến máy; đọc giờ ngân hàng trong nội dung (nhóm `time`, định dạng từng ngân hàng, cột ở log, đổi `pairingTime`) | Sau bước 9 |
 | N-23 | Listener chết trên Vivo/Xiaomi khi Autostart tắt: chỉ sống lại khi mở app (`rebindIfDisconnected`). Thông báo user xóa trước lúc đó thì mất, chỉ còn báo lệch số dư bắt được. Cần: màn Capture báo listener đang dừng (không chỉ quyền), hướng dẫn bật Autostart theo hãng máy | Bước 29 |
@@ -249,7 +249,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-31 | `EncryptedDatabaseTest` (androidTest) còn assert `user_version` = 9; phải là `DATABASE_VERSION` | Khi chạm tới |
 | N-48 | Bước "Áp dụng cho giao dịch tương tự?" chưa có "Chọn từ ghi chú" (bôi đen đoạn chữ làm từ khóa). Trước đây ghi nhầm mã N-31 | Bước 13b |
 | N-49 | Hoàn tiền: khôi phục khoản gốc (bước 26) hoặc bỏ ghép chuyển khoản (`TransferPairRepositoryImpl.unpair` đưa dòng gốc sống lại) không kiểm lại trần hoàn và không đồng bộ danh mục của dòng hoàn; dòng hoàn "mồ côi" có thể vượt khoản gốc, sau đó mọi lần sửa khoản gốc bị chặn. Xóa cứng (purge) phải dọn `refundForTransactionId` treo | Bước 26 |
-| N-50 | Thẻ tín dụng: chưa nhắc ngày đến hạn và chưa cảnh báo khi dùng quá 70% hạn mức (dùng lại N7) | Bước 24 |
+| N-50 | Thẻ tín dụng: chưa nhắc ngày đến hạn và chưa cảnh báo khi dùng quá 70% hạn mức (dùng lại N7) | Nhánh riêng `feature/card-due-reminder` |
 | N-51 | Thẻ tín dụng: thông báo trả nợ đến trễ, ngoài cửa sổ ghép, thành hai dòng rời; chưa có nút "ghép hai dòng này" bằng tay. Cũng vậy khi trả từ ngân hàng app không theo dõi: dòng thẻ vẫn là thu, nên thu của tháng bị cao, còn số dư vẫn đúng | Khi gặp thật |
 | N-52 | Rule thẻ Techcombank: chưa có mẫu hoàn tiền tiếng Anh; số dư của `tcb.alert` còn nhận số bị cắt bởi dấu chấm (`...`); cần kiểm thông báo thẻ thật đầu tiên bằng "Copy mẫu" | Khi có mẫu thật |
 | N-53 | Sửa hạn mức trước thông báo đầu tiên sau khi ngân hàng tăng hạn mức: banner lệch hiện nhầm; thẻ có số dư đầu còn tạm thì dư nợ lệch đúng phần chênh tới khi đối soát. Banner đã ẩn trước lúc sửa hạn mức vẫn ẩn tới thông báo sau | Khi gặp thật |
@@ -258,7 +258,7 @@ Một chỗ duy nhất. Mỗi dòng có nhánh sẽ sửa. Sửa xong thì xóa 
 | N-56 | Gộp một thẻ có hạn mức sai hoặc đã cũ, khi thẻ đó giữ số đọc mới nhất, cho dư nợ sai mà không có banner tới thông báo sau; phải sửa hạn mức trước khi gộp | Khi gặp thật |
 | N-57 | Sheet sửa ngân sách mở qua nửa đêm cuối tháng: lưu thì sheet đóng, không báo gì, mất hạn mức vừa gõ (`NotCurrentMonth`). `BudgetEditViewModel` lấy tháng qua tham số mặc định đọc đồng hồ của `ObserveBudgetMonthUseCase` | Khi chạm tới |
 | N-58 | Đổi múi giờ khi app đang mở: "hôm nay" đổi ngay nhưng danh sách giao dịch và báo cáo vẫn nhóm theo ngày của múi giờ cũ tới khi dữ liệu thay đổi; số dư theo tháng cũng giữ ranh giới tháng cũ tới lần tính lại sau | Khi chạm tới |
-| N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Bước 24 (dùng lại N7) hoặc bước 30 |
+| N-34 | `BudgetAlertWatcher` dừng hẳn khi luồng `observeChanges` ném `StorageException` một lần: hết cảnh báo ngân sách tới khi app khởi động lại, không thử lại. App scope không có `CoroutineExceptionHandler` | Nhánh riêng `fix/budget-alert-retry`, trễ nhất bước 30 |
 
 ## 7. Quyết định
 

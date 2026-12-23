@@ -30,13 +30,21 @@ object AccountRules {
         checkCardFields(new)
             ?: AccountError.CreditLimitCleared.takeIf { old.creditLimit != null && new.creditLimit == null }
 
-    /** [liveTransactions]: live rows where the account is source or transfer destination. */
-    fun checkDelete(liveTransactions: Int): AccountError? =
-        if (liveTransactions > 0) AccountError.HasTransactions else null
+    /** Both count the account as source or destination: [liveTransactions] live rows, [recurringPlans] any plan. */
+    fun checkDelete(
+        liveTransactions: Int,
+        recurringPlans: Int,
+    ): AccountError? =
+        when {
+            liveTransactions > 0 -> AccountError.HasTransactions
+            recurringPlans > 0 -> AccountError.HasRecurringPlans
+            else -> null
+        }
 
     /**
      * [source] and [target] are the stored rows found by id, null when missing. [transfersBetween] counts transfers in
-     * either direction, deleted ones included. Both rows are one real bank account, so bank key and type must match.
+     * either direction, deleted ones included; [plansBetween] the transfer plans, paused ones included. Both rows are
+     * one real bank account, so bank key and type must match.
      */
     fun checkMerge(
         sourceId: String,
@@ -44,6 +52,7 @@ object AccountRules {
         source: Account?,
         target: Account?,
         transfersBetween: Int,
+        plansBetween: Int,
     ): MergeRejection? =
         when {
             sourceId == targetId -> {
@@ -64,6 +73,10 @@ object AccountRules {
 
             transfersBetween > 0 -> {
                 MergeRejection.HAS_TRANSFER
+            }
+
+            plansBetween > 0 -> {
+                MergeRejection.HAS_RECURRING_PLAN
             }
 
             else -> {

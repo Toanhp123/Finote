@@ -34,6 +34,7 @@ class MergeAccountsUseCase
                             repository.getAccount(sourceId),
                             repository.getAccount(targetId),
                             mergeRepository.countTransfersBetween(sourceId, targetId),
+                            mergeRepository.countTransferPlansBetween(sourceId, targetId),
                         )
                     if (rejection != null) {
                         Outcome.Err(AccountError.MergeRejected(rejection))

@@ -54,13 +54,16 @@ interface CategoryRepository {
     /** Budgets (any month) whose category is in [categoryIds]. */
     suspend fun countBudgets(categoryIds: Set<String>): Int
 
+    /** Recurring plans, paused ones included, whose category is in [categoryIds]. */
+    suspend fun countRecurringPlans(categoryIds: Set<String>): Int
+
     /**
      * Points every transaction of [categoryIds] at [targetId] (null clears it), deleted and paired-away ones too,
      * without touching `updatedAt`, then soft-deletes the categories. User keyword rules follow the transactions: a
      * rule whose keyword [targetId] already has is dropped, and with a null [targetId] they are all deleted. Budgets
      * move to the top-level category of [targetId] (budgets are top-level only); a month the target already budgets
-     * keeps the target's row, and with a null [targetId] they are deleted. This is the only place that knows which
-     * tables point at a category.
+     * keeps the target's row, and with a null [targetId] they are deleted. Recurring plans move to [targetId] itself
+     * (null clears their category). This is the only place that knows which tables point at a category.
      */
     suspend fun deleteAndMove(
         categoryIds: Set<String>,

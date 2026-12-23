@@ -96,4 +96,16 @@ class MergeAccountsUseCaseTest {
             assertTrue(mergeRepo.merges.isEmpty())
             assertEquals(0, repo.writes)
         }
+
+    @Test
+    fun `a merge with a transfer plan between the two is refused`() =
+        runTest {
+            seedPair()
+            mergeRepo.transferPlanCounts[setOf("acc-1", "acc-2")] = 1
+
+            assertEquals(rejected(MergeRejection.HAS_RECURRING_PLAN), merge("acc-1", "acc-2"))
+            assertEquals(rejected(MergeRejection.HAS_RECURRING_PLAN), merge("acc-2", "acc-1"))
+            assertTrue(mergeRepo.merges.isEmpty())
+            assertEquals(0, repo.writes)
+        }
 }

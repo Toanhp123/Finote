@@ -35,6 +35,8 @@ class AccountMergeRepositoryImpl
                 val target = accounts.getById(targetId) ?: return@storageWrite
                 merges.moveSource(sourceId, targetId)
                 merges.moveDestination(sourceId, targetId)
+                merges.movePlanSource(sourceId, targetId)
+                merges.movePlanDestination(sourceId, targetId)
                 db.accountIdentifierDao().moveAll(sourceId, targetId)
                 // The star moves to the target only when the target can hold it; else it is dropped.
                 val isPrimary = target.isPrimary || (source.isPrimary && !target.isIgnored && !target.isArchived)
@@ -79,6 +81,11 @@ class AccountMergeRepositoryImpl
             sourceId: String,
             targetId: String,
         ): Int = storage { merges.countTransfersBetween(sourceId, targetId) }
+
+        override suspend fun countTransferPlansBetween(
+            sourceId: String,
+            targetId: String,
+        ): Int = storage { merges.countTransferPlansBetween(sourceId, targetId) }
 
         /**
          * Both rows are one real bank account, so its balance already includes the source's transactions. A provisional

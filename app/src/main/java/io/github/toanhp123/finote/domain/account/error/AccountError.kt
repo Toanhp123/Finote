@@ -15,6 +15,9 @@ sealed interface AccountError {
     /** Delete of an account that a live transaction still touches. */
     data object HasTransactions : AccountError
 
+    /** Delete of an account that a recurring plan, paused or not, uses as source or destination. */
+    data object HasRecurringPlans : AccountError
+
     /** The seeded cash account cannot be deleted. */
     data object SystemAccount : AccountError
 

@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.data.database
 
+import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import io.github.toanhp123.finote.data.account.local.dao.AccountBalanceSnapshotDao
@@ -22,6 +23,9 @@ import io.github.toanhp123.finote.data.notification.local.dao.UserIgnoreKeywordD
 import io.github.toanhp123.finote.data.notification.local.entity.NotificationLogEntity
 import io.github.toanhp123.finote.data.notification.local.entity.ParserRuleEntity
 import io.github.toanhp123.finote.data.notification.local.entity.UserIgnoreKeywordEntity
+import io.github.toanhp123.finote.data.recurring.local.dao.RecurringDao
+import io.github.toanhp123.finote.data.recurring.local.entity.RecurringPeriodEntity
+import io.github.toanhp123.finote.data.recurring.local.entity.RecurringPlanEntity
 import io.github.toanhp123.finote.data.search.local.dao.SearchDao
 import io.github.toanhp123.finote.data.search.local.entity.TransactionFtsEntity
 import io.github.toanhp123.finote.data.tag.local.dao.TagDao
@@ -32,7 +36,7 @@ import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
 
 /** Schema version. Raising it needs a new `app/schemas/.../N.json` and a migration; see `MigrationPolicy.kt`. */
-const val DATABASE_VERSION = 17
+const val DATABASE_VERSION = 18
 
 @Database(
     entities =
@@ -51,8 +55,11 @@ const val DATABASE_VERSION = 17
             BudgetEntity::class,
             BudgetMonthEntity::class,
             TransactionFtsEntity::class,
+            RecurringPlanEntity::class,
+            RecurringPeriodEntity::class,
         ],
     version = DATABASE_VERSION,
+    autoMigrations = [AutoMigration(from = 17, to = 18)],
     exportSchema = true,
 )
 abstract class FinoteDatabase : RoomDatabase() {
@@ -83,4 +90,6 @@ abstract class FinoteDatabase : RoomDatabase() {
     abstract fun keywordRuleDao(): CategoryKeywordRuleDao
 
     abstract fun budgetDao(): BudgetDao
+
+    abstract fun recurringDao(): RecurringDao
 }

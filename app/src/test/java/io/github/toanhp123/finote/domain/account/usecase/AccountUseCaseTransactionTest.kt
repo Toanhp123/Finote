@@ -7,9 +7,11 @@ import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.database.transaction
+import io.github.toanhp123.finote.data.recurring.repository.RecurringRepositoryImpl
 import io.github.toanhp123.finote.domain.account.error.AccountError
 import io.github.toanhp123.finote.domain.account.error.MergeRejection
 import io.github.toanhp123.finote.domain.common.Outcome
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,6 +35,7 @@ class AccountUseCaseTransactionTest {
     private val repo by lazy { AccountRepositoryImpl(dbRule.db, clock) }
     private val mergeRepo by lazy { AccountMergeRepositoryImpl(dbRule.db, clock) }
     private val runner by lazy { RoomTransactionRunner(dbRule.db) }
+    private val plans by lazy { RecurringRepositoryImpl(dbRule.db) }
 
     @Test
     fun `merge across banks returns MergeRejected(DIFFERENT_BANK) and moves nothing`() =
@@ -57,6 +60,8 @@ class AccountUseCaseTransactionTest {
             // The rebuild of the merged account overflows, after the row has moved.
             val income = transaction(id = "tx-1", accountId = "src", type = TransactionType.INCOME)
             transactions.insert(income)
+            val plan = testPlan(accountId = "src")
+            plans.insertPlan(plan)
             val source = accounts.getById("src")
             val target = accounts.getById("dst")
 
@@ -66,6 +71,7 @@ class AccountUseCaseTransactionTest {
             assertEquals(source, accounts.getById("src"))
             assertEquals(target, accounts.getById("dst"))
             assertEquals(income, transactions.getById("tx-1"))
+            assertEquals(plan, plans.getPlan("plan"))
         }
 
     @Test
@@ -78,6 +84,39 @@ class AccountUseCaseTransactionTest {
 
             assertEquals(Outcome.Err(AccountError.HasTransactions), result)
             assertNull(accounts.getById("acc-1")?.deletedAt)
+        }
+
+    @Test
+    fun `deleting an account with a plan is refused`() =
+        runTest {
+            accounts.insert(account(id = "from"))
+            accounts.insert(account(id = "to"))
+            // Paused plans count too.
+            plans.insertPlan(
+                testPlan(type = TransactionType.TRANSFER, accountId = "from", toAccountId = "to", isActive = false),
+            )
+            val delete = DeleteAccountUseCase(repo, runner, clock)
+
+            assertEquals(Outcome.Err(AccountError.HasRecurringPlans), delete("from"))
+            assertEquals(Outcome.Err(AccountError.HasRecurringPlans), delete("to"))
+            assertNull(accounts.getById("from")?.deletedAt)
+            assertNull(accounts.getById("to")?.deletedAt)
+        }
+
+    @Test
+    fun `a merge with a transfer plan between the two is refused and moves nothing`() =
+        runTest {
+            accounts.insert(account(id = "src", bankPackageName = "bank.one"))
+            accounts.insert(account(id = "dst", bankPackageName = "bank.one"))
+            transactions.insert(transaction(id = "tx-1", accountId = "src"))
+            val plan = testPlan(type = TransactionType.TRANSFER, accountId = "dst", toAccountId = "src")
+            plans.insertPlan(plan)
+
+            val result = MergeAccountsUseCase(repo, mergeRepo, runner, clock)("src", "dst")
+
+            assertEquals(Outcome.Err(AccountError.MergeRejected(MergeRejection.HAS_RECURRING_PLAN)), result)
+            assertEquals("src", transactions.getById("tx-1")?.accountId)
+            assertEquals(plan, plans.getPlan("plan"))
         }
 
     @Test

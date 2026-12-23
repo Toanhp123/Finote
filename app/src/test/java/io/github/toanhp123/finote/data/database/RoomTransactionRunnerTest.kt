@@ -105,6 +105,24 @@ class RoomTransactionRunnerTest {
         }
 
     @Test
+    fun `an inner Err spoils the outer write, which then commits nothing`() =
+        runTest {
+            val db = dbRule.db
+            val result =
+                runner.write<Unit, String> {
+                    db.accountDao().insert(account(id = "before"))
+                    runner.write<Unit, String> {
+                        db.accountDao().insert(account(id = "inner"))
+                        Outcome.Err("no")
+                    }
+                    db.accountDao().insert(account(id = "after"))
+                    Outcome.Ok(Unit)
+                }
+            assertEquals(Outcome.Ok(Unit), result)
+            listOf("before", "inner", "after").forEach { assertNull(db.accountDao().getById(it)) }
+        }
+
+    @Test
     fun `ok commits`() =
         runTest {
             val db = dbRule.db

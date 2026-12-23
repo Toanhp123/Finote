@@ -26,6 +26,16 @@ data class Setup(
     val isFromOnboarding: Boolean,
 ) : NavKey
 
+/** The recurring plans page, pushed on top of [Settings]. */
+@Serializable
+data object RecurringSettings : NavKey
+
+/** The plan form ([id] null: a new plan), pushed on top of [RecurringSettings]. */
+@Serializable
+data class EditRecurring(
+    val id: String? = null,
+) : NavKey
+
 /** The accounts page (bank groups, archive, reorder), pushed on top of [Settings]. */
 @Serializable
 data object AccountsSettings : NavKey

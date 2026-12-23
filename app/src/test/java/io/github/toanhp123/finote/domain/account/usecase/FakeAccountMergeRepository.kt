@@ -30,4 +30,12 @@ class FakeAccountMergeRepository : AccountMergeRepository {
         sourceId: String,
         targetId: String,
     ): Int = transferCounts[setOf(sourceId, targetId)] ?: 0
+
+    /** What [countTransferPlansBetween] answers per unordered pair of ids; 0 when absent. */
+    val transferPlanCounts = mutableMapOf<Set<String>, Int>()
+
+    override suspend fun countTransferPlansBetween(
+        sourceId: String,
+        targetId: String,
+    ): Int = transferPlanCounts[setOf(sourceId, targetId)] ?: 0
 }

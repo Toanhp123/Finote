@@ -371,7 +371,7 @@ class CategoryEditViewModelTest {
             vm.onIntent(CategoryEditIntent.DeleteClicked)
             runCurrent()
             assertEquals(
-                DeleteImpact(transactions = 0, rules = 2, budgets = 0),
+                DeleteImpact(transactions = 0, rules = 2, budgets = 0, plans = 0),
                 checkNotNull(vm.state.value.delete).impact,
             )
             assertEquals(DeleteChoice.Unset, checkNotNull(vm.state.value.delete).choice)
@@ -393,7 +393,7 @@ class CategoryEditViewModelTest {
             runCurrent()
 
             assertEquals(
-                DeleteImpact(transactions = 0, rules = 0, budgets = 1),
+                DeleteImpact(transactions = 0, rules = 0, budgets = 1, plans = 0),
                 checkNotNull(vm.state.value.delete).impact,
             )
             assertEquals(DeleteChoice.Unset, checkNotNull(vm.state.value.delete).choice)

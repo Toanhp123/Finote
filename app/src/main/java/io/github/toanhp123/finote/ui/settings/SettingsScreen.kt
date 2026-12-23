@@ -45,6 +45,7 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenCapture: () -> Unit,
     onOpenAccounts: () -> Unit,
+    onOpenRecurring: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenKeywordRules: () -> Unit,
     onOpenTags: () -> Unit,
@@ -58,6 +59,7 @@ fun SettingsRoute(
         when (effect) {
             SettingsEffect.OpenCaptureSettings -> onOpenCapture()
             SettingsEffect.OpenAccountsSettings -> onOpenAccounts()
+            SettingsEffect.OpenRecurringSettings -> onOpenRecurring()
             SettingsEffect.OpenCategoriesSettings -> onOpenCategories()
             SettingsEffect.OpenKeywordRulesSettings -> onOpenKeywordRules()
             SettingsEffect.OpenTagsSettings -> onOpenTags()
@@ -107,6 +109,12 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_accounts_title),
                                 subtitle = stringResource(R.string.settings_accounts_subtitle),
                                 onClick = { onIntent(SettingsIntent.AccountsClicked) },
+                            ),
+                            SettingsEntry(
+                                icon = R.drawable.ic_repeat,
+                                title = stringResource(R.string.recurring_title),
+                                subtitle = stringResource(R.string.settings_recurring_subtitle),
+                                onClick = { onIntent(SettingsIntent.RecurringClicked) },
                             ),
                         ),
                 )

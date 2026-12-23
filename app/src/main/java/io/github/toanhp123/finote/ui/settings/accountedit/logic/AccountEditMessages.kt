@@ -13,6 +13,7 @@ fun AccountError.messageRes(): Int =
         AccountError.BlankName -> R.string.account_error_blank_name
         AccountError.UnsupportedCurrency -> R.string.account_error_currency
         AccountError.HasTransactions -> R.string.account_error_has_transactions
+        AccountError.HasRecurringPlans -> R.string.account_error_has_plans
         AccountError.SystemAccount -> R.string.account_error_system
         AccountError.LastUsableAccount -> R.string.account_error_last_usable
         AccountError.Archived -> R.string.account_error_archived
@@ -36,5 +37,6 @@ fun MergeRejection.messageRes(): Int =
         MergeRejection.DIFFERENT_BANK -> R.string.account_merge_rejected_bank
         MergeRejection.DIFFERENT_TYPE -> R.string.account_merge_rejected_type
         MergeRejection.HAS_TRANSFER -> R.string.accounts_snack_transfer
+        MergeRejection.HAS_RECURRING_PLAN -> R.string.account_merge_rejected_plan
         MergeRejection.ACCOUNT_ARCHIVED -> R.string.account_merge_rejected_archived
     }

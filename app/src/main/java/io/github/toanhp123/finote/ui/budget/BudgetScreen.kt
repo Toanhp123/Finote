@@ -1,10 +1,5 @@
 package io.github.toanhp123.finote.ui.budget
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,12 +29,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.budget.component.BudgetTotalCard
-import io.github.toanhp123.finote.ui.budget.component.NotificationOffBanner
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
@@ -49,6 +42,7 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.display.NotificationOffBanner
 import io.github.toanhp123.finote.ui.common.component.finance.BudgetRow
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
@@ -60,7 +54,7 @@ import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.format.todayMarkerOf
 import io.github.toanhp123.finote.ui.common.notification.areBudgetAlertsEnabled
-import io.github.toanhp123.finote.ui.common.notification.openAppNotificationSettings
+import io.github.toanhp123.finote.ui.common.notification.rememberEnableNotifications
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
 import io.github.toanhp123.finote.ui.navigation.EditBudget
@@ -80,7 +74,6 @@ fun BudgetRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     val loadError = stringResource(R.string.load_error)
     val retryLabel = stringResource(R.string.action_retry)
@@ -108,29 +101,12 @@ fun BudgetRoute(
         isAlertsEnabled = areBudgetAlertsEnabled(context)
         onPauseOrDispose {}
     }
-    val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            isAlertsEnabled = areBudgetAlertsEnabled(context)
-        }
+    val enableAlerts = rememberEnableNotifications { isAlertsEnabled = areBudgetAlertsEnabled(context) }
     BudgetScreen(
         state = state,
         onIntent = viewModel::onIntent,
         isBannerShown = !isAlertsEnabled && (state.total != null || state.rows.isNotEmpty()),
-        onEnableAlerts = {
-            // The first ask was at the first save: when Android no longer shows the dialog, only the settings help.
-            val isAskable =
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    activity != null &&
-                    ActivityCompat.shouldShowRequestPermissionRationale(
-                        activity,
-                        Manifest.permission.POST_NOTIFICATIONS,
-                    )
-            if (isAskable) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                openAppNotificationSettings(context)
-            }
-        },
+        onEnableAlerts = enableAlerts,
         modifier = modifier,
         contentPadding = contentPadding,
     )
@@ -213,7 +189,11 @@ private fun BudgetList(
         // D3: items are sections (`xl`); a heading or hint sits with its card inside one item (`sm`).
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
-        if (isBannerShown) item(key = "banner") { NotificationOffBanner(onEnable = onEnableAlerts, modifier = side) }
+        if (isBannerShown) {
+            item(key = "banner") {
+                NotificationOffBanner(stringResource(R.string.budget_alerts_off), onEnableAlerts, side)
+            }
+        }
         stickyHeader(key = "month") {
             MonthSwitcher(
                 month = state.month,

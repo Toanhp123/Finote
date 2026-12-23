@@ -29,9 +29,9 @@ import io.github.toanhp123.finote.ui.settings.categoryedit.logic.DeleteChoice
 import io.github.toanhp123.finote.ui.settings.categoryedit.logic.DeleteSheet
 
 /**
- * Where the transactions, keyword rules and budgets of the category [name] go before it is deleted. A null [sheet]
- * hides it; it keeps its rows while it leaves. [hasChildren] adds the note that the subcategories go too. The delete
- * button waits for a pick.
+ * Where the transactions, keyword rules, budgets and recurring plans of the category [name] go before it is deleted.
+ * A null [sheet] hides it; it keeps its rows while it leaves. [hasChildren] adds the note that the subcategories go
+ * too. The delete button waits for a pick.
  */
 @Composable
 fun DeleteMoveSheet(
@@ -83,6 +83,9 @@ private fun Notices(
         }
         if (impact.budgets > 0) {
             Notice(pluralStringResource(R.plurals.category_delete_budgets_text, impact.budgets, impact.budgets))
+        }
+        if (impact.plans > 0) {
+            Notice(pluralStringResource(R.plurals.category_delete_plans_text, impact.plans, impact.plans))
         }
         if (hasChildren) Notice(stringResource(R.string.category_delete_branch_note))
     }
@@ -140,7 +143,7 @@ private fun DeleteMoveSheetPreview() {
         DeleteMoveSheet(
             sheet =
                 DeleteSheet(
-                    impact = DeleteImpact(transactions = 12, rules = 3, budgets = 2),
+                    impact = DeleteImpact(transactions = 12, rules = 3, budgets = 2, plans = 1),
                     targets = listOf(previewTarget("a", "Food"), previewTarget("b", "Transport")),
                     choice = DeleteChoice.Into("a"),
                 ),

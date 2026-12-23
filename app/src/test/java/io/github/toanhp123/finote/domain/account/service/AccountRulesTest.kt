@@ -110,11 +110,15 @@ class AccountRulesTest {
     // checkDelete
 
     @Test
-    fun `delete with no live transactions is allowed`() = assertNull(AccountRules.checkDelete(0))
+    fun `delete with no live transactions is allowed`() = assertNull(AccountRules.checkDelete(0, 0))
 
     @Test
     fun `delete with live transactions is HasTransactions`() =
-        assertEquals(AccountError.HasTransactions, AccountRules.checkDelete(1))
+        assertEquals(AccountError.HasTransactions, AccountRules.checkDelete(1, 1))
+
+    @Test
+    fun `delete with a recurring plan is HasRecurringPlans`() =
+        assertEquals(AccountError.HasRecurringPlans, AccountRules.checkDelete(0, 1))
 
     // checkMerge
 
@@ -124,7 +128,8 @@ class AccountRulesTest {
         source: Account? = bank("a"),
         target: Account? = bank("b"),
         transfersBetween: Int = 0,
-    ) = AccountRules.checkMerge(sourceId, targetId, source, target, transfersBetween)
+        plansBetween: Int = 0,
+    ) = AccountRules.checkMerge(sourceId, targetId, source, target, transfersBetween, plansBetween)
 
     @Test
     fun `merge of two live accounts of one bank without transfers is allowed`() = assertNull(checkMerge())
@@ -169,7 +174,11 @@ class AccountRulesTest {
         assertEquals(MergeRejection.HAS_TRANSFER, checkMerge(transfersBetween = 1))
 
     @Test
-    fun `merge rejection order is same, gone, bank, type, transfer`() {
+    fun `merge with a transfer plan between the two is HAS_RECURRING_PLAN`() =
+        assertEquals(MergeRejection.HAS_RECURRING_PLAN, checkMerge(plansBetween = 1))
+
+    @Test
+    fun `merge rejection order is same, gone, bank, type, transfer, plan`() {
         val gone = bank("a", pkg = "x", deletedAt = 5L)
 
         assertEquals(MergeRejection.SAME_ACCOUNT, checkMerge("a", "a", gone, null, 1))
@@ -185,5 +194,6 @@ class AccountRulesTest {
             MergeRejection.DIFFERENT_TYPE,
             checkMerge(target = bank("b", type = AccountType.CREDIT_CARD), transfersBetween = 1),
         )
+        assertEquals(MergeRejection.HAS_TRANSFER, checkMerge(transfersBetween = 1, plansBetween = 1))
     }
 }
