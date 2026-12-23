@@ -69,6 +69,10 @@ data class EditCategory(
 @Serializable
 data object TagsSettings : NavKey
 
+/** The trash, pushed on top of [Settings]. */
+@Serializable
+data object TrashSettings : NavKey
+
 /** The auto category rules page (keyword rules), pushed on top of [Settings]. */
 @Serializable
 data object KeywordRulesSettings : NavKey

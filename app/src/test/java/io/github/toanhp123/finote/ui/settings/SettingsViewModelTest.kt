@@ -174,6 +174,20 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `the trash row opens the trash`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel(isToolsEnabled = false)
+
+            vm.effects.test {
+                vm.onIntent(SettingsIntent.TrashClicked)
+                runCurrent()
+
+                assertEquals(SettingsEffect.OpenTrashSettings, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `logs row hidden when tools are off`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel(isToolsEnabled = false)

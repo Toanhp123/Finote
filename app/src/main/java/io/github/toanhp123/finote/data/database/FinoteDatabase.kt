@@ -34,6 +34,7 @@ import io.github.toanhp123.finote.data.tag.local.entity.TransactionTagCrossRef
 import io.github.toanhp123.finote.data.transaction.local.dao.TransactionDao
 import io.github.toanhp123.finote.data.transaction.local.dao.TransferPairDao
 import io.github.toanhp123.finote.data.transaction.local.entity.TransactionEntity
+import io.github.toanhp123.finote.data.trash.local.dao.TrashDao
 
 /** Schema version. Raising it needs a new `app/schemas/.../N.json` and a migration; see `MigrationPolicy.kt`. */
 const val DATABASE_VERSION = 18
@@ -92,4 +93,6 @@ abstract class FinoteDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
 
     abstract fun recurringDao(): RecurringDao
+
+    abstract fun trashDao(): TrashDao
 }

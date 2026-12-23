@@ -8,4 +8,5 @@
     <exclude domain="sharedpref" path="drift_ack.xml" />
     <exclude domain="sharedpref" path="budget_prompt.xml" />
     <exclude domain="sharedpref" path="balance_cutoff.xml" />
+    <exclude domain="sharedpref" path="trash_start.xml" />
 </full-backup-content>

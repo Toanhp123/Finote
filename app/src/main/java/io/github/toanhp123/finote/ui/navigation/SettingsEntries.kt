@@ -23,6 +23,7 @@ import io.github.toanhp123.finote.ui.settings.keywordruleedit.KeywordRuleEditVie
 import io.github.toanhp123.finote.ui.settings.keywordrules.KeywordRulesRoute
 import io.github.toanhp123.finote.ui.settings.logs.NotificationLogsRoute
 import io.github.toanhp123.finote.ui.settings.tags.TagsSettingsRoute
+import io.github.toanhp123.finote.ui.settings.trash.TrashRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -45,6 +46,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenTags = { openPage(backStack, TagsSettings) },
             onOpenInbox = { openFailedInbox(backStack) },
             onOpenLogs = { openPage(backStack, NotificationLogs) },
+            onOpenTrash = { openPage(backStack, TrashSettings) },
             contentPadding = scaffoldPadding.bar,
         )
     }
@@ -75,8 +77,24 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             contentPadding = padding,
         )
     }
+    trashEntry(backStack, snackbarState, padding)
     entry<NotificationCaptureSettings> {
         NotificationCaptureSettingsRoute(
+            viewModel = hiltViewModel(),
+            snackbarState = snackbarState,
+            onClose = { backStack.removeLastOrNull() },
+            contentPadding = padding,
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.trashEntry(
+    backStack: MutableList<NavKey>,
+    snackbarState: FinoteSnackbarState,
+    padding: PaddingValues,
+) {
+    entry<TrashSettings> {
+        TrashRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onClose = { backStack.removeLastOrNull() },

@@ -62,6 +62,28 @@ class UnpairTransferUseCaseTest {
         }
 
     @Test
+    fun `a revived expense drops the refunds over its amount`() =
+        runTest {
+            storePair()
+            repo.stored["o-1"] =
+                original("o-1", TransactionType.EXPENSE, "acc-a")
+                    .copy(amount = 100_000, categoryId = "cat-1", isExcludedFromAnalytics = true)
+            listOf("r-1" to 70_000L, "r-2" to 50_000L).forEachIndexed { index, (id, amount) ->
+                repo.stored[id] =
+                    tx(TransactionType.REFUND, amount, account = "acc-a")
+                        .copy(id = id, createdAt = index + 1L, refundForTransactionId = "o-1")
+            }
+
+            assertEquals(Outcome.Ok(Unit), unpair("t"))
+
+            val kept = repo.stored.getValue("r-1")
+            assertEquals("o-1", kept.refundForTransactionId)
+            assertEquals("cat-1", kept.categoryId)
+            assertEquals(true, kept.isExcludedFromAnalytics)
+            assertNull(repo.stored.getValue("r-2").refundForTransactionId)
+        }
+
+    @Test
     fun `an archived original account is AccountUnusable and nothing changes`() =
         runTest {
             val archivedRepo = FakeTransactionRepository(activeAccounts = setOf("acc-a"))

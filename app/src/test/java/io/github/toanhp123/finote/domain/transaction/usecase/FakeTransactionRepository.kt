@@ -184,6 +184,22 @@ class FakeTransactionRepository(
         }
     }
 
+    override suspend fun unlinkRefunds(
+        ids: Set<String>,
+        now: Long,
+    ) {
+        failWrite?.let { throw it }
+        if (ids.isEmpty()) return
+        writes++
+        ids.mapNotNull { stored[it] }.forEach {
+            stored[it.id] =
+                it.copy(
+                    refundForTransactionId = null,
+                    updatedAt = now,
+                )
+        }
+    }
+
     private fun Transaction.liveRefundOf(originalId: String) =
         type == TransactionType.REFUND && deletedAt == null && refundForTransactionId == originalId
 }

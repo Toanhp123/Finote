@@ -71,6 +71,10 @@ class SettingsViewModel
                 SettingsIntent.LogsClicked -> {
                     sendEffect(SettingsEffect.OpenNotificationLogs)
                 }
+
+                SettingsIntent.TrashClicked -> {
+                    sendEffect(SettingsEffect.OpenTrashSettings)
+                }
             }
         }
     }

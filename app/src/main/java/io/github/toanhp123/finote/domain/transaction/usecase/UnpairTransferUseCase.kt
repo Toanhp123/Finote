@@ -3,8 +3,10 @@ package io.github.toanhp123.finote.domain.transaction.usecase
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.domain.common.TransactionRunner
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
+import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransferPairRepository
+import io.github.toanhp123.finote.domain.transaction.service.RefundRules
 import java.time.Clock
 import javax.inject.Inject
 
@@ -36,7 +38,11 @@ class UnpairTransferUseCase
 
                     else -> {
                         try {
-                            pairs.unpair(transferId, clock.millis())
+                            val now = clock.millis()
+                            pairs.unpair(transferId, now)
+                            originals
+                                .filter { it.type == TransactionType.EXPENSE }
+                                .forEach { repository.refitRefunds(it.id, emptySet(), now) }
                             Outcome.Ok(Unit)
                         } catch (_: ArithmeticException) {
                             Outcome.Err(TransactionError.AmountOverflow)
@@ -45,3 +51,23 @@ class UnpairTransferUseCase
                 }
             }
     }
+
+/**
+ * Applies `RefundRules.refundsToUnlink` to the live spend [targetId] and gives the kept refunds its category and
+ * analytics flag. [comingBack] are the refunds that just became live. Returns how many lost the link. Call it inside
+ * the caller's write transaction.
+ */
+internal suspend fun TransactionRepository.refitRefunds(
+    targetId: String,
+    comingBack: Set<String>,
+    now: Long,
+): Int {
+    val target = getTransaction(targetId)?.takeIf { it.deletedAt == null } ?: return 0
+    val refunds = getLinkedRefunds(targetId)
+    val unlinked = RefundRules.refundsToUnlink(target, refunds, comingBack)
+    unlinkRefunds(unlinked, now)
+    if (unlinked.size < refunds.size) {
+        syncLinkedRefunds(targetId, target.categoryId, target.isExcludedFromAnalytics, now)
+    }
+    return unlinked.size
+}

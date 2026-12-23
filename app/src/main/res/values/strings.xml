@@ -677,4 +677,53 @@
     </plurals>
     <string name="delta_both_cd">%1$s, %2$s</string>
     <string name="stat_no_value_cd">Không có số liệu</string>
+    <string name="trash_title">Thùng rác</string>
+    <string name="settings_group_data">Dữ liệu</string>
+    <string name="trash_note">Mục đã xóa được giữ 30 ngày.</string>
+    <string name="trash_empty">Thùng rác trống</string>
+    <plurals name="trash_days_left">
+        <item quantity="other">Còn %d ngày</item>
+    </plurals>
+    <string name="trash_due_today">Sẽ xóa hôm nay</string>
+    <string name="trash_select">Chọn</string>
+    <string name="trash_select_all">Chọn tất cả</string>
+    <plurals name="trash_selected">
+        <item quantity="other">Đã chọn %d</item>
+    </plurals>
+    <string name="trash_restore">Khôi phục</string>
+    <string name="trash_restore_count">Khôi phục (%d)</string>
+    <string name="trash_long_click">Chọn nhiều mục</string>
+    <string name="trash_close">Thoát chọn</string>
+    <string name="trash_kind_tag">Nhãn</string>
+    <string name="trash_deleted_on">Ngày xóa</string>
+    <string name="trash_paid_to">Nơi nhận</string>
+    <string name="trash_paid_from">Nơi gửi</string>
+    <string name="trash_brings_account">Tài khoản đã xóa của giao dịch này cũng sẽ được khôi phục.</string>
+    <plurals name="trash_warn_corrected">
+        <item quantity="other">Số dư đã được chỉnh sau khi xóa %d giao dịch này. Khôi phục sẽ làm số dư thay đổi.</item>
+    </plurals>
+    <plurals name="trash_warn_merged">
+        <item quantity="other">Tài khoản đã được gộp sau khi xóa %d giao dịch này. Khôi phục sẽ làm số dư thay đổi.</item>
+    </plurals>
+    <plurals name="trash_warn_correction">
+        <item quantity="other">%d mục là lần chỉnh số dư cũ. Khôi phục sẽ làm số dư thay đổi.</item>
+    </plurals>
+    <plurals name="trash_warn_period">
+        <item quantity="other">Kỳ thanh toán của %d giao dịch này đã có giao dịch khác. Khôi phục có thể ghi trùng một khoản.</item>
+    </plurals>
+    <string name="trash_warn_same_bank">\"%1$s\" và \"%2$s\" thuộc cùng một ngân hàng. Tài sản ròng có thể tính số tiền hai lần.</string>
+    <plurals name="trash_done">
+        <item quantity="other">Đã khôi phục %d mục.</item>
+    </plurals>
+    <string name="trash_done_none">Không có mục nào được khôi phục.</string>
+    <plurals name="trash_done_accounts">
+        <item quantity="other">Kèm %d tài khoản.</item>
+    </plurals>
+    <plurals name="trash_done_refunds">
+        <item quantity="other">%d khoản hoàn tiền không còn gắn với khoản chi.</item>
+    </plurals>
+    <plurals name="trash_done_tags">
+        <item quantity="other">%d nhãn ở lại vì tên đã được dùng.</item>
+    </plurals>
+    <string name="trash_overflow">Không khôi phục được vì số dư vượt giới hạn.</string>
 </resources>

@@ -10,6 +10,7 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -162,6 +163,24 @@ class TransactionRepositoryRefundTest {
             assertEquals("cat-2", after.categoryId)
             assertEquals(before.updatedAt, after.updatedAt)
             assertTrue(checkNotNull(dao.getById("gone")).categoryId == null)
+        }
+
+    @Test
+    fun `unlinkRefunds clears the link and keeps the balance`() =
+        runTest {
+            spend("s1")
+            refund("r1", "s1")
+            refund("r2", "s1")
+            val balance = checkNotNull(dbRule.db.accountDao().getById("acc-1")).currentBalance
+
+            repo.unlinkRefunds(emptySet(), now = 98L)
+            repo.unlinkRefunds(setOf("r1"), now = 99L)
+
+            val row = checkNotNull(dao.getById("r1"))
+            assertNull(row.refundForTransactionId)
+            assertEquals(99L, row.updatedAt)
+            assertEquals("s1", checkNotNull(dao.getById("r2")).refundForTransactionId)
+            assertEquals(balance, checkNotNull(dbRule.db.accountDao().getById("acc-1")).currentBalance)
         }
 
     private suspend fun assertUntouched(id: String) {

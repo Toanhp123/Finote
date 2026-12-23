@@ -51,6 +51,7 @@ fun SettingsRoute(
     onOpenTags: () -> Unit,
     onOpenInbox: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenTrash: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -65,6 +66,7 @@ fun SettingsRoute(
             SettingsEffect.OpenTagsSettings -> onOpenTags()
             SettingsEffect.OpenFailedInbox -> onOpenInbox()
             SettingsEffect.OpenNotificationLogs -> onOpenLogs()
+            SettingsEffect.OpenTrashSettings -> onOpenTrash()
         }
     }
     SettingsScreen(state, rememberNotificationListenerEnabled(), viewModel::onIntent, modifier, contentPadding)
@@ -149,6 +151,20 @@ fun SettingsScreen(
                 SettingsGroup(
                     titleRes = R.string.settings_group_capture,
                     entries = captureEntries(state, isAccessEnabled, onIntent),
+                )
+            }
+            item(key = "data") {
+                SettingsGroup(
+                    titleRes = R.string.settings_group_data,
+                    entries =
+                        listOf(
+                            SettingsEntry(
+                                icon = R.drawable.ic_delete,
+                                title = stringResource(R.string.trash_title),
+                                subtitle = stringResource(R.string.trash_note),
+                                onClick = { onIntent(SettingsIntent.TrashClicked) },
+                            ),
+                        ),
                 )
             }
         }

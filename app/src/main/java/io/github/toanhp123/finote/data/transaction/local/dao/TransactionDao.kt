@@ -174,6 +174,13 @@ interface TransactionDao {
         now: Long,
     )
 
+    /** Drops the refund link of [ids]. No money moves. */
+    @Query("UPDATE transactions SET refundForTransactionId = NULL, updatedAt = :now WHERE id IN (:ids)")
+    suspend fun unlinkRefunds(
+        ids: Set<String>,
+        now: Long,
+    )
+
     /** Bulk keyword apply: sets the category of live linked refunds, keeps `updatedAt` (a guess, not an edit). */
     @Query(
         "UPDATE transactions SET categoryId = :categoryId " +

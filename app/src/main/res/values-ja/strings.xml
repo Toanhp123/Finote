@@ -654,4 +654,53 @@
     </plurals>
     <string name="delta_both_cd">%1$s、%2$s</string>
     <string name="stat_no_value_cd">データなし</string>
+    <string name="trash_title">ゴミ箱</string>
+    <string name="settings_group_data">データ</string>
+    <string name="trash_note">削除した項目は30日間保管されます。</string>
+    <string name="trash_empty">ゴミ箱は空です</string>
+    <plurals name="trash_days_left">
+        <item quantity="other">残り%d日</item>
+    </plurals>
+    <string name="trash_due_today">今日削除されます</string>
+    <string name="trash_select">選択</string>
+    <string name="trash_select_all">すべて選択</string>
+    <plurals name="trash_selected">
+        <item quantity="other">%d件を選択中</item>
+    </plurals>
+    <string name="trash_restore">復元</string>
+    <string name="trash_restore_count">復元（%d）</string>
+    <string name="trash_long_click">複数の項目を選択</string>
+    <string name="trash_close">選択を終了</string>
+    <string name="trash_kind_tag">タグ</string>
+    <string name="trash_deleted_on">削除日</string>
+    <string name="trash_paid_to">支払先</string>
+    <string name="trash_paid_from">入金元</string>
+    <string name="trash_brings_account">この取引の削除済みの口座も復元されます。</string>
+    <plurals name="trash_warn_corrected">
+        <item quantity="other">%d件の取引を削除した後に残高が調整されています。復元すると残高が変わります。</item>
+    </plurals>
+    <plurals name="trash_warn_merged">
+        <item quantity="other">%d件の取引を削除した後に口座が統合されています。復元すると残高が変わります。</item>
+    </plurals>
+    <plurals name="trash_warn_correction">
+        <item quantity="other">%d件は以前の残高調整です。復元すると残高が変わります。</item>
+    </plurals>
+    <plurals name="trash_warn_period">
+        <item quantity="other">%d件の取引の支払い期間には、すでに別の取引があります。復元すると二重に記録される可能性があります。</item>
+    </plurals>
+    <string name="trash_warn_same_bank">「%1$s」と「%2$s」は同じ銀行の口座です。純資産で金額が二重に計算される可能性があります。</string>
+    <plurals name="trash_done">
+        <item quantity="other">%d件を復元しました。</item>
+    </plurals>
+    <string name="trash_done_none">復元された項目はありません。</string>
+    <plurals name="trash_done_accounts">
+        <item quantity="other">口座%d件も復元しました。</item>
+    </plurals>
+    <plurals name="trash_done_refunds">
+        <item quantity="other">%d件の返金は支出との連携が解除されました。</item>
+    </plurals>
+    <plurals name="trash_done_tags">
+        <item quantity="other">%d件のタグは名前が使用中のためゴミ箱に残りました。</item>
+    </plurals>
+    <string name="trash_overflow">残高が上限を超えるため復元できません。</string>
 </resources>

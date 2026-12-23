@@ -144,6 +144,11 @@ class TransactionRepositoryImpl
             now: Long,
         ) = storage { transactions.syncLinkedRefunds(originalId, categoryId, isExcludedFromAnalytics, now) }
 
+        override suspend fun unlinkRefunds(
+            ids: Set<String>,
+            now: Long,
+        ) = storage { transactions.unlinkRefunds(ids, now) }
+
         /** Inserts one ADJUSTMENT worth [delta] (signed) and rebuilds the account; null and no write when 0. */
         private suspend fun writeAdjustment(
             id: String,

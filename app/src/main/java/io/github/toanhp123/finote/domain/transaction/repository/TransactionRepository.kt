@@ -96,4 +96,10 @@ interface TransactionRepository {
         isExcludedFromAnalytics: Boolean,
         now: Long,
     )
+
+    /** Drops the refund link of [ids]. Call it inside the caller's write transaction. No balance moves. */
+    suspend fun unlinkRefunds(
+        ids: Set<String>,
+        now: Long,
+    )
 }

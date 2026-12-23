@@ -29,6 +29,39 @@ class RefundRulesTest {
         amount,
     ).copy(id = id, deletedAt = if (deleted) 1L else null, refundForTransactionId = link)
 
+    private fun unlinked(
+        target: Transaction,
+        comingBack: Set<String>,
+        vararg refunds: Pair<String, Long>,
+    ) = RefundRules.refundsToUnlink(
+        target,
+        // Listed oldest first, handed over newest first, as the repository returns them.
+        refunds.mapIndexed { index, (id, amount) -> refund(amount, id).copy(createdAt = index.toLong()) }.reversed(),
+        comingBack,
+    )
+
+    @Test
+    fun `refunds that fit keep the link`() =
+        assertEquals(emptySet<String>(), unlinked(spend(100_000), emptySet(), "a" to 40_000L, "b" to 60_000L))
+
+    @Test
+    fun `a refund coming back over the cap is unlinked`() =
+        assertEquals(setOf("back"), unlinked(spend(100_000), setOf("back"), "back" to 40_000L, "live" to 70_000L))
+
+    @Test
+    fun `a later refund that fits is kept`() =
+        assertEquals(
+            setOf("b"),
+            unlinked(spend(100_000), setOf("a", "b", "c"), "a" to 60_000L, "b" to 50_000L, "c" to 40_000L),
+        )
+
+    @Test
+    fun `a target that is no longer a spend loses all`() =
+        assertEquals(
+            setOf("a", "b"),
+            unlinked(spend(100_000, type = TransactionType.INCOME), setOf("b"), "a" to 1L, "b" to 2L),
+        )
+
     @Test
     fun `room left with no refunds is the amount`() =
         assertEquals(200L, RefundRules.roomLeft(spend(), emptyList(), null))

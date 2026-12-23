@@ -48,6 +48,25 @@ object RefundRules {
             else -> null
         }
 
+    /**
+     * Ids of the refunds that lose the link to [target]; [linkedRefunds] are its live refunds. All of them when
+     * [target] is not an expense. Otherwise the ones not in [comingBack] claim the amount first, then the rest, each
+     * group oldest first; one that does not fit what is left is unlinked and the next is still tried.
+     */
+    fun refundsToUnlink(
+        target: Transaction,
+        linkedRefunds: List<Transaction>,
+        comingBack: Set<String>,
+    ): Set<String> {
+        if (target.type != TransactionType.EXPENSE) return linkedRefunds.mapTo(mutableSetOf()) { it.id }
+        var room = target.amount
+        val unlinked = mutableSetOf<String>()
+        linkedRefunds
+            .sortedWith(compareBy<Transaction> { it.id in comingBack }.thenBy { it.createdAt }.thenBy { it.id })
+            .forEach { if (it.amount <= room) room -= it.amount else unlinked += it.id }
+        return unlinked
+    }
+
     /** Stable: rows of [merchantName] (trimmed, ignoring case, both non-blank) first, the rest in input order. */
     fun orderCandidates(
         candidates: List<Transaction>,

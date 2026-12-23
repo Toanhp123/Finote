@@ -28,6 +28,8 @@ sealed interface SettingsIntent {
     data object InboxClicked : SettingsIntent
 
     data object LogsClicked : SettingsIntent
+
+    data object TrashClicked : SettingsIntent
 }
 
 sealed interface SettingsEffect {
@@ -46,4 +48,6 @@ sealed interface SettingsEffect {
     data object OpenFailedInbox : SettingsEffect
 
     data object OpenNotificationLogs : SettingsEffect
+
+    data object OpenTrashSettings : SettingsEffect
 }

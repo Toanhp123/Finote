@@ -5,6 +5,7 @@
 <!-- drift_ack.xml holds drift acknowledgements keyed to the ledger: a restored one would hide a real drift. -->
 <!-- budget_prompt.xml holds the permission-asked flag: a restored flag would skip the ask on a new device. -->
 <!-- balance_cutoff.xml describes a database that is not backed up. -->
+<!-- trash_start.xml too: a restored start would cut the 30 days of the trash short. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
@@ -14,6 +15,7 @@
         <exclude domain="sharedpref" path="drift_ack.xml" />
         <exclude domain="sharedpref" path="budget_prompt.xml" />
         <exclude domain="sharedpref" path="balance_cutoff.xml" />
+        <exclude domain="sharedpref" path="trash_start.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="." />
@@ -23,5 +25,6 @@
         <exclude domain="sharedpref" path="drift_ack.xml" />
         <exclude domain="sharedpref" path="budget_prompt.xml" />
         <exclude domain="sharedpref" path="balance_cutoff.xml" />
+        <exclude domain="sharedpref" path="trash_start.xml" />
     </device-transfer>
 </data-extraction-rules>

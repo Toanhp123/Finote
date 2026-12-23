@@ -23,6 +23,7 @@ import io.github.toanhp123.finote.ui.common.notification.OpenTabRequest
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.navigation.FinoteNavHost
 import io.github.toanhp123.finote.work.BalanceRefresher
+import io.github.toanhp123.finote.work.WorkTrashPurgeScheduler
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,6 +40,9 @@ class MainActivity : AppCompatActivity() {
     lateinit var balanceRefresher: BalanceRefresher
 
     @Inject
+    lateinit var trashPurgeScheduler: WorkTrashPurgeScheduler
+
+    @Inject
     @field:ToolsEnabled
     @JvmField
     var isToolsEnabled: Boolean = false
@@ -52,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         // A recreated activity must not jump to the tab again.
         if (savedInstanceState == null) consumeOpenTab(intent)
         settleScheduler.settleNow()
+        trashPurgeScheduler.enable()
         // STARTED, not once: an app kept in Recents must catch up, and the day can change while it is on screen.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { balanceRefresher.run() } }
         if (isNotificationListenerEnabled(this)) FinoteNotificationListener.rebindIfDisconnected(this)

@@ -678,4 +678,63 @@
     </plurals>
     <string name="delta_both_cd">%1$s, %2$s</string>
     <string name="stat_no_value_cd">No data</string>
+    <string name="trash_title">Trash</string>
+    <string name="settings_group_data">Data</string>
+    <string name="trash_note">Deleted items are kept for 30 days.</string>
+    <string name="trash_empty">The trash is empty</string>
+    <plurals name="trash_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="trash_due_today">Will be removed today</string>
+    <string name="trash_select">Select</string>
+    <string name="trash_select_all">Select all</string>
+    <plurals name="trash_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_restore_count">Restore (%d)</string>
+    <string name="trash_long_click">Select multiple items</string>
+    <string name="trash_close">Exit selection</string>
+    <string name="trash_kind_tag">Tag</string>
+    <string name="trash_deleted_on">Deleted on</string>
+    <string name="trash_paid_to">Paid to</string>
+    <string name="trash_paid_from">Received from</string>
+    <string name="trash_brings_account">The deleted account of this transaction will be restored too.</string>
+    <plurals name="trash_warn_corrected">
+        <item quantity="one">The balance was adjusted after %d transaction was deleted. Restoring will change the balance.</item>
+        <item quantity="other">The balance was adjusted after %d of these transactions were deleted. Restoring will change the balance.</item>
+    </plurals>
+    <plurals name="trash_warn_merged">
+        <item quantity="one">Accounts were merged after %d transaction was deleted. Restoring will change the balance.</item>
+        <item quantity="other">Accounts were merged after %d of these transactions were deleted. Restoring will change the balance.</item>
+    </plurals>
+    <plurals name="trash_warn_correction">
+        <item quantity="one">%d item is an old balance adjustment. Restoring will change the balance.</item>
+        <item quantity="other">%d items are old balance adjustments. Restoring will change the balance.</item>
+    </plurals>
+    <plurals name="trash_warn_period">
+        <item quantity="one">The payment period of %d transaction already has another transaction. Restoring may record an amount twice.</item>
+        <item quantity="other">The payment periods of %d of these transactions already have another transaction. Restoring may record an amount twice.</item>
+    </plurals>
+    <string name="trash_warn_same_bank">\"%1$s\" and \"%2$s\" belong to the same bank. Net worth may count the money twice.</string>
+    <plurals name="trash_done">
+        <item quantity="one">Restored %d item.</item>
+        <item quantity="other">Restored %d items.</item>
+    </plurals>
+    <string name="trash_done_none">Nothing was restored.</string>
+    <plurals name="trash_done_accounts">
+        <item quantity="one">%d account came back too.</item>
+        <item quantity="other">%d accounts came back too.</item>
+    </plurals>
+    <plurals name="trash_done_refunds">
+        <item quantity="one">%d refund is no longer linked to its expense.</item>
+        <item quantity="other">%d refunds are no longer linked to their expense.</item>
+    </plurals>
+    <plurals name="trash_done_tags">
+        <item quantity="one">%d tag stayed in the trash because its name is in use.</item>
+        <item quantity="other">%d tags stayed in the trash because their names are in use.</item>
+    </plurals>
+    <string name="trash_overflow">Cannot restore: a balance would exceed the limit.</string>
 </resources>

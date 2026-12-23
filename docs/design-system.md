@@ -245,6 +245,37 @@ Binds every screen. Use the token of the tier, not the nearest number. A gap is 
 - Every clickable surface shows the Material ripple, clipped to its own shape and reaching its edge. Press never scales or moves the surface: no `scale`, no size change.
 - The ripple matches what the user sees. A round swatch (`ColorPicker`) has a round ripple: it lays out as the circle, like a chip. When the touch target is larger than the visible pill, there are two ways to keep it, and the gap around it is measured to the pill either way (D3). A nav item keeps the 48dp target on the outer box and draws the indication on the pill through a shared `MutableInteractionSource`. A chip lays out as the pill, with `selectable` after `clip`, so the ripple fills the pill; its 48dp target is Compose's own minimum touch target: a pointer node smaller than 48dp is hit in the margin around it (`ViewConfiguration.minimumTouchTargetSize`), through its parents too, unless a clipping parent (a `clip`, a card, the edge of a scroll view) cuts that margin. Do not wrap such a chip in a 48dp box again.
 
+### Gestures
+
+1. One gesture has one meaning in the whole app. Tap opens. A long press on a data row selects it. Drag exists only in reorder mode. A long press never opens a menu.
+2. A gesture is a shortcut, never the only way. Each one has a visible button that does the same, and an action for the screen reader.
+3. Swipe goes one way only, end to start, and only deletes. It is not configurable. The other direction stays empty.
+4. What can be undone is not asked first. A swipe deletes at once and shows "Undo". Deleting several items still asks once, with the count.
+5. Swipe is off while selecting. A row that cannot be opened (an archived or ignored account) has no gesture.
+6. Never fight Back for the screen edge: no gesture exclusion areas.
+
+Today the app has tap, drag in reorder mode, and long press in the trash. Swipe is not built yet.
+
+| When | `HapticFeedbackType` | Who plays it |
+|---|---|---|
+| Long press to select | `LongPress` | `combinedClickable` itself. The code adds no call, or it vibrates twice |
+| A row is lifted to drag | `GestureThresholdActivate` | `ReorderHandle` (not built yet) |
+| A dragged row changes place | `SegmentFrequentTick` | the reorderable list (not built yet) |
+| A dragged row is dropped | `GestureEnd` | `ReorderHandle` (not built yet) |
+| A swipe passes the delete threshold | `GestureThresholdActivate` | the swipeable row (not built yet) |
+| Tap, scroll, open a screen, save | none | |
+
+### Select mode
+
+`TrashScreen` is the model.
+
+- It starts with a long press on a row (that row is selected) or with "Select" in the top bar (nothing is). Close, Back and a finished action end it. An item that disappears leaves the selection.
+- Outside the mode a row has one `combinedClickable` with `Role.Button` and an `onLongClickLabel`. In the mode it has one `toggleable` with `Role.Checkbox` and opens nothing. Both go in the `modifier` of `FinoteListRow`, with its `onClick` null, so the row has one role.
+- The leading slot shows `ic_check_circle` or `ic_radio_button_unchecked` in a `FinoteRowIcon`, as wide as the icon it replaces: nothing shifts.
+- The top bar shows the count, "Select all" and a close icon. From font scale 1.5 "Select all" gets its own row under the bar.
+- The action is one `FinoteButton` with the count in a footer under the list, disabled at 0 and while it runs.
+- A day with many rows is split into cards of 20 rows, each its own lazy item, because ignoring an account can delete hundreds of rows at one moment.
+
 ### Lists of rows (D2)
 
 - A row inside a list card fills the card's width. The card clips the ripple at its rounded corners. `FinoteListRow` pads itself `md` on all sides.
@@ -275,7 +306,7 @@ Binds every screen. Use the token of the tier, not the nearest number. A gap is 
 | Loading | `FinoteSkeletonList`: 5 rows by default, 3 under a hero or chart skeleton. A list of cards passes the card height; every skeleton list passes the side padding its real rows or cards draw (`PaddingValues(horizontal = lg)` for a row list; none when it sits inside a list whose `contentPadding` already holds the margin); Budget uses row blocks (its categories are rows in one card). A screen whose first block is not a row (a chart, a hero card) draws its own block skeleton first. A list of day cards (Transactions, Search) puts `DayHeaderSpacer` before its skeleton rows, so the first card lands where the first block was. A first block that needs no storage is drawn as it is, outside the loading, error and list branches (Categories keeps its tabs, Capture its access row and its patterns section). A form keeps one block per field, not a list |
 | Empty | `FinoteEmptyState`. In a `LazyColumn` it is one item; outside a list it is centered in the space left |
 | Load error | `FinoteErrorState(onRetry)`: always with Retry, text `load_error` in all four `strings.xml`. A retry restarts the load as Budget does (a `retry` flow re-collected). No per-screen error string |
-| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action; it stays until the user acts or leaves the screen (M3: a snackbar with an action never times out). Every screen with a same-key reload applies it: Budget, Overview, NetWorth, Report (a fixed key: its failure after the first load is a reload), Transactions, Search (the query plus its chips), Tags (a fixed key), Accounts, Categories (a fixed key: the tab only filters what is loaded), KeywordRules (a fixed key), Inbox (a fixed key), Recurring (a fixed key: a new day re-groups the same plans), Capture (a fixed key: its banks and keywords are one chain; the auto-update switch and the last check come from preferences, outside it), Logs (a fixed key) |
+| Reload fails, same key (same month, same filter) | The data stays. A snackbar says `load_error` with a Retry action; it stays until the user acts or leaves the screen (M3: a snackbar with an action never times out). Every screen with a same-key reload applies it: Budget, Overview, NetWorth, Report (a fixed key: its failure after the first load is a reload), Transactions, Search (the query plus its chips), Tags (a fixed key), Trash (a fixed key: a new day loads the same trash), Accounts, Categories (a fixed key: the tab only filters what is loaded), KeywordRules (a fixed key), Inbox (a fixed key), Recurring (a fixed key: a new day re-groups the same plans), Capture (a fixed key: its banks and keywords are one chain; the auto-update switch and the last check come from preferences, outside it), Logs (a fixed key) |
 | Load fails, new key (a new month or filter) | `FinoteErrorState`, never the old key's data under the new title |
 
 | Screens | Today | The screen branch |
