@@ -77,7 +77,7 @@ fun NetWorthRoute(
             }
         }
     }
-    // The month can change while the app is away; the ViewModel reads its clock again on each resume.
+    // Resume retries a load that failed; the day and the month come from CurrentDay.
     LifecycleResumeEffect(viewModel) {
         viewModel.onIntent(NetWorthIntent.Resumed)
         onPauseOrDispose {}

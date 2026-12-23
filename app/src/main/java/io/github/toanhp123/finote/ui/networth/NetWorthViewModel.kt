@@ -2,17 +2,17 @@ package io.github.toanhp123.finote.ui.networth
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.common.LoadRetry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.Clock
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -21,12 +21,9 @@ class NetWorthViewModel
     @Inject
     constructor(
         observeNetWorth: ObserveNetWorthUseCase,
-        private val clock: Clock,
+        private val currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<NetWorthState, NetWorthIntent, NetWorthEffect>(NetWorthState(), isDebuggable) {
-        // A new month resubscribes the use case, so the series always ends at the month the clock shows.
-        private val currentMonth = MutableStateFlow(YearMonth.now(clock))
-
         private val retry = LoadRetry { sendEffect(NetWorthEffect.LoadFailed) }
 
         // The month of the series on screen: a failure of another month is the error state, never the old series.
@@ -36,9 +33,10 @@ class NetWorthViewModel
             // A failed month becomes a null result for that month, so a new month loads on its own. A reload of the
             // month already on screen keeps it instead (same-key rule). One catch, and the source ends after it
             // throws, so one failure sends one LoadFailed. No cause is logged: financial data.
+            // A new month resubscribes the use case, so the series always ends at the current month.
             @OptIn(ExperimentalCoroutinesApi::class)
             val series =
-                currentMonth.flatMapLatest { month ->
+                currentDay.date.map(YearMonth::from).distinctUntilChanged().flatMapLatest { month ->
                     retry.startAttempt()
                     observeNetWorth(month)
                         .map<List<NetWorthMonth>, Shown> { Shown(month, it) }
@@ -48,7 +46,7 @@ class NetWorthViewModel
                 retry.collectRuns {
                     series.collect { shown ->
                         // A result of the month the user just left can still arrive once; the new one follows.
-                        if (shown.month != currentMonth.value) return@collect
+                        if (shown.month != YearMonth.from(currentDay.date.value)) return@collect
                         retry.resultCollected(shown)
                         shownMonth = shown.month
                         setState {
@@ -65,7 +63,6 @@ class NetWorthViewModel
         override fun onIntent(intent: NetWorthIntent) {
             when (intent) {
                 NetWorthIntent.Resumed -> {
-                    currentMonth.value = YearMonth.now(clock)
                     retry.restartIfFailed()
                 }
 

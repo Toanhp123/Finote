@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.search.model.SearchTime
 import io.github.toanhp123.finote.domain.search.usecase.ObserveSearchResultsUseCase
@@ -62,7 +63,7 @@ class SearchViewModelLoadFailureTest {
                 observeTags = ObserveTagsUseCase(tags),
                 observeCategories = ObserveCategoriesUseCase(categories),
                 observeAccounts = ObserveAccountsUseCase(accounts),
-                clock = clock,
+                currentDay = CurrentDay(clock),
                 isDebuggable = true,
             )
         advanceUntilIdle()

@@ -91,6 +91,8 @@ class TransactionRepositoryImpl
             now: Long,
         ): Transaction? =
             db.storageWrite {
+                // Rebuild first: the day may have changed. Read after it, or the update below writes the old balance.
+                ledger.rebuild(setOf(accountId))
                 val account = checkNotNull(db.accountDao().getById(accountId))
                 if (!account.isInitialized) db.accountDao().update(account.copy(isInitialized = true))
                 writeAdjustment(id, accountId, Math.subtractExact(actualBalance, account.currentBalance), now)

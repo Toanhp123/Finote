@@ -31,7 +31,7 @@ data class NetWorthState(
 }
 
 sealed interface NetWorthIntent {
-    /** The screen came to the front; the month may have changed while it was away. */
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
     data object Resumed : NetWorthIntent
 
     data class RangeSelected(

@@ -104,20 +104,6 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
         }
 
     @Test
-    fun `today follows the clock when a new list arrives`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            val vm = open()
-            assertEquals(LocalDate.of(2026, 11, 4), vm.state.value.today)
-
-            clock.now = Instant.parse("2026-11-04T18:00:00Z")
-            fakeTx.transactionsFlow.value = listOf(tx(TransactionType.EXPENSE, 10_000))
-            runCurrent()
-
-            assertEquals(LocalDate.of(2026, 11, 5), vm.state.value.today)
-        }
-
-    @Test
     fun `selection survives in SavedStateHandle`() =
         runTest(mainRule.dispatcher) {
             seed()
@@ -589,5 +575,18 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
 
             assertNull(vm.state.value.deletingId)
             assertNull(fakeTx.stored.getValue("adj").deletedAt)
+        }
+
+    @Test
+    fun `a new day shows without Resumed`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val vm = open()
+
+            clock.now = Instant.parse("2026-11-04T18:00:00Z")
+            currentDay.refresh()
+            runCurrent()
+
+            assertEquals(LocalDate.of(2026, 11, 5), vm.state.value.today)
         }
 }

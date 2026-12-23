@@ -359,25 +359,130 @@ class TransactionRepositoryImplTest {
         }
 
     @Test
-    fun `deleting a transaction months ahead keeps the future rows flat and chained`() =
+    fun `a transaction months ahead creates no future months`() =
         runTest {
             repo.add(domainTx())
             repo.add(
                 domainTx(id = "tx-f", type = TransactionType.INCOME, amount = 50_000L, at = "2027-02-10T00:00:00Z"),
             )
-            val idsBefore = snapshotsOf("acc-1").map { it.id }
+            val months = listOf("2026-09", "2026-10", "2026-11")
+            assertEquals(months, snapshotsOf("acc-1").map { it.monthYear })
+            assertEquals(800_000L, balanceOf("acc-1"))
+
             repo.softDelete("tx-f", deletedAt = 5_000L)
 
-            val snapshots = snapshotsOf("acc-1")
-            assertEquals(idsBefore, snapshots.map { it.id })
-            assertEquals(
-                listOf("2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"),
-                snapshots.map { it.monthYear },
-            )
+            assertEquals(months, snapshotsOf("acc-1").map { it.monthYear })
             assertEquals(800_000L, balanceOf("acc-1"))
-            snapshots.zipWithNext().forEach { (a, b) -> assertEquals(a.closingBalance, b.openingBalance) }
-            assertEquals(Triple("2027-02", 800_000L, 800_000L), snapshots.last().figures())
-            assertEquals(0L, snapshots.last().totalIncome)
+        }
+
+    // The clock says 2026-11-15, so "today" ends at 2026-11-16T00:00:00Z.
+    @Test
+    fun `a row dated tomorrow is not in the balance yet`() =
+        runTest {
+            repo.add(domainTx(at = "2026-11-16T00:00:00Z"))
+
+            assertEquals(1_000_000L, balanceOf("acc-1"))
+            assertEquals(emptyList<AccountBalanceSnapshotEntity>(), snapshotsOf("acc-1"))
+        }
+
+    @Test
+    fun `a row later today counts`() =
+        runTest {
+            repo.add(domainTx(at = "2026-11-15T23:59:59Z"))
+
+            assertEquals(800_000L, balanceOf("acc-1"))
+            assertEquals(Triple("2026-11", 1_000_000L, 800_000L), snapshotsOf("acc-1").single().figures())
+        }
+
+    @Test
+    fun `a row later this month stays out of the closing balance`() =
+        runTest {
+            repo.add(domainTx(at = "2026-11-10T00:00:00Z"))
+            repo.add(domainTx(id = "tx-2", at = "2026-11-20T00:00:00Z"))
+
+            assertEquals(800_000L, balanceOf("acc-1"))
+            assertEquals(Triple("2026-11", 1_000_000L, 800_000L), snapshotsOf("acc-1").single().figures())
+        }
+
+    @Test
+    fun `the balance cutoff follows the clock zone`() =
+        runTest {
+            // 07:00 on Nov 15 in Ho Chi Minh City; its Nov 16 starts at 17:00 UTC.
+            val hcm = Clock.fixed(clock.instant(), ZoneId.of("Asia/Ho_Chi_Minh"))
+            val zoned = TransactionRepositoryImpl(dbRule.db, hcm)
+            zoned.add(domainTx(at = "2026-11-15T16:59:59Z"))
+            zoned.add(domainTx(id = "tx-2", at = "2026-11-15T17:00:00Z"))
+
+            assertEquals(800_000L, balanceOf("acc-1"))
+        }
+
+    @Test
+    fun `a future transfer moves neither account`() =
+        runTest {
+            repo.add(transfer1to2(at = "2026-11-16T00:00:00Z"))
+
+            assertEquals(1_000_000L, balanceOf("acc-1"))
+            assertEquals(1_000_000L, balanceOf("acc-2"))
+        }
+
+    @Test
+    fun `a future row that overflows is refused`() =
+        runTest {
+            val failure =
+                failureOf {
+                    repo.add(
+                        domainTx(type = TransactionType.INCOME, amount = Long.MAX_VALUE, at = "2026-12-01T00:00:00Z"),
+                    )
+                }
+
+            assertTrue(failure.toString(), failure is ArithmeticException)
+            assertNull(dbRule.db.transactionDao().getById("tx-1"))
+            assertEquals(1_000_000L, balanceOf("acc-1"))
+        }
+
+    @Test
+    fun `a future month that overflows on the way is refused`() =
+        runTest {
+            dbRule.db.accountDao().insert(account(id = "acc-big", currentBalance = Long.MAX_VALUE - 100L))
+            repo.add(domainTx(accountId = "acc-big", amount = 200L, at = "2027-03-01T00:00:00Z"))
+
+            // The final balance fits; February's closing does not.
+            val failure =
+                failureOf {
+                    repo.add(
+                        domainTx(
+                            id = "tx-2",
+                            type = TransactionType.INCOME,
+                            amount = 200L,
+                            accountId = "acc-big",
+                            at = "2027-02-01T00:00:00Z",
+                        ),
+                    )
+                }
+
+            assertTrue(failure.toString(), failure is ArithmeticException)
+            assertNull(dbRule.db.transactionDao().getById("tx-2"))
+        }
+
+    @Test
+    fun `a future total that overflows is refused though each month fits`() =
+        runTest {
+            dbRule.db.accountDao().insert(account(id = "acc-zero", currentBalance = 0L))
+
+            suspend fun add(
+                id: String,
+                type: TransactionType,
+                amount: Long,
+                at: String,
+            ) = repo.add(domainTx(id = id, type = type, amount = amount, accountId = "acc-zero", at = at))
+            add("tx-1", TransactionType.INCOME, Long.MAX_VALUE, "2026-12-01T00:00:00Z")
+            add("tx-2", TransactionType.EXPENSE, Long.MAX_VALUE, "2027-01-01T00:00:00Z")
+
+            // Every month closes in range; the income of all rows together does not.
+            val failure = failureOf { add("tx-3", TransactionType.INCOME, 1L, "2027-02-01T00:00:00Z") }
+
+            assertTrue(failure.toString(), failure is ArithmeticException)
+            assertNull(dbRule.db.transactionDao().getById("tx-3"))
         }
 
     @Test
@@ -538,19 +643,6 @@ class TransactionRepositoryImplTest {
                 ),
                 snapshotsOf("acc-1").chain(),
             )
-        }
-
-    @Test
-    fun `reconcile counts future dated transactions in the current balance`() =
-        runTest {
-            repo.add(domainTx(at = "2027-01-10T00:00:00Z"))
-            assertEquals(800_000L, balanceOf("acc-1"))
-
-            val tx = repo.reconcile("adj-1", "acc-1", 1_000_000L, clock.millis())
-
-            assertEquals(AdjustmentDirection.IN, tx?.adjustmentDirection)
-            assertEquals(200_000L, tx?.amount)
-            assertEquals(1_000_000L, balanceOf("acc-1"))
         }
 
     @Test

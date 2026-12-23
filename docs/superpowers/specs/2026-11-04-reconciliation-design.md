@@ -35,6 +35,8 @@ Tràn `Long` ở bước 2 hoặc 4 → `ArithmeticException`, không ghi gì.
 
 `currentBalance` gồm cả giao dịch hẹn ngày tương lai (tối đa 366 ngày, theo `ValidateTransactionUseCase`). Đối soát so với `currentBalance`, không so với "số dư tới hôm nay". Đây là số dư app đang hiện cho user.
 
+Thay từ 2026-12-22: số dư chỉ tính tới hết hôm nay, đối soát so với số đó. Xem `2026-12-22-future-balance-design.md`.
+
 Sửa hay xóa bản ghi điều chỉnh đi qua `update` và `softDelete` hiện có. Không thêm gì.
 
 ## 3. Thay đổi code

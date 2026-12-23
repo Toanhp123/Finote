@@ -21,6 +21,18 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE deletedAt IS NULL ORDER BY sortOrder ASC, createdAt ASC, id ASC")
     fun observeAccounts(): Flow<List<AccountEntity>>
 
+    /** Live accounts with a live row in `[from, until)`. Same touch rule as `TransactionDao.getActiveByAccount`. */
+    @Query(
+        "SELECT id FROM accounts WHERE deletedAt IS NULL AND EXISTS (SELECT 1 FROM transactions AS t " +
+            "WHERE t.deletedAt IS NULL AND t.timestamp >= :from AND t.timestamp < :until " +
+            "AND (t.accountId = accounts.id OR (t.type = 'TRANSFER' AND t.toAccountId = accounts.id))) " +
+            "ORDER BY id",
+    )
+    suspend fun getIdsWithRowsBetween(
+        from: Long,
+        until: Long,
+    ): List<String>
+
     @Query("SELECT MAX(sortOrder) FROM accounts")
     suspend fun getMaxSortOrder(): Int?
 

@@ -19,6 +19,7 @@ import io.github.toanhp123.finote.domain.account.usecase.RemoveAccountIdentifier
 import io.github.toanhp123.finote.domain.account.usecase.SaveAccountUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SetAccountIgnoredUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SetPrimaryAccountUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
@@ -38,6 +39,7 @@ internal fun accountEditViewModel(
     txRepo: FakeTransactionRepository,
     rules: FakeParserRuleRepository,
     clock: Clock,
+    currentDay: CurrentDay = CurrentDay(clock),
 ): AccountEditViewModel {
     val tx = FakeTransactionRunner()
     return AccountEditViewModel(
@@ -59,7 +61,7 @@ internal fun accountEditViewModel(
         GetMergeDroppedStartUseCase(mergeRepo),
         CountTrashableTransactionsUseCase(repo),
         ReconcileBalanceUseCase(txRepo, FakeDriftAcknowledgementRepository(), tx, clock),
-        clock,
+        currentDay,
         isDebuggable = true,
     )
 }

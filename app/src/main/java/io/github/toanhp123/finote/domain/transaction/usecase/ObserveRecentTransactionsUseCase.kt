@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.domain.transaction.usecase
 
+import io.github.toanhp123.finote.domain.common.endOfDayExclusive
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
@@ -17,13 +18,5 @@ class ObserveRecentTransactionsUseCase
         operator fun invoke(
             limit: Int,
             today: LocalDate,
-        ): Flow<List<Transaction>> {
-            val endExclusive =
-                today
-                    .plusDays(1)
-                    .atStartOfDay(clock.zone)
-                    .toInstant()
-                    .toEpochMilli()
-            return transactions.observeRecent(limit, endExclusive)
-        }
+        ): Flow<List<Transaction>> = transactions.observeRecent(limit, endOfDayExclusive(today, clock.zone))
     }

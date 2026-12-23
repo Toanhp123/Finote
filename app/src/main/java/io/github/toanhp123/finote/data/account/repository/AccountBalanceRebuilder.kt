@@ -10,13 +10,15 @@ import io.github.toanhp123.finote.data.transaction.local.dao.TransactionDao
 import io.github.toanhp123.finote.data.transaction.mapper.toDomain
 import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.account.service.BalanceCalculator
+import io.github.toanhp123.finote.domain.common.balanceCutoff
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import java.time.Clock
 import java.time.YearMonth
 import java.util.UUID
 
 /**
- * Recomputes `currentBalance` and the monthly snapshots of accounts from their live transactions.
+ * Recomputes `currentBalance` and the monthly snapshots of accounts from their live transactions dated through
+ * today (see [balanceCutoff]); a later row counts once its day has come and the account is rebuilt again.
  * Call it inside a write transaction. The rebuilder never deletes snapshot rows (a merge deletes the
  * source's): a stored month outside the computed range goes flat (opening = closing, totals 0).
  * Before the first transaction month the balance is the initial balance; after the last it is the
@@ -38,20 +40,34 @@ internal class AccountBalanceRebuilder(
     private suspend fun rebuildAccount(accountId: String) {
         val account = requireNotNull(accounts.getById(accountId)) { "account does not exist" }
         val live = transactions.getActiveByAccount(accountId).map { it.toDomain() }
-        val balance = BalanceCalculator.balance(accountId, account.initialBalance, live)
+        val cutoff = clock.balanceCutoff()
+        val counted = live.filter { it.timestamp < cutoff }
+        if (counted.size < live.size) {
+            // Results dropped: a future row that would overflow is refused when it is saved, not on its due day.
+            BalanceCalculator.balance(accountId, account.initialBalance, live)
+            BalanceCalculator.monthlySnapshots(
+                accountId,
+                account.initialBalance,
+                live,
+                clock.zone,
+                YearMonth.now(clock),
+            )
+        }
+        val balance = BalanceCalculator.balance(accountId, account.initialBalance, counted)
         val now = clock.millis()
         accounts.update(account.copy(currentBalance = balance, updatedAt = now))
-        writeSnapshots(account, live, now)
+        writeSnapshots(account, counted, now)
     }
 
     private suspend fun writeSnapshots(
         account: AccountEntity,
-        live: List<Transaction>,
+        counted: List<Transaction>,
         now: Long,
     ) {
         val stored = snapshots.getByAccount(account.id).associateBy { it.monthYear }
         val thisMonth = YearMonth.now(clock)
-        val series = BalanceCalculator.monthlySnapshots(account.id, account.initialBalance, live, clock.zone, thisMonth)
+        val series =
+            BalanceCalculator.monthlySnapshots(account.id, account.initialBalance, counted, clock.zone, thisMonth)
         val computed = series.associateBy { it.monthYear }
         for (month in computed.keys + stored.keys) {
             val figures = computed[month] ?: flat(account, month, flatBalance(account, series, month))

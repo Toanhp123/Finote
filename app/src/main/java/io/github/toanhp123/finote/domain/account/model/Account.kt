@@ -3,8 +3,8 @@ package io.github.toanhp123.finote.domain.account.model
 /**
  * A place that holds money. [nameKey] is the string-resource key of a system account and is null once the user
  * renames it; the UI shows the resource when it is set and [name] otherwise. [initialBalance] and
- * [currentBalance] are VND, signed: a credit card is negative while it carries debt. Every `Long` time field is
- * epoch ms.
+ * [currentBalance] are VND, signed: a credit card is negative while it carries debt. [currentBalance] goes through
+ * today: a row dated later is not in it yet. Every `Long` time field is epoch ms.
  */
 data class Account(
     val id: String,

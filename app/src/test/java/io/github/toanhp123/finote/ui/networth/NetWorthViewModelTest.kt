@@ -59,7 +59,7 @@ class NetWorthViewModelTest : NetWorthViewModelTestBase() {
         }
 
     @Test
-    fun `resume after the month ends shows the new month carried with change 0`() =
+    fun `after the month ends the new month shows carried with change 0`() =
         runTest(mainRule.dispatcher) {
             seed(2)
             val vm = viewModel()
@@ -71,7 +71,7 @@ class NetWorthViewModelTest : NetWorthViewModelTestBase() {
             )
 
             clock.now = Instant.parse("2026-12-01T05:00:00Z")
-            vm.onIntent(NetWorthIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             val latest = vm.state.value.latest

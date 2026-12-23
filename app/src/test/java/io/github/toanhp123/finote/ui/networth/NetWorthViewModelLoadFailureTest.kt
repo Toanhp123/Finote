@@ -159,7 +159,7 @@ class NetWorthViewModelLoadFailureTest : NetWorthViewModelTestBase() {
 
                 accounts.observeFailure = null
                 clock.now = Instant.parse("2026-12-01T05:00:00Z")
-                vm.onIntent(NetWorthIntent.Resumed)
+                currentDay.refresh()
                 advanceUntilIdle()
 
                 assertEquals(
@@ -179,7 +179,7 @@ class NetWorthViewModelLoadFailureTest : NetWorthViewModelTestBase() {
             vm.effects.test {
                 accounts.observeFailure = StorageException(SQLiteException("disk"))
                 clock.now = Instant.parse("2026-12-01T05:00:00Z")
-                vm.onIntent(NetWorthIntent.Resumed)
+                currentDay.refresh()
                 advanceUntilIdle()
 
                 assertTrue(vm.state.value.hasError)

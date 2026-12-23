@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportRowsUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
@@ -20,21 +21,22 @@ import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.Clock
-import java.time.LocalDate
 
 /** The live rows of one report slice. The list follows the database, so a row moved away leaves it at once. */
 @HiltViewModel(assistedFactory = ReportListViewModel.Factory::class)
 class ReportListViewModel
+    @Suppress("LongParameterList") // why: Hilt injects one collaborator per use case; grouping them would hide the deps
     @AssistedInject
     constructor(
         @Assisted key: ReportList,
         observeRows: ObserveReportRowsUseCase,
         observeAccounts: ObserveAccountsUseCase,
         observeCategories: ObserveCategoriesUseCase,
+        currentDay: CurrentDay,
         private val clock: Clock,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<ReportListState, ReportListIntent, ReportListEffect>(
-            ReportListState(month = key.yearMonth(), filter = key.toFilter(), today = LocalDate.now(clock)),
+            ReportListState(month = key.yearMonth(), filter = key.toFilter(), today = currentDay.date.value),
             isDebuggable,
         ) {
         @AssistedFactory
@@ -45,6 +47,7 @@ class ReportListViewModel
         private val retry = LoadRetry { sendEffect(ReportListEffect.LoadFailed) }
 
         init {
+            viewModelScope.launch { currentDay.date.collect { setState { copy(today = it) } } }
             viewModelScope.launch {
                 // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
                 retry.collectRuns {
@@ -68,7 +71,6 @@ class ReportListViewModel
                                 isLoading = false,
                                 hasError = false,
                                 rows = rows.rows,
-                                today = LocalDate.now(clock),
                                 days = rows.rows.byDay(clock.zone),
                                 total = rows.total,
                                 accountsById = accountList.associateBy(Account::id),

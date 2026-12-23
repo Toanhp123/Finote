@@ -21,6 +21,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveUsableAccountsUs
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxBannerUseCase
@@ -84,7 +85,7 @@ class TransactionListRouteTest {
             observeInboxAlerts = ObserveInboxAlertsUseCase(ObserveFailedInboxUseCase(inbox), markers),
             observeInbox = ObserveFailedInboxUseCase(inbox),
             dismissInboxBanner = DismissInboxBannerUseCase(markers),
-            clock = clock,
+            currentDay = CurrentDay(clock),
             isDebuggable = true,
         )
     }

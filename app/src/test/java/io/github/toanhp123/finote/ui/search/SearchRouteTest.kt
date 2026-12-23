@@ -17,6 +17,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.search.usecase.ObserveSearchResultsUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
@@ -72,7 +73,7 @@ class SearchRouteTest {
                 observeTags = ObserveTagsUseCase(FakeTagRepository(listOf(testTag("tag-1", "Trip")))),
                 observeCategories = ObserveCategoriesUseCase(categories),
                 observeAccounts = ObserveAccountsUseCase(accounts),
-                clock = clock,
+                currentDay = CurrentDay(clock),
                 isDebuggable = true,
             )
         rule.setContent {

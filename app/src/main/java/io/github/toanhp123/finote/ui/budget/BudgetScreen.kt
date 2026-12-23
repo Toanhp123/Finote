@@ -102,7 +102,7 @@ fun BudgetRoute(
             }
         }
     }
-    // The day can change and the user can flip the alert setting while the app is away.
+    // Resume retries a load that failed; the user can flip the alert setting while the app is away.
     LifecycleResumeEffect(viewModel) {
         viewModel.onIntent(BudgetIntent.Resumed)
         isAlertsEnabled = areBudgetAlertsEnabled(context)
@@ -217,7 +217,7 @@ private fun BudgetList(
         stickyHeader(key = "month") {
             MonthSwitcher(
                 month = state.month,
-                isNextEnabled = !state.isCurrentMonth,
+                isNextEnabled = state.month < state.currentMonth,
                 onPrevious = { onIntent(BudgetIntent.PreviousMonth) },
                 onNext = { onIntent(BudgetIntent.NextMonth) },
                 // Opaque, so cards scrolling under the header never show through.

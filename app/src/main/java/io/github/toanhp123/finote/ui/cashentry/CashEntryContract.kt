@@ -24,6 +24,8 @@ data class CashEntryState(
     val date: LocalDate,
     /** Whether [date] is today by the ViewModel clock; the sheet shows the word "Today" for it. */
     val isToday: Boolean = true,
+    /** False until the user picks a date; a new row then takes the day of Save. */
+    val isDatePicked: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
     val expression: String = "",
     val result: AmountResult = AmountResult.Empty,
@@ -95,6 +97,13 @@ data class CashEntryState(
     /** The room a refused refund could still have, shown with [CashEntrySaveError.REFUND_ROOM]. */
     val saveErrorRoom: Long? = null,
 ) {
+    /**
+     * Moves a date the user never chose to [today], the day the sheet calls "Today": a manual row or refund only.
+     * An edit keeps the row's date; a notification booking ([sourceText]) keeps the date of its log, or has none.
+     */
+    fun datedOn(today: LocalDate): CashEntryState =
+        if (isDatePicked || isEditing || sourceText != null) this else copy(date = today, isToday = true)
+
     /** The accounts a transfer can go to: every live account except the source. */
     val destinationChoices: List<Account> get() = accounts.filter { it.id != selectedAccountId }
 

@@ -7,6 +7,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveMergeSuggestionsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ReorderAccountsUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.ui.common.BaseViewModel
@@ -17,8 +18,6 @@ import io.github.toanhp123.finote.ui.settings.accounts.logic.nextDueDates
 import io.github.toanhp123.finote.ui.settings.accounts.logic.reorderedIds
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.time.Clock
-import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -31,7 +30,7 @@ class AccountsSettingsViewModel
         observeSuggestions: ObserveMergeSuggestionsUseCase,
         private val dismissSuggestion: DismissMergeSuggestionUseCase,
         private val reorderAccounts: ReorderAccountsUseCase,
-        clock: Clock,
+        currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<AccountsSettingsState, AccountsSettingsIntent, AccountsSettingsEffect>(
             AccountsSettingsState(),
@@ -43,14 +42,19 @@ class AccountsSettingsViewModel
             viewModelScope.launch {
                 // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
                 retry.collectRuns {
-                    combine(observeAccounts(), observeBankApps(), observeSuggestions()) { accounts, apps, suggestions ->
+                    combine(
+                        observeAccounts(),
+                        observeBankApps(),
+                        observeSuggestions(),
+                        currentDay.date,
+                    ) { accounts, apps, suggestions, today ->
                         val names = apps.associate { it.packageName to it.bankName }
                         val archived = accounts.filter { it.isArchived && it.deletedAt == null }
                         AccountsSettingsState(
                             items = groupAccounts(accounts, names),
                             archived = archived.sortedBy { it.sortOrder },
                             suggestions = suggestions,
-                            nextDue = nextDueDates(accounts, LocalDate.now(clock)),
+                            nextDue = nextDueDates(accounts, today),
                         )
                     }.catchStorage {
                         // Ends this run only; the user's Retry starts the next. Nothing is logged: accounts and

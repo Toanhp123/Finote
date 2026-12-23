@@ -154,15 +154,15 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `a day change on resume subscribes the budget again`() =
+    fun `a day change subscribes the budget again`() =
         runTest(mainRule.dispatcher) {
             setUpTotals()
             val gated = GatedBudgetRepository(budgets)
-            val vm = open(budgetSource = gated)
+            open(budgetSource = gated)
             val before = gated.subscriptions
 
             clock.now = Instant.parse("2026-11-16T05:00:00Z")
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertTrue(gated.subscriptions > before)
@@ -285,13 +285,13 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `the state carries today and a day change moves it on resume`() =
+    fun `the state carries today and a day change moves it`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             assertEquals(LocalDate.of(2026, 11, 15), vm.state.value.today)
 
             clock.now = Instant.parse("2026-11-16T05:00:00Z")
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertEquals(LocalDate.of(2026, 11, 16), vm.state.value.today)

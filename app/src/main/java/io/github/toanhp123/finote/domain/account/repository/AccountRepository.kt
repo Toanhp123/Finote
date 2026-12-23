@@ -65,6 +65,15 @@ interface AccountRepository {
     /** Live non-transfer rows with `accountId = id`: what [setIgnored] would trash. */
     suspend fun getTrashableTransactionCount(id: String): Int
 
+    /** Accounts not soft-deleted with a live row, as source or transfer destination, in `[from, until)`; by id. */
+    suspend fun getAccountIdsWithRowsBetween(
+        from: Long,
+        until: Long,
+    ): List<String>
+
+    /** Rebuilds `currentBalance` and the monthly snapshots from the live transactions. */
+    suspend fun rebuildBalance(id: String)
+
     /** Highest stored `sortOrder` plus one (soft-deleted rows count); 0 when there are no rows. */
     suspend fun getNextSortOrder(): Int
 

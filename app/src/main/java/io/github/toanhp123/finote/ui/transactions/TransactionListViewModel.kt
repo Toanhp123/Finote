@@ -8,6 +8,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBalanceDriftUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.domain.notification.model.InboxAlerts
@@ -31,8 +32,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.Clock
-import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -51,10 +50,10 @@ class TransactionListViewModel
         observeInboxAlerts: ObserveInboxAlertsUseCase,
         private val observeInbox: ObserveFailedInboxUseCase,
         private val dismissInboxBanner: DismissInboxBannerUseCase,
-        private val clock: Clock,
+        currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<TransactionListState, TransactionListIntent, TransactionListEffect>(
-            TransactionListState(today = LocalDate.now(clock)),
+            TransactionListState(today = currentDay.date.value),
             isDebuggable,
         ) {
         // An attempt starts with each list subscription and each retry run, so the catches of one failure (the list
@@ -62,6 +61,8 @@ class TransactionListViewModel
         private val retry = LoadRetry { sendEffect(TransactionListEffect.LoadFailed) }
 
         init {
+            viewModelScope.launch { currentDay.date.collect { setState { copy(today = it) } } }
+
             // The choices live in the handle only, so they survive process death.
             val selected = savedStateHandle.getStateFlow<String?>(SELECTED_ACCOUNT_KEY, null)
             val pending = savedStateHandle.getStateFlow(PENDING_ONLY_KEY, false)
@@ -151,7 +152,6 @@ class TransactionListViewModel
                         setState {
                             copy(
                                 isLoading = false,
-                                today = LocalDate.now(clock),
                                 hasError = list.days == null,
                                 accounts = chips,
                                 selectedAccountId = id,

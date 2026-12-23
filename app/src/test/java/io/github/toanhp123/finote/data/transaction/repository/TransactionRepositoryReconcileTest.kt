@@ -72,6 +72,45 @@ class TransactionRepositoryReconcileTest {
         }
 
     @Test
+    fun `reconcile ignores future rows`() =
+        runTest {
+            repo.add(domainTx(at = "2027-01-10T00:00:00Z"))
+
+            assertNull(repo.reconcile("adj-1", "acc-1", 1_000_000L, clock.millis()))
+            assertEquals(1_000_000L, stored().currentBalance)
+        }
+
+    /** A counted row whose effect is missing from the stored balance: what a day change leaves behind. */
+    private suspend fun makeBalanceStale() {
+        repo.add(domainTx(at = "2026-11-10T00:00:00Z"))
+        dbRule.db.accountDao().update(stored().copy(currentBalance = 1_000_000L))
+    }
+
+    @Test
+    fun `reconcile rebuilds a stale balance first`() =
+        runTest {
+            makeBalanceStale()
+
+            val tx = repo.reconcile("adj-1", "acc-1", 900_000L, clock.millis())
+
+            assertEquals(AdjustmentDirection.IN, tx?.adjustmentDirection)
+            assertEquals(100_000L, tx?.amount)
+            assertEquals(900_000L, stored().currentBalance)
+        }
+
+    @Test
+    fun `zero difference on a stale provisional account keeps the fresh balance`() =
+        runTest {
+            makeBalanceStale()
+            assertFalse(stored().isInitialized)
+
+            assertNull(repo.reconcile("adj-1", "acc-1", 800_000L, clock.millis()))
+
+            assertEquals(800_000L, stored().currentBalance)
+            assertTrue(stored().isInitialized)
+        }
+
+    @Test
     fun `card reconcile of debt clears the drift`() =
         runTest {
             dbRule.db.accountDao().insert(

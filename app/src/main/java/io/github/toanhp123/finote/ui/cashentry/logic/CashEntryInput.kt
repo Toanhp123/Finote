@@ -108,11 +108,13 @@ internal fun CashEntryState.afterForm(
         }
 
         is CashEntryIntent.DatePicked -> {
-            copy(date = intent.date, isToday = intent.date == today, isDateMissing = false).backToKeypad()
+            copy(date = intent.date, isToday = intent.date == today, isDatePicked = true, isDateMissing = false)
+                .backToKeypad()
         }
 
         is CashEntryIntent.PageOpened -> {
-            copy(page = intent.page)
+            // The date page preselects the day of now, which may have changed since the sheet opened.
+            (if (intent.page == CashEntryPage.DATE) datedOn(today) else this).copy(page = intent.page)
         }
 
         CashEntryIntent.PageClosed -> {

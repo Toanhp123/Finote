@@ -209,7 +209,7 @@ class CashEntryViewModel
         }
 
         private fun save() {
-            val s = state.value
+            val s = state.value.datedOn(LocalDate.now(clock))
             val fields = s.toFields()
             if (!s.isSaveEnabled || fields == null) return
             when {

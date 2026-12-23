@@ -22,6 +22,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveMergeSuggestionsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ReorderAccountsUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
@@ -62,7 +63,7 @@ class AccountsSettingsRouteTest {
                 ObserveMergeSuggestionsUseCase(accounts, FakeAccountMergeRepository(), dismissals),
                 DismissMergeSuggestionUseCase(dismissals),
                 ReorderAccountsUseCase(accounts, FakeTransactionRunner(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
-                Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+                CurrentDay(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
                 isDebuggable = true,
             )
         rule.setContent {

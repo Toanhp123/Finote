@@ -24,6 +24,7 @@ import io.github.toanhp123.finote.domain.account.usecase.RemoveAccountIdentifier
 import io.github.toanhp123.finote.domain.account.usecase.SaveAccountUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SetAccountIgnoredUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SetPrimaryAccountUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
 import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
@@ -40,8 +41,6 @@ import io.github.toanhp123.finote.ui.settings.accountedit.logic.toAccount
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.time.Clock
-import java.time.LocalDate
 import java.util.UUID
 
 /**
@@ -72,7 +71,7 @@ class AccountEditViewModel
         private val getDroppedStart: GetMergeDroppedStartUseCase,
         private val countTrashable: CountTrashableTransactionsUseCase,
         private val reconcile: ReconcileBalanceUseCase,
-        private val clock: Clock,
+        private val currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<AccountEditState, AccountEditIntent, AccountEditEffect>(
             AccountEditState(draft = if (id == null) NewAccountDraft else null),
@@ -101,6 +100,12 @@ class AccountEditViewModel
                     }.collect { apps -> setState { copy(bankApps = apps) } }
             }
             if (id != null) load(id)
+            // The next statement and due dates of a card count from today.
+            viewModelScope.launch {
+                currentDay.date.collect { day ->
+                    setState { copy(cardSummary = stored?.let { cardSummaryOf(it, day) }) }
+                }
+            }
         }
 
         // The form loads once: with it on screen a failure keeps it and says so; without it, the error state offers
@@ -165,7 +170,7 @@ class AccountEditViewModel
                     identifiers = masks,
                     draft = draft ?: account.toDraft(),
                     loadedStart = if (draft == null) account.initialBalance else loadedStart,
-                    cardSummary = cardSummaryOf(account, LocalDate.now(clock)),
+                    cardSummary = cardSummaryOf(account, currentDay.date.value),
                 )
             }
             pendingMergeTarget?.let { targetId ->

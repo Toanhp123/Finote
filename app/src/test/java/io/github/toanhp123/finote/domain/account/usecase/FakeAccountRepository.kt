@@ -135,6 +135,22 @@ class FakeAccountRepository : AccountRepository {
 
     override suspend fun getTrashableTransactionCount(id: String): Int = trashableCounts[id] ?: 0
 
+    /** What [getAccountIdsWithRowsBetween] answers, whatever the range. */
+    var accountIdsWithRows = emptyList<String>()
+
+    override suspend fun getAccountIdsWithRowsBetween(
+        from: Long,
+        until: Long,
+    ): List<String> = accountIdsWithRows
+
+    /** Each id given to [rebuildBalance], in order. The fake has no transactions, so no balance moves. */
+    val rebuilt = mutableListOf<String>()
+
+    override suspend fun rebuildBalance(id: String) {
+        writes++
+        rebuilt += id
+    }
+
     override suspend fun getNextSortOrder(): Int = (stored.values.maxOfOrNull { it.sortOrder } ?: -1) + 1
 
     /** The fake has no transactions, so the balance moves by the change of the start. */

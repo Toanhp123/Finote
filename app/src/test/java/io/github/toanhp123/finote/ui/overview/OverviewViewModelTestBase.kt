@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCas
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
@@ -46,6 +47,7 @@ open class OverviewViewModelTestBase {
 
     protected val november = YearMonth.of(2026, 11)
     protected val clock = MutableClock(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    protected val currentDay = CurrentDay(clock)
     protected val transactions = FakeTransactionRepository()
     protected val accounts = FakeAccountRepository()
     protected val categories = FakeCategoryRepository()
@@ -88,7 +90,7 @@ open class OverviewViewModelTestBase {
             ObserveMonthTrendUseCase(ObserveReportInputUseCase(trendSource, accounts, categories, clock), clock),
         observeRecent = ObserveRecentTransactionsUseCase(recentSource, clock),
         observeAccounts = ObserveAccountsUseCase(accountsSource),
-        clock = clock,
+        currentDay = currentDay,
         isDebuggable = true,
     )
 

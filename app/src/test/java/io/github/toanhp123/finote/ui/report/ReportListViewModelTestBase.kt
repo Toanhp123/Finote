@@ -9,6 +9,8 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportRowsUseCase
@@ -21,19 +23,19 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Rule
-import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** The setup the report list ViewModel tests share: fake stores, a fixed clock and a builder for the ViewModel. */
+/** The setup the report list ViewModel tests share: fake stores, a movable clock and a ViewModel builder. */
 @OptIn(ExperimentalCoroutinesApi::class)
 open class ReportListViewModelTestBase {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
     protected val november = YearMonth.of(2026, 11)
-    protected val clock = Clock.fixed(Instant.parse("2026-12-07T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    protected val clock = MutableClock(Instant.parse("2026-12-07T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    protected val currentDay = CurrentDay(clock)
     protected val at = Instant.parse("2026-11-03T05:00:00Z").toEpochMilli()
     protected val transactions = FakeTransactionRepository()
     protected val accounts = FakeAccountRepository()
@@ -54,6 +56,7 @@ open class ReportListViewModelTestBase {
                 observeRows = ObserveReportRowsUseCase(input),
                 observeAccounts = ObserveAccountsUseCase(accounts),
                 observeCategories = ObserveCategoriesUseCase(categories),
+                currentDay = currentDay,
                 clock = clock,
                 isDebuggable = true,
             )

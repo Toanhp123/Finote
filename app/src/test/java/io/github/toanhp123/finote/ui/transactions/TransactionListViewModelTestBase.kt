@@ -13,6 +13,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveUsableAccountsUs
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
@@ -47,6 +48,7 @@ open class TransactionListViewModelTestBase {
     val mainRule = MainDispatcherRule()
 
     protected val clock = MutableClock(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    protected val currentDay = CurrentDay(clock)
     protected val accounts = FakeAccountRepository()
     protected val categories = FakeCategoryRepository()
     protected val fakeTx = FakeTransactionRepository(activeAccounts = setOf(A))
@@ -78,7 +80,7 @@ open class TransactionListViewModelTestBase {
             observeInboxAlerts = ObserveInboxAlertsUseCase(ObserveFailedInboxUseCase(inbox), markers),
             observeInbox = ObserveFailedInboxUseCase(inbox),
             dismissInboxBanner = DismissInboxBannerUseCase(markers),
-            clock = clock,
+            currentDay = currentDay,
             isDebuggable = true,
         )
 

@@ -51,8 +51,9 @@ interface TransactionRepository {
 
     /**
      * Writes one ADJUSTMENT that brings the account's currentBalance to [actualBalance], all in one
-     * atomic unit. Returns null and writes nothing when the balance already matches. Either way a provisional
-     * start (`isInitialized = false`) is locked: the user just stated the real balance.
+     * atomic unit. The balance is recomputed first and goes through today: a row dated later does not count.
+     * Returns null and adds no row when the balance already matches. Either way a provisional start
+     * (`isInitialized = false`) is locked: the user just stated the real balance.
      */
     suspend fun reconcile(
         id: String,

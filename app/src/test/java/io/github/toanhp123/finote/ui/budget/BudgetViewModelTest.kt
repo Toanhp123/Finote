@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.GatedCategories
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
@@ -45,6 +46,7 @@ class BudgetViewModelTest {
     private val october = YearMonth.of(2026, 10)
     private val november = YearMonth.of(2026, 11)
     private val clock = MutableClock(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val currentDay = CurrentDay(clock)
     private val budgets = FakeBudgetRepository()
     private val categories = FakeCategoryRepository()
     private val transactions = FakeTransactionRepository()
@@ -65,7 +67,7 @@ class BudgetViewModelTest {
                     clock,
                 ),
             observeCategories = ObserveCategoriesUseCase(categoryRepository),
-            clock = clock,
+            currentDay = currentDay,
             isDebuggable = true,
         ).also { advanceUntilIdle() }
     }
@@ -244,13 +246,30 @@ class BudgetViewModelTest {
             assertEquals(1, vm.state.value.rows.size)
         }
 
-    // The day rolls on inside the same month, so the resume subscribes the month again and storage fails.
-    private fun TestScope.failSameMonthReload(vm: BudgetViewModel) {
+    // The day rolls on inside the same month, so the new day subscribes the month again and storage fails.
+    private fun TestScope.failSameMonthReload() {
         transactions.failObserve = StorageException(SQLiteException("disk"))
         clock.now = Instant.parse("2026-11-16T05:00:00Z")
-        vm.onIntent(BudgetIntent.Resumed)
+        currentDay.refresh()
         advanceUntilIdle()
     }
+
+    @Test
+    fun `a failed reload after the month ends does not leave Add on the past month`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+            assertTrue(vm.state.value.isAddEnabled)
+
+            transactions.failObserve = StorageException(SQLiteException("disk"))
+            clock.now = Instant.parse("2026-12-01T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(1, vm.state.value.rows.size)
+            assertFalse(vm.state.value.isAddEnabled)
+        }
 
     @Test
     fun `failed load of a new month shows the error state, not the old month`() =
@@ -282,7 +301,7 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
 
                 assertEquals(1, vm.state.value.rows.size)
                 assertFalse(vm.state.value.hasError)
@@ -317,7 +336,7 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(1, vm.state.value.rows.size)
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
                 val subscriptions = transactions.observedAccountIds.size
@@ -343,7 +362,7 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
 
                 // Storage still fails: the Retry runs again, and the rows on screen must stay.
@@ -365,7 +384,7 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
 
                 // A page opened over the screen cancelled the snackbar; the user comes back with no Retry pressed.
@@ -389,7 +408,7 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
 
                 // Storage still fails when the user comes back.
@@ -463,12 +482,12 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
 
                 // The snackbar timed out: no Retry. The next day re-subscribes the month and storage still fails.
                 clock.now = Instant.parse("2026-11-17T05:00:00Z")
-                vm.onIntent(BudgetIntent.Resumed)
+                currentDay.refresh()
                 advanceUntilIdle()
 
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
@@ -505,7 +524,7 @@ class BudgetViewModelTest {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(BudgetEffect.LoadFailed, awaitItem())
 
                 categories.stored["rent"] = testCategory("rent")
@@ -521,16 +540,30 @@ class BudgetViewModelTest {
         }
 
     @Test
-    fun `a new day on resume moves the current month`() =
+    fun `a new day moves the current month`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             assertEquals(LocalDate.of(2026, 11, 15), vm.state.value.today)
 
             clock.now = Instant.parse("2026-12-01T05:00:00Z")
-            vm.onIntent(BudgetIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
             assertEquals(LocalDate.of(2026, 12, 1), vm.state.value.today)
+        }
+
+    @Test
+    fun `the month on screen does not jump on a new day`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+
+            clock.now = Instant.parse("2026-12-01T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(november, vm.state.value.month)
+            assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
+            assertFalse(vm.state.value.isAddEnabled)
         }
 }

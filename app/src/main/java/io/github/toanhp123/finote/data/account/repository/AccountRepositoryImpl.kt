@@ -110,6 +110,17 @@ class AccountRepositoryImpl
         override suspend fun getTrashableTransactionCount(id: String): Int =
             storage { transactions.countNonTransfers(id) }
 
+        override suspend fun getAccountIdsWithRowsBetween(
+            from: Long,
+            until: Long,
+        ): List<String> =
+            // A write transaction waits for a save in progress, so a row it commits around midnight is not missed.
+            db.storageWrite { accounts.getIdsWithRowsBetween(from, until) }
+
+        override suspend fun rebuildBalance(id: String) {
+            db.storageWrite { rebuilder.rebuild(setOf(id)) }
+        }
+
         override suspend fun getNextSortOrder(): Int = storage { (accounts.getMaxSortOrder() ?: -1) + 1 }
 
         override suspend fun setInitialBalance(

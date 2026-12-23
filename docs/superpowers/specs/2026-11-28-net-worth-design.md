@@ -49,7 +49,7 @@ Inputs: the live accounts, every snapshot row of those accounts, the current mon
 
 The rules read the account flags at read time, so the whole history follows them: turning `isExcludedFromNetWorth` or `isIgnored` on removes that account from every month, not only from now on. A transfer from a counted account to an excluded one reads as a fall, which is true for the counted set. (Claude's call; freezing history would need the flag stored per snapshot.)
 
-The current total is the current month's value, so it can differ from the sum of `currentBalance` in the account list while a future-dated row exists. This stays until D11 is decided (step 24).
+The current total is the current month's value, so it can differ from the sum of `currentBalance` in the account list while a future-dated row exists. This stays until D11 is decided (step 24). Superseded 2026-12-22: both go through today, see `2026-12-22-future-balance-design.md`.
 
 After every transaction is deleted, the old flat rows keep the history starting at that old month, flat. Accepted: it is true (the balance was that), and it needs no change to the rebuilder.
 

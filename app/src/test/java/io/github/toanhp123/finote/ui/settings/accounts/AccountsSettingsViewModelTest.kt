@@ -13,7 +13,9 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveMergeSuggestionsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ReorderAccountsUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
@@ -29,7 +31,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -39,7 +40,8 @@ class AccountsSettingsViewModelTest {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
-    private val clock = Clock.fixed(Instant.ofEpochMilli(5_000L), ZoneOffset.UTC)
+    private val clock = MutableClock(Instant.ofEpochMilli(5_000L), ZoneOffset.UTC)
+    private val currentDay = CurrentDay(clock)
     private val accounts = FakeAccountRepository()
     private val dismissals = FakeMergeDismissalRepository()
     private val rules = FakeParserRuleRepository()
@@ -72,7 +74,7 @@ class AccountsSettingsViewModelTest {
                 ObserveMergeSuggestionsUseCase(repo, FakeAccountMergeRepository(), dismissals),
                 DismissMergeSuggestionUseCase(dismissals),
                 ReorderAccountsUseCase(repo, FakeTransactionRunner(), clock),
-                clock,
+                currentDay,
                 isDebuggable = true,
             )
         runCurrent()
@@ -292,5 +294,17 @@ class AccountsSettingsViewModelTest {
             val vm = viewModel(card, bank("a"))
 
             assertEquals(mapOf("card" to LocalDate.of(1970, 1, 15)), vm.state.value.nextDue)
+        }
+
+    @Test
+    fun `a new day shows without Resumed`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel(testAccount(id = "card").copy(type = AccountType.CREDIT_CARD, dueDay = 15))
+
+            clock.now = Instant.parse("1970-01-16T00:00:00Z")
+            currentDay.refresh()
+            runCurrent()
+
+            assertEquals(mapOf("card" to LocalDate.of(1970, 2, 15)), vm.state.value.nextDue)
         }
 }

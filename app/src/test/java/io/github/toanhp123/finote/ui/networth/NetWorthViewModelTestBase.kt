@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.networth
 import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
@@ -17,9 +18,10 @@ open class NetWorthViewModelTestBase {
     val mainRule = MainDispatcherRule()
 
     protected val clock = MutableClock(Instant.parse("2026-11-30T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    protected val currentDay = CurrentDay(clock)
     protected val accounts = FakeAccountRepository()
 
-    protected fun viewModel() = NetWorthViewModel(ObserveNetWorthUseCase(accounts), clock, isDebuggable = true)
+    protected fun viewModel() = NetWorthViewModel(ObserveNetWorthUseCase(accounts), currentDay, isDebuggable = true)
 
     private fun row(
         month: YearMonth,

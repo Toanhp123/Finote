@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.toanhp123.finote.data.account.repository.AccountMergeRepositoryImpl
 import io.github.toanhp123.finote.data.account.repository.AccountRepositoryImpl
+import io.github.toanhp123.finote.data.account.repository.BalanceCutoffRepositoryImpl
 import io.github.toanhp123.finote.data.account.repository.DriftAcknowledgementRepositoryImpl
 import io.github.toanhp123.finote.data.account.repository.MergeDismissalRepositoryImpl
 import io.github.toanhp123.finote.data.budget.repository.BudgetRepositoryImpl
@@ -20,6 +21,7 @@ import io.github.toanhp123.finote.data.transaction.repository.TransactionReposit
 import io.github.toanhp123.finote.data.transaction.repository.TransferPairRepositoryImpl
 import io.github.toanhp123.finote.domain.account.repository.AccountMergeRepository
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
+import io.github.toanhp123.finote.domain.account.repository.BalanceCutoffRepository
 import io.github.toanhp123.finote.domain.account.repository.DriftAcknowledgementRepository
 import io.github.toanhp123.finote.domain.account.repository.MergeDismissalRepository
 import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
@@ -41,6 +43,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindAccountMergeRepository(impl: AccountMergeRepositoryImpl): AccountMergeRepository
+
+    @Binds
+    fun bindBalanceCutoffRepository(impl: BalanceCutoffRepositoryImpl): BalanceCutoffRepository
 
     @Binds
     fun bindDriftAcknowledgementRepository(impl: DriftAcknowledgementRepositoryImpl): DriftAcknowledgementRepository

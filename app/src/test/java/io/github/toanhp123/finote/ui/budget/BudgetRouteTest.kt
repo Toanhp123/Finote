@@ -18,6 +18,7 @@ import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCas
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
@@ -46,6 +47,7 @@ class BudgetRouteTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val november = YearMonth.of(2026, 11)
     private val clock = MutableClock(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val currentDay = CurrentDay(clock)
     private val budgets = FakeBudgetRepository()
     private val categories = FakeCategoryRepository()
     private val transactions = FakeTransactionRepository()
@@ -64,7 +66,7 @@ class BudgetRouteTest {
                     clock,
                 ),
             observeCategories = ObserveCategoriesUseCase(categories),
-            clock = clock,
+            currentDay = currentDay,
             isDebuggable = true,
         )
     }
@@ -86,10 +88,10 @@ class BudgetRouteTest {
         rule.waitForIdle()
         rule.onNodeWithText("Food").assertIsDisplayed()
 
-        // The day rolls on inside the same month: the resume subscribes the month again and storage fails.
+        // The day rolls on inside the same month: the month is subscribed again and storage fails.
         transactions.failObserve = StorageException(SQLiteException("disk"))
         clock.now = Instant.parse("2026-11-16T05:00:00Z")
-        rule.runOnIdle { viewModel.onIntent(BudgetIntent.Resumed) }
+        rule.runOnIdle { currentDay.refresh() }
         rule.waitForIdle()
 
         rule.onNodeWithText(text(R.string.load_error)).assertIsDisplayed()

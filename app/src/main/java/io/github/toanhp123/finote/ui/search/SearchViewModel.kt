@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.search.model.SearchFilter
 import io.github.toanhp123.finote.domain.search.model.SearchResult
@@ -30,8 +31,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
-import java.time.LocalDate
 
 private const val TEXT_DELAY_MILLIS = 150L
 
@@ -50,11 +49,11 @@ class SearchViewModel
         observeTags: ObserveTagsUseCase,
         observeCategories: ObserveCategoriesUseCase,
         observeAccounts: ObserveAccountsUseCase,
-        private val clock: Clock,
+        currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<SearchState, SearchIntent, SearchEffect>(
             SearchFilter(tagIds = setOfNotNull(tagId)).let {
-                SearchState(filter = it, isLoading = !it.isEmpty, today = LocalDate.now(clock))
+                SearchState(filter = it, isLoading = !it.isEmpty, today = currentDay.date.value)
             },
             isDebuggable,
         ) {
@@ -75,9 +74,12 @@ class SearchViewModel
         private val retry = LoadRetry { sendEffect(SearchEffect.LoadFailed) }
 
         init {
+            viewModelScope.launch { currentDay.date.collect { setState { copy(today = it) } } }
+
+            // A time chip is turned into dates when the query is built, so a new day resubscribes it.
             @OptIn(ExperimentalCoroutinesApi::class)
             val answers =
-                applied.flatMapLatest { filter ->
+                combine(applied, currentDay.date) { filter, _ -> filter }.flatMapLatest { filter ->
                     retry.startAttempt()
                     observeResults(filter)
                         .map<SearchResult, Pair<SearchFilter, SearchResult?>> { filter to it }
@@ -104,14 +106,7 @@ class SearchViewModel
             answers.collect { (filter, result) ->
                 resultFor = filter
                 if (result != null) retry.resultCollected(result)
-                setState {
-                    copy(
-                        isLoading = false,
-                        hasError = result == null,
-                        result = result,
-                        today = LocalDate.now(clock),
-                    )
-                }
+                setState { copy(isLoading = false, hasError = result == null, result = result) }
             }
         }
 

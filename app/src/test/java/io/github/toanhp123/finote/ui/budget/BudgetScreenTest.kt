@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -63,6 +64,13 @@ class BudgetScreenTest {
         rule.onNodeWithContentDescription(text(R.string.overview_month_prev_cd)).assertIsDisplayed()
         rule.onNodeWithText("Food").assertIsDisplayed()
         rule.onAllNodesWithText(text(R.string.budget_left_label)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `next month is off when the clock is before the shown month`() {
+        show(populated.copy(currentMonth = november.minusMonths(1)))
+
+        rule.onNodeWithContentDescription(text(R.string.overview_month_next_cd)).assertIsNotEnabled()
     }
 
     @Test

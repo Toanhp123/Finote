@@ -11,6 +11,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveMergeSuggestionsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ReorderAccountsUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
@@ -49,7 +50,7 @@ class AccountsSettingsViewModelLoadFailureTest {
                 ObserveMergeSuggestionsUseCase(accounts, FakeAccountMergeRepository(), dismissals),
                 DismissMergeSuggestionUseCase(dismissals),
                 ReorderAccountsUseCase(accounts, FakeTransactionRunner(), clock),
-                clock,
+                CurrentDay(clock),
                 isDebuggable = true,
             )
         runCurrent()

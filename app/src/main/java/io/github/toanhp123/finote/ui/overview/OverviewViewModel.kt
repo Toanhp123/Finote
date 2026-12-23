@@ -10,6 +10,7 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
@@ -31,9 +32,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
-import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -52,19 +53,16 @@ class OverviewViewModel
         private val observeMonthTrend: ObserveMonthTrendUseCase,
         private val observeRecent: ObserveRecentTransactionsUseCase,
         private val observeAccounts: ObserveAccountsUseCase,
-        private val clock: Clock,
+        private val currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<OverviewState, OverviewIntent, OverviewEffect>(
             OverviewState(
-                month = savedMonth(savedStateHandle, clock),
-                currentMonth = YearMonth.now(clock),
-                today = LocalDate.now(clock),
+                month = savedMonth(savedStateHandle, currentDay.date.value),
+                currentMonth = YearMonth.from(currentDay.date.value),
+                today = currentDay.date.value,
             ),
             isDebuggable,
         ) {
-        // The report reads its own "today" on subscribe, so a new value here resubscribes and moves the pace.
-        private val today = MutableStateFlow(LocalDate.now(clock))
-
         // An attempt starts with each month subscription and each retry run, so the catches of one failure (the report
         // and the lists read the same storage) send one LoadFailed.
         private val retry = LoadRetry { sendEffect(OverviewEffect.LoadFailed) }
@@ -77,11 +75,15 @@ class OverviewViewModel
             // The month lives in the handle only, so it survives process death.
             val months =
                 savedStateHandle
-                    .getStateFlow(MONTH_KEY, YearMonth.now(clock).toString())
+                    .getStateFlow(MONTH_KEY, YearMonth.from(currentDay.date.value).toString())
                     .map(YearMonth::parse)
                     .distinctUntilChanged()
 
-            val keys = combine(months, today) { month, _ -> month }
+            // The report, the budget and the trend read the clock when they compute, so a new day resubscribes them.
+            val keys = combine(months, currentDay.date) { month, _ -> month }
+            viewModelScope.launch {
+                currentDay.date.collect { setState { copy(currentMonth = YearMonth.from(it), today = it) } }
+            }
 
             // A failed month becomes a null report for that month, so moving to another month retries. A reload
             // of the month already on screen keeps it instead (same-key rule).
@@ -109,7 +111,10 @@ class OverviewViewModel
             // Apart from the report: a storage error here hides the card only, and a report error leaves it.
             @OptIn(ExperimentalCoroutinesApi::class)
             val netWorth =
-                today.map(YearMonth::from).distinctUntilChanged().flatMapLatest { observeNetWorth(it) }
+                currentDay.date
+                    .map(YearMonth::from)
+                    .distinctUntilChanged()
+                    .flatMapLatest { observeNetWorth(it) }
             // Each Retry cancels the whole run, shared source included, and subscribes every cold source again.
             viewModelScope.launch {
                 retry.collectRuns {
@@ -125,9 +130,9 @@ class OverviewViewModel
                             combine(reports, hasTransactionsOrNull, observeCategories(), budgetAnswer, ::ReportInputs)
                         launch { showReport(inputs) }
                         // Silent blocks: a storage error empties the list, no effect. shortcut: such an error alone
-                        // does not arm Retry. Trend recovers on a month move; recent on a day change or on leaving
-                        // the current month and coming back; accounts only on the next run restart.
-                        launch { showTrend(months) }
+                        // does not arm Retry. Trend recovers on a month move or a day change; recent on a day change or
+                        // on leaving the current month and coming back; accounts only on the next run restart.
+                        launch { showTrend(keys) }
                         launch { showRecent(months) }
                         launch { showAccounts() }
                     }
@@ -150,10 +155,10 @@ class OverviewViewModel
         }
 
         private suspend fun showReport(inputs: Flow<ReportInputs>) {
-            inputs.catchStorage { failReport(savedMonth(savedStateHandle, clock)) }.collect { input ->
+            inputs.catchStorage { failReport(savedMonth(savedStateHandle, currentDay.date.value)) }.collect { input ->
                 val (shown, hasRows, list) = input
                 // A report of the month the user just left can still arrive once; the new one follows.
-                if (shown.month != savedMonth(savedStateHandle, clock)) return@collect
+                if (shown.month != savedMonth(savedStateHandle, currentDay.date.value)) return@collect
                 if (hasRows == null) return@collect failReport(shown.month)
                 retry.resultCollected(shown)
                 setState {
@@ -161,8 +166,6 @@ class OverviewViewModel
                         isLoading = false,
                         hasError = shown.report == null,
                         month = shown.month,
-                        currentMonth = YearMonth.now(clock),
-                        today = LocalDate.now(clock),
                         hasTransactions = hasRows,
                         report = shown.report,
                         categoriesById = list.associateBy { it.id },
@@ -174,17 +177,22 @@ class OverviewViewModel
         }
 
         @OptIn(ExperimentalCoroutinesApi::class)
-        private suspend fun showTrend(months: Flow<YearMonth>) {
-            months
-                .flatMapLatest { month -> observeMonthTrend(month).catchStorage { emit(emptyList()) } }
-                .collect { setState { copy(trend = it) } }
+        private suspend fun showTrend(keys: Flow<YearMonth>) {
+            var shownMonth: YearMonth? = null
+            keys
+                .flatMapLatest { month ->
+                    observeMonthTrend(month)
+                        .onEach { shownMonth = month }
+                        // A new day that fails to read keeps the trend of the month on screen.
+                        .catchStorage { if (shownMonth != month) emit(emptyList()) }
+                }.collect { setState { copy(trend = it) } }
         }
 
         // Recent rows are of today only: another month subscribes to nothing. The day is the key, so a new day
         // re-subscribes with the new end of day and a row dated for it appears.
         @OptIn(ExperimentalCoroutinesApi::class)
         private suspend fun showRecent(months: Flow<YearMonth>) {
-            combine(months, today) { month, day -> day.takeIf { month == YearMonth.from(day) } }
+            combine(months, currentDay.date) { month, day -> day.takeIf { month == YearMonth.from(day) } }
                 .distinctUntilChanged()
                 .flatMapLatest { day ->
                     if (day == null) {
@@ -203,19 +211,16 @@ class OverviewViewModel
             effectOf(intent)?.let { return sendEffect(it) }
             when (intent) {
                 OverviewIntent.Resumed -> {
-                    val now = LocalDate.now(clock)
-                    today.value = now
-                    setState { copy(currentMonth = YearMonth.now(clock), today = now) }
                     retry.restartIfFailed()
                 }
 
                 OverviewIntent.PreviousMonth -> {
-                    moveTo(savedMonth(savedStateHandle, clock).minusMonths(1))
+                    moveTo(savedMonth(savedStateHandle, currentDay.date.value).minusMonths(1))
                 }
 
                 OverviewIntent.NextMonth -> {
                     // The handle, not the state, is the truth: a quick second tap must not repeat the first move.
-                    val saved = savedMonth(savedStateHandle, clock)
+                    val saved = savedMonth(savedStateHandle, currentDay.date.value)
                     if (saved < state.value.currentMonth) moveTo(saved.plusMonths(1))
                 }
 
@@ -366,5 +371,5 @@ private fun cardOf(
 // Written as "yyyy-MM" by moveTo; a missing key means the first start.
 private fun savedMonth(
     handle: SavedStateHandle,
-    clock: Clock,
-): YearMonth = handle.get<String>(MONTH_KEY)?.let(YearMonth::parse) ?: YearMonth.now(clock)
+    today: LocalDate,
+): YearMonth = handle.get<String>(MONTH_KEY)?.let(YearMonth::parse) ?: YearMonth.from(today)

@@ -20,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -160,7 +161,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `resume on a new day moves the pace without leaving the shown month`() =
+    fun `a new day moves the pace without leaving the shown month`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             assertEquals(
@@ -172,7 +173,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             )
 
             clock.now = Instant.parse("2026-11-16T05:00:00Z")
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertEquals(november, vm.state.value.month)
@@ -186,12 +187,12 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `resume after the month ends shows the old month as a past month`() =
+    fun `after the month ends the old month shows as a past month`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
 
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertEquals(november, vm.state.value.month)
@@ -354,7 +355,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `resume in a new month updates the card`() =
+    fun `a new month updates the card`() =
         runTest(mainRule.dispatcher) {
             accounts.stored["a"] = testAccount(id = "a", initialBalance = 0)
             accounts.setBalanceSnapshots(listOf(closing(november, 2_000_000)))
@@ -362,7 +363,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             assertEquals(NetWorthCardUi.Shown(2_000_000, null, listOf(2_000_000)), vm.state.value.netWorth)
 
             clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertEquals(NetWorthCardUi.Shown(2_000_000, 0, listOf(2_000_000, 2_000_000)), vm.state.value.netWorth)
@@ -403,16 +404,18 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
     }
 
     @Test
-    fun `new month after midnight moves currentMonth on resume and on a new emission`() =
+    fun `new month after midnight moves currentMonth`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
 
             assertEquals(november, vm.state.value.currentMonth)
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
+            runCurrent()
             assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
 
             clock.now = Instant.parse("2026-12-31T17:30:00Z")
+            currentDay.refresh()
             transactions.transactionsFlow.value = listOf(expense("a", 1, "2026-12-03T05:00:00Z"))
             advanceUntilIdle()
             assertEquals(YearMonth.of(2027, 1), vm.state.value.currentMonth)

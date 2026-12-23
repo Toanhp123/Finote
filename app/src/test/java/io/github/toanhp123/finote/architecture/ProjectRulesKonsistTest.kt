@@ -15,6 +15,9 @@ class ProjectRulesKonsistTest {
     private val broadCatch =
         Regex("""\bcatch\s*\(\s*\w+\s*:\s*(?:\w+\.)*($BROAD_EXCEPTIONS)\b""")
     private val flowCatch = Regex("""\.catch\s*\{""")
+    private val clockRead = Regex("""\b(LocalDate|YearMonth)\s*(\.|::)\s*now\b""")
+    private val refresherLoop =
+        Regex("""repeatOnLifecycle\(Lifecycle\.State\.STARTED\)\s*\{\s*balanceRefresher\.run\(\)""")
     private val floatingType = Regex("""\b(Double|Float)\b""")
     private val initializer = Regex("""\b(?:val|var)\b[^=]*=(.*)""", RegexOption.DOT_MATCHES_ALL)
     private val floatingLiteral = """\d[\d_]*\.\d[\d_]*([eE][-+]?\d+)?[fF]?|\d[\d_]*[eE][-+]?\d+[fF]?|\d[\d_]*[fF]"""
@@ -160,6 +163,32 @@ class ProjectRulesKonsistTest {
                 file.imports.none { it.name == "kotlinx.coroutines.flow.catch" } &&
                     file.codeLines().none { flowCatch.containsMatchIn(it) }
             }
+    }
+
+    // The entry sheet also runs from the Quick Settings tile, where nothing moves CurrentDay; a preview has no screen.
+    @Test
+    fun `ui takes today from CurrentDay`() {
+        filesIn(UI)
+            .filterNot { it.packageName().inPackage("$UI.cashentry") }
+            .assertTrue(strict = false, testName = "ui takes today from CurrentDay") { file ->
+                val previews =
+                    file
+                        .functions(includeNested = true)
+                        .filter { function -> function.annotations.any { it.name.contains("Preview") } }
+                !clockRead.containsMatchIn(previews.fold(file.text) { code, preview -> code.replace(preview.text, "") })
+            }
+    }
+
+    // The one caller that moves today and the balances while the app is open: without it every other test stays green.
+    @Test
+    fun `MainActivity runs the balance refresher while started`() {
+        val activity = productionFiles.single { it.name == "MainActivity" }
+        val code =
+            activity.text
+                .lineSequence()
+                .filterNot { it.trimStart().startsWith("//") }
+                .joinToString("\n")
+        Assert.assertTrue(refresherLoop.containsMatchIn(code))
     }
 
     private fun uiFiles(vararg exemptPaths: String) =

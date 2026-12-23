@@ -7,7 +7,12 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
+import io.github.toanhp123.finote.domain.account.repository.BalanceCutoffRepository
+import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.account.usecase.FakeBalanceCutoffRepository
+import io.github.toanhp123.finote.domain.account.usecase.RefreshBalancesUseCase
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
+import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.model.NotificationLog
 import io.github.toanhp123.finote.domain.notification.model.NotificationStatus
 import io.github.toanhp123.finote.domain.notification.repository.NotificationCaptureRepository
@@ -41,7 +46,9 @@ class SettleWorkerTest {
         repo: NotificationSettlementRepository,
         capture: NotificationCaptureRepository = FakeNotificationCaptureRepository(),
         upgrades: RuleUpgradeRepository = FakeRuleUpgradeRepository(),
+        cutoffs: BalanceCutoffRepository = FakeBalanceCutoffRepository(),
     ): ListenableWorker.Result {
+        val refresh = RefreshBalancesUseCase(FakeAccountRepository(), cutoffs, clock)
         val useCase = SettlePendingLogsUseCase(repo, FakeTransactionRunner(), clock)
         val reparse = ReparseFailedLogsUseCase(capture, UnconfinedTestDispatcher(), FakeSettleScheduler())
         val reparseAfterUpgrade = ReparseAfterRuleUpgradeUseCase(upgrades, reparse)
@@ -51,7 +58,7 @@ class SettleWorkerTest {
                     appContext: Context,
                     workerClassName: String,
                     workerParameters: WorkerParameters,
-                ): ListenableWorker = SettleWorker(appContext, workerParameters, reparseAfterUpgrade, useCase)
+                ): ListenableWorker = SettleWorker(appContext, workerParameters, refresh, reparseAfterUpgrade, useCase)
             }
         return TestListenableWorkerBuilder<SettleWorker>(ApplicationProvider.getApplicationContext())
             .setWorkerFactory(factory)
@@ -99,6 +106,48 @@ class SettleWorkerTest {
                 calls += "settle"
                 return emptyList()
             }
+        }
+
+    private fun cutoffsThat(read: () -> Unit) =
+        object : BalanceCutoffRepository by FakeBalanceCutoffRepository() {
+            override suspend fun getCutoff(): Long? {
+                read()
+                return null
+            }
+        }
+
+    @Test
+    fun `refreshes balances before it settles`() =
+        runTest {
+            val calls = mutableListOf<String>()
+
+            run(recordingSettlement(calls), cutoffs = cutoffsThat { calls += "refresh" })
+
+            assertEquals(listOf("refresh", "settle"), calls)
+        }
+
+    @Test
+    fun `a refresh failure still settles`() =
+        runTest {
+            val calls = mutableListOf<String>()
+            val failing = cutoffsThat { throw StorageException(IllegalStateException("disk")) }
+
+            val result = run(recordingSettlement(calls), cutoffs = failing)
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(listOf("settle"), calls)
+        }
+
+    @Test
+    fun `a cancelled refresh is rethrown and does not settle`() =
+        runTest {
+            val calls = mutableListOf<String>()
+            val cancelled = cutoffsThat { throw CancellationException("stopped") }
+
+            val failure = runCatching { run(recordingSettlement(calls), cutoffs = cancelled) }.exceptionOrNull()
+
+            assertTrue("$failure", failure is CancellationException)
+            assertEquals(emptyList<String>(), calls)
         }
 
     @Test

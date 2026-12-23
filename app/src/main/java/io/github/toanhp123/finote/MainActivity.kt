@@ -8,6 +8,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.toanhp123.finote.automation.FinoteNotificationListener
 import io.github.toanhp123.finote.domain.common.ToolsEnabled
@@ -19,6 +22,8 @@ import io.github.toanhp123.finote.ui.common.notification.EXTRA_OPEN_TAB
 import io.github.toanhp123.finote.ui.common.notification.OPEN_TAB_BUDGET
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.navigation.FinoteNavHost
+import io.github.toanhp123.finote.work.BalanceRefresher
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 // AppCompatActivity: per-app language below API 33 and FragmentActivity for BiometricPrompt.
@@ -29,6 +34,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var settleScheduler: SettleScheduler
+
+    @Inject
+    lateinit var balanceRefresher: BalanceRefresher
 
     @Inject
     @field:ToolsEnabled
@@ -44,6 +52,8 @@ class MainActivity : AppCompatActivity() {
         // A recreated activity must not jump to the tab again.
         if (savedInstanceState == null) consumeOpenTab(intent)
         settleScheduler.settleNow()
+        // STARTED, not once: an app kept in Recents must catch up, and the day can change while it is on screen.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { balanceRefresher.run() } }
         if (isNotificationListenerEnabled(this)) FinoteNotificationListener.rebindIfDisconnected(this)
         setContent {
             FinoteTheme {

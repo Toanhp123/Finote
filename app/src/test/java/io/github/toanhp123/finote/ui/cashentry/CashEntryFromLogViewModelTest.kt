@@ -10,6 +10,7 @@ import io.github.toanhp123.finote.domain.category.model.KeywordRule
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.FakeKeywordRuleRepository
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.normalizeKeyword
 import io.github.toanhp123.finote.domain.notification.model.AdjustmentToken
 import io.github.toanhp123.finote.domain.notification.model.BookInboxResult
@@ -36,7 +37,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -105,7 +105,7 @@ class CashEntryFromLogViewModelTest {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
-    private val clock = Clock.fixed(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val clock = MutableClock(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     private val accounts = FakeAccountRepository()
     private val transactions = FakeTransactionRepository(activeAccounts = setOf(CASH_ID, BANK_ID))
     private val inbox = InboxFake()
@@ -168,6 +168,36 @@ class CashEntryFromLogViewModelTest {
             assertEquals(LocalDate.of(2026, 11, 3), s.date)
             assertEquals(SourceText("Card spend", "A made-up text"), s.sourceText)
             assertFalse(s.isDateMissing)
+        }
+
+    @Test
+    fun `a booking saved past midnight keeps the day of the log`() =
+        runTest(mainRule.dispatcher) {
+            clock.now = Instant.parse("2026-11-03T16:59:00Z") // 23:59 on the day of the log
+            val viewModel = open()
+            inbox.bookAnswers += BookInboxResult.Booked
+
+            clock.now = Instant.parse("2026-11-03T17:01:00Z") // 00:01 the next day
+            viewModel.save()
+
+            assertEquals(
+                Instant.parse(POST_TIME).toEpochMilli(),
+                inbox.bookCalls
+                    .single()
+                    .first.timestamp,
+            )
+        }
+
+    @Test
+    fun `the date page opened past midnight keeps the date of the log`() =
+        runTest(mainRule.dispatcher) {
+            clock.now = Instant.parse("2026-11-03T16:59:00Z")
+            val viewModel = open()
+
+            clock.now = Instant.parse("2026-11-03T17:01:00Z")
+            viewModel.send(CashEntryIntent.PageOpened(CashEntryPage.DATE))
+
+            assertEquals(LocalDate.of(2026, 11, 3), viewModel.current.date)
         }
 
     @Test

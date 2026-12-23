@@ -6,6 +6,8 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountMergeRepository
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.common.CurrentDay
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
@@ -18,7 +20,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -29,7 +30,8 @@ class AccountEditCardViewModelTest {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
-    private val clock = Clock.fixed(Instant.ofEpochMilli(5_000L), ZoneOffset.UTC)
+    private val clock = MutableClock(Instant.ofEpochMilli(5_000L), ZoneOffset.UTC)
+    private val currentDay = CurrentDay(clock)
     private val repo = FakeAccountRepository()
 
     private val typedDebt = balanceFromInput(500_000L, AccountType.CREDIT_CARD)
@@ -52,6 +54,7 @@ class AccountEditCardViewModelTest {
             FakeTransactionRepository(),
             FakeParserRuleRepository(),
             clock,
+            currentDay,
         )
     }
 
@@ -177,6 +180,23 @@ class AccountEditCardViewModelTest {
             assertEquals(
                 LocalDate.of(1970, 1, 20) to LocalDate.of(1970, 1, 5),
                 summary.nextStatement to summary.nextDue,
+            )
+        }
+
+    @Test
+    fun `a new day shows without Resumed`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel("c", card().copy(statementDay = 20, dueDay = 5))
+            runCurrent()
+
+            clock.now = Instant.parse("1970-01-06T00:00:00Z")
+            currentDay.refresh()
+            runCurrent()
+
+            assertEquals(
+                LocalDate.of(1970, 2, 5),
+                vm.state.value.cardSummary
+                    ?.nextDue,
             )
         }
 

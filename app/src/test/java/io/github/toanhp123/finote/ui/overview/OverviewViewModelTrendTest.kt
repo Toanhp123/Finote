@@ -142,7 +142,7 @@ class OverviewViewModelTrendTest : OverviewViewModelTestBase() {
             )
 
             clock.now = Instant.parse("2026-11-16T05:00:00Z")
-            vm.onIntent(OverviewIntent.Resumed)
+            currentDay.refresh()
             advanceUntilIdle()
 
             assertEquals(
@@ -306,5 +306,56 @@ class OverviewViewModelTrendTest : OverviewViewModelTestBase() {
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `a new day computes the trend again`() =
+        runTest(mainRule.dispatcher) {
+            var reads = 0
+            trendSource =
+                object : TransactionRepository by transactions {
+                    override fun observeTransactionsBetween(
+                        startInclusive: Long,
+                        endExclusive: Long,
+                    ): Flow<List<Transaction>> =
+                        transactions.observeTransactionsBetween(startInclusive, endExclusive).onStart { reads++ }
+                }
+            open()
+            assertEquals(1, reads)
+
+            clock.now = Instant.parse("2026-11-16T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(2, reads)
+        }
+
+    @Test
+    fun `a new day whose trend read fails keeps the trend on screen`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(expense("n", 2_000, "2026-11-03T05:00:00Z"))
+            var isFailing = false
+            trendSource =
+                object : TransactionRepository by transactions {
+                    override fun observeTransactionsBetween(
+                        startInclusive: Long,
+                        endExclusive: Long,
+                    ): Flow<List<Transaction>> =
+                        transactions
+                            .observeTransactionsBetween(startInclusive, endExclusive)
+                            .onStart { if (isFailing) throw disk }
+                }
+            val vm = open()
+
+            isFailing = true
+            clock.now = Instant.parse("2026-11-16T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(november),
+                vm.state.value.trend
+                    .map { it.month },
+            )
         }
 }

@@ -11,6 +11,8 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
+import io.github.toanhp123.finote.domain.common.CurrentDay
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.search.model.SearchCriteria
 import io.github.toanhp123.finote.domain.search.model.SearchTime
@@ -39,8 +41,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,7 +50,8 @@ class SearchViewModelTest {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
-    private val clock = Clock.fixed(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val clock = MutableClock(Instant.parse("2026-11-15T05:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val currentDay = CurrentDay(clock)
     private val at = Instant.parse("2026-11-03T05:00:00Z").toEpochMilli()
     private val search = FakeSearchRepository()
     private val accounts = FakeAccountRepository()
@@ -71,7 +74,7 @@ class SearchViewModelTest {
                 observeTags = ObserveTagsUseCase(tags),
                 observeCategories = ObserveCategoriesUseCase(categories),
                 observeAccounts = ObserveAccountsUseCase(accounts),
-                clock = clock,
+                currentDay = currentDay,
                 isDebuggable = true,
             )
         advanceUntilIdle()
@@ -275,5 +278,26 @@ class SearchViewModelTest {
                     .contains("pho"),
             )
             assertEquals("SearchState", vm.state.value.toString())
+        }
+
+    @Test
+    fun `a new day shows without Resumed`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+            vm.onIntent(SearchIntent.TimePicked(SearchTime.THIS_MONTH))
+            advanceUntilIdle()
+
+            clock.now = Instant.parse("2026-12-01T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(LocalDate.of(2026, 12, 1), vm.state.value.today)
+            val december =
+                LocalDate
+                    .of(2026, 12, 1)
+                    .atStartOfDay(clock.zone)
+                    .toInstant()
+                    .toEpochMilli()
+            assertEquals(december, search.criteria.last().startInclusive)
         }
 }

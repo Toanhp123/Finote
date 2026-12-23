@@ -7,7 +7,7 @@ Binding for every human and agent in this repo. Machines enforce most rules. A r
 One Gradle module, `:app`. Layers are packages. Inside a layer, packages split by feature. Root package: `io.github.toanhp123.finote`.
 
 ```text
-domain/common/       StorageException, DefaultDispatcher, IsDebuggable, SystemZoneClock; Outcome, TransactionRunner (R2)
+domain/common/       StorageException, DefaultDispatcher, IsDebuggable, SystemZoneClock, CurrentDay; Outcome, TransactionRunner (R2)
 domain/<feature>/
   model/             data classes and enums only, no Throwable subclasses
   error/             sealed <Feature>Error interfaces, and enums for a reason or a port error (MergeRejection, RuleFeedError)
@@ -84,13 +84,15 @@ Konsist rules (`ProjectRulesKonsistTest`, `LayoutKonsistTest`):
 
 - `ui does not catch broad exceptions`: no `catch (` with `IllegalArgumentException`, `IllegalStateException`, `ArithmeticException`, `RuntimeException`, `Exception`, or `Throwable` in `ui`. Exempt by path: `ui/common/BaseViewModel.kt` (defines the helpers) and `ui/cashentry/logic/AmountExpression.kt` (catches `ArithmeticException` for its own math).
 - `ui flows catch only through catchStorage`: no `.catch {` and no import of `kotlinx.coroutines.flow.catch` in `ui`, except `ui/common/BaseViewModel.kt`.
+- `ui takes today from CurrentDay`: no `LocalDate.now` or `YearMonth.now` in `ui`, except `ui/cashentry` (it also runs from the Quick Settings tile, where nothing moves `CurrentDay`) and `@Preview` functions. A screen that shows today or the current month observes `CurrentDay.date`.
 - `error folders hold sealed errors`: every top-level declaration in `domain/<f>/error` is a sealed interface, a sealed class, or an enum class. Any other type there must extend a sealed type declared in the same file.
 
 Callers outside `ui`:
 
 | Caller | `Outcome.Err` | `StorageException` | Other exception |
 |---|---|---|---|
-| `SettleWorker` | per-log status, decided by the settlement use case | `Result.retry()` (today's behavior); a reparse failure after a rule upgrade is ignored and the next run tries again | `Result.retry()` (today's behavior); a reparse failure after a rule upgrade is ignored and the next run tries again |
+| `SettleWorker` | per-log status, decided by the settlement use case | `Result.retry()` (today's behavior); a failure of the balance refresh or of the reparse after a rule upgrade is ignored and the next run tries again | `Result.retry()` (today's behavior); a failure of the balance refresh or of the reparse after a rule upgrade is ignored and the next run tries again |
+| `BalanceRefresher` | none | the next round (one minute) tries again | not caught |
 | `RuleUpdateWorker` | the use case returns `RuleUpdateResult`, mapped as today | recorded as `RuleUpdateResult.Error` by the use case | same |
 | `FinoteNotificationListener` | the capture use case records a log status | dropped; the next `onListenerConnected` rescan retries (today's behavior) | same |
 

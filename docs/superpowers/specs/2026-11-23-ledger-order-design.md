@@ -109,7 +109,7 @@ When the user reconciles and the difference is 0, nothing is booked, so the bann
 - A row delayed past the 30 min checkpoint margin can show a needless banner. The user's reconcile is still correct.
 - A provisional start is recomputed only when a notification is inserted. Deleting or editing a row on a young account leaves the start as it was until the next notification; the cost is at most a needless banner.
 - Fallback windows (with balance-less rows or an `ADJUSTMENT`) keep today's order sensitivity. Example: B arrives first, the user reconciles −100, then the late A makes `L == P(A)`, and the banner stays silent until the next notification.
-- Future-dated rows (T2, D11) are in `currentBalance`, so the reconcile sheet compares against them too. This is unchanged and is settled at step 24.
+- Future-dated rows (T2, D11) are in `currentBalance`, so the reconcile sheet compares against them too. This is unchanged and is settled at step 24. Superseded 2026-12-22: they do not count until their day, see `2026-12-22-future-balance-design.md`.
 - **A push in flight during a reconcile** (step 11 gap). The user reconciles at R, reading a bank balance that already includes A. A's log has `postTime < R` but settles after R. No balance row lies in `(postTime, R]`, so `isCoveredByAdjustment` is false and A is booked. A is now counted twice, and the account reads as settled (the `ADJUSTMENT` is after `b = A`) until the next balance row brings the banner back. Healing takes one notification. The risk exists today too.
 
 ## Cases

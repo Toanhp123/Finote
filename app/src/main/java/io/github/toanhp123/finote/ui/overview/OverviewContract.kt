@@ -12,9 +12,9 @@ import java.time.YearMonth
 
 /**
  * [month] is the month shown; [report] belongs to it (null while loading or after an error). [currentMonth] is the
- * ViewModel clock's month: the screen never reads a clock, and the next-month button stops there.
+ * month of CurrentDay: the screen never reads a clock, and the next-month button stops there.
  * [hasTransactions] is false only when the user has no live row at all, and null until the first read answers: the
- * screen must not guess a layout it may have to swap. [today] is the ViewModel clock's day. [hero] pairs a report with
+ * screen must not guess a layout it may have to swap. [today] comes from CurrentDay. [hero] pairs a report with
  * the budget of the same month; it moves to a new month only when both answered, so it can lag [month].
  * [recent] and [accounts] feed the recent rows (the screen names the accounts, it needs resources for that). [accounts]
  * is null until the list answers and after a failed read: the recent block is then not drawn, as for any failed source.
@@ -79,7 +79,7 @@ sealed interface NetWorthCardUi {
 }
 
 sealed interface OverviewIntent {
-    /** The screen came to the front; the month may have changed while it was away. */
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
     data object Resumed : OverviewIntent
 
     data object PreviousMonth : OverviewIntent

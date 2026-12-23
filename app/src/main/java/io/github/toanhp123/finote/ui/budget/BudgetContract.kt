@@ -17,7 +17,7 @@ data class BudgetRowUi(
 }
 
 /**
- * [month] is the month shown; [currentMonth] and [today] come from the ViewModel clock, so the screen never reads one.
+ * [month] is the month shown; [currentMonth] and [today] come from CurrentDay, so the screen never reads a clock.
  * [isAddEnabled] is true in the current month while the total or a shown top-level expense category has no budget.
  */
 data class BudgetState(
@@ -39,7 +39,7 @@ data class BudgetState(
 }
 
 sealed interface BudgetIntent {
-    /** The screen came to the front; the day may have changed while it was away. */
+    /** The screen came to the front; a reload failure the snackbar lost is retried. */
     data object Resumed : BudgetIntent
 
     data object PreviousMonth : BudgetIntent

@@ -108,11 +108,11 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             assertNotNull(vm.state.value.report)
         }
 
-    // The day rolls on inside the same month, so the resume subscribes the month again and storage fails.
-    private fun TestScope.failSameMonthReload(vm: OverviewViewModel) {
+    // The day rolls on inside the same month, so the new day subscribes the month again and storage fails.
+    private fun TestScope.failSameMonthReload() {
         transactions.failObserve = StorageException(SQLiteException("disk"))
         clock.now = Instant.parse("2026-11-16T05:00:00Z")
-        vm.onIntent(OverviewIntent.Resumed)
+        currentDay.refresh()
         advanceUntilIdle()
     }
 
@@ -145,7 +145,7 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
 
                 assertEquals(
                     10_000L,
@@ -205,7 +205,7 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(
                     10_000L,
                     vm.state.value.report
@@ -293,12 +293,12 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
 
                 // The snackbar timed out: no Retry. The next day re-subscribes the month and storage still fails.
                 clock.now = Instant.parse("2026-11-17T05:00:00Z")
-                vm.onIntent(OverviewIntent.Resumed)
+                currentDay.refresh()
                 advanceUntilIdle()
 
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
@@ -333,7 +333,7 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
 
                 // The list re-pairs with the same report: not a fresh load, so the Retry must still restart.
@@ -360,7 +360,7 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
 
                 // Storage still fails: the Retry runs again, and the report on screen must stay.
@@ -385,7 +385,7 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
 
                 // A page opened over the screen cancelled the snackbar; the user comes back with no Retry pressed.
@@ -411,7 +411,7 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             val vm = open()
 
             vm.effects.test {
-                failSameMonthReload(vm)
+                failSameMonthReload()
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
 
                 // Storage still fails when the user comes back.

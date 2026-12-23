@@ -75,8 +75,7 @@ class ObserveSearchResultsUseCase
             categoryIds: Set<String>,
         ): SearchCriteria {
             val expression = SearchText.matchExpression(filter.text)
-            // shortcut: date bounds are read when the criteria are built, so a screen open past midnight keeps old
-            // bounds until a filter changes; recompute on a day tick if users report it.
+            // The bounds are read when the criteria are built; the caller resubscribes on a new day.
             val today = LocalDate.now(clock)
             val month = today.withDayOfMonth(1)
             val (start, end) =

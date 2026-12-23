@@ -20,7 +20,7 @@ enum class SearchPicker { TIME, ACCOUNT, CATEGORY, TAG }
 data class SearchState(
     val filter: SearchFilter,
     val isLoading: Boolean,
-    /** The ViewModel clock's date; the screen never reads a clock. */
+    /** Today, from CurrentDay; the screen never reads a clock. */
     val today: LocalDate,
     val result: SearchResult? = null,
     val hasError: Boolean = false,

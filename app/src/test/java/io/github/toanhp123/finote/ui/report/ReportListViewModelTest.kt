@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -140,5 +141,17 @@ class ReportListViewModelTest : ReportListViewModelTestBase() {
                 assertEquals(ReportListEffect.OpenEditor("live"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `a new day shows without Resumed`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open(ReportFilter.AllSpending)
+
+            clock.now = Instant.parse("2026-12-08T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(LocalDate.of(2026, 12, 8), vm.state.value.today)
         }
 }
