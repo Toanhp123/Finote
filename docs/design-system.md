@@ -451,7 +451,7 @@ Every amount on the UI goes through `MoneyText`, which calls `formatMoney(amount
 ## Known risks
 
 - Reference PNGs were made on Windows. Layoutlib on Linux (GitHub Actions `quality-gate`) may render text a few pixels differently, and `testDebugScreenshotTestDefaultTestSuite` would fail on the first CI run. If it fails only for that reason, decide with the owner: allow a small difference threshold, or generate the references on CI. This is not yet checked on CI.
-- The AGP test suite API (`testOptions.screenshotTests`, engine `0.0.1-alpha16`, flag `android.experimental.enableScreenshotTest`) is experimental. A new AGP version can change the DSL or the task names.
+- The AGP test suite API (`testOptions.screenshotTests`, engine `0.0.1-alpha18`, flag `android.experimental.enableScreenshotTest`) is experimental. A new AGP version can change the DSL or the task names.
 
 ## Screen checklist
 

@@ -193,6 +193,8 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
     // The screenshot suite renders every preview in one JVM and runs out of the 512 MB default heap.
     maxHeapSize = "2g"
+    // A third of the CPU threads: on 12 threads, 6 forks were only 1 to 5% faster than 4, for two more JVMs of memory.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceAtLeast(1)
     providers.gradleProperty("signRuleFeed").orNull?.let { systemProperty("finote.signRuleFeed", it) }
 }
 

@@ -27,7 +27,7 @@ konsist = "0.18.1"
 composeUnstyled = "2.10.2"
 reorderable = "3.1.0"
 vico = "3.3.1"
-screenshot = "0.0.1-alpha16"
+screenshot = "0.0.1-alpha18"
 robolectric = "4.17"
 room3 = "3.0.3"
 # Same version Room 3.0.3 pulls in (checked in its POM); declared so the driver import is explicit.
