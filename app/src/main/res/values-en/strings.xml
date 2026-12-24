@@ -74,6 +74,7 @@
     <string name="cash_entry_fee_value">Fee %1$s</string>
     <string name="cash_entry_no_destination">A transfer needs at least two accounts</string>
     <string name="cash_entry_date">Date</string>
+    <string name="transaction_detail_time">Time</string>
     <string name="cash_entry_note">Note</string>
     <string name="cash_entry_today">Today</string>
     <string name="cash_entry_error_divide_by_zero">Cannot divide by zero</string>
@@ -148,7 +149,7 @@
     <string name="transactions_uncategorized">Uncategorized</string>
     <string name="transactions_deleted_account">Deleted account</string>
     <string name="transactions_auto_paired">Auto-paired</string>
-    <string name="transactions_not_in_reports">Not in reports</string>
+    <string name="transactions_not_in_reports">Not counted in reports</string>
     <string name="transaction_row_fee">Fee</string>
     <string name="transactions_empty">No transactions yet</string>
     <string name="transactions_empty_account">No transactions in this account</string>
@@ -708,8 +709,6 @@
     <string name="trash_close">Exit selection</string>
     <string name="trash_kind_tag">Tag</string>
     <string name="trash_deleted_on">Deleted on</string>
-    <string name="trash_paid_to">Paid to</string>
-    <string name="trash_paid_from">Received from</string>
     <string name="trash_brings_account">The deleted account of this transaction will be restored too.</string>
     <plurals name="trash_warn_corrected">
         <item quantity="one">The balance was adjusted after %d transaction was deleted. Restoring will change the balance.</item>

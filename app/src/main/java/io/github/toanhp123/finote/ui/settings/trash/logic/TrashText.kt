@@ -6,7 +6,7 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.trash.model.Restored
 import io.github.toanhp123.finote.domain.trash.model.TrashItem
 import io.github.toanhp123.finote.ui.common.format.displayName
-import io.github.toanhp123.finote.ui.transactiondetail.logic.transactionTitle
+import io.github.toanhp123.finote.ui.transactions.logic.transactionTitle
 
 /** The name an item goes by, on its row and on its sheet. */
 fun Resources.trashTitle(
@@ -15,7 +15,7 @@ fun Resources.trashTitle(
 ): String =
     when (item) {
         is TrashItem.DeletedTransaction -> {
-            transactionTitle(item.transaction, categoriesById)
+            transactionTitle(item.transaction, item.transaction.categoryId?.let(categoriesById::get))
         }
 
         is TrashItem.DeletedAccount -> {

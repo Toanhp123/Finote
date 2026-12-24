@@ -70,7 +70,10 @@ class GetOpenedTransactionUseCaseTest {
         runTest {
             put(spend.copy(id = "original", deletedAt = 1, pairedIntoId = "spend"))
 
-            assertEquals(true, useCase("spend")?.actions?.contains(TransactionAction.UNPAIR))
+            val opened = useCase("spend")
+
+            assertEquals(true, opened?.actions?.contains(TransactionAction.UNPAIR))
+            assertEquals(true, opened?.isPaired)
         }
 
     @Test

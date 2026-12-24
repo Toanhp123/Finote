@@ -16,32 +16,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
-import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.search.model.SearchResult
-import io.github.toanhp123.finote.domain.transaction.model.Transaction
-import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
-import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeaderSpacer
-import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
-import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
-import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.search.component.AccountPickerSheet
 import io.github.toanhp123.finote.ui.search.component.CategoryPickerSheet
@@ -49,10 +41,8 @@ import io.github.toanhp123.finote.ui.search.component.SearchFilterChips
 import io.github.toanhp123.finote.ui.search.component.SearchTotalLine
 import io.github.toanhp123.finote.ui.search.component.TagPickerSheet
 import io.github.toanhp123.finote.ui.search.component.TimePickerSheet
-import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
-import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
-import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
-import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
+import io.github.toanhp123.finote.ui.transactions.component.TransactionListRow
+import io.github.toanhp123.finote.ui.transactions.logic.feeSeenFrom
 import kotlinx.coroutines.launch
 
 @Composable
@@ -194,9 +184,8 @@ private fun ResultList(
     val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
     LazyColumn(state = listState, contentPadding = contentPadding) {
         transactionDays(result.days, state.today, showNet = false) { transaction ->
-            SearchRow(
+            TransactionListRow(
                 transaction = transaction,
-                state = state,
                 accountNames = accountNames,
                 category = transaction.categoryId?.let(categoriesById::get),
                 onClick = { onIntent(SearchIntent.RowClicked(transaction.id)) },
@@ -208,49 +197,10 @@ private fun ResultList(
                     remember(rowActions, transaction, state.openableAccountIds) {
                         rowActions.swipeOf(transaction, state.openableAccountIds)
                     },
+                fee = transaction.feeSeenFrom(state.filter.accountId),
             )
         }
     }
-}
-
-@Composable
-private fun SearchRow(
-    transaction: Transaction,
-    state: SearchState,
-    accountNames: Map<String, String>,
-    category: Category?,
-    onClick: () -> Unit,
-    onLongClick: ((MenuSource) -> Unit)?,
-    onSwipe: ((RowSwipe) -> Unit)?,
-) {
-    val title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle())
-    val accountId = state.filter.accountId
-    TransactionRow(
-        title = title,
-        subtitle =
-            rowSubtitle(
-                transaction,
-                accountNames::get,
-                stringResource(R.string.transactions_deleted_account),
-                pendingLabel = stringResource(R.string.reimbursement_pending),
-                settledLabel = stringResource(R.string.reimbursement_settled),
-                refundLabel =
-                    stringResource(
-                        R.string.refund_label,
-                    ).takeIf { transaction.type == TransactionType.REFUND },
-                excludedLabel = stringResource(R.string.transactions_not_in_reports),
-            ),
-        amount = transaction.amount,
-        kind = moneyKindOf(transaction),
-        iconRes = category?.let { iconRes(it.icon) } ?: transaction.type.fallbackIcon(),
-        colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
-        // Like the list: a transfer seen from its destination account carries no fee.
-        fee = if (accountId == null || accountId == transaction.accountId) transaction.feeAmount else 0,
-        isMuted = transaction.isExcludedFromAnalytics,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        onSwipe = onSwipe,
-    )
 }
 
 /** The four sheets. Only the one named by [SearchState.picker] is visible. */

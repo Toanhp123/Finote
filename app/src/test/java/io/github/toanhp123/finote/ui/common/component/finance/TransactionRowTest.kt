@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
@@ -61,6 +62,57 @@ class TransactionRowTest {
         val spoken = nodes.single().config[SemanticsProperties.Text].joinToString(" ") { it.text }
         assertTrue("fee node reads \"$spoken\", it must hold the fee amount", spoken.contains("1,000"))
     }
+
+    @Test
+    fun `every row is as high as the others, with its amount level with the title`() {
+        rule.setContent {
+            FinoteTheme {
+                Column {
+                    Row("plain", title = "Food")
+                    Row("fee", title = "Food", fee = 1_000)
+                    Row("note", title = "Food", note = "Pending")
+                    Row("long", title = "A very long note about a lunch with the whole project team")
+                }
+            }
+        }
+
+        val rows = listOf("plain", "fee", "note", "long").map { rule.onNodeWithTag(it).fetchSemanticsNode() }
+        assertEquals(1, rows.map { it.size.height }.distinct().size)
+        val amounts = rule.onAllNodesWithText("45,000", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+        val offsets = amounts.zip(rows) { amount, row -> amount.positionInRoot.y - row.positionInRoot.y }
+        assertEquals(4, offsets.size)
+        assertEquals(1, offsets.distinct().size)
+    }
+
+    @Test
+    fun `a screen reader hears why a row is muted`() {
+        rule.setContent { FinoteTheme { Row("row", title = "Food", stateLabel = "Not counted") } }
+
+        val config = rule.onNodeWithTag("row").fetchSemanticsNode().config
+        assertEquals("Not counted", config[SemanticsProperties.StateDescription])
+    }
+
+    @Composable
+    private fun Row(
+        tag: String,
+        title: String,
+        fee: Long = 0,
+        note: String? = null,
+        stateLabel: String? = null,
+    ) = TransactionRow(
+        title = title,
+        subtitle = "Cash",
+        amount = 45_000,
+        kind = MoneyKind.Expense,
+        iconRes = R.drawable.ic_restaurant,
+        colorArgb = 0,
+        modifier = Modifier.testTag(tag),
+        fee = fee,
+        note = note,
+        isMuted = stateLabel != null,
+        stateLabel = stateLabel,
+        onClick = {},
+    )
 
     @Test
     fun `row draws no card of its own`() {

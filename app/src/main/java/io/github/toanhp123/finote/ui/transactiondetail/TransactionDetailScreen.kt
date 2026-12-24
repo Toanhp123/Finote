@@ -30,7 +30,8 @@ import io.github.toanhp123.finote.ui.common.component.overlay.rememberMenuSource
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.transactiondetail.component.TransactionExtras
 import io.github.toanhp123.finote.ui.transactiondetail.component.TransactionLines
-import io.github.toanhp123.finote.ui.transactiondetail.logic.transactionTitle
+import io.github.toanhp123.finote.ui.transactions.component.TransactionIcon
+import io.github.toanhp123.finote.ui.transactions.logic.transactionTitle
 
 @Composable
 fun TransactionDetailRoute(
@@ -49,7 +50,10 @@ fun TransactionDetailRoute(
     TransactionDetailScreen(state, viewModel::onIntent, onDismissComplete = onClose, onOpenMenu = onOpenMenu)
 }
 
-/** The read-only sheet of one row: what it holds, ⋮ for its actions and the one button that edits it. */
+/**
+ * The read-only sheet of one row: its name and amount, then what the row leaves out, ⋮ for its actions and the one
+ * button that edits it.
+ */
 @Composable
 fun TransactionDetailScreen(
     state: TransactionDetailState,
@@ -60,13 +64,19 @@ fun TransactionDetailScreen(
 ) {
     val resources = LocalResources.current
     val opened = state.opened
-    val title = opened?.let { resources.transactionTitle(it.transaction, state.categoriesById) }
+    val category =
+        opened
+            ?.transaction
+            ?.categoryId
+            ?.let(state.categoriesById::get)
+    val title = opened?.let { resources.transactionTitle(it.transaction, category) }
     val actions = opened?.actions.orEmpty()
     FinoteBottomSheet(
         isVisible = state.isVisible,
         onDismiss = { onIntent(TransactionDetailIntent.Dismissed) },
         modifier = modifier,
         title = title,
+        titleLeading = opened?.let { { TransactionIcon(it.transaction, category) } },
         titleTrailing =
             if (opened != null && title != null && actions.isNotEmpty()) {
                 { MenuButton(title, onOpenMenu = { onOpenMenu(opened.transaction.id, it) }) }
@@ -117,13 +127,6 @@ private fun Details(
 ) {
     val resources = LocalResources.current
     Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-        if (opened.actions.isEmpty()) {
-            Text(
-                text = stringResource(R.string.transaction_detail_read_only),
-                color = FinoteTheme.scheme.onSurfaceVariant,
-                style = FinoteTheme.typography.body,
-            )
-        }
         TransactionLines(
             transaction = opened.transaction,
             tags = state.tags,
@@ -131,11 +134,20 @@ private fun Details(
             categoriesById = state.categoriesById,
             extras =
                 TransactionExtras(
+                    isPaired = opened.isPaired,
                     refundedTotal = opened.refundedTotal,
                     originalTitle = originalTitle(resources, state, opened),
                     source = state.source,
                 ),
         )
+        // In the place of Edit.
+        if (opened.actions.isEmpty()) {
+            Text(
+                text = stringResource(R.string.transaction_detail_read_only),
+                color = FinoteTheme.scheme.onSurfaceVariant,
+                style = FinoteTheme.typography.body,
+            )
+        }
     }
 }
 

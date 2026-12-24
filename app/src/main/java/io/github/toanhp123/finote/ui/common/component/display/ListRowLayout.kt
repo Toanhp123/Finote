@@ -18,6 +18,7 @@ internal data class ListRowMetrics(
     val minHeight: Dp,
     val verticalPadding: Dp,
     val isTrailingTouchTarget: Boolean,
+    val isTrailingOnTitle: Boolean,
 )
 
 /** The three slots of a [FinoteListRow], found by their layout id. Text is always there. */
@@ -67,7 +68,14 @@ internal fun MeasureScope.measureListRow(
     return layout(constraints.maxWidth, constraints.constrainHeight(height)) {
         leading?.placeRelative(0, (height - leading.height) / 2)
         // The touch box overlaps the end padding, so its picture ends where other trailing content does.
-        placement.place(this, textStart, textArea, height, trailingOverlap = if (isTouch) padding else 0)
+        placement.place(
+            this,
+            textStart,
+            textArea,
+            height,
+            trailingOverlap = if (isTouch) padding else 0,
+            metrics.isTrailingOnTitle,
+        )
     }
 }
 
@@ -90,14 +98,16 @@ private class ListRowPlacement(
         textArea: Int,
         rowHeight: Int,
         trailingOverlap: Int,
+        isTrailingOnTitle: Boolean,
     ) {
         val top = (rowHeight - height) / 2
         with(scope) {
             if (stackGap == null) {
-                text.placeRelative(textStart, (rowHeight - text.height) / 2)
+                val textTop = (rowHeight - text.height) / 2
+                text.placeRelative(textStart, textTop)
                 trailing?.placeRelative(
                     textStart + textArea - trailing.width + trailingOverlap,
-                    (rowHeight - trailing.height) / 2,
+                    if (isTrailingOnTitle) textTop else (rowHeight - trailing.height) / 2,
                 )
             } else {
                 text.placeRelative(textStart, top)

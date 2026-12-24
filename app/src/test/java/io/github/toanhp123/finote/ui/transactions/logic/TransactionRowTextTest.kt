@@ -1,15 +1,22 @@
 package io.github.toanhp123.finote.ui.transactions.logic
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.A
 import io.github.toanhp123.finote.domain.account.B
 import io.github.toanhp123.finote.domain.account.adjustment
 import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
+import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -18,9 +25,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [37])
 class TransactionRowTextTest {
     private val names = mapOf(A to "Vietcombank", B to "MoMo", "cash" to "Tiền mặt")
-    private val deleted = "Tài khoản đã xóa"
-    private val pendingLabel = "Chờ trả"
-    private val settledLabel = "Đã trả"
 
     @Test
     fun `money kind follows the transaction type`() {
@@ -32,145 +36,118 @@ class TransactionRowTextTest {
         assertEquals(MoneyKind.Expense, moneyKindOf(adjustment(AdjustmentDirection.OUT, 1)))
     }
 
-    @Test
-    fun `subtitle is the account name and the note`() {
-        val expense = tx(TransactionType.EXPENSE, 1, account = "cash")
+    private val resources = ApplicationProvider.getApplicationContext<Context>().resources
+    private val food = testCategory("food")
+    private val spend = tx(TransactionType.EXPENSE, 1, account = "cash")
 
-        assertEquals("Tiền mặt", rowSubtitle(expense, names::get, deleted, pendingLabel, settledLabel))
-        assertEquals(
-            "Tiền mặt · Bún bò",
-            rowSubtitle(expense.copy(note = "Bún bò"), names::get, deleted, pendingLabel, settledLabel),
-        )
-    }
+    private fun title(
+        row: Transaction,
+        category: Category? = null,
+    ) = resources.transactionTitle(row, category)
 
-    @Test
-    fun `a blank note adds no separator`() {
-        val expense = tx(TransactionType.EXPENSE, 1, account = "cash").copy(note = "  ")
+    private fun subtitle(
+        row: Transaction,
+        category: Category? = null,
+    ) = resources.transactionSubtitle(row, category, names::get)
 
-        assertEquals("Tiền mặt", rowSubtitle(expense, names::get, deleted, pendingLabel, settledLabel))
-    }
+    private fun text(id: Int) = resources.getString(id)
 
     @Test
-    fun `transfer subtitle shows source and destination`() {
-        val transfer = tx(TransactionType.TRANSFER, 1, account = A, to = B)
-
-        assertEquals("Vietcombank → MoMo", rowSubtitle(transfer, names::get, deleted, pendingLabel, settledLabel))
-    }
-
-    @Test
-    fun `a missing account reads as deleted`() {
-        val expense = tx(TransactionType.EXPENSE, 1, account = "gone")
-        val transfer = tx(TransactionType.TRANSFER, 1, account = A, to = "gone")
-
-        assertEquals(deleted, rowSubtitle(expense, names::get, deleted, pendingLabel, settledLabel))
-        assertEquals("Vietcombank → $deleted", rowSubtitle(transfer, names::get, deleted, pendingLabel, settledLabel))
-    }
-
-    @Test
-    fun `a reimbursement status adds its label after the account and before the note`() {
-        val expense = tx(TransactionType.EXPENSE, 1, account = "cash")
-        val pending = expense.copy(reimbursementStatus = ReimbursementStatus.PENDING)
-        val settled = expense.copy(note = "Bún bò", reimbursementStatus = ReimbursementStatus.SETTLED)
-
-        assertEquals("Tiền mặt · Chờ trả", rowSubtitle(pending, names::get, deleted, pendingLabel, settledLabel))
-        assertEquals(
-            "Tiền mặt · Đã trả · Bún bò",
-            rowSubtitle(settled, names::get, deleted, pendingLabel, settledLabel),
-        )
-    }
-
-    @Test
-    fun `the auto-paired label follows the accounts and comes before the note`() {
-        val transfer = tx(TransactionType.TRANSFER, 1, account = A, to = B).copy(note = "note")
-
-        assertEquals(
-            "Vietcombank → MoMo · Tự ghép · note",
-            rowSubtitle(transfer, names::get, deleted, pendingLabel, settledLabel, autoPairedLabel = "Tự ghép"),
-        )
-        assertEquals(
-            "Vietcombank → MoMo · note",
-            rowSubtitle(transfer, names::get, deleted, pendingLabel, settledLabel, autoPairedLabel = null),
-        )
-    }
-
-    @Test
-    fun `refund subtitle reads accounts then Hoàn tiền then merchant`() {
-        val refund = tx(TransactionType.REFUND, 1, account = "cash").copy(merchantName = "Grab", note = "Bún bò")
-
-        assertEquals(
-            "Tiền mặt · Hoàn tiền · Grab",
-            rowSubtitle(refund, names::get, deleted, pendingLabel, settledLabel, refundLabel = "Hoàn tiền"),
-        )
-    }
-
-    @Test
-    fun `subtitle shows merchant instead of note for expense and income`() {
+    fun `a spend, an income and a refund go by merchant, then note, then category`() {
         listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND).forEach { type ->
-            val row = tx(type, 1, account = "cash").copy(merchantName = "Grab", note = "Bún bò")
+            val row = spend.copy(type = type)
 
-            assertEquals("Tiền mặt · Grab", rowSubtitle(row, names::get, deleted, pendingLabel, settledLabel))
+            assertEquals("Grab", title(row.copy(merchantName = " Grab ", note = "Bún bò"), food))
+            assertEquals("Bún bò", title(row.copy(merchantName = "  ", note = "Bún bò"), food))
+            assertEquals(food.name, title(row.copy(note = "  "), food))
+            assertEquals(text(R.string.transactions_uncategorized), title(row))
         }
     }
 
     @Test
-    fun `subtitle keeps the note without a merchant`() {
-        val expense = tx(TransactionType.EXPENSE, 1, account = "cash").copy(note = "Bún bò")
+    fun `a row with its own name shows its category, any other its account`() {
+        assertEquals(food.name, subtitle(spend.copy(note = "Bún bò"), food))
+        assertEquals(text(R.string.transactions_uncategorized), subtitle(spend.copy(note = "Bún bò")))
+        assertEquals("Tiền mặt", subtitle(spend, food))
+        assertEquals("Tiền mặt", subtitle(spend))
+    }
 
+    @Test
+    fun `a transfer goes by its type and its accounts, whatever else it holds`() {
+        // TransferPairing copies the merchant and the category onto the transfer.
+        val transfer =
+            tx(TransactionType.TRANSFER, 1, account = A, to = B).copy(merchantName = "Grab", note = "note")
+
+        assertEquals(text(R.string.transactions_transfer), title(transfer, food))
+        assertEquals("Vietcombank → MoMo", subtitle(transfer, food))
+    }
+
+    @Test
+    fun `an adjustment goes by its type and its account`() {
+        val row = adjustment(AdjustmentDirection.IN, 1).copy(note = "note")
+
+        assertEquals(text(R.string.transactions_adjustment), title(row))
+        assertEquals("Vietcombank", subtitle(row))
+    }
+
+    @Test
+    fun `a missing account reads as deleted`() {
+        val deleted = text(R.string.transactions_deleted_account)
+
+        assertEquals(deleted, subtitle(spend.copy(accountId = "gone")))
         assertEquals(
-            "Tiền mặt · Bún bò",
-            rowSubtitle(expense.copy(merchantName = null), names::get, deleted, pendingLabel, settledLabel),
-        )
-        assertEquals(
-            "Tiền mặt · Bún bò",
-            rowSubtitle(expense.copy(merchantName = "  "), names::get, deleted, pendingLabel, settledLabel),
+            "Vietcombank → $deleted",
+            subtitle(tx(TransactionType.TRANSFER, 1, account = A, to = "gone")),
         )
     }
 
     @Test
-    fun `an auto-paired transfer keeps its note`() {
-        // TransferPairing copies the merchant onto the transfer; the row still shows the note.
-        val transfer = tx(TransactionType.TRANSFER, 1, account = A, to = B).copy(merchantName = "Grab", note = "note")
+    fun `the note says pending or refund and nothing else`() {
+        val excluded = spend.copy(isExcludedFromAnalytics = true)
 
+        assertNull(resources.transactionNote(spend))
+        assertNull(resources.transactionNote(excluded))
+        assertNull(resources.transactionNote(excluded.copy(reimbursementStatus = ReimbursementStatus.SETTLED)))
         assertEquals(
-            "Vietcombank → MoMo · note",
-            rowSubtitle(transfer, names::get, deleted, pendingLabel, settledLabel),
+            text(R.string.reimbursement_pending),
+            resources.transactionNote(excluded.copy(reimbursementStatus = ReimbursementStatus.PENDING)),
+        )
+        assertEquals(
+            text(R.string.refund_label),
+            resources.transactionNote(excluded.copy(type = TransactionType.REFUND)),
         )
     }
 
     @Test
-    fun `excluded row says not in reports right after the account`() {
-        val expense =
-            tx(
-                TransactionType.EXPENSE,
-                1,
-                account = "cash",
-            ).copy(note = "Bún bò", isExcludedFromAnalytics = true)
+    fun `the destination account sees no transfer fee`() {
+        val transfer = tx(TransactionType.TRANSFER, 1, account = A, to = B).copy(feeAmount = 1_000)
 
+        assertEquals(1_000, transfer.feeSeenFrom(null))
+        assertEquals(1_000, transfer.feeSeenFrom(A))
+        assertEquals(0, transfer.feeSeenFrom(B))
+    }
+
+    @Test
+    fun `the note marks an auto-paired transfer`() {
+        val transfer = tx(TransactionType.TRANSFER, 1, account = A, to = B)
+
+        assertNull(resources.transactionNote(transfer))
         assertEquals(
-            "Tiền mặt · Ngoài báo cáo · Bún bò",
-            rowSubtitle(expense, names::get, deleted, pendingLabel, settledLabel, excludedLabel = "Ngoài báo cáo"),
+            text(R.string.transactions_auto_paired),
+            resources.transactionNote(transfer, isAutoPaired = true),
         )
     }
 
     @Test
-    fun `normal row has no excluded label`() {
-        val expense = tx(TransactionType.EXPENSE, 1, account = "cash").copy(note = "Bún bò")
+    fun `the state says why a row is muted unless its note does`() {
+        val excluded = spend.copy(isExcludedFromAnalytics = true)
 
+        assertNull(resources.transactionState(spend))
+        assertEquals(text(R.string.transactions_not_in_reports), resources.transactionState(excluded))
+        assertNull(resources.transactionState(excluded.copy(reimbursementStatus = ReimbursementStatus.PENDING)))
         assertEquals(
-            "Tiền mặt · Bún bò",
-            rowSubtitle(expense, names::get, deleted, pendingLabel, settledLabel, excludedLabel = null),
-        )
-    }
-
-    @Test
-    fun `reimbursement row shows its status, not the excluded label`() {
-        val pending =
-            tx(TransactionType.EXPENSE, 1, account = "cash")
-                .copy(isExcludedFromAnalytics = true, reimbursementStatus = ReimbursementStatus.PENDING)
-
-        assertEquals(
-            "Tiền mặt · Chờ trả",
-            rowSubtitle(pending, names::get, deleted, pendingLabel, settledLabel, excludedLabel = "Ngoài báo cáo"),
+            text(R.string.reimbursement_settled),
+            resources.transactionState(excluded.copy(reimbursementStatus = ReimbursementStatus.SETTLED)),
         )
     }
 }

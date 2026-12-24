@@ -328,7 +328,9 @@ private fun TransactionRowFeeAndMutedPreview() {
             )
             TransactionRow(
                 title = "Food",
-                subtitle = "Cash · Not in reports",
+                subtitle = "Cash",
+                note = "Pending",
+                isNoteTag = true,
                 amount = 45_000,
                 kind = MoneyKind.Expense,
                 iconRes = R.drawable.ic_restaurant,

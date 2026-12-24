@@ -21,15 +21,16 @@ class GetOpenedTransactionUseCase
                 if (row.type == TransactionType.EXPENSE) repository.getLinkedRefunds(id) else emptyList()
             val original =
                 row.refundForTransactionId?.let { RefundRules.originalOf(row, repository.getTransaction(it)) }
+            val isPaired = pairs.getPairedOriginals(id).isNotEmpty()
             val actions =
                 TransactionActionRules.actionsOf(
                     transaction = row,
                     usableAccountIds = repository.getUsableAccountIds(setOfNotNull(row.accountId, row.toAccountId)),
                     linkedRefunds = refunds,
                     original = original,
-                    hasPairedOriginals = pairs.getPairedOriginals(id).isNotEmpty(),
+                    hasPairedOriginals = isPaired,
                 )
             val refundedTotal = row.amount - RefundRules.roomLeft(row, refunds, null)
-            return OpenedTransaction(row, actions, refundedTotal, original)
+            return OpenedTransaction(row, actions, refundedTotal, original, isPaired)
         }
     }

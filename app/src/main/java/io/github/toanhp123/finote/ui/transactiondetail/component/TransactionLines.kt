@@ -1,10 +1,15 @@
 package io.github.toanhp123.finote.ui.transactiondetail.component
 
-import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -15,22 +20,30 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
+import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.SourceText
 import io.github.toanhp123.finote.ui.cashentry.component.SourceNotificationBlock
 import io.github.toanhp123.finote.ui.common.component.display.DetailLine
+import io.github.toanhp123.finote.ui.common.component.display.FinoteStatusTag
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMediumDate
+import io.github.toanhp123.finote.ui.common.format.formatShortDateTime
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.transactiondetail.logic.accountName
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
+import io.github.toanhp123.finote.ui.transactions.logic.ownName
+import io.github.toanhp123.finote.ui.transactions.logic.transactionTitle
 import java.time.ZoneId
 
-/** What a transaction holds, one line per value it has. The trash passes no [extras]. */
+/**
+ * What a transaction holds: the amount, its states, then one line per fact. The title of the sheet names the
+ * transaction (`transactionTitle`), so what it says is not a line again. The trash passes no [extras].
+ */
 @Composable
 fun TransactionLines(
     transaction: Transaction,
@@ -40,116 +53,124 @@ fun TransactionLines(
     modifier: Modifier = Modifier,
     extras: TransactionExtras? = null,
 ) {
-    val resources = LocalResources.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-        val category = transaction.categoryId?.let(categoriesById::get)
-        // A transfer or an adjustment with no category is titled by its type, so the amount does not say it again.
-        val isTitledByType = category == null && typeRes(transaction.type) == transaction.type.fallbackTitle()
-        val amountLabel = if (isTitledByType) R.string.amount_label else typeRes(transaction.type)
-        AmountLine(amountLabel, transaction.amount, moneyKindOf(transaction))
-        if (transaction.feeAmount > 0) {
-            AmountLine(R.string.cash_entry_fee, transaction.feeAmount, MoneyKind.Expense)
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
+            MoneyText(
+                amount = transaction.amount,
+                kind = moneyKindOf(transaction),
+                style = FinoteTheme.typography.amountLarge,
+                shrinkToFit = true,
+            )
+            States(transaction, extras)
         }
-        DetailLine(
-            label = stringResource(R.string.cash_entry_account),
-            value = resources.accountName(accountsById, transaction.accountId),
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(FinoteTheme.sizes.border)
+                .background(FinoteTheme.colors.hairline),
         )
-        transaction.toAccountId?.let {
-            DetailLine(stringResource(R.string.cash_entry_to_account), resources.accountName(accountsById, it))
-        }
-        val merchant = transaction.merchantName?.takeIf { it.isNotBlank() }
-        val merchantLabel = merchantRes(transaction.type)
-        if (merchant != null && merchantLabel != null) DetailLine(stringResource(merchantLabel), merchant)
-        category?.let {
-            DetailLine(stringResource(R.string.cash_entry_category), displayName(it.name, it.nameKey))
-        }
-        DetailLine(
-            label = stringResource(R.string.cash_entry_date),
-            value =
-                formatMediumDate(
-                    transaction.timestamp,
-                    ZoneId.systemDefault(),
-                    LocalConfiguration.current.locales[0],
-                ),
-        )
-        if (transaction.note.isNotBlank()) DetailLine(stringResource(R.string.cash_entry_note), transaction.note)
-        if (tags.isNotEmpty()) DetailLine(stringResource(R.string.tag_label), tags.joinToString { it.name })
-        if (extras != null) ExtraLines(transaction, extras)
+        Facts(transaction, tags, accountsById, transaction.categoryId?.let(categoriesById::get))
+        extras?.originalTitle?.let { DetailLine(stringResource(R.string.refund_for), it) }
+        extras?.source?.let { SourceNotificationBlock(it, expandedLines = Int.MAX_VALUE) }
     }
 }
 
-/** The lines only the detail sheet has. Not a data class: its text must never reach a log. */
+/** The facts only the detail sheet has. Not a data class: its text must never reach a log. */
 class TransactionExtras(
+    val isPaired: Boolean,
     val refundedTotal: Long,
     val originalTitle: String?,
     val source: SourceText?,
 )
 
+// Only the state that waits for money stands out; the others share one quiet line.
 @Composable
-private fun ExtraLines(
+private fun States(
     transaction: Transaction,
-    extras: TransactionExtras,
+    extras: TransactionExtras?,
 ) {
-    when (transaction.reimbursementStatus) {
-        // A reimbursement already says why the row is out of reports, as on its list row.
-        ReimbursementStatus.NONE -> {
-            if (transaction.isExcludedFromAnalytics) PlainLine(stringResource(R.string.transactions_not_in_reports))
+    val reimbursement = stringResource(R.string.reimbursement_title)
+    val quiet =
+        buildList {
+            if (transaction.type == TransactionType.REFUND) add(stringResource(R.string.refund_label))
+            if (transaction.reimbursementStatus == ReimbursementStatus.SETTLED) {
+                add(reimbursement + STATE_SEPARATOR + stringResource(R.string.reimbursement_settled))
+            }
+            if (transaction.isExcludedFromAnalytics) add(stringResource(R.string.transactions_not_in_reports))
+            if (extras != null && extras.refundedTotal > 0) {
+                val refunded = moneyString(extras.refundedTotal, MoneyKind.Neutral)
+                add(stringResource(R.string.refund_refunded, refunded))
+            }
+            if (extras?.isPaired == true) add(stringResource(R.string.transactions_auto_paired))
         }
-
-        ReimbursementStatus.PENDING -> {
-            ReimbursementLine(R.string.reimbursement_pending)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (transaction.reimbursementStatus == ReimbursementStatus.PENDING) {
+            FinoteStatusTag(reimbursement + STATE_SEPARATOR + stringResource(R.string.reimbursement_pending))
         }
-
-        ReimbursementStatus.SETTLED -> {
-            ReimbursementLine(R.string.reimbursement_settled)
+        if (quiet.isNotEmpty()) {
+            Text(
+                text = quiet.joinToString(STATE_SEPARATOR),
+                color = FinoteTheme.scheme.onSurfaceVariant,
+                style = FinoteTheme.typography.body,
+            )
         }
     }
-    if (extras.refundedTotal > 0) {
-        val refunded = moneyString(extras.refundedTotal, MoneyKind.Neutral)
-        PlainLine(stringResource(R.string.refund_refunded, refunded))
-    }
-    extras.originalTitle?.let { DetailLine(stringResource(R.string.refund_for), it) }
-    extras.source?.let { SourceNotificationBlock(it, expandedLines = Int.MAX_VALUE) }
 }
 
 @Composable
-private fun ReimbursementLine(
-    @StringRes statusRes: Int,
+private fun Facts(
+    transaction: Transaction,
+    tags: List<Tag>,
+    accountsById: Map<String, Account>,
+    category: Category?,
 ) {
-    DetailLine(stringResource(R.string.reimbursement_title), stringResource(statusRes))
+    val resources = LocalResources.current
+    val ownName = transaction.ownName()
+    if (transaction.feeAmount > 0) {
+        DetailLine(stringResource(R.string.cash_entry_fee)) {
+            MoneyText(amount = transaction.feeAmount, kind = MoneyKind.Expense, shrinkToFit = true)
+        }
+    }
+    val title = resources.transactionTitle(transaction, category)
+    val categoryName =
+        category?.let { displayName(it.name, it.nameKey) }
+            ?: ownName?.let { stringResource(transaction.type.fallbackTitle()) }
+    // A row without a name of its own is titled by its category.
+    if (categoryName != null && (ownName != null || categoryName != title)) {
+        DetailLine(stringResource(R.string.cash_entry_category), categoryName)
+    }
+    DetailLine(
+        label = stringResource(R.string.cash_entry_account),
+        value = resources.accountName(accountsById, transaction.accountId),
+    )
+    transaction.toAccountId?.let {
+        DetailLine(stringResource(R.string.cash_entry_to_account), resources.accountName(accountsById, it))
+    }
+    DateLine(transaction)
+    val note = transaction.note.trim()
+    if (note.isNotEmpty() && note != ownName) DetailLine(stringResource(R.string.cash_entry_note), note)
+    if (tags.isNotEmpty()) DetailLine(stringResource(R.string.tag_label), tags.joinToString { it.name })
 }
 
+// Only a row from a notification knows its time: one typed in for another day is stored as noon. An auto-paired
+// transfer has no log of its own, and a row booked from the inbox is MANUAL with a log, so both are asked.
 @Composable
-private fun PlainLine(text: String) {
-    Text(text = text, color = FinoteTheme.scheme.onSurfaceVariant, style = FinoteTheme.typography.body)
-}
-
-@Composable
-private fun AmountLine(
-    @StringRes labelRes: Int,
-    amount: Long,
-    kind: MoneyKind,
-) {
-    DetailLine(stringResource(labelRes)) {
-        MoneyText(amount = amount, kind = kind, style = FinoteTheme.typography.amountMedium, shrinkToFit = true)
+private fun DateLine(transaction: Transaction) {
+    val zone = ZoneId.systemDefault()
+    val locale = LocalConfiguration.current.locales[0]
+    val isTimed = transaction.notificationLogId != null || transaction.source == TransactionSource.NOTIFICATION_PARSER
+    if (!isTimed) {
+        DetailLine(stringResource(R.string.cash_entry_date), formatMediumDate(transaction.timestamp, zone, locale))
+    } else {
+        DetailLine(
+            stringResource(R.string.transaction_detail_time),
+            formatShortDateTime(transaction.timestamp, zone, locale),
+        )
     }
 }
 
-@StringRes
-private fun typeRes(type: TransactionType): Int =
-    when (type) {
-        TransactionType.EXPENSE -> R.string.cash_entry_expense
-        TransactionType.INCOME -> R.string.cash_entry_income
-        TransactionType.TRANSFER -> R.string.transactions_transfer
-        TransactionType.ADJUSTMENT -> R.string.transactions_adjustment
-        TransactionType.REFUND -> R.string.refund_label
-    }
-
-// Money in names who sent it, money out who got it. The other types name nobody, as in the list row.
-@StringRes
-private fun merchantRes(type: TransactionType): Int? =
-    when (type) {
-        TransactionType.EXPENSE -> R.string.trash_paid_to
-        TransactionType.INCOME, TransactionType.REFUND -> R.string.trash_paid_from
-        TransactionType.TRANSFER, TransactionType.ADJUSTMENT -> null
-    }
+private const val STATE_SEPARATOR = " · "

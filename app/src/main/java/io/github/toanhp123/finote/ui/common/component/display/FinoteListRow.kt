@@ -29,6 +29,8 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * [isTrailingTouchTarget] is for a [trailing] that is a 48dp touch box around a smaller picture (an icon button): the
  * row pads `md` around its text and leading, and the box uses that padding as its margin instead of adding to it, so
  * the row is as tall as one with a 24dp icon and the box keeps its full size.
+ * [titleMaxLines] cuts the title the same way. [isTrailingOnTitle] puts trailing content beside the text level with
+ * the title, not centered in the row.
  * [isAccentCaption] draws the title as a hint, `caption` in `scheme.primary` instead of `rowTitle`, for a suggestion
  * with actions.
  * With [onLongClick] the row also answers a long press, announced as [onLongClickLabel]. It needs [onClick]: without
@@ -49,26 +51,9 @@ fun FinoteListRow(
     isAccentCaption: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    titleMaxLines: Int = Int.MAX_VALUE,
+    isTrailingOnTitle: Boolean = false,
 ) {
-    val press =
-        when {
-            onClick == null -> {
-                Modifier
-            }
-
-            onLongClick != null -> {
-                Modifier.combinedClickable(
-                    role = Role.Button,
-                    onLongClickLabel = onLongClickLabel,
-                    onLongClick = onLongClick,
-                    onClick = onClick,
-                )
-            }
-
-            else -> {
-                Modifier.clickable(role = Role.Button, onClick = onClick)
-            }
-        }
     val metrics =
         ListRowMetrics(
             gap = FinoteTheme.spacing.md,
@@ -79,17 +64,25 @@ fun FinoteListRow(
             // Drawn by the layout, not a modifier, so a touch target in [trailing] can use it as its margin.
             verticalPadding = FinoteTheme.spacing.md,
             isTrailingTouchTarget = isTrailingTouchTarget,
+            isTrailingOnTitle = isTrailingOnTitle,
         )
     Layout(
         content = {
             if (leading != null) Box(Modifier.layoutId(ListRowSlot.Leading)) { leading() }
-            RowText(title, subtitle, subtitleMaxLines, isAccentCaption, Modifier.layoutId(ListRowSlot.Text))
+            RowText(
+                title,
+                subtitle,
+                titleMaxLines,
+                subtitleMaxLines,
+                isAccentCaption,
+                Modifier.layoutId(ListRowSlot.Text),
+            )
             if (trailing != null) Box(Modifier.layoutId(ListRowSlot.Trailing)) { trailing() }
         },
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(press)
+                .press(onClick, onLongClick, onLongClickLabel)
                 .padding(
                     start = FinoteTheme.spacing.md + indent,
                     end = FinoteTheme.spacing.md + endIndent,
@@ -98,10 +91,35 @@ fun FinoteListRow(
     )
 }
 
+private fun Modifier.press(
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+    onLongClickLabel: String?,
+): Modifier =
+    when {
+        onClick == null -> {
+            this
+        }
+
+        onLongClick != null -> {
+            combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+        }
+
+        else -> {
+            clickable(role = Role.Button, onClick = onClick)
+        }
+    }
+
 @Composable
 private fun RowText(
     title: String,
     subtitle: String?,
+    titleMaxLines: Int,
     subtitleMaxLines: Int,
     isAccentCaption: Boolean,
     modifier: Modifier = Modifier,
@@ -111,6 +129,8 @@ private fun RowText(
             text = title,
             color = if (isAccentCaption) FinoteTheme.scheme.primary else FinoteTheme.scheme.onSurface,
             style = if (isAccentCaption) FinoteTheme.typography.caption else FinoteTheme.typography.rowTitle,
+            maxLines = titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
         )
         if (subtitle != null) {
             Text(

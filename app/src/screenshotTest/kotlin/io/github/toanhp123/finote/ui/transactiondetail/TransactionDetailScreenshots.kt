@@ -22,6 +22,7 @@ import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.cashentry.SourceText
+import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
 import java.time.ZoneId
@@ -41,11 +42,24 @@ private fun TransactionDetailExpensePhonePreview() = Screen(expense)
 @PreviewTest
 @ScreenPreviews
 @Composable
+private fun TransactionDetailPendingPreview() =
+    Screen(
+        opened(
+            row(TransactionType.EXPENSE, 320_000L, category = "sys_food_coffee", note = "Ăn trưa cả nhóm dự án")
+                .copy(reimbursementStatus = ReimbursementStatus.PENDING, isExcludedFromAnalytics = true),
+            listOf(TransactionAction.EDIT, TransactionAction.DELETE),
+        ),
+    )
+
+@PreviewTest
+@ScreenPreviews
+@Composable
 private fun TransactionDetailTransferPreview() =
     Screen(
         opened(
             row(TransactionType.TRANSFER, 2_000_000L, fee = 1_100L, to = "momo", note = "Nạp ví"),
             listOf(TransactionAction.EDIT, TransactionAction.UNPAIR, TransactionAction.DELETE),
+            isPaired = true,
         ),
     )
 
@@ -142,7 +156,7 @@ private val coffee =
         name = "sys_food_coffee",
         nameKey = "sys_food_coffee",
         icon = "restaurant",
-        color = 0,
+        color = PreviewRedArgb,
         type = CategoryType.EXPENSE,
         parentId = null,
         isSystemDefault = true,
@@ -157,8 +171,9 @@ private fun opened(
     transaction: Transaction,
     actions: List<TransactionAction>,
     refundedTotal: Long = 0L,
+    isPaired: Boolean = false,
 ) = TransactionDetailState(
-    opened = OpenedTransaction(transaction, actions, refundedTotal, original = null),
+    opened = OpenedTransaction(transaction, actions, refundedTotal, original = null, isPaired),
     accountsById =
         listOf(
             account("bank", "Ngân hàng Demo"),
@@ -171,7 +186,7 @@ private fun opened(
 private val expense =
     opened(
         row(TransactionType.EXPENSE, 45_000L, category = "sys_food_coffee", note = "Cà phê sáng với nhóm dự án")
-            .copy(merchantName = "Highlands Coffee", isExcludedFromAnalytics = true),
+            .copy(merchantName = "Highlands Coffee", notificationLogId = "log"),
         listOf(
             TransactionAction.EDIT,
             TransactionAction.CHANGE_CATEGORY,

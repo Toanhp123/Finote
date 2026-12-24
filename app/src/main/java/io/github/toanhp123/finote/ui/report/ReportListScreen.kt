@@ -16,7 +16,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -35,19 +34,15 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
-import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
-import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.format.moneyOf
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
-import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
-import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
+import io.github.toanhp123.finote.ui.transactions.component.TransactionListRow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -256,26 +251,15 @@ private fun ReportRowItem(
     val transaction = row.transaction
     val category = transaction.categoryId?.let(state.categoriesById::get)
     val (amount, kind) = moneyOf(row.amount)
-    TransactionRow(
-        title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle()),
-        subtitle =
-            rowSubtitle(
-                transaction,
-                accountNames::get,
-                stringResource(R.string.transactions_deleted_account),
-                pendingLabel = stringResource(R.string.reimbursement_pending),
-                settledLabel = stringResource(R.string.reimbursement_settled),
-                refundLabel =
-                    stringResource(
-                        R.string.refund_label,
-                    ).takeIf { transaction.type == TransactionType.REFUND },
-            ),
-        amount = amount,
-        kind = kind,
-        iconRes = category?.let { iconRes(it.icon) } ?: transaction.type.fallbackIcon(),
-        colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
+    TransactionListRow(
+        transaction = transaction,
+        category = category,
+        accountNames = accountNames,
         onClick = onClick,
         onLongClick = onLongClick,
         onSwipe = onSwipe,
+        amount = amount,
+        kind = kind,
+        fee = 0,
     )
 }

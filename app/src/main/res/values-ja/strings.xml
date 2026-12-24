@@ -74,6 +74,7 @@
     <string name="cash_entry_fee_value">手数料：%1$s</string>
     <string name="cash_entry_no_destination">振替には口座が2つ以上必要です</string>
     <string name="cash_entry_date">日付</string>
+    <string name="transaction_detail_time">日時</string>
     <string name="cash_entry_note">メモ</string>
     <string name="cash_entry_today">今日</string>
     <string name="cash_entry_error_divide_by_zero">0で割れません</string>
@@ -681,8 +682,6 @@
     <string name="trash_close">選択を終了</string>
     <string name="trash_kind_tag">タグ</string>
     <string name="trash_deleted_on">削除日</string>
-    <string name="trash_paid_to">支払先</string>
-    <string name="trash_paid_from">入金元</string>
     <string name="trash_brings_account">この取引の削除済みの口座も復元されます。</string>
     <plurals name="trash_warn_corrected">
         <item quantity="other">%d件の取引を削除した後に残高が調整されています。復元すると残高が変わります。</item>

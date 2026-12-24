@@ -204,7 +204,7 @@ private fun Identifiers(identifiers: List<AccountIdentifier>) {
                         it.mask,
                     ),
                 color = FinoteTheme.scheme.onSurface,
-                style = FinoteTheme.typography.rowTitle,
+                style = FinoteTheme.typography.body,
             )
         }
     }

@@ -24,6 +24,7 @@ import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.OpenedTransaction
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionAction
+import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.SourceText
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
@@ -63,10 +64,11 @@ class TransactionDetailScreenTest {
         refundedTotal: Long = 0,
         source: SourceText? = null,
         original: Transaction? = null,
+        isPaired: Boolean = false,
     ) {
         val state =
             TransactionDetailState(
-                opened = OpenedTransaction(row, actions, refundedTotal, original),
+                opened = OpenedTransaction(row, actions, refundedTotal, original, isPaired),
                 categoriesById = mapOf("food" to testCategory("food")),
                 source = source,
             )
@@ -87,6 +89,8 @@ class TransactionDetailScreenTest {
     private fun menuButton() = rule.onNodeWithContentDescription(text(R.string.menu_open))
 
     private fun editButton() = rule.onNodeWithText(text(R.string.action_edit))
+
+    private fun fact(label: Int) = rule.onNodeWithText(text(label))
 
     private fun readOnlyLine() = rule.onNodeWithText(text(R.string.transaction_detail_read_only))
 
@@ -162,19 +166,78 @@ class TransactionDetailScreenTest {
     }
 
     @Test
-    fun `a transfer labels its amount as the amount, not by its type again`() {
-        show(row = spend.copy(type = TransactionType.TRANSFER, toAccountId = "b"))
+    fun `a spend is titled by its merchant and does not repeat it`() {
+        show(row = spend.copy(categoryId = "food", merchantName = "Demo Shop", note = "Lunch"))
 
-        rule.onNodeWithText(text(R.string.amount_label)).assertExists()
-        rule.onAllNodesWithText(text(R.string.transactions_transfer)).assertCountEquals(1)
+        rule.onAllNodesWithText("Demo Shop").assertCountEquals(1)
+        fact(R.string.cash_entry_category).assert(hasText(testCategory("food").name))
+        fact(R.string.cash_entry_note).assert(hasText("Lunch"))
     }
 
     @Test
-    fun `a spend with a category labels its amount by its type`() {
+    fun `a note that is the title is not a line again`() {
+        show(row = spend.copy(note = "Lunch"))
+
+        rule.onAllNodesWithText("Lunch").assertCountEquals(1)
+        fact(R.string.cash_entry_note).assertDoesNotExist()
+        fact(R.string.cash_entry_category).assert(hasText(text(R.string.transactions_uncategorized)))
+    }
+
+    @Test
+    fun `a category that is the title is not a line again`() {
         show(row = spend.copy(categoryId = "food"))
 
-        rule.onNodeWithText(text(R.string.cash_entry_expense)).assertExists()
-        rule.onNodeWithText(text(R.string.amount_label)).assertDoesNotExist()
+        fact(R.string.cash_entry_category).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a transfer keeps its note and category as lines`() {
+        show(row = spend.copy(type = TransactionType.TRANSFER, toAccountId = "b", categoryId = "food", note = "Lunch"))
+
+        rule.onAllNodesWithText(text(R.string.transactions_transfer)).assertCountEquals(1)
+        fact(R.string.cash_entry_category).assertExists()
+        fact(R.string.cash_entry_note).assertExists()
+    }
+
+    @Test
+    fun `only a row from a notification shows its time`() {
+        show(row = spend.copy(notificationLogId = "log"))
+
+        fact(R.string.transaction_detail_time).assertExists()
+        fact(R.string.cash_entry_date).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an auto-paired transfer shows its time without a log of its own`() {
+        show(
+            row =
+                spend.copy(
+                    type = TransactionType.TRANSFER,
+                    toAccountId = "b",
+                    source = TransactionSource.NOTIFICATION_PARSER,
+                ),
+        )
+
+        fact(R.string.transaction_detail_time).assertExists()
+    }
+
+    @Test
+    fun `a typed row shows its date alone`() {
+        show()
+
+        fact(R.string.cash_entry_date).assertExists()
+        fact(R.string.transaction_detail_time).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a paired row says so also when it is read-only`() {
+        show(
+            row = spend.copy(type = TransactionType.TRANSFER, toAccountId = "b"),
+            actions = emptyList(),
+            isPaired = true,
+        )
+
+        rule.onNodeWithText(text(R.string.transactions_auto_paired)).assertExists()
     }
 
     @Test

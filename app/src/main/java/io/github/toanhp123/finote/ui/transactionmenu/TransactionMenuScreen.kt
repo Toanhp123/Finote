@@ -19,9 +19,9 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteMenuItem
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.rememberLastNonNull
-import io.github.toanhp123.finote.ui.transactiondetail.logic.transactionTitle
 import io.github.toanhp123.finote.ui.transactionmenu.component.DeleteAdjustmentDialog
 import io.github.toanhp123.finote.ui.transactionmenu.component.UnpairConfirmDialog
+import io.github.toanhp123.finote.ui.transactions.logic.transactionTitle
 import kotlinx.coroutines.launch
 
 /**
@@ -82,12 +82,22 @@ fun TransactionMenuRoute(
     TransactionMenuScreen(state, request, viewModel::onIntent)
 }
 
+private const val MAX_NAME_LENGTH = 30
+
 /** Names the row as the lists do, with the amount of the whole transaction. */
 @Composable
 private fun deletedMessage(offer: UndoableDelete): String {
     val row = offer.receipt.row
-    val categories = listOfNotNull(offer.category).associateBy { it.id }
-    val title = LocalResources.current.transactionTitle(row, categories)
+    val name = LocalResources.current.transactionTitle(row, offer.category)
+    // A note can be long: cut, so the amount and Undo stay in view.
+    val title =
+        if (name.length >
+            MAX_NAME_LENGTH
+        ) {
+            name.take(MAX_NAME_LENGTH - 1).dropLastWhile { it.isHighSurrogate() }.trimEnd() + "…"
+        } else {
+            name
+        }
     return stringResource(R.string.transaction_menu_deleted, title, moneyString(row.amount, MoneyKind.Neutral))
 }
 

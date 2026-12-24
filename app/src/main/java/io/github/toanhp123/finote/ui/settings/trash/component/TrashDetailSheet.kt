@@ -21,6 +21,7 @@ import io.github.toanhp123.finote.ui.settings.trash.TrashIntent
 import io.github.toanhp123.finote.ui.settings.trash.TrashState
 import io.github.toanhp123.finote.ui.settings.trash.logic.trashTitle
 import io.github.toanhp123.finote.ui.transactiondetail.component.TransactionLines
+import io.github.toanhp123.finote.ui.transactions.component.TransactionIcon
 import java.time.ZoneId
 
 /** The details of the open item, with its one action, restore, in the footer. Call it at the screen root. */
@@ -38,6 +39,10 @@ fun TrashDetailSheet(
         onDismiss = { onIntent(TrashIntent.SheetDismissed) },
         modifier = modifier,
         title = shown?.let { (item, _) -> resources.trashTitle(item, state.categoriesById) },
+        titleLeading =
+            (shown?.first as? TrashItem.DeletedTransaction)?.transaction?.let {
+                { TransactionIcon(it, it.categoryId?.let(state.categoriesById::get)) }
+            },
         footer = {
             FinoteButton(
                 text = stringResource(R.string.trash_restore),
@@ -49,16 +54,8 @@ fun TrashDetailSheet(
     ) {
         val (item, tags) = shown ?: return@FinoteBottomSheet
         Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-            if (item is TrashItem.DeletedTransaction) {
-                val transaction = item.transaction
-                val accountIds = listOfNotNull(transaction.accountId, transaction.toAccountId)
-                if (accountIds.any { state.accountsById[it]?.deletedAt != null }) {
-                    Text(
-                        text = stringResource(R.string.trash_brings_account),
-                        color = FinoteTheme.scheme.onSurfaceVariant,
-                        style = FinoteTheme.typography.body,
-                    )
-                }
+            val transaction = (item as? TrashItem.DeletedTransaction)?.transaction
+            if (transaction != null) {
                 TransactionLines(transaction, tags, state.accountsById, state.categoriesById)
             }
             DetailLine(
@@ -70,6 +67,15 @@ fun TrashDetailSheet(
                         LocalConfiguration.current.locales[0],
                     ),
             )
+            // Last, above the button whose effect it explains.
+            val accountIds = listOfNotNull(transaction?.accountId, transaction?.toAccountId)
+            if (accountIds.any { state.accountsById[it]?.deletedAt != null }) {
+                Text(
+                    text = stringResource(R.string.trash_brings_account),
+                    color = FinoteTheme.scheme.onSurfaceVariant,
+                    style = FinoteTheme.typography.body,
+                )
+            }
         }
     }
 }

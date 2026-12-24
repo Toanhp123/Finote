@@ -17,7 +17,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -26,8 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
-import io.github.toanhp123.finote.domain.category.model.Category
-import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
@@ -35,9 +32,7 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
-import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeaderSpacer
-import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
@@ -45,7 +40,6 @@ import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
-import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
@@ -54,10 +48,8 @@ import io.github.toanhp123.finote.ui.transactions.component.ReconcileSheet
 import io.github.toanhp123.finote.ui.transactions.component.SearchEntry
 import io.github.toanhp123.finote.ui.transactions.component.TransactionBanners
 import io.github.toanhp123.finote.ui.transactions.component.TransactionFilterChips
-import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
-import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
-import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
-import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
+import io.github.toanhp123.finote.ui.transactions.component.TransactionListRow
+import io.github.toanhp123.finote.ui.transactions.logic.feeSeenFrom
 import kotlinx.coroutines.launch
 
 @Composable
@@ -257,10 +249,8 @@ private fun LazyListScope.bodyItems(
 
         else -> {
             transactionDays(state.days, state.today, showNet = !state.isPendingOnly) { transaction ->
-                TransactionItem(
+                TransactionListRow(
                     transaction = transaction,
-                    isAutoPaired = transaction.id in state.autoPairedIds,
-                    selectedAccountId = state.selectedAccountId,
                     category = transaction.categoryId?.let(state.categoriesById::get),
                     accountNames = accountNames,
                     onClick = { onIntent(TransactionListIntent.RowClicked(transaction.id)) },
@@ -272,6 +262,8 @@ private fun LazyListScope.bodyItems(
                         remember(rowActions, transaction, openableAccountIds) {
                             rowActions.swipeOf(transaction, openableAccountIds)
                         },
+                    isAutoPaired = transaction.id in state.autoPairedIds,
+                    fee = transaction.feeSeenFrom(state.selectedAccountId),
                 )
             }
         }
@@ -318,46 +310,4 @@ private fun LoadingRows(hasNet: Boolean) {
         DayHeaderSpacer(hasNet)
         FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg))
     }
-}
-
-@Composable
-private fun TransactionItem(
-    transaction: Transaction,
-    category: Category?,
-    accountNames: Map<String, String>,
-    isAutoPaired: Boolean,
-    selectedAccountId: String?,
-    onClick: () -> Unit,
-    onLongClick: ((MenuSource) -> Unit)?,
-    onSwipe: ((RowSwipe) -> Unit)?,
-) {
-    val deletedLabel = stringResource(R.string.transactions_deleted_account)
-    val title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle())
-    TransactionRow(
-        title = title,
-        subtitle =
-            rowSubtitle(
-                transaction,
-                accountNames::get,
-                deletedLabel,
-                pendingLabel = stringResource(R.string.reimbursement_pending),
-                settledLabel = stringResource(R.string.reimbursement_settled),
-                autoPairedLabel = stringResource(R.string.transactions_auto_paired).takeIf { isAutoPaired },
-                refundLabel =
-                    stringResource(
-                        R.string.refund_label,
-                    ).takeIf { transaction.type == TransactionType.REFUND },
-                excludedLabel = stringResource(R.string.transactions_not_in_reports),
-            ),
-        amount = transaction.amount,
-        kind = moneyKindOf(transaction),
-        iconRes = category?.let { iconRes(it.icon) } ?: transaction.type.fallbackIcon(),
-        colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
-        // Like the day net: a transfer seen from its destination account carries no fee.
-        fee = if (selectedAccountId == null || selectedAccountId == transaction.accountId) transaction.feeAmount else 0,
-        isMuted = transaction.isExcludedFromAnalytics,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        onSwipe = onSwipe,
-    )
 }

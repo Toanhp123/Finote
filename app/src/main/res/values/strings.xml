@@ -74,6 +74,7 @@
     <string name="cash_entry_fee_value">Phí %1$s</string>
     <string name="cash_entry_no_destination">Cần ít nhất hai tài khoản để chuyển</string>
     <string name="cash_entry_date">Ngày</string>
+    <string name="transaction_detail_time">Thời gian</string>
     <string name="cash_entry_note">Ghi chú</string>
     <string name="cash_entry_today">Hôm nay</string>
     <string name="cash_entry_error_divide_by_zero">Không chia được cho 0</string>
@@ -147,7 +148,7 @@
     <string name="transactions_uncategorized">Chưa phân loại</string>
     <string name="transactions_deleted_account">Tài khoản đã xóa</string>
     <string name="transactions_auto_paired">Tự ghép</string>
-    <string name="transactions_not_in_reports">Ngoài báo cáo</string>
+    <string name="transactions_not_in_reports">Không tính vào báo cáo</string>
     <string name="transaction_row_fee">Phí</string>
     <string name="transactions_empty">Chưa có giao dịch</string>
     <string name="transactions_empty_account">Tài khoản này chưa có giao dịch</string>
@@ -704,8 +705,6 @@
     <string name="trash_close">Thoát chọn</string>
     <string name="trash_kind_tag">Nhãn</string>
     <string name="trash_deleted_on">Ngày xóa</string>
-    <string name="trash_paid_to">Nơi nhận</string>
-    <string name="trash_paid_from">Nơi gửi</string>
     <string name="trash_brings_account">Tài khoản đã xóa của giao dịch này cũng sẽ được khôi phục.</string>
     <plurals name="trash_warn_corrected">
         <item quantity="other">Số dư đã được chỉnh sau khi xóa %d giao dịch này. Khôi phục sẽ làm số dư thay đổi.</item>

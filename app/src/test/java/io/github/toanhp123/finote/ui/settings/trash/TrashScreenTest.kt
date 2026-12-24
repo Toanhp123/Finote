@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -350,7 +352,8 @@ class TrashScreenTest {
         val item = row("a").let { it.copy(transaction = it.transaction.copy(merchantName = "Highlands")) }
         show(state(item).copy(opened = item))
 
-        rule.onNode(hasText(text(R.string.trash_paid_to)) and hasText("Highlands")).assertExists()
+        // On the row and on the sheet.
+        rule.onAllNodesWithText("Highlands", substring = true).assertCountEquals(2)
     }
 
     @Test
@@ -359,7 +362,7 @@ class TrashScreenTest {
         val item = TrashItem.DeletedTransaction(income)
         show(state(item).copy(opened = item))
 
-        rule.onNode(hasText(text(R.string.trash_paid_from)) and hasText("Acme")).assertExists()
+        rule.onAllNodesWithText("Acme", substring = true).assertCountEquals(2)
     }
 
     @Test
