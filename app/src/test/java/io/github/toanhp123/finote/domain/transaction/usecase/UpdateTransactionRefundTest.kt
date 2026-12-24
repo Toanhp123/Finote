@@ -288,6 +288,15 @@ class UpdateTransactionRefundTest {
         }
 
     @Test
+    fun `an unlinked refund out of reports stays out when its category changes`() =
+        runTest {
+            put(refund.copy(refundForTransactionId = null))
+            assertEquals(Outcome.Ok(Unit), update("ref", editOf(40_000, TransactionType.REFUND, category = "fun")))
+            assertEquals("fun", saved("ref").categoryId)
+            assertTrue(saved("ref").isExcludedFromAnalytics)
+        }
+
+    @Test
     fun `unlink keeps the category and clears the flag`() =
         runTest {
             put(spend, refund)

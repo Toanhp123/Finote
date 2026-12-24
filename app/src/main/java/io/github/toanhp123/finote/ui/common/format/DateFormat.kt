@@ -69,6 +69,13 @@ fun formatMediumDate(
     locale: Locale,
 ): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 
+/** The medium date of [epochMillis] in [zone], in [locale]. */
+fun formatMediumDate(
+    epochMillis: Long,
+    zone: ZoneId,
+    locale: Locale,
+): String = formatMediumDate(Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate(), locale)
+
 /** Short date and time of [epochMillis] in [zone], in [locale]. */
 fun formatShortDateTime(
     epochMillis: Long,

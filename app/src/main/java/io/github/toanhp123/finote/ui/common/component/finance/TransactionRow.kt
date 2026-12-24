@@ -14,6 +14,9 @@ import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.menuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.rememberMenuSource
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
@@ -26,6 +29,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * It draws no card: [transactionDays] or the caller's list supplies the surface.
  * When the row is too narrow, the amount moves under the title. The title is cut with an ellipsis, never the amount.
  * A [fee] above zero adds a second line under the amount. [isMuted] dims the row, for one left out of reports.
+ * [onLongClick] gets the row as the source of a context menu, named by [title]. It needs [onClick].
  */
 @Composable
 fun TransactionRow(
@@ -39,14 +43,27 @@ fun TransactionRow(
     fee: Long = 0,
     isMuted: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongClick: ((MenuSource) -> Unit)? = null,
 ) {
+    var rowModifier = modifier
+    var longClick: (() -> Unit)? = null
+    var longClickLabel: String? = null
+    if (onLongClick != null) {
+        val source = rememberMenuSource(title)
+        // Outside the alpha, so the lifted copy of a muted row stays muted.
+        rowModifier = modifier.menuSource(source)
+        longClick = { onLongClick(source) }
+        longClickLabel = stringResource(R.string.menu_open)
+    }
     FinoteListRow(
-        modifier = if (isMuted) modifier.alpha(FinoteTheme.colors.mutedAlpha) else modifier,
+        modifier = if (isMuted) rowModifier.alpha(FinoteTheme.colors.mutedAlpha) else rowModifier,
         title = title,
         subtitle = subtitle,
         leading = { CategoryIcon(iconRes = iconRes, colorArgb = colorArgb, contentDescription = null) },
         trailing = { RowAmount(amount, kind, fee) },
         onClick = onClick,
+        onLongClick = longClick,
+        onLongClickLabel = longClickLabel,
     )
 }
 

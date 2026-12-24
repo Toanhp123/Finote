@@ -8,7 +8,6 @@ import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,28 +116,27 @@ class ReportListViewModelTest : ReportListViewModelTestBase() {
         }
 
     @Test
-    fun `row of an archived account does not open`() =
+    fun `row of an archived account sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             transactions.transactionsFlow.value = listOf(row("archived", 10_000, account = B))
             val vm = open(ReportFilter.ByCategory("cat-1"))
 
             vm.effects.test {
                 vm.onIntent(ReportListIntent.RowClicked("archived"))
-                runCurrent()
-                expectNoEvents()
+                assertEquals(ReportListEffect.OpenDetail("archived"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `openable row sends OpenEditor`() =
+    fun `openable row sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             transactions.transactionsFlow.value = listOf(row("live", 10_000))
             val vm = open(ReportFilter.ByCategory("cat-1"))
 
             vm.effects.test {
                 vm.onIntent(ReportListIntent.RowClicked("live"))
-                assertEquals(ReportListEffect.OpenEditor("live"), awaitItem())
+                assertEquals(ReportListEffect.OpenDetail("live"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }

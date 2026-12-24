@@ -223,7 +223,7 @@ class RecurringScreenTest {
         showSheet(sheet(isRecordable = false))
 
         rule.onNodeWithText(text(R.string.recurring_answer_record_expense)).assertDoesNotExist()
-        rule.onNodeWithText(text(R.string.recurring_answer_amount)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.amount_label)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.recurring_answer_skip)).assertIsDisplayed()
     }
 

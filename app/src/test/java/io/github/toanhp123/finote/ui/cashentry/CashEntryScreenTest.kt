@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -132,7 +131,6 @@ class CashEntryScreenTest {
         show(base().copy(isEditing = true))
 
         assertText(R.string.reimbursement_title)
-        rule.onNodeWithContentDescription(string(R.string.cash_entry_delete_cd)).assertExists()
     }
 
     @Test
@@ -146,20 +144,12 @@ class CashEntryScreenTest {
     }
 
     @Test
-    fun `edit form keeps unpair and delete`() {
-        show(
-            base().copy(
-                isEditing = true,
-                isAutoPaired = true,
-                type = TransactionType.TRANSFER,
-                destinationId = bank.id,
-            ),
-        )
+    fun `the edit form offers no delete, no split and no refund entry`() {
+        show(base().copy(isEditing = true, storedType = TransactionType.EXPENSE))
 
-        rule.onNodeWithContentDescription(string(R.string.cash_entry_delete_cd)).performClick()
-        rule.onNodeWithText(string(R.string.cash_entry_unpair)).performClick()
-        rule.waitForIdle()
-
-        assertEquals(listOf(CashEntryIntent.DeleteClicked, CashEntryIntent.UnpairClicked), intents)
+        listOf(R.string.cash_entry_unpair, R.string.refund_record, R.string.refund_save_first)
+            .forEach { rule.onAllNodesWithText(string(it)).assertCountEquals(0) }
+        // The only "Delete" left is the keypad backspace.
+        rule.onAllNodes(hasContentDescription(string(R.string.action_delete), substring = true)).assertCountEquals(1)
     }
 }

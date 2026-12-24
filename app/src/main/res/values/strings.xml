@@ -9,6 +9,7 @@
     <string name="action_delete">Xóa</string>
     <string name="action_save">Lưu</string>
     <string name="action_retry">Thử lại</string>
+    <string name="action_edit">Sửa</string>
     <string name="sys_food">Ăn uống</string>
     <string name="sys_food_groceries">Đi chợ</string>
     <string name="sys_food_restaurants">Nhà hàng</string>
@@ -96,7 +97,6 @@
     <string name="refund_save_first">Lưu thay đổi trước</string>
     <string name="refund_spend_fallback">Chi tiêu</string>
     <string name="cash_entry_done">Xong</string>
-    <string name="cash_entry_delete_cd">Xóa giao dịch</string>
     <string name="cash_entry_delete_title">Xóa giao dịch này?</string>
     <string name="cash_entry_delete_text">Số dư tài khoản sẽ được tính lại.</string>
     <string name="cash_entry_unpair">Không phải chuyển khoản</string>
@@ -560,7 +560,7 @@
     <string name="recurring_answer_more">Xem thêm</string>
     <string name="recurring_answer_convert">Sẽ đổi thành chuyển khoản sang %1$s và giữ như vậy.</string>
     <string name="recurring_answer_note">Tiền đã có trong sổ. Hãy tự sửa các dòng.</string>
-    <string name="recurring_answer_amount">Số tiền</string>
+    <string name="amount_label">Số tiền</string>
     <string name="recurring_answer_record_expense">Ghi khoản chi</string>
     <string name="recurring_answer_record_income">Ghi khoản thu</string>
     <string name="recurring_answer_record_transfer">Ghi khoản chuyển</string>
@@ -726,4 +726,8 @@
         <item quantity="other">%d nhãn ở lại vì tên đã được dùng.</item>
     </plurals>
     <string name="trash_overflow">Không khôi phục được vì số dư vượt giới hạn.</string>
+    <string name="menu_open">Mở menu thao tác</string>
+    <string name="transaction_menu_category">Đổi danh mục</string>
+    <string name="transaction_menu_unpair_error">Không tách được. Thử lại.</string>
+    <string name="transaction_detail_read_only">Tài khoản đã lưu trữ, bị bỏ qua hoặc đã xóa nên chỉ xem được.</string>
 </resources>

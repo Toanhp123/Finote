@@ -14,8 +14,8 @@ enum class SearchPicker { TIME, ACCOUNT, CATEGORY, TAG }
 /**
  * [filter] is what the user typed and chose; its text leads the applied filter by the typing delay. [result] is null
  * until the first answer and after an error. [accounts] holds every live account, so a row of an archived one still
- * shows its name; the account picker lists only the usable ones. [openableAccountIds] are the accounts a row may open
- * the editor for. [picker] is the open sheet, if any.
+ * shows its name; the account picker lists only the usable ones. [openableAccountIds] are the accounts a row may have
+ * a menu for. [picker] is the open sheet, if any.
  */
 data class SearchState(
     val filter: SearchFilter,
@@ -75,7 +75,7 @@ sealed interface SearchIntent {
 }
 
 sealed interface SearchEffect {
-    data class OpenEditor(
+    data class OpenDetail(
         val id: String,
     ) : SearchEffect
 

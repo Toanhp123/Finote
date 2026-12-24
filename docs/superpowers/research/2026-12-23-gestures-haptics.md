@@ -2,6 +2,8 @@
 
 Ngày: 2026-12-23. Trạng thái: user đã duyệt bộ quy tắc (mục 4) ngày 2026-12-23. G3 và G4 còn cần spec riêng. Liên quan: [spec thùng rác](../specs/2026-12-23-trash-design.md).
 
+**Cập nhật 2026-12-24:** quy tắc 1 ở mục 4 và bảng ở mục 5 đã được thay: nhấn giữ một giao dịch mở menu của dòng đó, không còn là chọn nhiều. Xem [spec màn chi tiết và menu giao dịch](../specs/2026-12-24-transaction-detail-menu-design.md). Quy tắc hiện hành nằm ở `docs/design-system.md`.
+
 Cách làm: đọc trang trợ giúp và tài liệu chính thức, đối chiếu với code. Không cài và không bấm thử app nào. Điều gì chỉ thấy qua kết quả tìm kiếm thì ghi **chưa kiểm**.
 
 ## 1. App lớn làm gì

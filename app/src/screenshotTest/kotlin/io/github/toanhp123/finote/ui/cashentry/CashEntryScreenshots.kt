@@ -17,7 +17,6 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.CashEntrySaveButton
-import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.isSavePinned
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.InvalidReason
@@ -119,8 +118,8 @@ private fun CashEntryEditTransferPreview() =
         ),
     )
 
-// The tallest form: a transfer edited from an auto-paired row, with a note, a fee and two tags. It is taller than
-// a CashEntryPreviews window, so it gets a window that shows all of it.
+// The tallest form: an edited transfer with a note, a fee and two tags. It is taller than a CashEntryPreviews window,
+// so it gets a window that shows all of it.
 @PreviewTest
 @TallScreenPreviews
 @Composable
@@ -128,7 +127,6 @@ private fun CashEntryEditTransferTagsPreview() =
     SheetOverScrim(
         keypadState().copy(
             isEditing = true,
-            isAutoPaired = true,
             type = TransactionType.TRANSFER,
             accounts = listOf(cash, bank),
             destinationId = bank.id,
@@ -149,7 +147,6 @@ private fun CashEntryEditTransferTagsLargeFontLocalePreview() =
     SheetOverScrim(
         keypadState().copy(
             isEditing = true,
-            isAutoPaired = true,
             type = TransactionType.TRANSFER,
             accounts = listOf(cash, bank),
             destinationId = bank.id,
@@ -178,12 +175,6 @@ private fun CashEntryTagsPreview() =
             keptTagIds = setOf("tag4"),
         ),
     )
-
-@PreviewTest
-@CashEntryPreviews
-@Composable
-private fun CashEntryDeleteConfirmPreview() =
-    SheetOverScrim(keypadState().copy(isEditing = true, isDeleteConfirmOpen = true))
 
 @PreviewTest
 @CashEntryPreviews
@@ -240,7 +231,6 @@ internal fun SheetOverScrim(state: CashEntryState) {
                 CashEntryScreen(state = state, onIntent = {}, onPageClose = {})
             }
             // Called last, as the route does, so its inline scrim covers the sheet.
-            DeleteConfirmDialog(isVisible = state.isDeleteConfirmOpen, onIntent = {})
             AdjustmentConfirmDialog(isVisible = state.pendingConfirmation != null, onIntent = {})
         }
     }

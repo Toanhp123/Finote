@@ -32,7 +32,6 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.component.AccountList
 import io.github.toanhp123.finote.ui.cashentry.component.AdjustmentConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.CashEntrySaveButton
-import io.github.toanhp123.finote.ui.cashentry.component.DeleteConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.DestinationPage
 import io.github.toanhp123.finote.ui.cashentry.component.KeypadPage
 import io.github.toanhp123.finote.ui.cashentry.component.PickerPage
@@ -42,7 +41,6 @@ import io.github.toanhp123.finote.ui.cashentry.component.RuleOfferPage
 import io.github.toanhp123.finote.ui.cashentry.component.TagDraftDialog
 import io.github.toanhp123.finote.ui.cashentry.component.TagsPage
 import io.github.toanhp123.finote.ui.cashentry.component.TextPage
-import io.github.toanhp123.finote.ui.cashentry.component.UnpairConfirmDialog
 import io.github.toanhp123.finote.ui.cashentry.component.isSavePinned
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryList
@@ -68,7 +66,8 @@ fun CashEntryRoute(
     val keyboard = LocalSoftwareKeyboardController.current
     val closePage = {
         keyboard?.hide()
-        viewModel.onIntent(CashEntryIntent.PageClosed)
+        // In the category mode the page is the whole sheet: leaving it leaves the sheet, with nothing written.
+        viewModel.onIntent(if (state.isCategoryMode) CashEntryIntent.Dismissed else CashEntryIntent.PageClosed)
     }
     // The row cannot be edited and the sheet was never shown: leave at once, without the exit animation.
     ObserveEffects(viewModel.effects) {
@@ -112,8 +111,6 @@ fun CashEntryRoute(
             pinnedSaveHeightPx = saveHeightPx,
         )
     }
-    DeleteConfirmDialog(isVisible = state.isDeleteConfirmOpen, onIntent = viewModel::onIntent)
-    UnpairConfirmDialog(isVisible = state.isUnpairConfirmOpen, onIntent = viewModel::onIntent)
     AdjustmentConfirmDialog(isVisible = state.pendingConfirmation != null, onIntent = viewModel::onIntent)
     BulkApplyDialog(
         count = state.bulkApplyCount,

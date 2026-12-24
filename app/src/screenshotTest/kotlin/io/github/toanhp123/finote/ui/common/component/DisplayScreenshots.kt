@@ -30,6 +30,7 @@ import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
 import io.github.toanhp123.finote.ui.common.component.display.ColumnSelection
 import io.github.toanhp123.finote.ui.common.component.display.DeltaTone
+import io.github.toanhp123.finote.ui.common.component.display.DetailLine
 import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
@@ -163,6 +164,21 @@ private fun CategoryIconPreview() {
                 colorArgb = PreviewRedArgb,
                 contentDescription = null,
             )
+        }
+    }
+}
+
+// Both values a detail line takes: plain text, and an amount.
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun DetailLineScreenshot() {
+    FinotePreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
+            DetailLine(label = "Account", value = "Wallet")
+            DetailLine(label = "Amount") {
+                MoneyText(amount = 45_000, kind = MoneyKind.Expense, style = FinoteTheme.typography.amountMedium)
+            }
         }
     }
 }

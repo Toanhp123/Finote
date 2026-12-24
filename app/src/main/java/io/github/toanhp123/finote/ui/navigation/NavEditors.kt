@@ -3,12 +3,20 @@ package io.github.toanhp123.finote.ui.navigation
 import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 
-/** Opens [EditTransaction]. While a cash entry sheet is on top this does nothing, so a double tap cannot stack one. */
-fun openEditor(
+/** Opens [TransactionDetail]. While a sheet of one row is on top this does nothing: a double tap cannot stack one. */
+fun openDetail(
     backStack: MutableList<NavKey>,
     id: String,
 ) {
-    if (!isEditorOnTop(backStack)) backStack.add(EditTransaction(id))
+    if (!isEditorOnTop(backStack)) backStack.add(TransactionDetail(id))
+}
+
+/** Closes the detail of [id]. Another row's detail or an editor stays. */
+fun closeDetail(
+    backStack: MutableList<NavKey>,
+    id: String,
+) {
+    backStack.remove(TransactionDetail(id))
 }
 
 /** Opens [AddTransaction] with [type]. While a cash entry sheet is on top this does nothing. */
@@ -42,5 +50,8 @@ fun closeEditor(
     backStack.remove(key)
 }
 
+// The detail counts: an editor replaces it, and nothing stacks on it.
 private fun isEditorOnTop(backStack: List<NavKey>): Boolean =
-    backStack.lastOrNull().let { it is EditTransaction || it is AddTransaction || it is RecordRefund }
+    backStack.lastOrNull().let {
+        it is EditTransaction || it is AddTransaction || it is RecordRefund || it is TransactionDetail
+    }

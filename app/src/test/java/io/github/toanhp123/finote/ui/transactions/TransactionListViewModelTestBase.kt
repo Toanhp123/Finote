@@ -25,7 +25,6 @@ import io.github.toanhp123.finote.domain.notification.usecase.ObserveInboxAlerts
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveAutoPairedIdsUseCase
@@ -75,7 +74,6 @@ open class TransactionListViewModelTestBase {
                     acks,
                 ),
             reconcileBalance = ReconcileBalanceUseCase(fakeTx, acks, FakeTransactionRunner(), clock),
-            deleteTransaction = DeleteTransactionUseCase(fakeTx, FakeTransactionRunner(), clock),
             observeAutoPairedIds = ObserveAutoPairedIdsUseCase(FakeTransferPairRepository(fakeTx)),
             observeInboxAlerts = ObserveInboxAlertsUseCase(ObserveFailedInboxUseCase(inbox), markers),
             observeInbox = ObserveFailedInboxUseCase(inbox),

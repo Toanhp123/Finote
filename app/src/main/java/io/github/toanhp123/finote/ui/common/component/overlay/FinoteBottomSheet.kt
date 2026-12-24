@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -53,6 +55,8 @@ import kotlinx.coroutines.flow.first
  * [onDismissComplete] runs each time the sheet has settled hidden while [isVisible] is false, whoever started the hide,
  * including the first composition with [isVisible] false. It never runs in previews.
  * A [title] is the first line of the scrolled content, so it scrolls away with it; it is not pinned.
+ * [titleTrailing] is an icon button at the end of that line: its 48dp box reaches into the side margin, so the picture
+ * ends on the margin line.
  * [content] scrolls when it is taller than the screen. [footer] (a Save button) is pinned under it: it stays visible
  * and rises with the keyboard. With a footer the scrolled content keeps only `xs` of bottom padding, which holds the
  * touch margin of a control under 48dp that ends it, and the sheet pads the footer's top `lg - xs`, as `FinoteForm`
@@ -64,6 +68,7 @@ fun FinoteBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
+    titleTrailing: (@Composable () -> Unit)? = null,
     onDismissComplete: () -> Unit = {},
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -78,12 +83,17 @@ fun FinoteBottomSheet(
         footer = footer,
     ) {
         title?.let {
-            Text(
-                text = it,
-                style = FinoteTheme.typography.heading,
-                color = FinoteTheme.scheme.onSurface,
-                modifier = Modifier.padding(bottom = spacing.sm).semantics { heading() },
-            )
+            // A trailing button is taller than the title: equal padding keeps the two on one line.
+            val top = if (titleTrailing == null) spacing.none else spacing.sm
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = it,
+                    style = FinoteTheme.typography.heading,
+                    color = FinoteTheme.scheme.onSurface,
+                    modifier = Modifier.weight(1f).padding(top = top, bottom = spacing.sm).semantics { heading() },
+                )
+                titleTrailing?.let { Box(Modifier.offset(x = spacing.md)) { it() } }
+            }
         }
         content()
     }

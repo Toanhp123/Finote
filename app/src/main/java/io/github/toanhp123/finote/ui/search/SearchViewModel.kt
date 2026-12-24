@@ -19,7 +19,6 @@ import io.github.toanhp123.finote.domain.tag.model.Tag
 import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.common.LoadRetry
-import io.github.toanhp123.finote.ui.search.logic.isOpenableFromSearch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -217,11 +216,9 @@ class SearchViewModel
         }
 
         private fun openRow(id: String) {
-            val current = state.value
-            val row = current.result?.days?.firstNotNullOfOrNull { day -> day.transactions.firstOrNull { it.id == id } }
-            if (row != null && row.isOpenableFromSearch(current.openableAccountIds)) {
-                sendEffect(SearchEffect.OpenEditor(id))
-            }
+            val days = state.value.result?.days
+            val isShown = days.orEmpty().any { day -> day.transactions.any { it.id == id } }
+            if (isShown) sendEffect(SearchEffect.OpenDetail(id))
         }
 
         /** A filter with nothing shown for it yet reads as loading, unless older rows are still on screen. */

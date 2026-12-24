@@ -13,22 +13,23 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.search.logic.isOpenableFromSearch
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 
 /**
- * The latest rows, each opening its editor by id, and a last row that opens the whole list. A row opens only when
- * Search would open it: its accounts are usable and it is not an adjustment. The rows read like Search results.
+ * The latest rows, each opening its detail by id, and a last row that opens the whole list. A row has a long press
+ * menu only when its accounts are usable. The rows read like Search results.
  * It draws nothing when there is no row.
  */
 @Composable
@@ -37,6 +38,7 @@ fun RecentBlock(
     accounts: List<Account>,
     categoriesById: Map<String, Category>,
     onRowClick: (String) -> Unit,
+    onRowLongClick: (id: String, source: MenuSource) -> Unit,
     onViewAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -48,7 +50,7 @@ fun RecentBlock(
     // A null entry is the "view all" row, so it takes part in the dividers like any other row.
     val rows: List<Transaction?> = recent + null
     FinoteSection(title = stringResource(R.string.overview_recent), modifier = modifier) {
-        FinoteRowList(rows) { transaction ->
+        FinoteRowList(rows, key = { it?.id ?: VIEW_ALL_KEY }) { transaction ->
             if (transaction == null) {
                 // Its title lines up with the row titles, so it holds an empty slot as wide as their icon.
                 FinoteListRow(
@@ -61,9 +63,10 @@ fun RecentBlock(
                     transaction = transaction,
                     accountNames = accountNames,
                     category = transaction.categoryId?.let(categoriesById::get),
-                    onClick =
-                        if (transaction.isOpenableFromSearch(usableIds)) {
-                            { onRowClick(transaction.id) }
+                    onClick = { onRowClick(transaction.id) },
+                    onLongClick =
+                        if (transaction.isOpenable(usableIds)) {
+                            { source -> onRowLongClick(transaction.id, source) }
                         } else {
                             null
                         },
@@ -73,13 +76,16 @@ fun RecentBlock(
     }
 }
 
+private const val VIEW_ALL_KEY = "view-all"
+
 // The mapping of a Search result row: category or type fallback for the title, accounts and note for the subtitle.
 @Composable
 private fun RecentRow(
     transaction: Transaction,
     accountNames: Map<String, String>,
     category: Category?,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: ((MenuSource) -> Unit)?,
 ) {
     TransactionRow(
         title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle()),
@@ -103,5 +109,6 @@ private fun RecentRow(
         fee = transaction.feeAmount,
         isMuted = transaction.isExcludedFromAnalytics,
         onClick = onClick,
+        onLongClick = onLongClick,
     )
 }

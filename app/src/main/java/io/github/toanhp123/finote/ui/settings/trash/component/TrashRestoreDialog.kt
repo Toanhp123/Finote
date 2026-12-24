@@ -17,7 +17,7 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
 import io.github.toanhp123.finote.ui.common.rememberLastNonNull
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.trash.TrashIntent
-import io.github.toanhp123.finote.ui.settings.trash.logic.accountName
+import io.github.toanhp123.finote.ui.transactiondetail.logic.accountName
 
 /** Asks before a restore that may give wrong money, one sentence per reason. It shows while [warnings] has any. */
 @Composable

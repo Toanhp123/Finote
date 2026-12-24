@@ -51,6 +51,7 @@ import io.github.toanhp123.finote.ui.settings.keywordruleedit.KeywordRuleEditVie
 import io.github.toanhp123.finote.ui.settings.keywordrules.KeywordRulesRoute
 import io.github.toanhp123.finote.ui.settings.logs.NotificationLogsRoute
 import io.github.toanhp123.finote.ui.setup.SetupRoute
+import io.github.toanhp123.finote.ui.transactionmenu.TransactionMenuRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -71,6 +72,7 @@ fun FinoteNavHost(
     // The booking sheet leaves before its message ends, so the message belongs to this scope, not to the entry.
     val scope = rememberCoroutineScope()
     val handled = stringResource(R.string.inbox_snack_handled)
+    val menus = rememberTransactionMenuRequests(backStack)
     FinoteScaffold(
         modifier = modifier,
         snackbarState = snackbarState,
@@ -99,9 +101,9 @@ fun FinoteNavHost(
             entryProvider =
                 entryProvider<NavKey> {
                     // A tab keeps room for the bar and a pushed page does not, each for its whole life.
-                    overviewEntry(backStack, snackbarState, padding.bar)
-                    overviewPushedEntries(backStack, snackbarState, padding)
-                    transactionsEntries(backStack, snackbarState, padding)
+                    overviewEntry(backStack, snackbarState, padding.bar, menus::open)
+                    overviewPushedEntries(backStack, snackbarState, padding, menus::open)
+                    transactionsEntries(backStack, snackbarState, padding, menus::open)
                     budgetEntry(backStack, snackbarState, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
                     accountEditEntry(backStack, snackbarState, padding.page, scope)
@@ -111,6 +113,7 @@ fun FinoteNavHost(
                     inboxEntry(backStack, snackbarState, padding)
                     if (isToolsEnabled) logsEntry(backStack, snackbarState, padding)
                     editorEntry(backStack)
+                    transactionDetailEntry(backStack, menus::open)
                     bookingEntry(backStack) { scope.launch { snackbarState.show(handled) } }
                     entry<Setup> { key ->
                         SetupRoute(
@@ -122,6 +125,14 @@ fun FinoteNavHost(
                 },
         )
     }
+    // One menu for every list and the detail sheet, above all of them.
+    TransactionMenuRoute(
+        viewModel = hiltViewModel(),
+        request = menus.current,
+        snackbarState = snackbarState,
+        onOpenEditor = { replaceEditor(backStack, it) },
+        onCloseDetail = { closeDetail(backStack, it) },
+    )
 }
 
 private fun fadeThrough(motion: FinoteMotion): ContentTransform =
@@ -147,7 +158,7 @@ private fun EntryProviderScope<NavKey>.editorEntry(backStack: MutableList<NavKey
         CashEntryRoute(
             viewModel =
                 hiltViewModel<CashEntryViewModel, CashEntryViewModel.Factory>(
-                    creationCallback = { it.create(key.id) },
+                    creationCallback = { it.create(key.id, shouldStartOnCategory = key.shouldStartOnCategory) },
                 ),
             onClose = { closeEditor(backStack, key) },
             onOpenEditor = { replaceEditor(backStack, it) },

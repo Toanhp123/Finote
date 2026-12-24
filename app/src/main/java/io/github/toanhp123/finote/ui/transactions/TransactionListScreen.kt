@@ -26,6 +26,7 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
@@ -40,13 +41,13 @@ import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteSpacing
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.transactions.component.BalanceDriftBanner
-import io.github.toanhp123.finote.ui.transactions.component.DeleteAdjustmentDialog
 import io.github.toanhp123.finote.ui.transactions.component.FailedInboxBanner
 import io.github.toanhp123.finote.ui.transactions.component.ListenerOffBanner
 import io.github.toanhp123.finote.ui.transactions.component.ReconcileSheet
@@ -54,7 +55,6 @@ import io.github.toanhp123.finote.ui.transactions.component.SearchEntry
 import io.github.toanhp123.finote.ui.transactions.component.TransactionFilterChips
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
-import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 import kotlinx.coroutines.launch
@@ -64,7 +64,8 @@ fun TransactionListRoute(
     viewModel: TransactionListViewModel,
     snackbarState: FinoteSnackbarState,
     onOpenSetup: () -> Unit,
-    onOpenEditor: (String) -> Unit,
+    onOpenDetail: (String) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     onOpenInbox: () -> Unit,
     onOpenSearch: () -> Unit,
     onAddTransaction: (TransactionType) -> Unit,
@@ -73,22 +74,17 @@ fun TransactionListRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val deleteError = stringResource(R.string.transactions_delete_error)
     val reconcileError = stringResource(R.string.reconcile_error)
     val loadError = stringResource(R.string.load_error)
     val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is TransactionListEffect.OpenEditor -> {
-                onOpenEditor(effect.id)
+            is TransactionListEffect.OpenDetail -> {
+                onOpenDetail(effect.id)
             }
 
             TransactionListEffect.OpenInbox -> {
                 onOpenInbox()
-            }
-
-            TransactionListEffect.DeleteFailed -> {
-                scope.launch { snackbarState.show(deleteError) }
             }
 
             TransactionListEffect.ReconcileFailed -> {
@@ -117,6 +113,7 @@ fun TransactionListRoute(
         onAddTransaction = onAddTransaction,
         onOpenSetup = onOpenSetup,
         onOpenSearch = onOpenSearch,
+        onOpenMenu = onOpenMenu,
     )
 }
 
@@ -131,10 +128,11 @@ fun TransactionListScreen(
     onAddTransaction: (TransactionType) -> Unit = {},
     onOpenSetup: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
+    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
 ) {
     val collapse = rememberFinoteTitleCollapse()
     val listState = rememberLazyListState()
-    // The dialog is drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
+    // The sheet is drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().nestedScroll(collapse.connection)) {
             FinoteLargeTopBar(
@@ -159,9 +157,9 @@ fun TransactionListScreen(
                 onAddTransaction = onAddTransaction,
                 onOpenSetup = onOpenSetup,
                 onOpenSearch = onOpenSearch,
+                onOpenMenu = onOpenMenu,
             )
         }
-        DeleteAdjustmentDialog(isVisible = state.deletingId != null, onIntent = onIntent)
         ReconcileSheet(
             account = state.reconcilingAccountId?.let(state.accountsById::get),
             onSubmit = { onIntent(TransactionListIntent.ReconcileSubmitted(it)) },
@@ -183,6 +181,7 @@ private fun TransactionList(
     onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     val resources = LocalResources.current
     TrackBodyScroll(collapse, listState)
@@ -190,12 +189,12 @@ private fun TransactionList(
         remember(state.accountsById, resources) {
             state.accountsById.mapValues { resources.displayName(it.value.name, it.value.nameKey) }
         }
-    // A row on an archived or ignored account stays read-only.
+    // A row on an archived or ignored account stays read-only: it has no menu.
     val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
     val spacing = FinoteTheme.spacing
     LazyColumn(state = listState, contentPadding = contentPadding) {
         headerItems(state, onIntent, spacing, isListenerOff, onOpenSetup, onOpenSearch)
-        bodyItems(state, onIntent, onAddTransaction, accountNames, openableAccountIds)
+        bodyItems(state, onIntent, onAddTransaction, accountNames, openableAccountIds, onOpenMenu)
     }
 }
 
@@ -235,6 +234,7 @@ private fun LazyListScope.bodyItems(
     onAddTransaction: (TransactionType) -> Unit,
     accountNames: Map<String, String>,
     openableAccountIds: Set<String>,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     when {
         state.isLoading -> {
@@ -257,9 +257,10 @@ private fun LazyListScope.bodyItems(
                     selectedAccountId = state.selectedAccountId,
                     category = transaction.categoryId?.let(state.categoriesById::get),
                     accountNames = accountNames,
-                    onClick =
+                    onClick = { onIntent(TransactionListIntent.RowClicked(transaction.id)) },
+                    onLongClick =
                         if (transaction.isOpenable(openableAccountIds)) {
-                            { onIntent(TransactionListIntent.RowClicked(transaction.id)) }
+                            { source -> onOpenMenu(transaction.id, source) }
                         } else {
                             null
                         },
@@ -341,7 +342,8 @@ private fun TransactionItem(
     accountNames: Map<String, String>,
     isAutoPaired: Boolean,
     selectedAccountId: String?,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: ((MenuSource) -> Unit)?,
 ) {
     val deletedLabel = stringResource(R.string.transactions_deleted_account)
     val title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle())
@@ -369,5 +371,6 @@ private fun TransactionItem(
         fee = if (selectedAccountId == null || selectedAccountId == transaction.accountId) transaction.feeAmount else 0,
         isMuted = transaction.isExcludedFromAnalytics,
         onClick = onClick,
+        onLongClick = onLongClick,
     )
 }

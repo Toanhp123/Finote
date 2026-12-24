@@ -93,7 +93,7 @@ class EditTransactionHostTest {
     fun `an open editor is drawn over the list`() {
         showHost()
 
-        rule.runOnIdle { openEditor(backStack, "a") }
+        rule.runOnIdle { replaceEditor(backStack, EditTransaction("a")) }
         rule.waitForIdle()
 
         rule.onNodeWithText("list").assertExists()
@@ -105,11 +105,11 @@ class EditTransactionHostTest {
     fun `closing and opening another id gives a new view model and clears the first`() {
         showHost()
 
-        rule.runOnIdle { openEditor(backStack, "a") }
+        rule.runOnIdle { replaceEditor(backStack, EditTransaction("a")) }
         rule.waitForIdle()
         rule.runOnIdle { closeEditor(backStack, EditTransaction("a")) }
         rule.waitForIdle()
-        rule.runOnIdle { openEditor(backStack, "b") }
+        rule.runOnIdle { replaceEditor(backStack, EditTransaction("b")) }
         rule.waitForIdle()
 
         rule.onNodeWithText("b").assertExists()

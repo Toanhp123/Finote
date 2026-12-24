@@ -17,7 +17,6 @@ import io.github.toanhp123.finote.ui.navigation.ReportList
 import io.github.toanhp123.finote.ui.report.logic.byDay
 import io.github.toanhp123.finote.ui.report.logic.toFilter
 import io.github.toanhp123.finote.ui.report.logic.yearMonth
-import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -97,11 +96,8 @@ class ReportListViewModel
                 }
 
                 is ReportListIntent.RowClicked -> {
-                    val current = state.value
-                    val row = current.rows.firstOrNull { it.transaction.id == intent.id }
-                    if (row != null && row.transaction.isOpenable(current.openableAccountIds)) {
-                        sendEffect(ReportListEffect.OpenEditor(intent.id))
-                    }
+                    val isShown = state.value.rows.any { it.transaction.id == intent.id }
+                    if (isShown) sendEffect(ReportListEffect.OpenDetail(intent.id))
                 }
             }
         }

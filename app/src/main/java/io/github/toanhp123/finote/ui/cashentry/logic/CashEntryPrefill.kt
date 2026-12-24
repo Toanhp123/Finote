@@ -72,7 +72,7 @@ internal fun CashEntryState.filledForEdit(
             row.categoryId,
         )
     return filledFrom(row, accountList, categoryList.offeredFor(row.type, row.categoryId), category, clock)
-        .copy(isAutoPaired = start.isAutoPaired, keptCategoryId = row.categoryId)
+        .copy(keptCategoryId = row.categoryId)
         .withRowTags(start.tagIds, allTags)
         .withStoredRefundData(row, start, categoryList)
 }

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -60,7 +59,7 @@ class CashEntryRefundScreenTest {
             selectedCategoryIds = mapOf(TransactionType.EXPENSE to food.id, TransactionType.REFUND to food.id),
         )
 
-    private fun spend() = base().copy(isEditing = true, storedType = TransactionType.EXPENSE, storedAmount = 35_000)
+    private fun spend() = base().copy(isEditing = true, storedType = TransactionType.EXPENSE)
 
     private fun editedRefund() =
         base().copy(isEditing = true, type = TransactionType.REFUND, storedType = TransactionType.REFUND)
@@ -82,23 +81,6 @@ class CashEntryRefundScreenTest {
     private fun linkLine() = rule.onNode(hasContentDescription(string(R.string.refund_for), substring = true))
 
     @Test
-    fun `record refund on a clean spend sends its intent`() {
-        show(spend())
-
-        rule.onNodeWithText(string(R.string.refund_record)).assertIsEnabled().performClick()
-
-        assertEquals(listOf<CashEntryIntent>(CashEntryIntent.RecordRefundClicked), intents)
-    }
-
-    @Test
-    fun `record refund is off with a hint while the form has unsaved changes`() {
-        show(dirty(spend()))
-
-        rule.onNodeWithText(string(R.string.refund_record)).assertIsNotEnabled()
-        rule.onNodeWithText(string(R.string.refund_save_first)).assertExists()
-    }
-
-    @Test
     fun `a spend with refunds shows the refunded total and opens the list`() {
         show(spend().copy(linkedRefunds = listOf(second), refundedTotal = 55_000))
 
@@ -117,13 +99,12 @@ class CashEntryRefundScreenTest {
     }
 
     @Test
-    fun `a refund has no type switch, a read-only label and still the trash button`() {
+    fun `a refund has no type switch and a read-only label`() {
         show(editedRefund())
 
         rule.onNodeWithText(string(R.string.refund_label)).assertExists()
         rule.onAllNodesWithText(string(R.string.cash_entry_expense)).assertCountEquals(0)
         rule.onAllNodesWithText(string(R.string.cash_entry_transfer)).assertCountEquals(0)
-        rule.onNodeWithContentDescription(string(R.string.cash_entry_delete_cd)).assertExists()
     }
 
     @Test

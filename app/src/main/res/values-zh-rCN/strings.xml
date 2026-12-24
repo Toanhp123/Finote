@@ -9,6 +9,7 @@
     <string name="action_delete">删除</string>
     <string name="action_save">保存</string>
     <string name="action_retry">重试</string>
+    <string name="action_edit">编辑</string>
     <string name="sys_food">餐饮</string>
     <string name="sys_food_groceries">买菜</string>
     <string name="sys_food_restaurants">餐厅</string>
@@ -96,7 +97,6 @@
     <string name="refund_save_first">请先保存更改</string>
     <string name="refund_spend_fallback">支出</string>
     <string name="cash_entry_done">完成</string>
-    <string name="cash_entry_delete_cd">删除交易</string>
     <string name="cash_entry_delete_title">删除这笔交易？</string>
     <string name="cash_entry_delete_text">账户余额将重新计算。</string>
     <string name="cash_entry_unpair">不是转账</string>
@@ -537,7 +537,7 @@
     <string name="recurring_answer_more">查看更多</string>
     <string name="recurring_answer_convert">将改为转入%1$s的转账，且不会改回。</string>
     <string name="recurring_answer_note">这笔钱已在账本中。请手动修改记录。</string>
-    <string name="recurring_answer_amount">金额</string>
+    <string name="amount_label">金额</string>
     <string name="recurring_answer_record_expense">记录支出</string>
     <string name="recurring_answer_record_income">记录收入</string>
     <string name="recurring_answer_record_transfer">记录转账</string>
@@ -703,4 +703,8 @@
         <item quantity="other">%d 个标签因名称已被使用而留在回收站。</item>
     </plurals>
     <string name="trash_overflow">无法恢复：余额会超出上限。</string>
+    <string name="menu_open">打开操作菜单</string>
+    <string name="transaction_menu_category">更改分类</string>
+    <string name="transaction_menu_unpair_error">无法拆分，请重试。</string>
+    <string name="transaction_detail_read_only">账户已归档、已忽略或已删除，因此只能查看。</string>
 </resources>

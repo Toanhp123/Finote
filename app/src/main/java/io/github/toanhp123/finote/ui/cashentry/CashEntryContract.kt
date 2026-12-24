@@ -41,6 +41,8 @@ data class CashEntryState(
     /** The transfer fee in VND, kept across a type change; only a transfer saves it. */
     val fee: Long = 0,
     val page: CashEntryPage = CashEntryPage.KEYPAD,
+    /** Opened by the row menu to change the category: a pick saves at once, and leaving the page leaves the sheet. */
+    val isCategoryMode: Boolean = false,
     val isSaving: Boolean = false,
     val saveError: CashEntrySaveError? = null,
     /** False once the sheet should leave, after a save or a dismiss; the screen closes when the exit ends. */
@@ -51,10 +53,6 @@ data class CashEntryState(
     val isLoading: Boolean = false,
     /** Only an expense keeps it; the use case resets it for any other type. */
     val reimbursement: ReimbursementChoice = ReimbursementChoice.NORMAL,
-    val isDeleteConfirmOpen: Boolean = false,
-    /** Edit mode: original rows were folded into this one by auto-pairing, whatever its type is now. Read once. */
-    val isAutoPaired: Boolean = false,
-    val isUnpairConfirmOpen: Boolean = false,
     /** From-log mode: the notification the form books, shown above it. Null in every other mode. */
     val sourceText: SourceText? = null,
     /** The adjustment the user is asked to confirm; the dialog shows while it is set. */
@@ -91,9 +89,8 @@ data class CashEntryState(
     val refundLinkId: String? = null,
     /** Edit mode: the edit the stored row builds. [isDirty] compares the form with it. Null in every other mode. */
     val loadedEdit: TransactionEdit? = null,
-    /** Edit mode: the type and amount the stored row has, whatever the form says now. Null in every other mode. */
+    /** Edit mode: the type the stored row has, whatever the form says now. Null in every other mode. */
     val storedType: TransactionType? = null,
-    val storedAmount: Long? = null,
     /** The room a refused refund could still have, shown with [CashEntrySaveError.REFUND_ROOM]. */
     val saveErrorRoom: Long? = null,
 ) {
@@ -117,13 +114,6 @@ data class CashEntryState(
 
     /** Edit mode: the form differs from the stored row. A form with no amount or account counts as dirty. */
     val isDirty: Boolean get() = loadedEdit != null && toFields()?.let { toEdit(it) } != loadedEdit
-
-    /** "Ghi hoàn tiền": a stored spend with room left, its type not changed in the form. */
-    val shouldShowRecordRefund: Boolean
-        get() =
-            storedType == TransactionType.EXPENSE &&
-                type == TransactionType.EXPENSE &&
-                (storedAmount ?: 0) - refundedTotal > 0
 
     /** "Đây là hoàn tiền": a stored income, its type not changed in the form. */
     val shouldShowMarkRefund: Boolean get() = storedType == TransactionType.INCOME && type == TransactionType.INCOME
@@ -196,18 +186,6 @@ sealed interface CashEntryIntent {
         val choice: ReimbursementChoice,
     ) : FormStep
 
-    data object DeleteClicked : CashEntryIntent
-
-    data object DeleteConfirmed : CashEntryIntent
-
-    data object DeleteDismissed : CashEntryIntent
-
-    data object UnpairClicked : CashEntryIntent
-
-    data object UnpairConfirmed : CashEntryIntent
-
-    data object UnpairDismissed : CashEntryIntent
-
     /** The user agreed to book although an adjustment may already include it. */
     data object AdjustmentConfirmed : CashEntryIntent
 
@@ -259,9 +237,6 @@ sealed interface CashEntryIntent {
 
     /** The refund intents. They change the form only; Save writes (spec goal 9). */
     sealed interface RefundStep : CashEntryIntent
-
-    /** "Ghi hoàn tiền": opens refund mode for this spend. */
-    data object RecordRefundClicked : RefundStep
 
     /** "Đây là hoàn tiền" on an income: opens the original picker. */
     data object ThisIsRefundClicked : RefundStep

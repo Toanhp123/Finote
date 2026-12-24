@@ -12,20 +12,18 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.GetLastManualChoicesUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.GetLinkedRefundsUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.GetTransactionUseCase
-import io.github.toanhp123.finote.domain.transaction.usecase.IsAutoPairedUseCase
 import javax.inject.Inject
 
 /**
- * What the first read gives: the last choices in create mode, the stored row (null if gone) and whether
- * auto-pairing made it and the ids of its live tags in edit mode, the inbox item and its prefill (null if gone) in
- * from-log mode. Refund mode reads the spend to refund ([refundOriginal], null if gone). [linkedRefunds] are the live
- * refunds of that spend, or of the edited spend. [refundTarget] is the live row an edited refund names, if any.
+ * What the first read gives: the last choices in create mode, the stored row (null if gone) and the ids of its live
+ * tags in edit mode, the inbox item and its prefill (null if gone) in from-log mode. Refund mode reads the spend to
+ * refund ([refundOriginal], null if gone). [linkedRefunds] are the live refunds of that spend, or of the edited spend.
+ * [refundTarget] is the live row an edited refund names, if any.
  */
 @Suppress("LongParameterList") // why: one field per mode's first read; grouping them would hide which mode reads what
 internal class CashEntryStart(
     val choices: ManualChoices,
     val row: Transaction?,
-    val isAutoPaired: Boolean = false,
     val inbox: InboxSource? = null,
     val tagIds: Set<String> = emptySet(),
     val refundOriginal: Transaction? = null,
@@ -54,7 +52,6 @@ class CashEntryStartReader
     constructor(
         private val getLastManualChoices: GetLastManualChoicesUseCase,
         private val getTransaction: GetTransactionUseCase,
-        private val isAutoPaired: IsAutoPairedUseCase,
         private val getInboxItem: GetInboxItemUseCase,
         private val getInboxPrefill: GetInboxPrefillUseCase,
         private val getTransactionTagIds: GetTransactionTagIdsUseCase,
@@ -98,7 +95,6 @@ class CashEntryStartReader
             return CashEntryStart(
                 NO_CHOICES,
                 row,
-                isAutoPaired(id),
                 tagIds = getTransactionTagIds(id),
                 linkedRefunds = if (row?.type == TransactionType.EXPENSE) getLinkedRefunds(id) else emptyList(),
                 refundTarget = row?.refundForTransactionId?.let { getTransaction(it) },

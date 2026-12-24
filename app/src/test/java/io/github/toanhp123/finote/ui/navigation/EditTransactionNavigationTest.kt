@@ -8,16 +8,6 @@ import org.junit.Test
 
 class EditTransactionNavigationTest {
     @Test
-    fun `opening an editor twice keeps the first one`() {
-        val stack = mutableListOf<NavKey>(Overview, Transactions)
-
-        openEditor(stack, "a")
-        openEditor(stack, "b")
-
-        assertEquals(listOf<NavKey>(Overview, Transactions, EditTransaction("a")), stack)
-    }
-
-    @Test
     fun `closing an editor twice is harmless`() {
         val key = EditTransaction("a")
         val stack = mutableListOf<NavKey>(Overview, Transactions, key)
@@ -32,9 +22,9 @@ class EditTransactionNavigationTest {
     fun `an editor opens again for another id after closing`() {
         val stack = mutableListOf<NavKey>(Overview, Transactions)
 
-        openEditor(stack, "a")
+        replaceEditor(stack, EditTransaction("a"))
         closeEditor(stack, EditTransaction("a"))
-        openEditor(stack, "b")
+        replaceEditor(stack, EditTransaction("b"))
 
         assertEquals(EditTransaction("b"), stack.last())
     }

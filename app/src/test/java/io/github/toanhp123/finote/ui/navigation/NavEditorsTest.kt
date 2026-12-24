@@ -39,7 +39,7 @@ class NavEditorsTest {
 
         replaceEditor(stack, RecordRefund("a"))
         replaceEditor(stack, RecordRefund("a"))
-        openEditor(stack, "b")
+        openDetail(stack, "b")
 
         assertEquals(listOf<NavKey>(Overview, Transactions, RecordRefund("a")), stack)
     }

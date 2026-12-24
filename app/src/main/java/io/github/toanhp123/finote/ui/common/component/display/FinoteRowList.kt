@@ -18,6 +18,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * [indent] gives the indent of an item's row, so the divider above it starts at that row's title. [endIndent] is the
  * end inset every row shares, so the divider ends where the rows' content does.
  * An item with [isShown] false is not drawn; when that changes, its row and the divider above it grow or fold.
+ * With [key] a row's state follows its item, not its position, so a row added above does not take it over.
  */
 @Composable
 fun <T> FinoteRowList(
@@ -27,23 +28,29 @@ fun <T> FinoteRowList(
     indent: ((T) -> Dp)? = null,
     endIndent: Dp = FinoteTheme.spacing.none,
     isShown: (T) -> Boolean = { true },
+    key: ((T) -> Any)? = null,
     row: @Composable (T) -> Unit,
 ) {
     Column(modifier) {
         // The first shown row has no divider above it, even when hidden rows come before it.
         var hasShownBefore = false
         items.forEach { item ->
-            val hasDivider = hasShownBefore
-            val shown = isShown(item)
-            hasShownBefore = hasShownBefore || shown
-            AnimatedVisibility(
-                visible = shown,
-                enter = FinoteTheme.motion.expandEnter,
-                exit = FinoteTheme.motion.expandExit,
-            ) {
-                Column {
-                    if (hasDivider) FinoteListDivider(hasLeading, indent = indent.of(item), endIndent = endIndent)
-                    row(item)
+            // Without a key every item has the same one, which leaves the state positional.
+            androidx.compose.runtime.key(key?.invoke(item)) {
+                val hasDivider = hasShownBefore
+                val shown = isShown(item)
+                hasShownBefore = hasShownBefore || shown
+                AnimatedVisibility(
+                    visible = shown,
+                    enter = FinoteTheme.motion.expandEnter,
+                    exit = FinoteTheme.motion.expandExit,
+                ) {
+                    Column {
+                        if (hasDivider) {
+                            FinoteListDivider(hasLeading, indent = indent.of(item), endIndent = endIndent)
+                        }
+                        row(item)
+                    }
                 }
             }
         }

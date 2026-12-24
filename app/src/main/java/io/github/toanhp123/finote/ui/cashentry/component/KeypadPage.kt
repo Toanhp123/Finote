@@ -2,7 +2,6 @@ package io.github.toanhp123.finote.ui.cashentry.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,8 +14,6 @@ import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntrySaveError
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
-import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
-import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextLink
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -33,22 +30,10 @@ fun KeypadPage(
         TypeRow(
             type = state.type,
             onTypeChange = { onIntent(CashEntryIntent.TypeChanged(it)) },
-            isEditing = state.isEditing,
-            isSaving = state.isSaving,
-            onDelete = { onIntent(CashEntryIntent.DeleteClicked) },
             isTransferAllowed = state.sourceText == null,
             showsTypeSwitch = state.shouldShowTypeSwitch,
         )
-        if (state.shouldShowRecordRefund || state.shouldShowMarkRefund) RefundEntryButtons(state, onIntent)
-        if (state.isEditing && state.isAutoPaired) {
-            FinoteButton(
-                text = stringResource(R.string.cash_entry_unpair),
-                onClick = { onIntent(CashEntryIntent.UnpairClicked) },
-                modifier = Modifier.fillMaxWidth(),
-                style = FinoteButtonStyle.Secondary,
-                enabled = !state.isSaving,
-            )
-        }
+        if (state.shouldShowMarkRefund) MarkRefundButton(state, onIntent)
         AmountHeader(state)
         if (state.shouldShowRefundedTotal) {
             FinoteTextLink(

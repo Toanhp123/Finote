@@ -11,13 +11,11 @@ import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CalcKey
 import io.github.toanhp123.finote.ui.cashentry.logic.saveErrorOf
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import io.github.toanhp123.finote.ui.navigation.EditTransaction
-import io.github.toanhp123.finote.ui.navigation.RecordRefund
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -56,7 +54,6 @@ class CashEntryViewModelRefundTest {
             activeAccounts = setOf(CASH, BANK),
             categories = mapOf("c1" to CategoryType.EXPENSE, "c2" to CategoryType.EXPENSE, "i1" to CategoryType.INCOME),
         )
-    private val pairs = FakeTransferPairRepository(transactions)
 
     private val CashEntryViewModel.current get() = state.value
 
@@ -110,7 +107,7 @@ class CashEntryViewModelRefundTest {
         id: String? = null,
         refundOf: String? = null,
     ): CashEntryViewModel =
-        cashEntryViewModel(id, accounts, categories, transactions, clock, pairs, refundOriginalId = refundOf)
+        cashEntryViewModel(id, accounts, categories, transactions, clock, refundOriginalId = refundOf)
             .also { runCurrent() }
 
     private fun CashEntryViewModel.send(intent: CashEntryIntent) {
@@ -279,7 +276,7 @@ class CashEntryViewModelRefundTest {
     // ---- edit of a refund
 
     @Test
-    fun `edit of a refund keeps delete`() =
+    fun `edit of a refund keeps its type`() =
         runTest(mainRule.dispatcher) {
             spend()
             refund("r1", 100_000L)
@@ -288,11 +285,6 @@ class CashEntryViewModelRefundTest {
             assertTrue(viewModel.current.isEditing)
             assertEquals(TransactionType.REFUND, viewModel.current.type)
             assertFalse(viewModel.current.shouldShowTypeSwitch)
-            viewModel.send(CashEntryIntent.DeleteClicked)
-            viewModel.send(CashEntryIntent.DeleteConfirmed)
-
-            assertNotNull(transactions.stored.getValue("r1").deletedAt)
-            assertFalse(viewModel.current.isVisible)
         }
 
     @Test
@@ -450,7 +442,7 @@ class CashEntryViewModelRefundTest {
                     }
                 }
             val viewModel =
-                cashEntryViewModel(INCOME, accounts, categories, gated, clock, pairs).also { runCurrent() }
+                cashEntryViewModel(INCOME, accounts, categories, gated, clock).also { runCurrent() }
 
             viewModel.send(CashEntryIntent.ThisIsRefundClicked)
             viewModel.send(CashEntryIntent.PageClosed)
@@ -537,29 +529,6 @@ class CashEntryViewModelRefundTest {
         }
 
     // ---- links between editors
-
-    @Test
-    fun `record refund does nothing while dirty`() =
-        runTest(mainRule.dispatcher) {
-            spend()
-            val viewModel = open(id = SPEND)
-            viewModel.send(CashEntryIntent.KeyPressed(CalcKey.BACKSPACE))
-
-            viewModel.assertNoEffect { viewModel.onIntent(CashEntryIntent.RecordRefundClicked) }
-        }
-
-    @Test
-    fun `record refund opens the refund editor when the form is clean`() =
-        runTest(mainRule.dispatcher) {
-            spend()
-            val viewModel = open(id = SPEND)
-
-            viewModel.effects.test {
-                viewModel.send(CashEntryIntent.RecordRefundClicked)
-                assertEquals(CashEntryEffect.OpenEditor(RecordRefund(SPEND)), awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
 
     @Test
     fun `link line opens the original`() =
@@ -658,22 +627,6 @@ class CashEntryViewModelRefundTest {
         }
 
     // ---- visibility rules
-
-    @Test
-    fun `record refund shows only on a stored expense with room and unchanged type`() =
-        runTest(mainRule.dispatcher) {
-            spend()
-            row(INCOME, TransactionType.INCOME, 100_000L)
-
-            val viewModel = open(id = SPEND)
-            assertTrue(viewModel.current.shouldShowRecordRefund)
-            viewModel.send(CashEntryIntent.TypeChanged(TransactionType.INCOME))
-            assertFalse(viewModel.current.shouldShowRecordRefund)
-            assertFalse(open(id = INCOME).current.shouldShowRecordRefund)
-            assertFalse(open().current.shouldShowRecordRefund)
-            refund("r1", 300_000L)
-            assertFalse("no room left", open(id = SPEND).current.shouldShowRecordRefund)
-        }
 
     @Test
     fun `this is refund shows only on a stored income with unchanged type`() =

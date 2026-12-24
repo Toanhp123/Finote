@@ -73,6 +73,15 @@ internal fun CashEntryState.afterBooking(result: BookInboxResult): CashEntryStat
         is BookInboxResult.Refused -> copy(isSaving = false, saveError = CashEntrySaveError.GENERIC)
     }
 
+/** A failed save also ends the category mode: the full form shows and is the normal edit form from then on. */
+internal fun CashEntryState.saveFailed(
+    error: CashEntrySaveError,
+    room: Long?,
+): CashEntryState {
+    val shown = if (isCategoryMode) backToKeypad() else this
+    return shown.copy(isCategoryMode = false, isSaving = false, saveError = error, saveErrorRoom = room)
+}
+
 /** A refused account and the four refund refusals have their own text; any other error shows the generic one. */
 internal fun saveErrorOf(error: TransactionError?): CashEntrySaveError =
     when (error) {

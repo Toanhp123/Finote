@@ -1,14 +1,17 @@
 package io.github.toanhp123.finote.ui.overview.component
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
@@ -38,6 +41,7 @@ class RecentBlockTest {
     private val bank = testAccount(id = "a1", name = "Alpha bank")
     private val food = attentionCategory("c1", "Food")
     private val clicked = mutableListOf<String>()
+    private val pressed = mutableListOf<String>()
     private var viewAllClicks = 0
 
     private fun tx(
@@ -71,6 +75,7 @@ class RecentBlockTest {
                 accounts = accounts,
                 categoriesById = categories.associateBy { it.id },
                 onRowClick = { clicked += it },
+                onRowLongClick = { id, _ -> pressed += id },
                 onViewAll = { viewAllClicks++ },
             )
         }
@@ -104,20 +109,28 @@ class RecentBlockTest {
     }
 
     @Test
-    fun `an adjustment row is not clickable`() {
-        show(listOf(tx("t1", type = TransactionType.ADJUSTMENT), tx("t2", categoryId = "c1")))
+    fun `a long press on a row sends its id`() {
+        show(listOf(tx("t1", categoryId = "c1"), tx("t2", type = TransactionType.ADJUSTMENT)))
 
-        rule.onNodeWithText(text(R.string.transactions_adjustment)).assertHasNoClickAction()
-        rule.onNodeWithText("Food").assertHasClickAction()
+        rule.onNodeWithText("Food").performTouchInput { longClick() }
+        rule.onNodeWithText(text(R.string.transactions_adjustment)).performTouchInput { longClick() }
+
+        assertEquals(listOf("t1", "t2"), pressed)
+        assertEquals(emptyList<String>(), clicked)
     }
 
     @Test
-    fun `a row of an archived account is not clickable`() {
+    fun `a row of an archived account opens on tap and has no long click`() {
         val archived = testAccount(id = "a2", name = "Old bank").copy(isArchived = true)
         show(listOf(tx("t1", accountId = "a2", categoryId = "c1")), accounts = listOf(bank, archived))
 
-        rule.onNodeWithText("Food").assertHasNoClickAction()
         rule.onNodeWithText("Old bank").assertIsDisplayed()
+        rule
+            .onNodeWithText("Food")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+            .performClick()
+
+        assertEquals(listOf("t1"), clicked)
     }
 
     @Test

@@ -262,9 +262,9 @@ Machines cannot enforce these. `reviewer` checks them on every branch.
 - `Effect` names describe a one-time command: `NavigateBack`.
 - A one-shot `suspend` read is named `getX`.
 - Test fixtures hold no real bank notification, balance, or account number.
-- A `raised` surface (`raisedSurface`) is only for the nav bar, snackbar, sheets, and dialogs. Never for content cards. No gradient, blur, or shadow anywhere.
+- A `raised` surface (`raisedSurface`) is only for the nav bar, snackbar, sheets, dialogs, and the row menu. Never for content cards. No gradient, blur, or shadow anywhere, except the page blurred behind an open row menu (`FinoteModalHost`).
 - Color is never the only signal. An amount has a sign, a transaction has a type icon, an error has text.
-- D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface.
+- D1, press feedback: every clickable surface shows the Material ripple clipped to its own shape. Press never scales or moves the surface. The one exception is the lifted copy of a row behind its open menu.
 - D2, lists of rows: rows in a list card fill the card edge to edge and pad themselves. Dividers come from `FinoteRowList` or `finoteRowItems`, never by hand.
 - D3, spacing tiers: spacing follows the tier table in `docs/design-system.md`.
 - Screen checklist: the yes/no list at the end of `docs/design-system.md` (text roles, colors, spacing, sheets, frame, states, forms, buttons, icons). `reviewer` runs it on every screen a branch touches.

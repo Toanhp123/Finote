@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.common.component.display
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,8 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * the row is as tall as one with a 24dp icon and the box keeps its full size.
  * [isAccentCaption] draws the title as a hint, `caption` in `scheme.primary` instead of `rowTitle`, for a suggestion
  * with actions.
+ * With [onLongClick] the row also answers a long press, announced as [onLongClickLabel]. It needs [onClick]: without
+ * one the row has no action at all.
  */
 @Composable
 fun FinoteListRow(
@@ -44,8 +47,28 @@ fun FinoteListRow(
     endIndent: Dp = FinoteTheme.spacing.none,
     isTrailingTouchTarget: Boolean = false,
     isAccentCaption: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
-    val press = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
+    val press =
+        when {
+            onClick == null -> {
+                Modifier
+            }
+
+            onLongClick != null -> {
+                Modifier.combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = onLongClickLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                )
+            }
+
+            else -> {
+                Modifier.clickable(role = Role.Button, onClick = onClick)
+            }
+        }
     val metrics =
         ListRowMetrics(
             gap = FinoteTheme.spacing.md,

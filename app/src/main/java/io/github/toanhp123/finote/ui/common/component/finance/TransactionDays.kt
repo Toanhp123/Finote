@@ -41,7 +41,7 @@ fun LazyListScope.transactionDays(
                             .animateContentSize(FinoteTheme.motion.standardSize),
                     contentPadding = spacing.none,
                 ) {
-                    FinoteRowList(day.transactions) { row(it) }
+                    FinoteRowList(day.transactions, key = { it.id }) { row(it) }
                 }
             }
         }

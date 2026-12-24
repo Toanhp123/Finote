@@ -26,6 +26,7 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
@@ -37,6 +38,7 @@ import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
 import io.github.toanhp123.finote.ui.common.format.iconRes
@@ -44,7 +46,6 @@ import io.github.toanhp123.finote.ui.common.format.moneyOf
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
-import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 import kotlinx.coroutines.launch
 
@@ -52,7 +53,8 @@ import kotlinx.coroutines.launch
 fun ReportListRoute(
     viewModel: ReportListViewModel,
     snackbarState: FinoteSnackbarState,
-    onOpenEditor: (String) -> Unit,
+    onOpenDetail: (String) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -63,8 +65,8 @@ fun ReportListRoute(
     val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is ReportListEffect.OpenEditor -> {
-                onOpenEditor(effect.id)
+            is ReportListEffect.OpenDetail -> {
+                onOpenDetail(effect.id)
             }
 
             ReportListEffect.LoadFailed -> {
@@ -85,6 +87,7 @@ fun ReportListRoute(
         onBack = onClose,
         modifier = modifier,
         contentPadding = contentPadding,
+        onOpenMenu = onOpenMenu,
     )
 }
 
@@ -95,6 +98,7 @@ fun ReportListScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
 ) {
     val isContent = !state.isLoading && !state.hasError && state.rows.isNotEmpty()
     // A new state per content body, so a later list does not open at the scroll of an earlier one.
@@ -123,7 +127,7 @@ fun ReportListScreen(
             }
 
             else -> {
-                RowList(state, onIntent, contentPadding, listState = listState)
+                RowList(state, onIntent, contentPadding, listState = listState, onOpenMenu = onOpenMenu)
             }
         }
     }
@@ -195,6 +199,7 @@ private fun RowList(
     onIntent: (ReportListIntent) -> Unit,
     contentPadding: PaddingValues,
     listState: LazyListState,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -213,14 +218,15 @@ private fun RowList(
                 ) {
                     DayHeader(day.date, state.today, net = null)
                     FinoteCard(Modifier.padding(horizontal = spacing.lg), contentPadding = spacing.none) {
-                        FinoteRowList(day.rows) { row ->
+                        FinoteRowList(day.rows, key = { it.transaction.id }) { row ->
                             ReportRowItem(
                                 row = row,
                                 state = state,
                                 accountNames = accountNames,
-                                onClick =
+                                onClick = { onIntent(ReportListIntent.RowClicked(row.transaction.id)) },
+                                onLongClick =
                                     if (row.transaction.isOpenable(state.openableAccountIds)) {
-                                        { onIntent(ReportListIntent.RowClicked(row.transaction.id)) }
+                                        { source -> onOpenMenu(row.transaction.id, source) }
                                     } else {
                                         null
                                     },
@@ -239,7 +245,8 @@ private fun ReportRowItem(
     row: ReportRow,
     state: ReportListState,
     accountNames: Map<String, String>,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: ((MenuSource) -> Unit)?,
 ) {
     val transaction = row.transaction
     val category = transaction.categoryId?.let(state.categoriesById::get)
@@ -263,5 +270,6 @@ private fun ReportRowItem(
         iconRes = category?.let { iconRes(it.icon) } ?: transaction.type.fallbackIcon(),
         colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
         onClick = onClick,
+        onLongClick = onLongClick,
     )
 }

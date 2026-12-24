@@ -9,6 +9,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
     <string name="action_retry">Retry</string>
+    <string name="action_edit">Edit</string>
     <string name="sys_food">Food &amp; Drinks</string>
     <string name="sys_food_groceries">Groceries</string>
     <string name="sys_food_restaurants">Restaurants</string>
@@ -96,7 +97,6 @@
     <string name="refund_save_first">Save your changes first</string>
     <string name="refund_spend_fallback">Spend</string>
     <string name="cash_entry_done">Done</string>
-    <string name="cash_entry_delete_cd">Delete transaction</string>
     <string name="cash_entry_delete_title">Delete this transaction?</string>
     <string name="cash_entry_delete_text">The account balance will be recalculated.</string>
     <string name="cash_entry_unpair">Not a transfer</string>
@@ -558,7 +558,7 @@
     <string name="recurring_answer_more">See more</string>
     <string name="recurring_answer_convert">Becomes a transfer to %1$s and stays one.</string>
     <string name="recurring_answer_note">The money is already in the ledger. Edit the rows yourself.</string>
-    <string name="recurring_answer_amount">Amount</string>
+    <string name="amount_label">Amount</string>
     <string name="recurring_answer_record_expense">Record expense</string>
     <string name="recurring_answer_record_income">Record income</string>
     <string name="recurring_answer_record_transfer">Record transfer</string>
@@ -737,4 +737,8 @@
         <item quantity="other">%d tags stayed in the trash because their names are in use.</item>
     </plurals>
     <string name="trash_overflow">Cannot restore: a balance would exceed the limit.</string>
+    <string name="menu_open">Open actions menu</string>
+    <string name="transaction_menu_category">Change category</string>
+    <string name="transaction_menu_unpair_error">Could not split. Try again.</string>
+    <string name="transaction_detail_read_only">The account is archived, ignored or deleted, so you can only view this.</string>
 </resources>

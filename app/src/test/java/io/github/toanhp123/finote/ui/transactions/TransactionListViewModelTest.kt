@@ -416,7 +416,7 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
     }
 
     @Test
-    fun `a click on an expense, an income and a transfer sends OpenEditor`() =
+    fun `a click on an expense, an income and a transfer sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             seed()
             accounts.stored[C] = testAccount(C)
@@ -430,98 +430,39 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
             vm.effects.test {
                 listOf("e", "i", "t").forEach {
                     click(vm, it)
-                    assertEquals(TransactionListEffect.OpenEditor(it), awaitItem())
+                    assertEquals(TransactionListEffect.OpenDetail(it), awaitItem())
                 }
             }
         }
 
     @Test
-    fun `a row on an archived account sends nothing`() =
+    fun `a click on a read-only row or an adjustment sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             seed()
-            store(tx(TransactionType.EXPENSE, 10_000, account = B, at = ROW_AT).copy(id = "old"))
+            store(
+                tx(TransactionType.EXPENSE, 10_000, account = B, at = ROW_AT).copy(id = "old"),
+                tx(TransactionType.TRANSFER, 10_000, to = B, at = ROW_AT).copy(id = "t"),
+                adjustment(AdjustmentDirection.OUT, 10_000, at = ROW_AT).copy(id = "adj"),
+            )
             val vm = open()
 
             vm.effects.test {
-                click(vm, "old")
+                listOf("old", "t", "adj").forEach {
+                    click(vm, it)
+                    assertEquals(TransactionListEffect.OpenDetail(it), awaitItem())
+                }
+            }
+        }
+
+    @Test
+    fun `a click on a row the list does not show sends nothing`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            val vm = open()
+
+            vm.effects.test {
+                click(vm, "gone")
                 expectNoEvents()
-            }
-            assertNull(vm.state.value.deletingId)
-        }
-
-    @Test
-    fun `a transfer whose destination is archived sends nothing`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            store(tx(TransactionType.TRANSFER, 10_000, to = B, at = ROW_AT).copy(id = "t"))
-            val vm = open()
-
-            vm.effects.test {
-                click(vm, "t")
-                expectNoEvents()
-            }
-        }
-
-    @Test
-    fun `a click on an adjustment opens the confirm and sends no effect`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            store(adjustment(AdjustmentDirection.OUT, 10_000, at = ROW_AT).copy(id = "adj"))
-            val vm = open()
-
-            vm.effects.test {
-                click(vm, "adj")
-                expectNoEvents()
-            }
-            assertEquals("adj", vm.state.value.deletingId)
-        }
-
-    @Test
-    fun `confirm deletes the adjustment`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            store(adjustment(AdjustmentDirection.OUT, 10_000, at = ROW_AT).copy(id = "adj"))
-            val vm = open()
-            click(vm, "adj")
-
-            vm.onIntent(TransactionListIntent.DeleteConfirmed)
-            runCurrent()
-
-            assertNull(vm.state.value.deletingId)
-            assertNotNull(fakeTx.stored.getValue("adj").deletedAt)
-        }
-
-    @Test
-    fun `a failed delete sends DeleteFailed`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            store(adjustment(AdjustmentDirection.OUT, 10_000, at = ROW_AT).copy(id = "adj"))
-            fakeTx.failWrite = StorageException(SQLiteException("disk"))
-            val vm = open()
-            click(vm, "adj")
-
-            vm.effects.test {
-                vm.onIntent(TransactionListIntent.DeleteConfirmed)
-                runCurrent()
-                assertEquals(TransactionListEffect.DeleteFailed, awaitItem())
-            }
-            assertNull(vm.state.value.deletingId)
-        }
-
-    @Test
-    fun `a delete the use case refuses sends DeleteFailed`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            // In the list but not in the store: the use case answers NotFound.
-            fakeTx.transactionsFlow.value =
-                listOf(adjustment(AdjustmentDirection.OUT, 10_000, at = ROW_AT).copy(id = "adj"))
-            val vm = open()
-            click(vm, "adj")
-
-            vm.effects.test {
-                vm.onIntent(TransactionListIntent.DeleteConfirmed)
-                runCurrent()
-                assertEquals(TransactionListEffect.DeleteFailed, awaitItem())
             }
         }
 
@@ -561,20 +502,6 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
                 vm.onIntent(TransactionListIntent.InboxBannerClicked)
                 assertEquals(TransactionListEffect.OpenInbox, awaitItem())
             }
-        }
-
-    @Test
-    fun `dismiss clears deletingId`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            store(adjustment(AdjustmentDirection.OUT, 10_000, at = ROW_AT).copy(id = "adj"))
-            val vm = open()
-            click(vm, "adj")
-
-            vm.onIntent(TransactionListIntent.DeleteDismissed)
-
-            assertNull(vm.state.value.deletingId)
-            assertNull(fakeTx.stored.getValue("adj").deletedAt)
         }
 
     @Test

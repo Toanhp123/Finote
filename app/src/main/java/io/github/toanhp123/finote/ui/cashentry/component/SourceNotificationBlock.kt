@@ -29,15 +29,17 @@ private const val EXPANDED_LINES = 8
 
 /**
  * The original notification above the from-log form, so the user can check amount, card digits and direction. One
- * line of the title and of the text until the card is tapped; a tap shows more, another tap folds it again.
+ * line of the title and of the text until the card is tapped; a tap shows up to [expandedLines] of each, another tap
+ * folds it again.
  */
 @Composable
 fun SourceNotificationBlock(
     source: SourceText,
     modifier: Modifier = Modifier,
+    expandedLines: Int = EXPANDED_LINES,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
-    val lines = if (isExpanded) EXPANDED_LINES else COLLAPSED_LINES
+    val lines = if (isExpanded) expandedLines else COLLAPSED_LINES
     val toggle = if (isExpanded) R.string.cash_entry_source_collapse else R.string.cash_entry_source_expand
     val state =
         stringResource(if (isExpanded) R.string.cash_entry_source_expanded else R.string.cash_entry_source_collapsed)

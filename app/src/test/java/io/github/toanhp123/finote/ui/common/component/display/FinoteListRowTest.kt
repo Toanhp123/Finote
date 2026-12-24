@@ -11,6 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -212,6 +216,17 @@ class FinoteListRowTest {
 
         val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
         assertEquals(target.value, row.height.value, 0.01f)
+    }
+
+    // A long click needs a click: a tap that does nothing would still ripple and be offered to TalkBack.
+    @Test
+    fun `a long click without a click gives the row no action`() {
+        showInSection { FinoteListRow(title = "Title", modifier = Modifier.testTag("row"), onLongClick = {}) }
+
+        rule
+            .onNodeWithTag("row")
+            .assertHasNoClickAction()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
     // A hint with actions in a row (the account merge suggestion): a caption in the accent color, not a row title.

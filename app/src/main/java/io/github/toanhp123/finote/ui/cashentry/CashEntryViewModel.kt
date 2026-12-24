@@ -21,8 +21,6 @@ import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.AddManualTransactionUseCase
-import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
-import io.github.toanhp123.finote.domain.transaction.usecase.UnpairTransferUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.UpdateTransactionUseCase
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CashEntryLists
@@ -40,14 +38,17 @@ import io.github.toanhp123.finote.ui.cashentry.logic.afterRefund
 import io.github.toanhp123.finote.ui.cashentry.logic.afterTag
 import io.github.toanhp123.finote.ui.cashentry.logic.afterTagSaved
 import io.github.toanhp123.finote.ui.cashentry.logic.busy
+import io.github.toanhp123.finote.ui.cashentry.logic.categoryEdit
 import io.github.toanhp123.finote.ui.cashentry.logic.draftSaving
 import io.github.toanhp123.finote.ui.cashentry.logic.draftWriteFailed
 import io.github.toanhp123.finote.ui.cashentry.logic.editorFor
+import io.github.toanhp123.finote.ui.cashentry.logic.offerFor
 import io.github.toanhp123.finote.ui.cashentry.logic.opensPicker
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleOffer
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleWriteFailed
 import io.github.toanhp123.finote.ui.cashentry.logic.ruleWriting
 import io.github.toanhp123.finote.ui.cashentry.logic.saveErrorOf
+import io.github.toanhp123.finote.ui.cashentry.logic.saveFailed
 import io.github.toanhp123.finote.ui.cashentry.logic.toEdit
 import io.github.toanhp123.finote.ui.cashentry.logic.toFields
 import io.github.toanhp123.finote.ui.cashentry.logic.toInboxBooking
@@ -55,7 +56,6 @@ import io.github.toanhp123.finote.ui.cashentry.logic.toLinkUi
 import io.github.toanhp123.finote.ui.cashentry.logic.withKeyword
 import io.github.toanhp123.finote.ui.cashentry.logic.withLiveTags
 import io.github.toanhp123.finote.ui.cashentry.logic.withRuleName
-import io.github.toanhp123.finote.ui.cashentry.logic.withoutConfirms
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -77,6 +77,8 @@ class CashEntryViewModel
         @Assisted("type") startType: TransactionType?,
         // Not null: the sheet records a refund of this spend (refund mode). Then [transactionId] is null.
         @Assisted("refund") private val refundOriginalId: String?,
+        // True: the sheet only changes the category of [transactionId], opened on its category page.
+        @Assisted("category") shouldStartOnCategory: Boolean,
         private val observeUsableAccounts: ObserveUsableAccountsUseCase,
         private val observeCategories: ObserveCategoriesUseCase,
         private val observeTags: ObserveTagsUseCase,
@@ -84,8 +86,6 @@ class CashEntryViewModel
         private val startReader: CashEntryStartReader,
         private val addManualTransaction: AddManualTransactionUseCase,
         private val updateTransaction: UpdateTransactionUseCase,
-        private val deleteTransaction: DeleteTransactionUseCase,
-        private val unpairTransfer: UnpairTransferUseCase,
         private val bookInboxItem: BookInboxItemUseCase,
         private val dismissInboxItem: DismissInboxItemUseCase,
         private val ruleOffers: RuleOfferActions,
@@ -104,6 +104,8 @@ class CashEntryViewModel
                 isEditing = transactionId != null,
                 isLoading = transactionId != null || inboxItemId != null || refundOriginalId != null,
                 isRefundMode = refundOriginalId != null,
+                isCategoryMode = shouldStartOnCategory,
+                page = if (shouldStartOnCategory) CashEntryPage.CATEGORY else CashEntryPage.KEYPAD,
             ),
             isDebuggable,
         ) {
@@ -114,6 +116,7 @@ class CashEntryViewModel
                 @Assisted("inbox") inboxItemId: String? = null,
                 @Assisted("type") startType: TransactionType? = null,
                 @Assisted("refund") refundOriginalId: String? = null,
+                @Assisted("category") shouldStartOnCategory: Boolean = false,
             ): CashEntryViewModel
         }
 
@@ -154,7 +157,11 @@ class CashEntryViewModel
         override fun onIntent(intent: CashEntryIntent) {
             when (intent) {
                 is CashEntryIntent.FormStep -> {
-                    setState { afterForm(intent, allCategories, LocalDate.now(clock)) }
+                    if (intent is CashEntryIntent.CategoryPicked && state.value.isCategoryMode) {
+                        saveCategory(intent.id)
+                    } else {
+                        setState { afterForm(intent, allCategories, LocalDate.now(clock)) }
+                    }
                 }
 
                 is CashEntryIntent.NoteChanged -> {
@@ -169,18 +176,11 @@ class CashEntryViewModel
                     setState { copy(isVisible = false) }
                 }
 
-                // Delete and unpair act in edit mode only, the adjustment and dismiss intents in from-log mode only.
-                CashEntryIntent.DeleteClicked,
-                CashEntryIntent.DeleteConfirmed,
-                CashEntryIntent.DeleteDismissed,
-                CashEntryIntent.UnpairClicked,
-                CashEntryIntent.UnpairConfirmed,
-                CashEntryIntent.UnpairDismissed,
+                // These act in from-log mode only.
                 CashEntryIntent.AdjustmentConfirmed,
                 CashEntryIntent.AdjustmentDismissed,
                 CashEntryIntent.DismissFromCovered,
                 -> {
-                    onEdit(intent)
                     onInbox(intent)
                 }
 
@@ -227,14 +227,12 @@ class CashEntryViewModel
             }
         }
 
-        // Create adds, edit updates. A category a refund took from its original is no choice of the user's.
+        // Create adds, edit updates.
         private fun saveRow(
             s: CashEntryState,
             fields: TransactionFields,
         ) {
-            val isFromLink = s.type == TransactionType.REFUND && s.refundLink != null
-            val offer = start?.row?.ruleOffer(s.type, s.note, fields.categoryId, isFromLink)
-            leaveAfter(offer) {
+            leaveAfter(s.offerFor(start?.row, fields.categoryId)) {
                 if (transactionId == null) {
                     addManualTransaction(
                         fields.amount,
@@ -250,6 +248,21 @@ class CashEntryViewModel
                 } else {
                     updateTransaction(transactionId, s.toEdit(fields))
                 }
+            }
+        }
+
+        // The category mode: the pick is the save. The page stays, with the pick marked, until the write ends.
+        // A sheet that is busy or already leaving takes no pick.
+        private fun saveCategory(id: String?) {
+            val s = state.value
+            val row = start?.row
+            if (row == null || s.isSaving || !s.isVisible) return
+            val edit = s.categoryEdit(row, id, clock.zone) ?: return
+            if (id == s.selectedCategoryIds[s.type]) {
+                setState { copy(isVisible = false) }
+            } else {
+                setState { copy(selectedCategoryIds = selectedCategoryIds + (type to id)) }
+                leaveAfter(s.offerFor(row, id)) { updateTransaction(row.id, edit) }
             }
         }
 
@@ -299,13 +312,13 @@ class CashEntryViewModel
             }
         }
 
-        // Runs [action] with the sheet busy and both confirm dialogs closed: Ok hides the sheet, or shows the rule step
-        // for [offer] (isSaving stays true either way so a second save cannot run), Err shows the save error.
+        // Runs [action] with the sheet busy: Ok hides the sheet, or shows the rule step for [offer] (isSaving stays
+        // true either way so a second save cannot run), Err shows the save error.
         private fun leaveAfter(
             offer: RuleOfferState? = null,
             action: suspend () -> Outcome<*, TransactionError>,
         ) {
-            setState { busy().withoutConfirms() }
+            setState { busy() }
             launchCatching(onStorageError = { showSaveError() }) {
                 when (val outcome = action()) {
                     is Outcome.Ok -> {
@@ -320,26 +333,12 @@ class CashEntryViewModel
             }
         }
 
-        // The delete and unpair intents. Anything else, and any intent in create mode or while a save runs, does
-        // nothing.
-        private fun onEdit(intent: CashEntryIntent) {
-            if (transactionId == null || state.value.isSaving) return
-            when (intent) {
-                CashEntryIntent.DeleteClicked -> setState { copy(isDeleteConfirmOpen = true) }
-                CashEntryIntent.DeleteConfirmed -> leaveAfter { deleteTransaction(transactionId) }
-                CashEntryIntent.UnpairClicked -> setState { copy(isUnpairConfirmOpen = true) }
-                CashEntryIntent.UnpairConfirmed -> leaveAfter { unpairTransfer(transactionId) }
-                CashEntryIntent.DeleteDismissed, CashEntryIntent.UnpairDismissed -> setState { withoutConfirms() }
-                else -> return
-            }
-        }
-
         // The refund intents change the form or open an editor in place of the sheet; nothing is written before Save.
         // Any of them does nothing while a save runs or the sheet loads.
         private fun onRefund(intent: CashEntryIntent.RefundStep) {
             val s = state.value
             if (s.isSaving || s.isLoading) return
-            val editor = s.editorFor(intent, transactionId)
+            val editor = s.editorFor(intent)
             when {
                 editor != null -> sendEffect(CashEntryEffect.OpenEditor(editor))
                 s.opensPicker(intent) -> openRefundPicker()
@@ -390,7 +389,7 @@ class CashEntryViewModel
         private fun showSaveError(
             error: CashEntrySaveError = CashEntrySaveError.GENERIC,
             room: Long? = null,
-        ) = setState { copy(isSaving = false, saveError = error, saveErrorRoom = room) }
+        ) = setState { saveFailed(error, room) }
 
         companion object {
             const val MAX_NOTE_LENGTH = 200

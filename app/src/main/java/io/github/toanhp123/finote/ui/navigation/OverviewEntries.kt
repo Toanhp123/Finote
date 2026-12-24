@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.networth.NetWorthRoute
 import io.github.toanhp123.finote.ui.overview.OverviewRoute
 import io.github.toanhp123.finote.ui.report.ReportListRoute
@@ -15,12 +16,13 @@ import io.github.toanhp123.finote.ui.report.logic.toNavKey
 
 /**
  * The Overview tab. A tap on a bucket or merchant opens the rows behind that number; "set a budget" opens the budget
- * editor over it, and a recent row opens the edit sheet.
+ * editor over it, and a recent row opens its detail.
  */
 internal fun EntryProviderScope<NavKey>.overviewEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: PaddingValues,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     entry<Overview> {
         OverviewRoute(
@@ -35,10 +37,11 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             // The cash entry sheet and the setup flow guard against a second tap themselves.
             onAddTransaction = { startType -> openAddTransaction(backStack, startType) },
             onOpenSetup = { openSetup(backStack) },
-            // The budget editor and the edit sheet guard against a second tap themselves.
+            // The budget editor and the detail sheet guard against a second tap themselves.
             onOpenBudgetEditor = { openBudgetEditor(backStack) },
             onOpenBudgetTab = { selectTab(backStack, Budget) },
-            onOpenTransaction = { id -> openEditor(backStack, id) },
+            onOpenTransaction = { id -> openDetail(backStack, id) },
+            onOpenMenu = onOpenMenu,
             onOpenTransactionsTab = { selectTab(backStack, Transactions) },
             contentPadding = padding,
         )
@@ -50,16 +53,18 @@ internal fun EntryProviderScope<NavKey>.overviewPushedEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
-    reportListEntry(backStack, snackbarState, padding)
+    reportListEntry(backStack, snackbarState, padding, onOpenMenu)
     netWorthEntry(backStack, snackbarState, padding)
 }
 
-/** The rows behind one Overview amount, pushed on top of Overview; a row opens the edit sheet. */
+/** The rows behind one Overview amount, pushed on top of Overview; a row opens its detail. */
 private fun EntryProviderScope<NavKey>.reportListEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     entry<ReportList>(clazzContentKey = { it.contentKey() }) { key ->
         ReportListRoute(
@@ -68,7 +73,8 @@ private fun EntryProviderScope<NavKey>.reportListEntry(
                     creationCallback = { it.create(key) },
                 ),
             snackbarState = snackbarState,
-            onOpenEditor = { id -> openEditor(backStack, id) },
+            onOpenDetail = { id -> openDetail(backStack, id) },
+            onOpenMenu = onOpenMenu,
             onClose = { backStack.remove(key) },
             contentPadding = padding.list,
         )

@@ -68,6 +68,15 @@ internal fun Transaction.ruleOffer(
     ruleOfferFor(notificationLogId.takeUnless { isFromLink }, type, merchantName, note, categoryId, pickedCategoryId)
         ?.copy(renamedBy = merchantName?.trim()?.takeIf { it.isNotEmpty() }?.let { RowName(it, categoryId) })
 
+/** The rule step after an edit of [row]. A category a refund took from its original is no choice of the user's. */
+internal fun CashEntryState.offerFor(
+    row: Transaction?,
+    categoryId: String?,
+): RuleOfferState? {
+    val isFromLink = type == TransactionType.REFUND && refundLink != null
+    return row?.ruleOffer(type, note, categoryId, isFromLink)
+}
+
 /**
  * From-log mode: the offer after [booking]; the start category is the rule's suggestion. The keyword is guessed from
  * the raw parsed merchant: the prefill name is a rule's short name, which no later raw notification contains.

@@ -93,11 +93,6 @@ private fun TransactionListPendingPreview() = Frame(pendingMode(populated(withRe
 private fun TransactionListPendingEmptyPreview() =
     Frame(pendingMode(populated(withReimbursement = true)).copy(days = emptyList()))
 
-@PreviewTest
-@Preview(name = "Light", device = PHONE)
-@Composable
-private fun TransactionListDeleteAdjustmentPreview() = Frame(populated().copy(deletingId = "t4"))
-
 // The reconcile sheet over the list: title, account, amounts and keypad scroll; Cancel and Save stay pinned.
 @PreviewTest
 @Preview(name = "Light", device = PHONE)

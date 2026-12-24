@@ -11,8 +11,8 @@ import java.time.YearMonth
 /**
  * The rows behind [filter] in [month], newest first, and their [total] in VND (negative for a net refund). [days] is
  * the same rows grouped by local day, and [today] names the day headers. The
- * screen takes the title from [filter] and [categoriesById]. A row opens only when [openableAccountIds] holds every
- * account it touches: an archived account's row stays read-only.
+ * screen takes the title from [filter] and [categoriesById]. A row has a menu only when [openableAccountIds] holds
+ * every account it touches: an archived account's row stays read-only.
  */
 data class ReportListState(
     val isLoading: Boolean = true,
@@ -44,7 +44,7 @@ sealed interface ReportListIntent {
 }
 
 sealed interface ReportListEffect {
-    data class OpenEditor(
+    data class OpenDetail(
         val id: String,
     ) : ReportListEffect
 

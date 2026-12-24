@@ -1,16 +1,21 @@
 package io.github.toanhp123.finote.ui.overview
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
@@ -113,6 +118,33 @@ class OverviewBlocksScreenTest {
         scrollTo(text(R.string.overview_view_all))
         rule.onNodeWithText(text(R.string.overview_recent)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performClick()
+
+        assertEquals(listOf<OverviewIntent>(OverviewIntent.RecentClicked("t1")), intents)
+    }
+
+    @Test
+    fun `a long press on a recent row reports it`() {
+        val pressed = mutableListOf<String>()
+        val state = base.copy(recent = listOf(row))
+        rule.setContent {
+            FinoteTheme { OverviewScreen(state = state, onIntent = {}, onOpenMenu = { id, _ -> pressed += id }) }
+        }
+
+        scrollTo(text(R.string.overview_view_all))
+        rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { longClick() }
+
+        assertEquals(listOf("t1"), pressed)
+    }
+
+    @Test
+    fun `a recent row of an archived account opens on tap and has no long click`() {
+        show(base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true))))
+
+        scrollTo(text(R.string.overview_view_all))
+        rule
+            .onNodeWithText(text(R.string.transactions_uncategorized))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+            .performClick()
 
         assertEquals(listOf<OverviewIntent>(OverviewIntent.RecentClicked("t1")), intents)
     }

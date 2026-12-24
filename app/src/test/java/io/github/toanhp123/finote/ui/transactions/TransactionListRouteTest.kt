@@ -3,8 +3,10 @@ package io.github.toanhp123.finote.ui.transactions
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.sqlite.SQLiteException
 import androidx.test.core.app.ApplicationProvider
@@ -30,7 +32,6 @@ import io.github.toanhp123.finote.domain.notification.usecase.FakeInboxMarkerRep
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveFailedInboxUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveInboxAlertsUseCase
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveAutoPairedIdsUseCase
@@ -39,6 +40,7 @@ import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUse
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +64,9 @@ class TransactionListRouteTest {
     private val categories = FakeCategoryRepository()
     private val fakeTx = FakeTransactionRepository(activeAccounts = setOf(A))
 
+    private val opened = mutableListOf<String>()
+    private val pressed = mutableListOf<String>()
+
     private fun text(id: Int) = context.getString(id)
 
     private fun viewModel(): TransactionListViewModel {
@@ -80,7 +85,6 @@ class TransactionListRouteTest {
                     acks,
                 ),
             reconcileBalance = ReconcileBalanceUseCase(fakeTx, acks, FakeTransactionRunner(), clock),
-            deleteTransaction = DeleteTransactionUseCase(fakeTx, FakeTransactionRunner(), clock),
             observeAutoPairedIds = ObserveAutoPairedIdsUseCase(FakeTransferPairRepository(fakeTx)),
             observeInboxAlerts = ObserveInboxAlertsUseCase(ObserveFailedInboxUseCase(inbox), markers),
             observeInbox = ObserveFailedInboxUseCase(inbox),
@@ -109,7 +113,8 @@ class TransactionListRouteTest {
                         viewModel = viewModel,
                         snackbarState = snackbarState,
                         onOpenSetup = {},
-                        onOpenEditor = {},
+                        onOpenDetail = { id -> opened += id },
+                        onOpenMenu = { id, _ -> pressed += id },
                         onOpenInbox = {},
                         onOpenSearch = {},
                         onAddTransaction = {},
@@ -119,6 +124,12 @@ class TransactionListRouteTest {
         }
         rule.waitForIdle()
         rule.onNodeWithText("Food").assertIsDisplayed()
+        // The route passes a tap and a long press on to the host.
+        rule.onNodeWithText("Food").performClick()
+        rule.onNodeWithText("Food").performTouchInput { longClick() }
+        rule.waitForIdle()
+        assertEquals(listOf("t1"), opened)
+        assertEquals(listOf("t1"), pressed)
 
         accounts.observeFailure = StorageException(SQLiteException("disk"))
         accounts.notifyChanged()

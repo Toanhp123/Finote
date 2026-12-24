@@ -1,7 +1,11 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * The padding a screen gives its content. [bar] clears the bottom bar (which draws under the system bar): a tab
@@ -16,4 +20,15 @@ data class ScaffoldPadding(
     val bar: PaddingValues,
     val page: PaddingValues,
     val list: PaddingValues,
+)
+
+/** This padding with [extra] more at the bottom, such as room under the last row for a floating button. */
+fun PaddingValues.plusBottom(
+    extra: Dp,
+    direction: LayoutDirection,
+) = PaddingValues(
+    start = calculateStartPadding(direction),
+    top = calculateTopPadding(),
+    end = calculateEndPadding(direction),
+    bottom = calculateBottomPadding() + extra,
 )

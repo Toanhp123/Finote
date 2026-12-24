@@ -226,42 +226,40 @@ class SearchViewModelTest {
         }
 
     @Test
-    fun `a row on an archived account does not open`() =
+    fun `a row on an archived account sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             search.rows.value = listOf(row("archived", account = B))
             val vm = open(tagId = "tag-1")
 
             vm.effects.test {
                 vm.onIntent(SearchIntent.RowClicked("archived"))
-                runCurrent()
-                expectNoEvents()
+                assertEquals(SearchEffect.OpenDetail("archived"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `an adjustment row does not open`() =
+    fun `an adjustment row sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             search.rows.value = listOf(adjustment(AdjustmentDirection.IN, 5_000, at = at).copy(id = "adj"))
             val vm = open(tagId = "tag-1")
 
             vm.effects.test {
                 vm.onIntent(SearchIntent.RowClicked("adj"))
-                runCurrent()
-                expectNoEvents()
+                assertEquals(SearchEffect.OpenDetail("adj"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `an openable row sends OpenEditor`() =
+    fun `an openable row sends OpenDetail`() =
         runTest(mainRule.dispatcher) {
             search.rows.value = listOf(row("live"))
             val vm = open(tagId = "tag-1")
 
             vm.effects.test {
                 vm.onIntent(SearchIntent.RowClicked("live"))
-                assertEquals(SearchEffect.OpenEditor("live"), awaitItem())
+                assertEquals(SearchEffect.OpenDetail("live"), awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
         }

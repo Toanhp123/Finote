@@ -5,14 +5,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.width
@@ -83,6 +88,36 @@ class ReportListScreenTest {
                 ReportListScreen(state = state, onIntent = {}, onBack = {})
             }
         }
+    }
+
+    @Test
+    fun `a row on an archived account opens on tap and has no long click`() {
+        val intents = mutableListOf<ReportListIntent>()
+        // No openable account: the row's one is archived.
+        val shown = state(row("a", today))
+        rule.setContent { FinoteTheme { ReportListScreen(state = shown, onIntent = { intents += it }, onBack = {}) } }
+
+        rule
+            .onNodeWithText(context.getString(R.string.transactions_uncategorized))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+            .performClick()
+
+        assertEquals(listOf<ReportListIntent>(ReportListIntent.RowClicked("a")), intents)
+    }
+
+    @Test
+    fun `a long press reports the row`() {
+        val pressed = mutableListOf<String>()
+        val shown = state(row("a", today)).copy(openableAccountIds = setOf(row("a", today).transaction.accountId))
+        rule.setContent {
+            FinoteTheme {
+                ReportListScreen(state = shown, onIntent = {}, onBack = {}, onOpenMenu = { id, _ -> pressed += id })
+            }
+        }
+
+        rule.onNodeWithText(context.getString(R.string.transactions_uncategorized)).performTouchInput { longClick() }
+
+        assertEquals(listOf("a"), pressed)
     }
 
     @Test

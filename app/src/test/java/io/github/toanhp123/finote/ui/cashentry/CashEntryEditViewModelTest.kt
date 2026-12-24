@@ -16,7 +16,6 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionSource
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CalcKey
 import io.github.toanhp123.finote.ui.cashentry.logic.ReimbursementChoice
@@ -27,7 +26,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,7 +35,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The edit mode of the cash-entry sheet: a stored row fills the form, save updates, delete is a soft delete. */
+/** The edit mode of the cash-entry sheet: a stored row fills the form and save updates it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CashEntryEditViewModelTest {
     @get:Rule
@@ -62,7 +60,6 @@ class CashEntryEditViewModelTest {
         ).forEach { categories.stored[it.id] = it }
     }
 
-    private val pairs = FakeTransferPairRepository(transactions)
     private val tags =
         FakeTagRepository(
             listOf(
@@ -76,7 +73,7 @@ class CashEntryEditViewModelTest {
         repo: TransactionRepository = transactions,
         transactionId: String? = ROW_ID,
     ): CashEntryViewModel =
-        cashEntryViewModel(transactionId, accounts, categories, repo, clock, pairs, tags = tags).also { runCurrent() }
+        cashEntryViewModel(transactionId, accounts, categories, repo, clock, tags = tags).also { runCurrent() }
 
     private fun CashEntryViewModel.press(vararg keys: CalcKey) =
         keys.forEach { onIntent(CashEntryIntent.KeyPressed(it)) }
@@ -98,7 +95,6 @@ class CashEntryEditViewModelTest {
                     categories,
                     transactions,
                     clock,
-                    pairs,
                     tags = tags,
                     startType = TransactionType.TRANSFER,
                 )
@@ -297,220 +293,6 @@ class CashEntryEditViewModelTest {
             val saved = transactions.stored.getValue(ROW_ID)
             assertTrue(saved.isExcludedFromAnalytics)
             assertEquals(ReimbursementStatus.PENDING, saved.reimbursementStatus)
-        }
-
-    @Test
-    fun `delete confirmed soft-deletes and closes`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            row()
-            val viewModel = openEdit()
-
-            viewModel.onIntent(CashEntryIntent.DeleteClicked)
-            assertTrue(viewModel.current.isDeleteConfirmOpen)
-            viewModel.onIntent(CashEntryIntent.DeleteDismissed)
-            assertFalse(viewModel.current.isDeleteConfirmOpen)
-            viewModel.onIntent(CashEntryIntent.DeleteClicked)
-            viewModel.onIntent(CashEntryIntent.DeleteConfirmed)
-            runCurrent()
-
-            assertNotNull(transactions.stored.getValue(ROW_ID).deletedAt)
-            assertFalse(viewModel.current.isDeleteConfirmOpen)
-            assertFalse(viewModel.current.isVisible)
-        }
-
-    @Test
-    fun `a failed delete closes the dialog and shows the save error`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            row()
-            val viewModel = openEdit()
-            viewModel.onIntent(CashEntryIntent.DeleteClicked)
-            transactions.stored.remove(ROW_ID)
-
-            viewModel.onIntent(CashEntryIntent.DeleteConfirmed)
-            runCurrent()
-
-            assertFalse(viewModel.current.isDeleteConfirmOpen)
-            assertEquals(CashEntrySaveError.GENERIC, viewModel.current.saveError)
-            assertFalse(viewModel.current.isSaving)
-            assertTrue(viewModel.current.isVisible)
-        }
-
-    @Test
-    fun `a storage failure on delete shows the save error`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            row()
-            val viewModel = openEdit()
-            transactions.failWrite = StorageException(RuntimeException("disk"))
-
-            viewModel.onIntent(CashEntryIntent.DeleteConfirmed)
-            runCurrent()
-
-            assertEquals(CashEntrySaveError.GENERIC, viewModel.current.saveError)
-            assertFalse(viewModel.current.isSaving)
-            assertTrue(viewModel.current.isVisible)
-        }
-
-    @Test
-    fun `delete is ignored in create mode`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            row()
-            val viewModel = open(transactionId = null)
-
-            viewModel.onIntent(CashEntryIntent.DeleteClicked)
-            viewModel.onIntent(CashEntryIntent.DeleteConfirmed)
-            runCurrent()
-
-            assertFalse(viewModel.current.isDeleteConfirmOpen)
-            assertFalse(viewModel.current.isSaving)
-            assertNull(transactions.stored.getValue(ROW_ID).deletedAt)
-        }
-
-    /** Stores a soft-deleted original that an auto-pair folded into [ROW_ID]. */
-    private fun original(
-        id: String,
-        type: TransactionType,
-        account: String,
-    ) {
-        transactions.stored[id] =
-            transactions.stored.getValue(ROW_ID).copy(
-                id = id,
-                type = type,
-                accountId = account,
-                toAccountId = null,
-                deletedAt = 5L,
-                pairedIntoId = ROW_ID,
-            )
-    }
-
-    private fun paired(type: TransactionType = TransactionType.TRANSFER) {
-        if (type == TransactionType.TRANSFER) row(type, to = BANK) else row(type)
-        original("o1", TransactionType.EXPENSE, CASH)
-        original("o2", TransactionType.INCOME, BANK)
-    }
-
-    @Test
-    fun `a row with paired originals opens as auto-paired`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            paired()
-
-            assertTrue(openEdit().current.isAutoPaired)
-        }
-
-    @Test
-    fun `a paired row switched to expense is still auto-paired`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            paired()
-            val viewModel = openEdit()
-
-            viewModel.onIntent(CashEntryIntent.TypeChanged(TransactionType.EXPENSE))
-
-            assertTrue(viewModel.current.isAutoPaired)
-        }
-
-    @Test
-    fun `a paired row stored as expense opens as auto-paired`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            paired(TransactionType.EXPENSE)
-
-            assertTrue(openEdit().current.isAutoPaired)
-        }
-
-    @Test
-    fun `a manual transfer is not auto-paired`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            row(TransactionType.TRANSFER, to = BANK)
-
-            assertFalse(openEdit().current.isAutoPaired)
-        }
-
-    @Test
-    fun `unpair confirmed splits the transfer once and hides the sheet`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            paired()
-            val viewModel = openEdit()
-
-            viewModel.onIntent(CashEntryIntent.UnpairClicked)
-            assertTrue(viewModel.current.isUnpairConfirmOpen)
-            viewModel.onIntent(CashEntryIntent.UnpairDismissed)
-            assertFalse(viewModel.current.isUnpairConfirmOpen)
-            viewModel.onIntent(CashEntryIntent.UnpairClicked)
-            viewModel.onIntent(CashEntryIntent.UnpairConfirmed)
-            runCurrent()
-
-            assertEquals(1, pairs.unpairs)
-            assertNotNull(transactions.stored.getValue(ROW_ID).deletedAt)
-            assertNull(transactions.stored.getValue("o1").deletedAt)
-            assertFalse(viewModel.current.isUnpairConfirmOpen)
-            assertFalse(viewModel.current.isVisible)
-        }
-
-    @Test
-    fun `a failed unpair closes the dialog and shows the save error`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            row(TransactionType.TRANSFER, to = BANK)
-            val viewModel = openEdit()
-            viewModel.onIntent(CashEntryIntent.UnpairClicked)
-
-            viewModel.onIntent(CashEntryIntent.UnpairConfirmed)
-            runCurrent()
-
-            assertEquals(0, pairs.unpairs)
-            assertFalse(viewModel.current.isUnpairConfirmOpen)
-            assertEquals(CashEntrySaveError.GENERIC, viewModel.current.saveError)
-            assertFalse(viewModel.current.isSaving)
-            assertTrue(viewModel.current.isVisible)
-        }
-
-    @Test
-    fun `unpair refused for an archived account says so`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            paired()
-            original("o3", TransactionType.INCOME, "archived")
-            val viewModel = openEdit()
-            viewModel.onIntent(CashEntryIntent.UnpairClicked)
-
-            viewModel.onIntent(CashEntryIntent.UnpairConfirmed)
-            runCurrent()
-
-            assertEquals(0, pairs.unpairs)
-            assertEquals(CashEntrySaveError.ACCOUNT_UNUSABLE, viewModel.current.saveError)
-            assertFalse(viewModel.current.isSaving)
-            assertTrue(viewModel.current.isVisible)
-        }
-
-    @Test
-    fun `unpair is ignored while saving and in create mode`() =
-        runTest(mainRule.dispatcher) {
-            seed()
-            paired()
-            val saving = openEdit()
-            saving.onIntent(CashEntryIntent.SaveClicked)
-
-            saving.onIntent(CashEntryIntent.UnpairClicked)
-            saving.onIntent(CashEntryIntent.UnpairConfirmed)
-            runCurrent()
-
-            assertFalse(saving.current.isUnpairConfirmOpen)
-            assertEquals(0, pairs.unpairs)
-
-            val create = open(transactionId = null)
-            create.onIntent(CashEntryIntent.UnpairClicked)
-            create.onIntent(CashEntryIntent.UnpairConfirmed)
-            runCurrent()
-
-            assertFalse(create.current.isUnpairConfirmOpen)
-            assertEquals(0, pairs.unpairs)
         }
 
     @Test

@@ -9,6 +9,7 @@
     <string name="action_delete">削除</string>
     <string name="action_save">保存</string>
     <string name="action_retry">再試行</string>
+    <string name="action_edit">編集</string>
     <string name="sys_food">飲食</string>
     <string name="sys_food_groceries">食料品</string>
     <string name="sys_food_restaurants">外食</string>
@@ -96,7 +97,6 @@
     <string name="refund_save_first">先に変更を保存してください</string>
     <string name="refund_spend_fallback">支出</string>
     <string name="cash_entry_done">完了</string>
-    <string name="cash_entry_delete_cd">取引を削除</string>
     <string name="cash_entry_delete_title">この取引を削除しますか？</string>
     <string name="cash_entry_delete_text">口座残高は再計算されます。</string>
     <string name="cash_entry_unpair">振替ではない</string>
@@ -537,7 +537,7 @@
     <string name="recurring_answer_more">もっと見る</string>
     <string name="recurring_answer_convert">%1$sへの振替に変わり、そのままになります。</string>
     <string name="recurring_answer_note">お金はもう記録されています。行を手動で直してください。</string>
-    <string name="recurring_answer_amount">金額</string>
+    <string name="amount_label">金額</string>
     <string name="recurring_answer_record_expense">支出を記録</string>
     <string name="recurring_answer_record_income">収入を記録</string>
     <string name="recurring_answer_record_transfer">振替を記録</string>
@@ -703,4 +703,8 @@
         <item quantity="other">%d件のタグは名前が使用中のためゴミ箱に残りました。</item>
     </plurals>
     <string name="trash_overflow">残高が上限を超えるため復元できません。</string>
+    <string name="menu_open">操作メニューを開く</string>
+    <string name="transaction_menu_category">カテゴリを変更</string>
+    <string name="transaction_menu_unpair_error">分割できませんでした。もう一度お試しください。</string>
+    <string name="transaction_detail_read_only">口座がアーカイブ、無視、または削除されているため、表示のみできます。</string>
 </resources>

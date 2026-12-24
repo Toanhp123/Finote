@@ -2,11 +2,8 @@ package io.github.toanhp123.finote.ui.cashentry
 
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
-import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
-import io.github.toanhp123.finote.ui.cashentry.logic.toEdit
-import io.github.toanhp123.finote.ui.cashentry.logic.toFields
 
 // The refund states of the sheet. Made-up merchants and amounts; a past date keeps the images stable.
 
@@ -15,7 +12,7 @@ import io.github.toanhp123.finote.ui.cashentry.logic.toFields
 @Composable
 private fun CashEntryRefundModePreview() = SheetOverScrim(refundModeState())
 
-// An edited spend with room left: the record action and the refunded total.
+// An edited spend with refunds: the refunded total.
 @PreviewTest
 @CashEntryPreviews
 @Composable
@@ -24,25 +21,8 @@ private fun CashEntrySpendWithRefundsPreview() =
         keypadState().copy(
             isEditing = true,
             storedType = TransactionType.EXPENSE,
-            storedAmount = 35_000,
             linkedRefunds = listOf(refundRow("r1", 10_000)),
             refundedTotal = 10_000,
-        ),
-    )
-
-// The same spend after an edit: the record action waits for Save and says so.
-@PreviewTest
-@CashEntryPreviews
-@Composable
-private fun CashEntrySpendWithRefundsDirtyPreview() =
-    SheetOverScrim(
-        keypadState().copy(
-            isEditing = true,
-            storedType = TransactionType.EXPENSE,
-            storedAmount = 40_000,
-            linkedRefunds = listOf(refundRow("r1", 10_000)),
-            refundedTotal = 10_000,
-            loadedEdit = loadedEditOf(keypadState()),
         ),
     )
 
@@ -55,11 +35,10 @@ private fun CashEntryMarkRefundPreview() =
             type = TransactionType.INCOME,
             isEditing = true,
             storedType = TransactionType.INCOME,
-            storedAmount = 35_000,
         ),
     )
 
-// The edit of a linked refund: the "Refund" label, the trash button, an amount in income style, a read-only category.
+// The edit of a linked refund: the "Refund" label, an amount in income style, a read-only category.
 @PreviewTest
 @CashEntryPreviews
 @Composable
@@ -107,7 +86,6 @@ private fun CashEntryRefundListPreview() =
             page = CashEntryPage.REFUND_LIST,
             isEditing = true,
             storedType = TransactionType.EXPENSE,
-            storedAmount = 135_000,
             linkedRefunds = listOf(refundRow("r1", 10_000), refundRow("r2", 25_000, merchant = null, note = "")),
             refundedTotal = 35_000,
         ),
@@ -123,7 +101,6 @@ private fun CashEntryRefundListUnusablePreview() =
             page = CashEntryPage.REFUND_LIST,
             isEditing = true,
             storedType = TransactionType.EXPENSE,
-            storedAmount = 135_000,
             linkedRefunds =
                 listOf(
                     refundRow("r1", 10_000),
@@ -132,10 +109,6 @@ private fun CashEntryRefundListUnusablePreview() =
             refundedTotal = 35_000,
         ),
     )
-
-// A stored row that differs from the form in its note, so the form has unsaved changes.
-private fun loadedEditOf(state: CashEntryState): TransactionEdit? =
-    state.toFields()?.let { state.toEdit(it).copy(note = "Stored note") }
 
 private val refundCategory = mapOf(TransactionType.REFUND to "sys_food_coffee")
 
@@ -165,7 +138,6 @@ private fun editRefundState() =
         type = TransactionType.REFUND,
         isEditing = true,
         storedType = TransactionType.REFUND,
-        storedAmount = 35_000,
         selectedCategoryIds = refundCategory,
     )
 
@@ -174,6 +146,5 @@ private fun pickerState() =
         type = TransactionType.INCOME,
         isEditing = true,
         storedType = TransactionType.INCOME,
-        storedAmount = 35_000,
         page = CashEntryPage.REFUND_PICKER,
     )

@@ -129,8 +129,12 @@ class UpdateTransactionUseCase
                     Outcome.Ok(RefundState(fields.categoryId, isExcluded, null))
                 }
 
+                // A refund that already had no original (purged, or unlinked by refitRefunds, roadmap N-64) keeps its
+                // flag; one the user unlinks now counts in reports.
                 link == null -> {
-                    Outcome.Ok(RefundState(fields.categoryId, false, null))
+                    val wasUnlinked =
+                        existing.type == TransactionType.REFUND && existing.refundForTransactionId == null
+                    Outcome.Ok(RefundState(fields.categoryId, wasUnlinked && existing.isExcludedFromAnalytics, null))
                 }
 
                 isOrphanKept(existing, link, target) -> {

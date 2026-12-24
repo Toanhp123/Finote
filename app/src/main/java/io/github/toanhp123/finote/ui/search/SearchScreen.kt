@@ -27,6 +27,7 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.search.model.SearchResult
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
@@ -37,6 +38,7 @@ import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -46,7 +48,6 @@ import io.github.toanhp123.finote.ui.search.component.SearchFilterChips
 import io.github.toanhp123.finote.ui.search.component.SearchTotalLine
 import io.github.toanhp123.finote.ui.search.component.TagPickerSheet
 import io.github.toanhp123.finote.ui.search.component.TimePickerSheet
-import io.github.toanhp123.finote.ui.search.logic.isOpenableFromSearch
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
 import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
@@ -57,7 +58,8 @@ import kotlinx.coroutines.launch
 fun SearchRoute(
     viewModel: SearchViewModel,
     snackbarState: FinoteSnackbarState,
-    onOpenEditor: (String) -> Unit,
+    onOpenDetail: (String) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -68,8 +70,8 @@ fun SearchRoute(
     val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is SearchEffect.OpenEditor -> {
-                onOpenEditor(effect.id)
+            is SearchEffect.OpenDetail -> {
+                onOpenDetail(effect.id)
             }
 
             SearchEffect.LoadFailed -> {
@@ -79,7 +81,7 @@ fun SearchRoute(
             }
         }
     }
-    // The editor over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
+    // A sheet over this screen cancels the snackbar, so a failure nobody retried is retried on the way back.
     LifecycleResumeEffect(viewModel) {
         viewModel.onIntent(SearchIntent.Resumed)
         onPauseOrDispose {}
@@ -90,6 +92,7 @@ fun SearchRoute(
         onBack = onClose,
         modifier = modifier,
         contentPadding = contentPadding,
+        onOpenMenu = onOpenMenu,
     )
 }
 
@@ -101,6 +104,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -125,7 +129,7 @@ fun SearchScreen(
             focusRequester = focusRequester,
         )
         SearchFilterChips(state, onIntent, Modifier.padding(top = spacing.md, bottom = spacing.xl))
-        SearchBody(state, onIntent, contentPadding, listState = listState)
+        SearchBody(state, onIntent, contentPadding, listState = listState, onOpenMenu = onOpenMenu)
     }
     SearchPickers(state, onIntent)
 }
@@ -136,6 +140,7 @@ private fun SearchBody(
     onIntent: (SearchIntent) -> Unit,
     contentPadding: PaddingValues,
     listState: LazyListState,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     val result = state.result
     when {
@@ -162,7 +167,7 @@ private fun SearchBody(
         else -> {
             // D3: the total line to the first day header is `sm`; the header adds no padding of its own.
             SearchTotalLine(result.totals, Modifier.padding(bottom = FinoteTheme.spacing.sm))
-            ResultList(state, result, onIntent, contentPadding, listState = listState)
+            ResultList(state, result, onIntent, contentPadding, listState = listState, onOpenMenu = onOpenMenu)
         }
     }
 }
@@ -174,6 +179,7 @@ private fun ResultList(
     onIntent: (SearchIntent) -> Unit,
     contentPadding: PaddingValues,
     listState: LazyListState,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -188,9 +194,10 @@ private fun ResultList(
                 state = state,
                 accountNames = accountNames,
                 category = transaction.categoryId?.let(categoriesById::get),
-                onClick =
-                    if (transaction.isOpenableFromSearch(state.openableAccountIds)) {
-                        { onIntent(SearchIntent.RowClicked(transaction.id)) }
+                onClick = { onIntent(SearchIntent.RowClicked(transaction.id)) },
+                onLongClick =
+                    if (transaction.isOpenable(state.openableAccountIds)) {
+                        { source -> onOpenMenu(transaction.id, source) }
                     } else {
                         null
                     },
@@ -205,7 +212,8 @@ private fun SearchRow(
     state: SearchState,
     accountNames: Map<String, String>,
     category: Category?,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: ((MenuSource) -> Unit)?,
 ) {
     val title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle())
     val accountId = state.filter.accountId
@@ -232,6 +240,7 @@ private fun SearchRow(
         fee = if (accountId == null || accountId == transaction.accountId) transaction.feeAmount else 0,
         isMuted = transaction.isExcludedFromAnalytics,
         onClick = onClick,
+        onLongClick = onLongClick,
     )
 }
 

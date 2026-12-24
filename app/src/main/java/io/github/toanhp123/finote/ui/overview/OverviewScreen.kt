@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,8 +26,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
@@ -47,8 +43,10 @@ import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
+import io.github.toanhp123.finote.ui.common.component.layout.plusBottom
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
@@ -83,6 +81,7 @@ fun OverviewRoute(
     onOpenBudgetEditor: () -> Unit,
     onOpenBudgetTab: () -> Unit,
     onOpenTransaction: (String) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     onOpenTransactionsTab: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -137,6 +136,7 @@ fun OverviewRoute(
         isListenerOff = !rememberNotificationListenerEnabled(),
         onAddTransaction = onAddTransaction,
         onOpenSetup = onOpenSetup,
+        onOpenMenu = onOpenMenu,
     )
 }
 
@@ -154,6 +154,7 @@ fun OverviewScreen(
     isListenerOff: Boolean = false,
     onAddTransaction: (TransactionType) -> Unit = {},
     onOpenSetup: () -> Unit = {},
+    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
 ) {
     val collapse = rememberFinoteTitleCollapse()
     val listState = rememberLazyListState()
@@ -172,7 +173,7 @@ fun OverviewScreen(
                 isDividerShown = isBodyKnown && listState.canScrollBackward,
             )
             if (isBodyKnown) {
-                OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup)
+                OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup, onOpenMenu)
             } else {
                 // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
                 NoBodyScroll(collapse)
@@ -193,17 +194,6 @@ fun OverviewScreen(
     }
 }
 
-// The list's own padding, with [extra] more under the last row.
-private fun PaddingValues.plusBottom(
-    extra: Dp,
-    direction: LayoutDirection,
-) = PaddingValues(
-    start = calculateStartPadding(direction),
-    top = calculateTopPadding(),
-    end = calculateEndPadding(direction),
-    bottom = calculateBottomPadding() + extra,
-)
-
 // One list: the month header sticks, everything else scrolls under it. The header stays while loading and on an
 // error: the month is known, and another month retries.
 @Composable
@@ -215,6 +205,7 @@ private fun OverviewList(
     listState: LazyListState,
     isListenerOff: Boolean,
     onOpenSetup: () -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     TrackBodyScroll(collapse, listState)
     // While the next month loads, the old figures stay, dimmed, instead of a skeleton that would drop them.
@@ -263,7 +254,7 @@ private fun OverviewList(
 
             OverviewContent.Report -> {
                 val stale = side.graphicsLayer { alpha = staleAlpha.value }
-                reportItems(state, onIntent, hero, stale)
+                reportItems(state, onIntent, hero, stale, onOpenMenu)
             }
         }
     }
@@ -326,6 +317,7 @@ private fun LazyListScope.reportItems(
     onIntent: (OverviewIntent) -> Unit,
     hero: Modifier,
     stale: Modifier,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     val report = checkNotNull(state.report)
     heroItem(state, onIntent, hero)
@@ -355,7 +347,7 @@ private fun LazyListScope.reportItems(
             modifier = stale,
         )
     }
-    breakdownItems(state, report, onIntent, stale)
+    breakdownItems(state, report, onIntent, stale, onOpenMenu)
 }
 
 // Where the month's money went: its buckets, the latest rows, the six-month trend and the top merchants.
@@ -364,6 +356,7 @@ private fun LazyListScope.breakdownItems(
     report: MonthReport,
     onIntent: (OverviewIntent) -> Unit,
     stale: Modifier,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     if (positiveTotal(report.buckets) > 0) {
         item(key = "buckets") { BucketList(report, state.categoriesById, state.isBucketListExpanded, onIntent, stale) }
@@ -377,6 +370,7 @@ private fun LazyListScope.breakdownItems(
                 accounts = accounts,
                 categoriesById = state.categoriesById,
                 onRowClick = { onIntent(OverviewIntent.RecentClicked(it)) },
+                onRowLongClick = onOpenMenu,
                 onViewAll = { onIntent(OverviewIntent.RecentViewAllClicked) },
                 modifier = stale,
             )

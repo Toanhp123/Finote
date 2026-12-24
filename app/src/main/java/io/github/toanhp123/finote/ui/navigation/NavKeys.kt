@@ -101,9 +101,19 @@ data class BookInboxItem(
     val itemId: String,
 ) : NavKey
 
-/** The cash entry sheet in edit mode for the transaction [id], drawn over the list below it. */
+/**
+ * The cash entry sheet in edit mode for the transaction [id], drawn over the list below it. With
+ * [shouldStartOnCategory] it opens on the category page.
+ */
 @Serializable
 data class EditTransaction(
+    val id: String,
+    val shouldStartOnCategory: Boolean = false,
+) : NavKey
+
+/** The read-only sheet of the transaction [id], drawn over the list it was tapped in. */
+@Serializable
+data class TransactionDetail(
     val id: String,
 ) : NavKey
 

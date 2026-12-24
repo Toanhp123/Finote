@@ -116,7 +116,7 @@ private fun ColumnScope.MoneyFields(
         onValueChange = { text ->
             onDraftChange(draft.copy(amountText = text.filter(Char::isDigit).take(AmountExpression.MAX_DIGITS)))
         },
-        label = stringResource(R.string.recurring_answer_amount),
+        label = stringResource(R.string.amount_label),
         modifier = Modifier.fillMaxWidth(),
         errorText = error.textOn(RecurringEditError.AMOUNT),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

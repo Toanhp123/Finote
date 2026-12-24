@@ -16,14 +16,11 @@ import io.github.toanhp123.finote.domain.notification.usecase.DismissInboxBanner
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveFailedInboxUseCase
 import io.github.toanhp123.finote.domain.notification.usecase.ObserveInboxAlertsUseCase
 import io.github.toanhp123.finote.domain.transaction.model.TransactionDay
-import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.usecase.DeleteTransactionUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveAutoPairedIdsUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveTransactionListUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.common.LoadRetry
-import io.github.toanhp123.finote.ui.transactions.logic.isOpenable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -45,7 +42,6 @@ class TransactionListViewModel
         observeCategories: ObserveCategoriesUseCase,
         observeDrifts: ObserveBalanceDriftUseCase,
         private val reconcileBalance: ReconcileBalanceUseCase,
-        private val deleteTransaction: DeleteTransactionUseCase,
         observeAutoPairedIds: ObserveAutoPairedIdsUseCase,
         observeInboxAlerts: ObserveInboxAlertsUseCase,
         private val observeInbox: ObserveFailedInboxUseCase,
@@ -185,14 +181,6 @@ class TransactionListViewModel
                     openRow(intent.id)
                 }
 
-                TransactionListIntent.DeleteConfirmed -> {
-                    deleteAdjustment()
-                }
-
-                TransactionListIntent.DeleteDismissed -> {
-                    setState { copy(deletingId = null) }
-                }
-
                 is TransactionListIntent.ReconcileClicked -> {
                     setState { copy(reconcilingAccountId = intent.accountId) }
                 }
@@ -232,34 +220,10 @@ class TransactionListViewModel
             }
         }
 
-        // A row on an archived or ignored account is not openable: the editor could not pick it as a source.
         private fun openRow(id: String) {
-            val current = state.value
-            val liveIds = current.accounts.mapTo(mutableSetOf()) { it.id }
-            val row = current.days.firstNotNullOfOrNull { day -> day.transactions.firstOrNull { it.id == id } }
-            when {
-                row == null || !row.isOpenable(liveIds) -> {}
-
-                row.type == TransactionType.ADJUSTMENT -> {
-                    setState { copy(deletingId = id) }
-                }
-
-                else -> {
-                    sendEffect(TransactionListEffect.OpenEditor(id))
-                }
-            }
+            val isShown = state.value.days.any { day -> day.transactions.any { it.id == id } }
+            if (isShown) sendEffect(TransactionListEffect.OpenDetail(id))
         }
-
-        // Clearing deletingId first makes a second confirm do nothing. Nothing is logged: financial data.
-        private fun deleteAdjustment() {
-            val id = state.value.deletingId ?: return
-            setState { copy(deletingId = null) }
-            launchCatching(onStorageError = ::sendDeleteFailed) {
-                if (deleteTransaction(id) is Outcome.Err) sendDeleteFailed()
-            }
-        }
-
-        private fun sendDeleteFailed() = sendEffect(TransactionListEffect.DeleteFailed)
 
         // The sheet closes only on success, so a failed save keeps what the user typed. The drift flow re-emits once
         // the adjustment or the acknowledgement lands, which removes the banner. Nothing is logged: financial data.

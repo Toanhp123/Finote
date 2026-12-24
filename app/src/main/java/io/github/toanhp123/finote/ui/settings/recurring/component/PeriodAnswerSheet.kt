@@ -225,7 +225,7 @@ private fun RecordFields(
         FinoteTextField(
             value = state.amountText,
             onValueChange = { onIntent(AnswerIntent.AmountChanged(it)) },
-            label = stringResource(R.string.recurring_answer_amount),
+            label = stringResource(R.string.amount_label),
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             visualTransformation = remember(locale) { GroupedDigitsTransformation(locale) },

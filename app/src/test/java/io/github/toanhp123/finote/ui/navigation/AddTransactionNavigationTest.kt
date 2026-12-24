@@ -24,7 +24,7 @@ class AddTransactionNavigationTest {
 
         openAddTransaction(stack, TransactionType.EXPENSE)
         openAddTransaction(stack, TransactionType.TRANSFER)
-        openEditor(stack, "t1")
+        openDetail(stack, "t1")
 
         assertEquals(listOf(Overview, AddTransaction(TransactionType.EXPENSE)), stack)
         val other = mutableListOf<NavKey>(Overview, EditTransaction("t1"))

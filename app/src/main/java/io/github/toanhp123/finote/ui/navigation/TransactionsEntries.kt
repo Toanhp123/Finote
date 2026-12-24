@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.search.SearchRoute
 import io.github.toanhp123.finote.ui.search.SearchViewModel
 import io.github.toanhp123.finote.ui.transactions.TransactionListRoute
@@ -14,13 +15,15 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
 ) {
     entry<Transactions> {
         TransactionListRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onOpenSetup = { openSetup(backStack) },
-            onOpenEditor = { id -> openEditor(backStack, id) },
+            onOpenDetail = { id -> openDetail(backStack, id) },
+            onOpenMenu = onOpenMenu,
             onOpenInbox = { openFailedInbox(backStack) },
             // A second tap while a search is on top does nothing, so a double tap cannot stack it.
             onOpenSearch = { if (backStack.lastOrNull() !is Search) backStack.add(Search()) },
@@ -36,7 +39,8 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
                     creationCallback = { it.create(key.tagId) },
                 ),
             snackbarState = snackbarState,
-            onOpenEditor = { id -> openEditor(backStack, id) },
+            onOpenDetail = { id -> openDetail(backStack, id) },
+            onOpenMenu = onOpenMenu,
             onClose = { backStack.remove(key) },
             contentPadding = padding.list,
         )

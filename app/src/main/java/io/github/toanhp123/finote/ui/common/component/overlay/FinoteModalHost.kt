@@ -8,11 +8,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +30,9 @@ internal const val MODAL_HOST_CONTENT_TAG = "finoteModalHostContent"
 @Stable
 internal class OverlayTracker {
     var openCount by mutableIntStateOf(0)
+
+    /** How blurred the content is, from 0 (sharp) to 1. [FinoteContextMenu] drives it. */
+    var menuBlur by mutableFloatStateOf(0f)
 }
 
 internal val LocalOverlayTracker = staticCompositionLocalOf<OverlayTracker?> { null }
@@ -41,6 +47,7 @@ fun FinoteModalHost(
     content: @Composable () -> Unit,
 ) {
     val tracker = remember { OverlayTracker() }
+    val blurRadius = FinoteTheme.sizes.menuBlur
     // Fills the window: the overlays fill this host, so a host that wraps nothing (the cash entry sheet) would be 0 px.
     ModalHost(modifier = modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalOverlayTracker provides tracker) {
@@ -48,7 +55,11 @@ fun FinoteModalHost(
             Box(
                 Modifier
                     .testTag(MODAL_HOST_CONTENT_TAG)
-                    .semantics { if (tracker.openCount > 0) hideFromAccessibility() },
+                    .graphicsLayer {
+                        val radius = tracker.menuBlur * blurRadius.toPx()
+                        // Blur starts at API 31; older devices keep the menu's dim alone.
+                        renderEffect = if (radius > 0f) BlurEffect(radius, radius).takeIf { it.isSupported() } else null
+                    }.semantics { if (tracker.openCount > 0) hideFromAccessibility() },
             ) { content() }
         }
     }

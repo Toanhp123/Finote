@@ -28,6 +28,8 @@ data class FinoteMotion(
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
     val emphasized: SpringSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+    /** How much larger the lifted row of a context menu is drawn. */
+    val menuLiftScale: Float = 1.03f,
     /** [standard] for a size, such as a card that grows. */
     val standardSize: SpringSpec<IntSize> =
         spring(

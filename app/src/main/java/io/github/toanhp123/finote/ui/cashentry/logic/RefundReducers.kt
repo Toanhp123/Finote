@@ -13,7 +13,6 @@ import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
 import io.github.toanhp123.finote.ui.cashentry.RefundLinkUi
 import io.github.toanhp123.finote.ui.navigation.EditTransaction
-import io.github.toanhp123.finote.ui.navigation.RecordRefund
 import java.time.Clock
 import java.time.Instant
 
@@ -70,7 +69,6 @@ internal fun CashEntryState.withStoredRefundData(
     val live = start.linkedRefunds.filter { it.deletedAt == null }
     return copy(
         storedType = row.type,
-        storedAmount = row.amount,
         linkedRefunds = live.map { it.toLinkUi(categoryList) },
         refundedTotal = live.fold(0L) { sum, refund -> Math.addExact(sum, refund.amount) },
         refundLinkId = row.refundForTransactionId,
@@ -83,17 +81,10 @@ internal fun CashEntryState.withStoredRefundData(
  * changes, so no edit is lost; the refund mode's own line never opens anything. A link on an unusable account opens
  * nothing (its editor would close at once, with no message).
  */
-internal fun CashEntryState.editorFor(
-    intent: CashEntryIntent.RefundStep,
-    transactionId: String?,
-): NavKey? =
+internal fun CashEntryState.editorFor(intent: CashEntryIntent.RefundStep): NavKey? =
     when {
         isDirty -> {
             null
-        }
-
-        intent == CashEntryIntent.RecordRefundClicked && shouldShowRecordRefund -> {
-            transactionId?.let { RecordRefund(it) }
         }
 
         intent == CashEntryIntent.RefundLinkClicked && shouldShowRefundActions -> {

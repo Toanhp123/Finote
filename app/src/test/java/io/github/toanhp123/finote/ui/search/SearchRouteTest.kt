@@ -1,10 +1,15 @@
 package io.github.toanhp123.finote.ui.search
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.sqlite.SQLiteException
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +33,7 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,9 +69,10 @@ class SearchRouteTest {
         categoryId: String,
     ): Transaction = tx(TransactionType.EXPENSE, 10_000, account = A, at = at).copy(id = id, categoryId = categoryId)
 
-    @Test
-    fun `a reload failure shows the snackbar, its Retry action reloads and fresh rows show`() {
-        search.rows = listOf(spend("t1", "food"))
+    private fun openSearch(
+        opened: MutableList<String> = mutableListOf(),
+        pressed: MutableList<String> = mutableListOf(),
+    ) {
         val viewModel =
             SearchViewModel(
                 tagId = "tag-1",
@@ -83,13 +90,48 @@ class SearchRouteTest {
                     SearchRoute(
                         viewModel = viewModel,
                         snackbarState = snackbarState,
-                        onOpenEditor = {},
+                        onOpenDetail = { id -> opened += id },
+                        onOpenMenu = { id, _ -> pressed += id },
                         onClose = {},
                     )
                 }
             }
         }
         rule.waitForIdle()
+    }
+
+    @Test
+    fun `a long press reports the row`() {
+        search.rows = listOf(spend("t1", "food"))
+        val pressed = mutableListOf<String>()
+        openSearch(pressed = pressed)
+
+        rule.onNodeWithText("Food").performTouchInput { longClick() }
+        rule.waitForIdle()
+
+        assertEquals(listOf("t1"), pressed)
+    }
+
+    @Test
+    fun `a row on an archived account opens on tap and has no long click`() {
+        accounts.stored[A] = testAccount(A).copy(isArchived = true)
+        search.rows = listOf(spend("t1", "food"))
+        val opened = mutableListOf<String>()
+        openSearch(opened = opened)
+
+        rule
+            .onNodeWithText("Food")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+            .performClick()
+        rule.waitForIdle()
+
+        assertEquals(listOf("t1"), opened)
+    }
+
+    @Test
+    fun `a reload failure shows the snackbar, its Retry action reloads and fresh rows show`() {
+        search.rows = listOf(spend("t1", "food"))
+        openSearch()
         rule.onNodeWithText("Food").assertIsDisplayed()
 
         search.failure = StorageException(SQLiteException("disk"))

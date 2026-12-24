@@ -15,7 +15,6 @@ import io.github.toanhp123.finote.domain.common.normalizeKeyword
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -104,8 +103,7 @@ class CashEntryRuleStepViewModelTest {
         merchant: String = MERCHANT,
     ): CashEntryViewModel {
         transactions.stored[ROW_ID] = notificationRow(ROW_ID, "c1", merchant)
-        val pairs = FakeTransferPairRepository(transactions)
-        val vm = cashEntryViewModel(ROW_ID, accounts, categories, transactions, clock, pairs, rules)
+        val vm = cashEntryViewModel(ROW_ID, accounts, categories, transactions, clock, rules = rules)
         runCurrent()
         vm.send(CashEntryIntent.CategoryPicked(picked))
         vm.send(CashEntryIntent.SaveClicked)
