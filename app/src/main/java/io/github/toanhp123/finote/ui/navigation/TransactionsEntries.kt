@@ -3,9 +3,9 @@ package io.github.toanhp123.finote.ui.navigation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
-import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.search.SearchRoute
 import io.github.toanhp123.finote.ui.search.SearchViewModel
 import io.github.toanhp123.finote.ui.transactions.TransactionListRoute
@@ -15,7 +15,7 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     entry<Transactions> {
         TransactionListRoute(
@@ -23,7 +23,7 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
             snackbarState = snackbarState,
             onOpenSetup = { openSetup(backStack) },
             onOpenDetail = { id -> openDetail(backStack, id) },
-            onOpenMenu = onOpenMenu,
+            rowActions = rowActions,
             onOpenInbox = { openFailedInbox(backStack) },
             // A second tap while a search is on top does nothing, so a double tap cannot stack it.
             onOpenSearch = { if (backStack.lastOrNull() !is Search) backStack.add(Search()) },
@@ -40,7 +40,7 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
                 ),
             snackbarState = snackbarState,
             onOpenDetail = { id -> openDetail(backStack, id) },
-            onOpenMenu = onOpenMenu,
+            rowActions = rowActions,
             onClose = { backStack.remove(key) },
             contentPadding = padding.list,
         )

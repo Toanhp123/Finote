@@ -39,6 +39,7 @@ import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.NoBodyScroll
@@ -46,7 +47,6 @@ import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.plusBottom
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
-import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
@@ -81,7 +81,7 @@ fun OverviewRoute(
     onOpenBudgetEditor: () -> Unit,
     onOpenBudgetTab: () -> Unit,
     onOpenTransaction: (String) -> Unit,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
     onOpenTransactionsTab: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -136,7 +136,7 @@ fun OverviewRoute(
         isListenerOff = !rememberNotificationListenerEnabled(),
         onAddTransaction = onAddTransaction,
         onOpenSetup = onOpenSetup,
-        onOpenMenu = onOpenMenu,
+        rowActions = rowActions,
     )
 }
 
@@ -154,7 +154,7 @@ fun OverviewScreen(
     isListenerOff: Boolean = false,
     onAddTransaction: (TransactionType) -> Unit = {},
     onOpenSetup: () -> Unit = {},
-    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
+    rowActions: TransactionRowActions = TransactionRowActions(),
 ) {
     val collapse = rememberFinoteTitleCollapse()
     val listState = rememberLazyListState()
@@ -173,7 +173,7 @@ fun OverviewScreen(
                 isDividerShown = isBodyKnown && listState.canScrollBackward,
             )
             if (isBodyKnown) {
-                OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup, onOpenMenu)
+                OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup, rowActions)
             } else {
                 // Unknown yet: an empty body, not a guessed layout that a fresh install would swap away.
                 NoBodyScroll(collapse)
@@ -205,7 +205,7 @@ private fun OverviewList(
     listState: LazyListState,
     isListenerOff: Boolean,
     onOpenSetup: () -> Unit,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     TrackBodyScroll(collapse, listState)
     // While the next month loads, the old figures stay, dimmed, instead of a skeleton that would drop them.
@@ -254,7 +254,7 @@ private fun OverviewList(
 
             OverviewContent.Report -> {
                 val stale = side.graphicsLayer { alpha = staleAlpha.value }
-                reportItems(state, onIntent, hero, stale, onOpenMenu)
+                reportItems(state, onIntent, hero, stale, rowActions)
             }
         }
     }
@@ -317,7 +317,7 @@ private fun LazyListScope.reportItems(
     onIntent: (OverviewIntent) -> Unit,
     hero: Modifier,
     stale: Modifier,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     val report = checkNotNull(state.report)
     heroItem(state, onIntent, hero)
@@ -347,7 +347,7 @@ private fun LazyListScope.reportItems(
             modifier = stale,
         )
     }
-    breakdownItems(state, report, onIntent, stale, onOpenMenu)
+    breakdownItems(state, report, onIntent, stale, rowActions)
 }
 
 // Where the month's money went: its buckets, the latest rows, the six-month trend and the top merchants.
@@ -356,7 +356,7 @@ private fun LazyListScope.breakdownItems(
     report: MonthReport,
     onIntent: (OverviewIntent) -> Unit,
     stale: Modifier,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     if (positiveTotal(report.buckets) > 0) {
         item(key = "buckets") { BucketList(report, state.categoriesById, state.isBucketListExpanded, onIntent, stale) }
@@ -370,7 +370,7 @@ private fun LazyListScope.breakdownItems(
                 accounts = accounts,
                 categoriesById = state.categoriesById,
                 onRowClick = { onIntent(OverviewIntent.RecentClicked(it)) },
-                onRowLongClick = onOpenMenu,
+                rowActions = rowActions,
                 onViewAll = { onIntent(OverviewIntent.RecentViewAllClicked) },
                 modifier = stale,
             )

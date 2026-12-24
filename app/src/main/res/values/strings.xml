@@ -10,6 +10,7 @@
     <string name="action_save">Lưu</string>
     <string name="action_retry">Thử lại</string>
     <string name="action_edit">Sửa</string>
+    <string name="action_undo">Hoàn tác</string>
     <string name="sys_food">Ăn uống</string>
     <string name="sys_food_groceries">Đi chợ</string>
     <string name="sys_food_restaurants">Nhà hàng</string>
@@ -97,8 +98,6 @@
     <string name="refund_save_first">Lưu thay đổi trước</string>
     <string name="refund_spend_fallback">Chi tiêu</string>
     <string name="cash_entry_done">Xong</string>
-    <string name="cash_entry_delete_title">Xóa giao dịch này?</string>
-    <string name="cash_entry_delete_text">Số dư tài khoản sẽ được tính lại.</string>
     <string name="cash_entry_unpair">Không phải chuyển khoản</string>
     <string name="cash_entry_unpair_confirm_title">Tách thành hai giao dịch?</string>
     <string name="cash_entry_unpair_confirm_body">Tách lại thành hai giao dịch Chi và Thu ban đầu. Những thay đổi bạn đã sửa trên dòng này sẽ mất.</string>
@@ -364,7 +363,6 @@
     <string name="inbox_ad_refusal_in_other_money_item">Cụm từ này cũng nằm trong một thông báo khác có vẻ là giao dịch</string>
     <string name="inbox_ad_refusal_duplicate">Bạn đã thêm cụm từ này rồi</string>
     <string name="inbox_snack_ad_learned">Đã ẩn thông báo quảng cáo</string>
-    <string name="inbox_snack_undo">Hoàn tác</string>
     <string name="settings_logs_title" translatable="false">Nhật ký thông báo</string>
     <string name="settings_logs_subtitle" translatable="false">Chỉ có ở bản debug và dogfood</string>
     <string name="logs_empty" translatable="false">Chưa có thông báo nào</string>
@@ -692,7 +690,7 @@
     </plurals>
     <string name="trash_restore">Khôi phục</string>
     <string name="trash_restore_count">Khôi phục (%d)</string>
-    <string name="trash_long_click">Chọn nhiều mục</string>
+    <string name="trash_long_click">Chọn nhiều</string>
     <string name="trash_close">Thoát chọn</string>
     <string name="trash_kind_tag">Nhãn</string>
     <string name="trash_deleted_on">Ngày xóa</string>
@@ -729,5 +727,8 @@
     <string name="menu_open">Mở menu thao tác</string>
     <string name="transaction_menu_category">Đổi danh mục</string>
     <string name="transaction_menu_unpair_error">Không tách được. Thử lại.</string>
+    <string name="transaction_menu_deleted">Đã xóa %1$s, %2$s</string>
+    <string name="transaction_menu_undo_changed">Dữ liệu đã thay đổi nên không hoàn tác được. Hãy khôi phục trong Thùng rác.</string>
+    <string name="transaction_menu_undo_error">Không hoàn tác được. Hãy khôi phục trong Thùng rác.</string>
     <string name="transaction_detail_read_only">Tài khoản đã lưu trữ, bị bỏ qua hoặc đã xóa nên chỉ xem được.</string>
 </resources>

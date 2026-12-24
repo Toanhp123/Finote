@@ -23,6 +23,9 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowIcon
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.menuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.rememberMenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -34,7 +37,8 @@ import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 /**
  * One item of the trash. [isChecked] is null outside the select mode: then the row is a button with a long press.
  * In the mode it is one checkbox, and its leading icon gives way to the check mark without moving the text.
- * [daysLeft] is how long the item stays. No haptic call here: `combinedClickable` plays the long press itself.
+ * [daysLeft] is how long the item stays. [onLongClick] gets the row as the source of its menu.
+ * No haptic call here: `combinedClickable` plays the long press itself.
  */
 @Composable
 fun TrashRow(
@@ -44,23 +48,26 @@ fun TrashRow(
     daysLeft: Int,
     isChecked: Boolean?,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (MenuSource) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val title = LocalResources.current.trashTitle(item, categoriesById)
+    // Also in the select mode: the menu that started it is still leaving from this row.
+    val source = rememberMenuSource(title)
     val press =
         if (isChecked == null) {
             Modifier.combinedClickable(
                 role = Role.Button,
-                onLongClickLabel = stringResource(R.string.trash_long_click),
-                onLongClick = onLongClick,
+                onLongClickLabel = stringResource(R.string.menu_open),
+                onLongClick = { onLongClick(source) },
                 onClick = onClick,
             )
         } else {
             Modifier.toggleable(value = isChecked, role = Role.Checkbox, onValueChange = { onClick() })
         }
     FinoteListRow(
-        title = LocalResources.current.trashTitle(item, categoriesById),
-        modifier = modifier.then(press),
+        title = title,
+        modifier = modifier.menuSource(source).then(press),
         subtitle = trashSubtitle(item, accountsById),
         leading = { if (isChecked == null) ItemIcon(item, categoriesById) else CheckMark(isChecked) },
         trailing = { Trailing((item as? TrashItem.DeletedTransaction)?.transaction, daysLeft) },

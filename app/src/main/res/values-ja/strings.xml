@@ -10,6 +10,7 @@
     <string name="action_save">保存</string>
     <string name="action_retry">再試行</string>
     <string name="action_edit">編集</string>
+    <string name="action_undo">元に戻す</string>
     <string name="sys_food">飲食</string>
     <string name="sys_food_groceries">食料品</string>
     <string name="sys_food_restaurants">外食</string>
@@ -97,8 +98,6 @@
     <string name="refund_save_first">先に変更を保存してください</string>
     <string name="refund_spend_fallback">支出</string>
     <string name="cash_entry_done">完了</string>
-    <string name="cash_entry_delete_title">この取引を削除しますか？</string>
-    <string name="cash_entry_delete_text">口座残高は再計算されます。</string>
     <string name="cash_entry_unpair">振替ではない</string>
     <string name="cash_entry_unpair_confirm_title">2件の取引に分割しますか？</string>
     <string name="cash_entry_unpair_confirm_body">元の支出と収入の2件の取引に戻します。この行に加えた変更は失われます。</string>
@@ -364,7 +363,6 @@
     <string name="inbox_ad_refusal_in_other_money_item">このフレーズは取引のように見える別の通知にも含まれています</string>
     <string name="inbox_ad_refusal_duplicate">このフレーズは追加済みです</string>
     <string name="inbox_snack_ad_learned">広告通知を非表示にしました</string>
-    <string name="inbox_snack_undo">元に戻す</string>
     <string name="category_edit_title_new">カテゴリを追加</string>
     <string name="category_edit_title_edit">カテゴリを編集</string>
     <string name="category_edit_name">カテゴリ名</string>
@@ -669,7 +667,7 @@
     </plurals>
     <string name="trash_restore">復元</string>
     <string name="trash_restore_count">復元（%d）</string>
-    <string name="trash_long_click">複数の項目を選択</string>
+    <string name="trash_long_click">複数選択</string>
     <string name="trash_close">選択を終了</string>
     <string name="trash_kind_tag">タグ</string>
     <string name="trash_deleted_on">削除日</string>
@@ -706,5 +704,8 @@
     <string name="menu_open">操作メニューを開く</string>
     <string name="transaction_menu_category">カテゴリを変更</string>
     <string name="transaction_menu_unpair_error">分割できませんでした。もう一度お試しください。</string>
+    <string name="transaction_menu_deleted">%1$s（%2$s）を削除しました</string>
+    <string name="transaction_menu_undo_changed">データが変更されたため、元に戻せません。ゴミ箱から復元してください。</string>
+    <string name="transaction_menu_undo_error">元に戻せませんでした。ゴミ箱から復元してください。</string>
     <string name="transaction_detail_read_only">口座がアーカイブ、無視、または削除されているため、表示のみできます。</string>
 </resources>

@@ -141,7 +141,7 @@ class FakeTransactionRepository(
     ) {
         failWrite?.let { throw it }
         writes++
-        stored[id] = checkNotNull(stored[id]).copy(deletedAt = deletedAt)
+        stored[id] = checkNotNull(stored[id]).copy(deletedAt = deletedAt, updatedAt = deletedAt)
     }
 
     override suspend fun getLinkedRefunds(originalId: String): List<Transaction> =
@@ -195,6 +195,7 @@ class FakeTransactionRepository(
             stored[it.id] =
                 it.copy(
                     refundForTransactionId = null,
+                    isExcludedFromAnalytics = false,
                     updatedAt = now,
                 )
         }

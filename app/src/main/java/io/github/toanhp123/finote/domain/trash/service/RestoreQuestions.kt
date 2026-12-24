@@ -95,6 +95,32 @@ fun periodWarning(
     return RestoreWarning.PeriodAnswered(count).takeIf { count > 0 }
 }
 
+/**
+ * Whether one of [periods] that [row] could have paid was paid by another row at or after [deletedAt], that is, while
+ * [row] was missing.
+ */
+fun isPaidInsteadOf(
+    row: Transaction,
+    plans: List<RecurringPlan>,
+    periods: List<RecurringPeriod>,
+    deletedAt: Long,
+    zone: ZoneId,
+): Boolean {
+    val planById = plans.associateBy { it.id }
+    val date = row.localDate(zone)
+    return periods.any { period ->
+        val plan = planById[period.planId]
+        plan != null &&
+            plan.hasSameRoute(row) &&
+            plan.amount == row.amount &&
+            daysBetween(period.dueDate, date) <= plan.matchWindow &&
+            period.status == PeriodStatus.PAID &&
+            period.transactionId != row.id &&
+            period.updatedAt >= deletedAt &&
+            row.id !in period.rejectedTransactionIds
+    }
+}
+
 /** The pairs that may be one real bank account: each [returning] one with a [live] or another returning one. */
 fun sameBankWarnings(
     returning: List<Account>,

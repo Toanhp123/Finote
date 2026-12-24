@@ -36,6 +36,7 @@ import io.github.toanhp123.finote.domain.trash.model.TrashKey
 import io.github.toanhp123.finote.domain.trash.model.TrashKind
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -423,6 +424,33 @@ class RestoreTrashUseCaseTest {
 
             assertEquals("food", row("f").categoryId)
             assertEquals(true, row("f").isExcludedFromAnalytics)
+        }
+
+    @Test
+    fun `a refund unlinked from an excluded spend counts in reports`() =
+        runTest {
+            val excluded = spend("s", 100_000).copy(isExcludedFromAnalytics = true)
+            val tooBig = refund("f", of = "s", amount = 150_000).copy(isExcludedFromAnalytics = true)
+            book(excluded, tooBig)
+            ledger.softDelete("s", noon(20))
+
+            val result = restore(rows("s"))
+
+            assertEquals(restored(unlinkedRefunds = 1), result)
+            assertNull(row("f").refundForTransactionId)
+            assertFalse(row("f").isExcludedFromAnalytics)
+        }
+
+    @Test
+    fun `a refund that already matches its spend is not touched`() =
+        runTest {
+            book(spend("s", 100_000), refund("f", of = "s", amount = 40_000))
+            ledger.softDelete("s", noon(20))
+            val before = row("f")
+
+            restore(rows("s"))
+
+            assertEquals(before, row("f"))
         }
 
     @Test

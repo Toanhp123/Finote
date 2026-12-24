@@ -1,9 +1,11 @@
 package io.github.toanhp123.finote.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.notification.OPEN_TAB_BUDGET
 import io.github.toanhp123.finote.ui.common.notification.OPEN_TAB_RECURRING
 import io.github.toanhp123.finote.ui.common.notification.OpenTabRequest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,10 +42,22 @@ class BudgetNavigationTest {
         assertEquals(Budget, currentTab(stack))
     }
 
-    private fun tapRecurring(vararg keys: NavKey): List<NavKey> {
+    private fun tapRecurring(
+        vararg keys: NavKey,
+        isReplaced: Boolean = true,
+    ): List<NavKey> {
         val stack = keys.toMutableList()
-        openTabFromAlert(stack, OPEN_TAB_RECURRING)
+        assertEquals(isReplaced, openTabFromAlert(stack, OPEN_TAB_RECURRING))
         return stack
+    }
+
+    @Test
+    fun `a budget tap replaces the stack with the Budget tab`() {
+        val stack = mutableListOf<NavKey>(Overview, Transactions)
+
+        assertTrue(openTabFromAlert(stack, OPEN_TAB_BUDGET))
+
+        assertEquals(listOf(Overview, Budget), stack)
     }
 
     private val recurringStack = listOf(Overview, Settings, RecurringSettings)
@@ -60,12 +74,16 @@ class BudgetNavigationTest {
 
     @Test
     fun `a recurring tap does nothing during onboarding setup`() {
-        assertEquals(listOf<NavKey>(Setup(isFromOnboarding = true)), tapRecurring(Setup(isFromOnboarding = true)))
+        val setup = Setup(isFromOnboarding = true)
+
+        assertEquals(listOf<NavKey>(setup), tapRecurring(setup, isReplaced = false))
     }
 
     @Test
     fun `a recurring tap does nothing when Recurring is on top`() {
-        assertEquals(listOf(Overview, RecurringSettings), tapRecurring(Overview, RecurringSettings))
+        val stack = tapRecurring(Overview, RecurringSettings, isReplaced = false)
+
+        assertEquals(listOf(Overview, RecurringSettings), stack)
     }
 
     @Test
@@ -77,7 +95,7 @@ class BudgetNavigationTest {
     fun `an unknown target does nothing`() {
         val stack = mutableListOf<NavKey>(Overview, Transactions)
 
-        openTabFromAlert(stack, "settings")
+        assertFalse(openTabFromAlert(stack, "settings"))
 
         assertEquals(listOf(Overview, Transactions), stack)
     }

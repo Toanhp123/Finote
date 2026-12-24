@@ -174,8 +174,11 @@ interface TransactionDao {
         now: Long,
     )
 
-    /** Drops the refund link of [ids]. No money moves. */
-    @Query("UPDATE transactions SET refundForTransactionId = NULL, updatedAt = :now WHERE id IN (:ids)")
+    /** Drops the refund link of [ids] and the analytics flag that came with it. No money moves. */
+    @Query(
+        "UPDATE transactions SET refundForTransactionId = NULL, excludeFromAnalytics = 0, " +
+            "updatedAt = :now WHERE id IN (:ids)",
+    )
     suspend fun unlinkRefunds(
         ids: Set<String>,
         now: Long,

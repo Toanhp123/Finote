@@ -37,6 +37,7 @@ import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRep
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveAutoPairedIdsUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveTransactionListUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -114,7 +115,7 @@ class TransactionListRouteTest {
                         snackbarState = snackbarState,
                         onOpenSetup = {},
                         onOpenDetail = { id -> opened += id },
-                        onOpenMenu = { id, _ -> pressed += id },
+                        rowActions = TransactionRowActions(onOpenMenu = { id, _ -> pressed += id }),
                         onOpenInbox = {},
                         onOpenSearch = {},
                         onAddTransaction = {},

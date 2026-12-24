@@ -184,11 +184,11 @@ class TrashViewModelTest {
         }
 
     @Test
-    fun `a long press starts the mode with that row`() =
+    fun `selecting a row starts the mode with it`() =
         runTest(mainRule.dispatcher) {
             val vm = open(row("a"), row("b"))
 
-            send(vm, TrashIntent.RowLongClicked(key("b")))
+            send(vm, TrashIntent.RowSelected(key("b")))
 
             assertEquals(setOf(key("b")), vm.state.value.selected)
             assertNull(vm.state.value.opened)
@@ -292,7 +292,7 @@ class TrashViewModelTest {
             val vm = open(row("a"), row("adj", type = TransactionType.ADJUSTMENT))
 
             vm.effects.test {
-                send(vm, TrashIntent.RowLongClicked(key("a")))
+                send(vm, TrashIntent.RowSelected(key("a")))
                 send(vm, TrashIntent.RestoreClicked, TrashIntent.RestoreClicked)
 
                 assertEquals(1, trash.reads)
@@ -300,7 +300,7 @@ class TrashViewModelTest {
                 expectNoEvents()
 
                 // The dialog: the second tap lands while the confirmed restore runs.
-                send(vm, TrashIntent.RowLongClicked(key("adj")), TrashIntent.RestoreClicked)
+                send(vm, TrashIntent.RowSelected(key("adj")), TrashIntent.RestoreClicked)
                 assertEquals(2, trash.reads)
                 vm.onIntent(TrashIntent.RestoreConfirmed)
                 assertTrue(vm.state.value.isRestoring)
@@ -326,7 +326,7 @@ class TrashViewModelTest {
             val vm = open(row("adj", type = TransactionType.ADJUSTMENT))
 
             vm.effects.test {
-                send(vm, TrashIntent.RowLongClicked(key("adj")), TrashIntent.RestoreClicked)
+                send(vm, TrashIntent.RowSelected(key("adj")), TrashIntent.RestoreClicked)
 
                 assertEquals(setOf(RestoreWarning.IsCorrection(1)), vm.state.value.warnings)
                 assertFalse(vm.state.value.isRestoring)
@@ -355,7 +355,7 @@ class TrashViewModelTest {
         runTest(mainRule.dispatcher) {
             val vm = open(row("adj", type = TransactionType.ADJUSTMENT))
             vm.effects.test {
-                send(vm, TrashIntent.RowLongClicked(key("adj")), TrashIntent.RestoreClicked)
+                send(vm, TrashIntent.RowSelected(key("adj")), TrashIntent.RestoreClicked)
 
                 // Corrected after the delete, while the dialog is up.
                 trash.liveAdjustments =
@@ -379,7 +379,7 @@ class TrashViewModelTest {
     fun `cancelling keeps the selection`() =
         runTest(mainRule.dispatcher) {
             val vm = open(row("adj", type = TransactionType.ADJUSTMENT))
-            send(vm, TrashIntent.RowLongClicked(key("adj")), TrashIntent.RestoreClicked)
+            send(vm, TrashIntent.RowSelected(key("adj")), TrashIntent.RestoreClicked)
 
             send(vm, TrashIntent.RestoreCancelled)
 
@@ -408,11 +408,50 @@ class TrashViewModelTest {
         }
 
     @Test
+    fun `restore from the menu asks like the sheet`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open(row("adj", type = TransactionType.ADJUSTMENT), row("a"))
+
+            vm.effects.test {
+                send(vm, TrashIntent.RowRestoreClicked(key("adj")))
+
+                assertEquals(setOf(key("adj")), vm.state.value.pending)
+                assertEquals(setOf(RestoreWarning.IsCorrection(1)), vm.state.value.warnings)
+                assertNull(vm.state.value.selected)
+                expectNoEvents()
+
+                send(vm, TrashIntent.RestoreConfirmed)
+
+                assertEquals(restored(), awaitItem())
+                assertEquals(listOf("a"), vm.ids())
+            }
+        }
+
+    @Test
+    fun `restore from the menu does nothing while one runs`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open(row("a"), row("b"))
+
+            vm.effects.test {
+                vm.onIntent(TrashIntent.RowRestoreClicked(key("a")))
+                assertTrue(vm.state.value.isRestoring)
+                vm.onIntent(TrashIntent.RowRestoreClicked(key("b")))
+                assertEquals(setOf(key("a")), vm.state.value.pending)
+                runCurrent()
+
+                assertEquals(restored(), awaitItem())
+                expectNoEvents()
+                assertEquals(1, trash.reads)
+                assertEquals(listOf("b"), vm.ids())
+            }
+        }
+
+    @Test
     fun `confirming works after the list dropped the item`() =
         runTest(mainRule.dispatcher) {
             val vm = open(row("adj", type = TransactionType.ADJUSTMENT))
             vm.effects.test {
-                send(vm, TrashIntent.RowLongClicked(key("adj")), TrashIntent.RestoreClicked)
+                send(vm, TrashIntent.RowSelected(key("adj")), TrashIntent.RestoreClicked)
 
                 trash.items.value = emptyList()
                 runCurrent()
@@ -448,7 +487,7 @@ class TrashViewModelTest {
             val vm = open(row("a"))
 
             vm.effects.test {
-                send(vm, TrashIntent.RowLongClicked(key("a")), TrashIntent.RestoreClicked)
+                send(vm, TrashIntent.RowSelected(key("a")), TrashIntent.RestoreClicked)
 
                 assertEquals(TrashEffect.RestoreFailed, awaitItem())
                 assertEquals(setOf(key("a")), vm.state.value.selected)
@@ -467,7 +506,7 @@ class TrashViewModelTest {
             val vm = open(row("a"))
 
             vm.effects.test {
-                send(vm, TrashIntent.RowLongClicked(key("a")), TrashIntent.RestoreClicked)
+                send(vm, TrashIntent.RowSelected(key("a")), TrashIntent.RestoreClicked)
 
                 assertEquals(TrashEffect.RestoreRefused, awaitItem())
                 assertEquals(setOf(key("a")), vm.state.value.selected)

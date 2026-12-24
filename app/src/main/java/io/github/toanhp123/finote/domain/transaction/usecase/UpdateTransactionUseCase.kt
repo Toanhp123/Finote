@@ -129,8 +129,8 @@ class UpdateTransactionUseCase
                     Outcome.Ok(RefundState(fields.categoryId, isExcluded, null))
                 }
 
-                // A refund that already had no original (purged, or unlinked by refitRefunds, roadmap N-64) keeps its
-                // flag; one the user unlinks now counts in reports.
+                // A refund that already had no original (its spend was purged) keeps its flag; one the user unlinks
+                // now counts in reports.
                 link == null -> {
                     val wasUnlinked =
                         existing.type == TransactionType.REFUND && existing.refundForTransactionId == null

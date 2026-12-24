@@ -10,6 +10,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.sqlite.SQLiteException
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,6 +31,7 @@ import io.github.toanhp123.finote.domain.tag.usecase.ObserveTagsUseCase
 import io.github.toanhp123.finote.domain.tag.usecase.testTag
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -72,6 +74,7 @@ class SearchRouteTest {
     private fun openSearch(
         opened: MutableList<String> = mutableListOf(),
         pressed: MutableList<String> = mutableListOf(),
+        swiped: MutableList<String> = mutableListOf(),
     ) {
         val viewModel =
             SearchViewModel(
@@ -91,7 +94,7 @@ class SearchRouteTest {
                         viewModel = viewModel,
                         snackbarState = snackbarState,
                         onOpenDetail = { id -> opened += id },
-                        onOpenMenu = { id, _ -> pressed += id },
+                        rowActions = TransactionRowActions({ id, _ -> pressed += id }, { id, _ -> swiped += id }),
                         onClose = {},
                     )
                 }
@@ -126,6 +129,31 @@ class SearchRouteTest {
         rule.waitForIdle()
 
         assertEquals(listOf("t1"), opened)
+    }
+
+    @Test
+    fun `a swipe deletes the row`() {
+        search.rows = listOf(spend("t1", "food"))
+        val swiped = mutableListOf<String>()
+        openSearch(swiped = swiped)
+
+        rule.onNodeWithText("Food").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(listOf("t1"), swiped)
+    }
+
+    @Test
+    fun `a row on an archived account does not swipe`() {
+        accounts.stored[A] = testAccount(A).copy(isArchived = true)
+        search.rows = listOf(spend("t1", "food"))
+        val swiped = mutableListOf<String>()
+        openSearch(swiped = swiped)
+
+        rule.onNodeWithText("Food").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(emptyList<String>(), swiped)
     }
 
     @Test

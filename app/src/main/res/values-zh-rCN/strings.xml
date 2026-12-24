@@ -10,6 +10,7 @@
     <string name="action_save">保存</string>
     <string name="action_retry">重试</string>
     <string name="action_edit">编辑</string>
+    <string name="action_undo">撤销</string>
     <string name="sys_food">餐饮</string>
     <string name="sys_food_groceries">买菜</string>
     <string name="sys_food_restaurants">餐厅</string>
@@ -97,8 +98,6 @@
     <string name="refund_save_first">请先保存更改</string>
     <string name="refund_spend_fallback">支出</string>
     <string name="cash_entry_done">完成</string>
-    <string name="cash_entry_delete_title">删除这笔交易？</string>
-    <string name="cash_entry_delete_text">账户余额将重新计算。</string>
     <string name="cash_entry_unpair">不是转账</string>
     <string name="cash_entry_unpair_confirm_title">拆分为两笔交易？</string>
     <string name="cash_entry_unpair_confirm_body">将拆回原来的支出和收入两笔交易。你对这一行所做的修改将会丢失。</string>
@@ -364,7 +363,6 @@
     <string name="inbox_ad_refusal_in_other_money_item">这个短语也出现在另一条看起来像交易的通知中</string>
     <string name="inbox_ad_refusal_duplicate">你已添加过这个短语</string>
     <string name="inbox_snack_ad_learned">已隐藏广告通知</string>
-    <string name="inbox_snack_undo">撤销</string>
     <string name="category_edit_title_new">添加分类</string>
     <string name="category_edit_title_edit">编辑分类</string>
     <string name="category_edit_name">分类名称</string>
@@ -669,7 +667,7 @@
     </plurals>
     <string name="trash_restore">恢复</string>
     <string name="trash_restore_count">恢复（%d）</string>
-    <string name="trash_long_click">选择多个项目</string>
+    <string name="trash_long_click">多选</string>
     <string name="trash_close">退出选择</string>
     <string name="trash_kind_tag">标签</string>
     <string name="trash_deleted_on">删除日期</string>
@@ -706,5 +704,8 @@
     <string name="menu_open">打开操作菜单</string>
     <string name="transaction_menu_category">更改分类</string>
     <string name="transaction_menu_unpair_error">无法拆分，请重试。</string>
+    <string name="transaction_menu_deleted">已删除%1$s，%2$s</string>
+    <string name="transaction_menu_undo_changed">数据已更改，无法撤销。请在回收站中恢复。</string>
+    <string name="transaction_menu_undo_error">撤销失败。请在回收站中恢复。</string>
     <string name="transaction_detail_read_only">账户已归档、已忽略或已删除，因此只能查看。</string>
 </resources>

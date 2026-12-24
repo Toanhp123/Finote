@@ -18,7 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -46,6 +49,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.trash.component.TrashDetailSheet
 import io.github.toanhp123.finote.ui.settings.trash.component.TrashRestoreDialog
 import io.github.toanhp123.finote.ui.settings.trash.component.TrashRow
+import io.github.toanhp123.finote.ui.settings.trash.component.TrashRowMenu
 import io.github.toanhp123.finote.ui.settings.trash.logic.TrashDay
 import io.github.toanhp123.finote.ui.settings.trash.logic.restoredMessage
 import kotlinx.coroutines.launch
@@ -112,6 +116,8 @@ fun TrashScreen(
     val isContent = !state.isLoading && !state.hasError && state.trash.items.isNotEmpty()
     // A new state when the list comes back, so its scroll position does not leak from the last one.
     val listState = key(isContent) { rememberLazyListState() }
+    // Not saved: a rotation closes the menu, as in the transaction lists.
+    var menu by remember { mutableStateOf<TrashMenuRequest?>(null) }
     // Back leaves the select mode first. An open sheet or dialog is composed later, so it goes before this.
     BackHandler(enabled = state.selected != null) { onIntent(TrashIntent.SelectionClosed) }
     Box(modifier = modifier.fillMaxSize()) {
@@ -143,11 +149,12 @@ fun TrashScreen(
                 }
 
                 else -> {
-                    TrashList(state, onIntent, listState, contentPadding, Modifier.weight(1f))
+                    TrashList(state, onIntent, { menu = it }, listState, contentPadding, Modifier.weight(1f))
                     state.selected?.let { RestoreFooter(it.size, state.isRestoring, onIntent, contentPadding) }
                 }
             }
         }
+        TrashRowMenu(menu, onIntent, onDismiss = { menu = null })
         TrashDetailSheet(state, onIntent)
         TrashRestoreDialog(state.warnings, state.accountsById, onIntent)
     }
@@ -237,6 +244,7 @@ private fun Loading(contentPadding: PaddingValues) {
 private fun TrashList(
     state: TrashState,
     onIntent: (TrashIntent) -> Unit,
+    onOpenMenu: (TrashMenuRequest) -> Unit,
     listState: LazyListState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -253,7 +261,7 @@ private fun TrashList(
             ),
     ) {
         item(key = "note") { Note() }
-        state.days.forEach { day -> trashDay(day, state, onIntent) }
+        state.days.forEach { day -> trashDay(day, state, onIntent, onOpenMenu) }
     }
 }
 
@@ -262,6 +270,7 @@ private fun LazyListScope.trashDay(
     day: TrashDay,
     state: TrashState,
     onIntent: (TrashIntent) -> Unit,
+    onOpenMenu: (TrashMenuRequest) -> Unit,
 ) {
     item(key = "day-${day.date}") {
         DayHeader(
@@ -283,7 +292,8 @@ private fun LazyListScope.trashDay(
                         .animateContentSize(FinoteTheme.motion.standardSize),
                 contentPadding = spacing.none,
             ) {
-                FinoteRowList(rows) { ItemRow(it, state, onIntent) }
+                // By key, so the menu stays on its item when a row above leaves.
+                FinoteRowList(rows, key = { it.key }) { ItemRow(it, state, onIntent, onOpenMenu) }
             }
         }
     }
@@ -294,6 +304,7 @@ private fun ItemRow(
     item: TrashItem,
     state: TrashState,
     onIntent: (TrashIntent) -> Unit,
+    onOpenMenu: (TrashMenuRequest) -> Unit,
 ) {
     TrashRow(
         item = item,
@@ -302,7 +313,7 @@ private fun ItemRow(
         daysLeft = trashDaysLeft(item.deletedAt, state.trash.startedAt, state.today, ZoneId.systemDefault()),
         isChecked = state.selected?.contains(item.key),
         onClick = { onIntent(TrashIntent.RowClicked(item.key)) },
-        onLongClick = { onIntent(TrashIntent.RowLongClicked(item.key)) },
+        onLongClick = { source -> onOpenMenu(TrashMenuRequest(item.key, source)) },
     )
 }
 

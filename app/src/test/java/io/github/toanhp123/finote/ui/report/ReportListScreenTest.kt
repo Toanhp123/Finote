@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.width
@@ -30,6 +31,7 @@ import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.report.logic.byDay
 import org.junit.Assert.assertEquals
@@ -82,13 +84,16 @@ class ReportListScreenTest {
     private fun show(
         state: ReportListState,
         fontScale: Float = 1f,
+        rowActions: TransactionRowActions = TransactionRowActions(),
     ) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             FinoteTheme {
-                ReportListScreen(state = state, onIntent = {}, onBack = {})
+                ReportListScreen(state = state, onIntent = {}, onBack = {}, rowActions = rowActions)
             }
         }
     }
+
+    private fun uncategorized() = rule.onNodeWithText(context.getString(R.string.transactions_uncategorized))
 
     @Test
     fun `a row on an archived account opens on tap and has no long click`() {
@@ -109,15 +114,61 @@ class ReportListScreenTest {
     fun `a long press reports the row`() {
         val pressed = mutableListOf<String>()
         val shown = state(row("a", today)).copy(openableAccountIds = setOf(row("a", today).transaction.accountId))
-        rule.setContent {
-            FinoteTheme {
-                ReportListScreen(state = shown, onIntent = {}, onBack = {}, onOpenMenu = { id, _ -> pressed += id })
-            }
-        }
+        show(shown, rowActions = TransactionRowActions(onOpenMenu = { id, _ -> pressed += id }))
 
-        rule.onNodeWithText(context.getString(R.string.transactions_uncategorized)).performTouchInput { longClick() }
+        uncategorized().performTouchInput { longClick() }
 
         assertEquals(listOf("a"), pressed)
+    }
+
+    @Test
+    fun `a swipe deletes the row`() {
+        val swiped = mutableListOf<String>()
+        val shown = state(row("a", today)).copy(openableAccountIds = setOf(row("a", today).transaction.accountId))
+        show(shown, rowActions = TransactionRowActions(onDelete = { id, _ -> swiped += id }))
+
+        uncategorized().performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(listOf("a"), swiped)
+    }
+
+    @Test
+    fun `a row on an archived account does not swipe`() {
+        val swiped = mutableListOf<String>()
+        show(state(row("a", today)), rowActions = TransactionRowActions(onDelete = { id, _ -> swiped += id }))
+
+        uncategorized().performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(emptyList<String>(), swiped)
+    }
+
+    // The row shows the fee, but it is the whole transfer: a swipe would delete the transfer.
+    @Test
+    fun `a fee row has a menu and no swipe`() = assertFeeRowDoesNotSwipe(ReportFilter.TransferFees)
+
+    @Test
+    fun `a fee row among all spending has a menu and no swipe`() = assertFeeRowDoesNotSwipe(ReportFilter.AllSpending)
+
+    private fun assertFeeRowDoesNotSwipe(filter: ReportFilter) {
+        val pressed = mutableListOf<String>()
+        val swiped = mutableListOf<String>()
+        val fee = tx(TransactionType.TRANSFER, 500_000, fee = 3_300, to = B, at = 0).copy(id = "t")
+        val shown =
+            state(ReportRow(fee, 3_300)).copy(
+                filter = filter,
+                openableAccountIds = setOf(fee.accountId, B),
+            )
+        show(shown, rowActions = TransactionRowActions({ id, _ -> pressed += id }, { id, _ -> swiped += id }))
+        val row = rule.onNodeWithText(context.getString(R.string.transactions_transfer))
+
+        row.performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        row.performTouchInput { longClick() }
+
+        assertEquals(emptyList<String>(), swiped)
+        assertEquals(listOf("t"), pressed)
     }
 
     @Test

@@ -30,6 +30,8 @@ data class FinoteMotion(
         spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
     /** How much larger the lifted row of a context menu is drawn. */
     val menuLiftScale: Float = 1.03f,
+    /** Share of a row's width a swipe must pass before lifting the finger deletes. */
+    val swipeDeleteFraction: Float = 0.4f,
     /** [standard] for a size, such as a card that grows. */
     val standardSize: SpringSpec<IntSize> =
         spring(

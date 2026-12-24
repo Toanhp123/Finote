@@ -27,14 +27,15 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.search.model.SearchResult
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeaderSpacer
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.finance.transactionDays
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -59,7 +60,7 @@ fun SearchRoute(
     viewModel: SearchViewModel,
     snackbarState: FinoteSnackbarState,
     onOpenDetail: (String) -> Unit,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -92,7 +93,7 @@ fun SearchRoute(
         onBack = onClose,
         modifier = modifier,
         contentPadding = contentPadding,
-        onOpenMenu = onOpenMenu,
+        rowActions = rowActions,
     )
 }
 
@@ -104,7 +105,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
-    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
+    rowActions: TransactionRowActions = TransactionRowActions(),
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -129,7 +130,7 @@ fun SearchScreen(
             focusRequester = focusRequester,
         )
         SearchFilterChips(state, onIntent, Modifier.padding(top = spacing.md, bottom = spacing.xl))
-        SearchBody(state, onIntent, contentPadding, listState = listState, onOpenMenu = onOpenMenu)
+        SearchBody(state, onIntent, contentPadding, listState = listState, rowActions = rowActions)
     }
     SearchPickers(state, onIntent)
 }
@@ -140,7 +141,7 @@ private fun SearchBody(
     onIntent: (SearchIntent) -> Unit,
     contentPadding: PaddingValues,
     listState: LazyListState,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     val result = state.result
     when {
@@ -167,7 +168,7 @@ private fun SearchBody(
         else -> {
             // D3: the total line to the first day header is `sm`; the header adds no padding of its own.
             SearchTotalLine(result.totals, Modifier.padding(bottom = FinoteTheme.spacing.sm))
-            ResultList(state, result, onIntent, contentPadding, listState = listState, onOpenMenu = onOpenMenu)
+            ResultList(state, result, onIntent, contentPadding, listState = listState, rowActions = rowActions)
         }
     }
 }
@@ -179,7 +180,7 @@ private fun ResultList(
     onIntent: (SearchIntent) -> Unit,
     contentPadding: PaddingValues,
     listState: LazyListState,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -196,10 +197,12 @@ private fun ResultList(
                 category = transaction.categoryId?.let(categoriesById::get),
                 onClick = { onIntent(SearchIntent.RowClicked(transaction.id)) },
                 onLongClick =
-                    if (transaction.isOpenable(state.openableAccountIds)) {
-                        { source -> onOpenMenu(transaction.id, source) }
-                    } else {
-                        null
+                    remember(rowActions, transaction, state.openableAccountIds) {
+                        rowActions.longClickOf(transaction, state.openableAccountIds)
+                    },
+                onSwipe =
+                    remember(rowActions, transaction, state.openableAccountIds) {
+                        rowActions.swipeOf(transaction, state.openableAccountIds)
                     },
             )
         }
@@ -214,6 +217,7 @@ private fun SearchRow(
     category: Category?,
     onClick: () -> Unit,
     onLongClick: ((MenuSource) -> Unit)?,
+    onSwipe: ((RowSwipe) -> Unit)?,
 ) {
     val title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle())
     val accountId = state.filter.accountId
@@ -241,6 +245,7 @@ private fun SearchRow(
         isMuted = transaction.isExcludedFromAnalytics,
         onClick = onClick,
         onLongClick = onLongClick,
+        onSwipe = onSwipe,
     )
 }
 

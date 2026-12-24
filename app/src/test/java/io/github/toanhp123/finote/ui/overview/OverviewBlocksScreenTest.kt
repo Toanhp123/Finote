@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
@@ -28,6 +29,7 @@ import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.TrendColumn
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
@@ -101,8 +103,12 @@ class OverviewBlocksScreenTest {
         hasFutureRows = false,
     )
 
-    private fun show(state: OverviewState) =
-        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = { intents += it }) } }
+    private fun show(
+        state: OverviewState,
+        rowActions: TransactionRowActions = TransactionRowActions(),
+    ) = rule.setContent {
+        FinoteTheme { OverviewScreen(state = state, onIntent = { intents += it }, rowActions = rowActions) }
+    }
 
     private fun text(id: Int) = context.getString(id)
 
@@ -125,10 +131,7 @@ class OverviewBlocksScreenTest {
     @Test
     fun `a long press on a recent row reports it`() {
         val pressed = mutableListOf<String>()
-        val state = base.copy(recent = listOf(row))
-        rule.setContent {
-            FinoteTheme { OverviewScreen(state = state, onIntent = {}, onOpenMenu = { id, _ -> pressed += id }) }
-        }
+        show(base.copy(recent = listOf(row)), TransactionRowActions(onOpenMenu = { id, _ -> pressed += id }))
 
         scrollTo(text(R.string.overview_view_all))
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { longClick() }
@@ -147,6 +150,31 @@ class OverviewBlocksScreenTest {
             .performClick()
 
         assertEquals(listOf<OverviewIntent>(OverviewIntent.RecentClicked("t1")), intents)
+    }
+
+    @Test
+    fun `a swipe deletes the row`() {
+        val swiped = mutableListOf<String>()
+        show(base.copy(recent = listOf(row)), TransactionRowActions(onDelete = { id, _ -> swiped += id }))
+
+        scrollTo(text(R.string.overview_view_all))
+        rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(listOf("t1"), swiped)
+    }
+
+    @Test
+    fun `a row on an archived account does not swipe`() {
+        val swiped = mutableListOf<String>()
+        val state = base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true)))
+        show(state, TransactionRowActions(onDelete = { id, _ -> swiped += id }))
+
+        scrollTo(text(R.string.overview_view_all))
+        rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(emptyList<String>(), swiped)
     }
 
     @Test

@@ -54,8 +54,8 @@ class UnpairTransferUseCase
 
 /**
  * Applies `RefundRules.refundsToUnlink` to the live spend [targetId] and gives the kept refunds its category and
- * analytics flag. [comingBack] are the refunds that just became live. Returns how many lost the link. Call it inside
- * the caller's write transaction.
+ * analytics flag, writing only when one differs. [comingBack] are the refunds that just became live. Returns how many
+ * lost the link. Call it inside the caller's write transaction.
  */
 internal suspend fun TransactionRepository.refitRefunds(
     targetId: String,
@@ -66,7 +66,12 @@ internal suspend fun TransactionRepository.refitRefunds(
     val refunds = getLinkedRefunds(targetId)
     val unlinked = RefundRules.refundsToUnlink(target, refunds, comingBack)
     unlinkRefunds(unlinked, now)
-    if (unlinked.size < refunds.size) {
+    val isStale =
+        refunds.any {
+            it.id !in unlinked &&
+                (it.categoryId != target.categoryId || it.isExcludedFromAnalytics != target.isExcludedFromAnalytics)
+        }
+    if (isStale) {
         syncLinkedRefunds(targetId, target.categoryId, target.isExcludedFromAnalytics, now)
     }
     return unlinked.size

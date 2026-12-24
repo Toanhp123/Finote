@@ -19,6 +19,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -124,36 +125,115 @@ class TrashScreenTest {
     private fun isChecked(state: ToggleableState) =
         SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, state)
 
+    private fun longPress(id: String) {
+        rowNode(id).performTouchInput { longClick() }
+        rule.waitForIdle()
+    }
+
+    private fun menuRestore() = rule.onNodeWithText(text(R.string.trash_restore))
+
+    private fun menuSelect() = rule.onNodeWithText(text(R.string.trash_long_click))
+
     @Test
-    fun `a long press sends RowLongClicked once and a tap RowClicked`() {
+    fun `a long press opens the menu with its two actions`() {
+        show(state(row("a")))
+        val longClick = rowNode("a").fetchSemanticsNode().config[SemanticsActions.OnLongClick]
+        assertEquals(text(R.string.menu_open), longClick.label)
+        rowNode("a").assert(hasRole(Role.Button))
+
+        longPress("a")
+
+        menuRestore().assertIsDisplayed()
+        menuSelect().assertIsDisplayed()
+        assertEquals(emptyList<TrashIntent>(), intents)
+    }
+
+    @Test
+    fun `a tap opens the row`() {
+        show(state(row("a")))
+
+        rowNode("a").performClick()
+
+        assertEquals(listOf<TrashIntent>(TrashIntent.RowClicked(row("a").key)), intents)
+    }
+
+    @Test
+    fun `Select several starts the mode with that row`() {
         val item = row("a")
-        // The mode starts under the finger, as with the real ViewModel: the release must not toggle the row back.
         var shown by mutableStateOf(state(item))
         rule.setContent {
             FinoteTheme {
-                TrashScreen(
-                    state = shown,
-                    onIntent = {
-                        intents += it
-                        if (it is TrashIntent.RowLongClicked) shown = shown.copy(selected = setOf(it.key))
-                    },
-                    onBack = {},
-                )
+                FinoteModalHost {
+                    TrashScreen(
+                        state = shown,
+                        onIntent = {
+                            intents += it
+                            if (it is TrashIntent.RowSelected) shown = shown.copy(selected = setOf(it.key))
+                        },
+                        onBack = {},
+                    )
+                }
             }
         }
+        longPress("a")
 
-        val longPress = rowNode("a").fetchSemanticsNode().config[SemanticsActions.OnLongClick]
-        assertEquals(text(R.string.trash_long_click), longPress.label)
-        rowNode("a").assert(hasRole(Role.Button)).performTouchInput { down(center) }
-        rule.mainClock.advanceTimeBy(1_000)
+        menuSelect().performClick()
         rule.waitForIdle()
-        rowNode("a").assert(hasRole(Role.Checkbox)).performTouchInput { up() }
-        rule.waitForIdle()
-        assertEquals(listOf<TrashIntent>(TrashIntent.RowLongClicked(item.key)), intents)
 
-        shown = shown.copy(selected = null)
-        rowNode("a").performClick()
-        assertEquals(listOf(TrashIntent.RowLongClicked(item.key), TrashIntent.RowClicked(item.key)), intents)
+        assertEquals(listOf<TrashIntent>(TrashIntent.RowSelected(item.key)), intents)
+        rowNode("a").assert(hasRole(Role.Checkbox)).assert(isChecked(ToggleableState.On))
+        menuSelect().assertDoesNotExist()
+    }
+
+    @Test
+    fun `Restore sends the row`() {
+        show(state(row("a"), row("b")))
+        longPress("b")
+
+        menuRestore().performClick()
+        rule.waitForIdle()
+
+        assertEquals(listOf<TrashIntent>(TrashIntent.RowRestoreClicked(row("b").key)), intents)
+        menuRestore().assertDoesNotExist()
+    }
+
+    @Test
+    fun `in the select mode a row has no long press`() {
+        show(state(row("a")).copy(selected = emptySet()))
+
+        rowNode("a").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+    }
+
+    @Test
+    fun `the menu closes when its item leaves the trash`() {
+        var shown by mutableStateOf(state(row("a"), row("b")))
+        rule.setContent {
+            FinoteTheme { FinoteModalHost { TrashScreen(state = shown, onIntent = intents::add, onBack = {}) } }
+        }
+        longPress("a")
+        menuRestore().assertIsDisplayed()
+
+        shown = state(row("b"))
+        rule.waitForIdle()
+
+        menuRestore().assertDoesNotExist()
+        assertEquals(emptyList<TrashIntent>(), intents)
+    }
+
+    @Test
+    fun `the menu follows its item when a row above leaves`() {
+        var shown by mutableStateOf(state(row("a"), row("b")))
+        rule.setContent {
+            FinoteTheme { FinoteModalHost { TrashScreen(state = shown, onIntent = intents::add, onBack = {}) } }
+        }
+        longPress("b")
+
+        shown = state(row("b"))
+        rule.waitForIdle()
+        menuRestore().performClick()
+        rule.waitForIdle()
+
+        assertEquals(listOf<TrashIntent>(TrashIntent.RowRestoreClicked(row("b").key)), intents)
     }
 
     @Test

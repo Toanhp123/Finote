@@ -26,16 +26,17 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
@@ -54,7 +55,7 @@ fun ReportListRoute(
     viewModel: ReportListViewModel,
     snackbarState: FinoteSnackbarState,
     onOpenDetail: (String) -> Unit,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -87,7 +88,7 @@ fun ReportListRoute(
         onBack = onClose,
         modifier = modifier,
         contentPadding = contentPadding,
-        onOpenMenu = onOpenMenu,
+        rowActions = rowActions,
     )
 }
 
@@ -98,7 +99,7 @@ fun ReportListScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
-    onOpenMenu: (id: String, source: MenuSource) -> Unit = { _, _ -> },
+    rowActions: TransactionRowActions = TransactionRowActions(),
 ) {
     val isContent = !state.isLoading && !state.hasError && state.rows.isNotEmpty()
     // A new state per content body, so a later list does not open at the scroll of an earlier one.
@@ -127,7 +128,7 @@ fun ReportListScreen(
             }
 
             else -> {
-                RowList(state, onIntent, contentPadding, listState = listState, onOpenMenu = onOpenMenu)
+                RowList(state, onIntent, contentPadding, listState = listState, rowActions = rowActions)
             }
         }
     }
@@ -199,7 +200,7 @@ private fun RowList(
     onIntent: (ReportListIntent) -> Unit,
     contentPadding: PaddingValues,
     listState: LazyListState,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     val resources = LocalResources.current
     val accountNames =
@@ -225,11 +226,14 @@ private fun RowList(
                                 accountNames = accountNames,
                                 onClick = { onIntent(ReportListIntent.RowClicked(row.transaction.id)) },
                                 onLongClick =
-                                    if (row.transaction.isOpenable(state.openableAccountIds)) {
-                                        { source -> onOpenMenu(row.transaction.id, source) }
-                                    } else {
-                                        null
+                                    remember(rowActions, row.transaction, state.openableAccountIds) {
+                                        rowActions.longClickOf(row.transaction, state.openableAccountIds)
                                     },
+                                // A report shows a transfer by its fee: a swipe would delete the whole transfer.
+                                onSwipe =
+                                    remember(rowActions, row.transaction, state.openableAccountIds) {
+                                        rowActions.swipeOf(row.transaction, state.openableAccountIds)
+                                    }.takeIf { row.transaction.type != TransactionType.TRANSFER },
                             )
                         }
                     }
@@ -247,6 +251,7 @@ private fun ReportRowItem(
     accountNames: Map<String, String>,
     onClick: () -> Unit,
     onLongClick: ((MenuSource) -> Unit)?,
+    onSwipe: ((RowSwipe) -> Unit)?,
 ) {
     val transaction = row.transaction
     val category = transaction.categoryId?.let(state.categoriesById::get)
@@ -271,5 +276,6 @@ private fun ReportRowItem(
         colorArgb = category?.color ?: FinoteTheme.scheme.onSurfaceVariant.toArgb(),
         onClick = onClick,
         onLongClick = onLongClick,
+        onSwipe = onSwipe,
     )
 }

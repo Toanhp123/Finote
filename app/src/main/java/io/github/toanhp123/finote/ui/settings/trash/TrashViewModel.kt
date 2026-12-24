@@ -103,8 +103,12 @@ class TrashViewModel
                     clickRow(intent.key)
                 }
 
-                is TrashIntent.RowLongClicked -> {
+                is TrashIntent.RowSelected -> {
                     setState { copy(selected = selected.orEmpty() + intent.key) }
+                }
+
+                is TrashIntent.RowRestoreClicked -> {
+                    askRestore(intent.key)
                 }
 
                 TrashIntent.SelectClicked -> {
@@ -169,10 +173,11 @@ class TrashViewModel
         }
 
         // The sheet closes first, so the dialog and the snackbar never sit over it.
-        private fun askRestore() {
+        // [row] comes from a row's menu; without it the open sheet goes first, then the selection.
+        private fun askRestore(row: TrashKey? = null) {
             val current = state.value
             if (current.isRestoring) return
-            val keys = current.opened?.let { setOf(it.key) } ?: current.selected.orEmpty()
+            val keys = (row ?: current.opened?.key)?.let(::setOf) ?: current.selected.orEmpty()
             if (keys.isEmpty()) return
             setState { copy(pending = keys, warnings = emptySet(), opened = null, openedTags = emptyList()) }
             restore(keys, confirmed = emptySet())

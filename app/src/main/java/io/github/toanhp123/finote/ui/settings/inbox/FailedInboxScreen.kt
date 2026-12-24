@@ -47,7 +47,7 @@ fun FailedInboxRoute(
     val handled = stringResource(R.string.inbox_snack_handled)
     val failed = stringResource(R.string.inbox_snack_failed)
     val adLearned = stringResource(R.string.inbox_snack_ad_learned)
-    val undo = stringResource(R.string.inbox_snack_undo)
+    val undo = stringResource(R.string.action_undo)
     val loadError = stringResource(R.string.load_error)
     val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->

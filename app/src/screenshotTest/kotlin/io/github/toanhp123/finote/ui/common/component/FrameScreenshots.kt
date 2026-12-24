@@ -178,6 +178,11 @@ private fun FinoteSnackbarPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
             SnackbarCard(message = "Transaction deleted", actionLabel = "Undo", onAction = {})
             SnackbarCard(message = "Saved", actionLabel = null, onAction = {})
+            SnackbarCard(
+                message = "Đã xóa Highlands Coffee Nguyễn Huệ, −45.000 ₫",
+                actionLabel = "Hoàn tác",
+                onAction = {},
+            )
         }
     }
 }

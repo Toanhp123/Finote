@@ -87,11 +87,6 @@ private fun TransactionMenuFromSheetPreview() {
 @PreviewTest
 @ScreenPreviews
 @Composable
-private fun TransactionMenuDeleteDialogPreview() = Dialog(MenuConfirmKind.DELETE)
-
-@PreviewTest
-@ScreenPreviews
-@Composable
 private fun TransactionMenuDeleteAdjustmentDialogPreview() = Dialog(MenuConfirmKind.DELETE_ADJUSTMENT)
 
 @Composable

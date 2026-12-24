@@ -13,11 +13,12 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
-import io.github.toanhp123.finote.domain.transaction.service.isOpenable
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
+import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRow
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
@@ -28,8 +29,8 @@ import io.github.toanhp123.finote.ui.transactions.logic.moneyKindOf
 import io.github.toanhp123.finote.ui.transactions.logic.rowSubtitle
 
 /**
- * The latest rows, each opening its detail by id, and a last row that opens the whole list. A row has a long press
- * menu only when its accounts are usable. The rows read like Search results.
+ * The latest rows, each opening its detail by id, and a last row that opens the whole list. [rowActions] says what
+ * else a row takes, by its usable accounts. The rows read like Search results.
  * It draws nothing when there is no row.
  */
 @Composable
@@ -38,7 +39,7 @@ fun RecentBlock(
     accounts: List<Account>,
     categoriesById: Map<String, Category>,
     onRowClick: (String) -> Unit,
-    onRowLongClick: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
     onViewAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -65,10 +66,12 @@ fun RecentBlock(
                     category = transaction.categoryId?.let(categoriesById::get),
                     onClick = { onRowClick(transaction.id) },
                     onLongClick =
-                        if (transaction.isOpenable(usableIds)) {
-                            { source -> onRowLongClick(transaction.id, source) }
-                        } else {
-                            null
+                        remember(rowActions, transaction, usableIds) {
+                            rowActions.longClickOf(transaction, usableIds)
+                        },
+                    onSwipe =
+                        remember(rowActions, transaction, usableIds) {
+                            rowActions.swipeOf(transaction, usableIds)
                         },
                 )
             }
@@ -86,6 +89,7 @@ private fun RecentRow(
     category: Category?,
     onClick: () -> Unit,
     onLongClick: ((MenuSource) -> Unit)?,
+    onSwipe: ((RowSwipe) -> Unit)?,
 ) {
     TransactionRow(
         title = category?.let { displayName(it.name, it.nameKey) } ?: stringResource(transaction.type.fallbackTitle()),
@@ -110,5 +114,6 @@ private fun RecentRow(
         isMuted = transaction.isExcludedFromAnalytics,
         onClick = onClick,
         onLongClick = onLongClick,
+        onSwipe = onSwipe,
     )
 }

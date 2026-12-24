@@ -18,7 +18,9 @@ import io.github.toanhp123.finote.domain.trash.error.RestoreWarning.MergedAfter
 import io.github.toanhp123.finote.domain.trash.error.RestoreWarning.PeriodAnswered
 import io.github.toanhp123.finote.domain.trash.error.RestoreWarning.SameBankAccount
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -195,6 +197,26 @@ class RestoreQuestionsTest {
         val periods = listOf(paid(by = "row"), paid(by = "payer", planId = "other-plan"))
 
         assertNull(period(listOf(row()), periods, live = setOf("payer")))
+    }
+
+    private fun isPaidInstead(
+        period: RecurringPeriod = paid(by = "payer").copy(updatedAt = deletedAt),
+        of: RecurringPlan = plan,
+    ) = isPaidInsteadOf(row(), listOf(of), listOf(period), deletedAt, testZone)
+
+    @Test
+    fun `another row paid instead only when every condition holds`() {
+        val period = paid(by = "payer").copy(updatedAt = deletedAt)
+
+        assertTrue(isPaidInstead())
+        assertFalse(isPaidInstead(period.copy(planId = "gone")))
+        assertFalse(isPaidInstead(of = plan.copy(accountId = "bank")))
+        assertFalse(isPaidInstead(of = plan.copy(amount = 1)))
+        assertFalse(isPaidInstead(period.copy(dueDate = day.minusDays(4))))
+        assertFalse(isPaidInstead(period.copy(status = PeriodStatus.SKIPPED)))
+        assertFalse(isPaidInstead(period.copy(transactionId = "row")))
+        assertFalse(isPaidInstead(period.copy(updatedAt = deletedAt - 1)))
+        assertFalse(isPaidInstead(period.copy(rejectedTransactionIds = setOf("row"))))
     }
 
     private fun bank(

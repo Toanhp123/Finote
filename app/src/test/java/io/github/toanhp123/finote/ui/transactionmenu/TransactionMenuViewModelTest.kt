@@ -2,9 +2,13 @@ package io.github.toanhp123.finote.ui.transactionmenu
 
 import io.github.toanhp123.finote.domain.account.A
 import io.github.toanhp123.finote.domain.account.B
+import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.FakeRecurringRepository
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionAction
@@ -15,6 +19,9 @@ import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepo
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransferPairRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.GetOpenedTransactionUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.UnpairTransferUseCase
+import io.github.toanhp123.finote.domain.trash.usecase.DeleteWithUndoUseCase
+import io.github.toanhp123.finote.domain.trash.usecase.FakeTrashRepository
+import io.github.toanhp123.finote.domain.trash.usecase.UndoDeleteUseCase
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import io.github.toanhp123.finote.ui.navigation.EditTransaction
 import io.github.toanhp123.finote.ui.navigation.RecordRefund
@@ -40,6 +47,7 @@ class TransactionMenuViewModelTest {
 
     private val repo = FakeTransactionRepository(activeAccounts = setOf(A, B))
     private val pairs = FakeTransferPairRepository(repo)
+    private val accounts = accountsOf(repo)
     private val effects = mutableListOf<TransactionMenuEffect>()
 
     /** A read of a gated id waits until the gate completes. */
@@ -167,7 +175,7 @@ class TransactionMenuViewModelTest {
         }
 
     @Test
-    fun `delete asks first and a cancel writes nothing`() =
+    fun `delete in the menu deletes at once and offers undo`() =
         runTest {
             put(spend("a"))
             val viewModel = open()
@@ -175,7 +183,174 @@ class TransactionMenuViewModelTest {
             viewModel.pick("a", TransactionAction.DELETE)
 
             assertNull(viewModel.state.value.menu)
-            assertEquals(MenuConfirm("a", MenuConfirmKind.DELETE), viewModel.state.value.confirm)
+            assertNull(viewModel.state.value.confirm)
+            assertNotNull(repo.stored.getValue("a").deletedAt)
+            assertEquals("a", viewModel.offeredId())
+            assertEquals(listOf(closeDetail("a"), settled("a", isDeleted = true)), effects)
+        }
+
+    @Test
+    fun `a swipe deletes at once and offers undo`() =
+        runTest {
+            put(spend("a"))
+            val viewModel = open()
+
+            viewModel.delete("a")
+
+            assertNotNull(repo.stored.getValue("a").deletedAt)
+            assertEquals("a", viewModel.offeredId())
+            assertEquals(listOf(settled("a", isDeleted = true)), effects)
+        }
+
+    @Test
+    fun `a second delete replaces the offer`() =
+        runTest {
+            put(spend("a"), spend("b"))
+            val viewModel = open()
+
+            viewModel.delete("a")
+            viewModel.delete("b")
+
+            assertEquals("b", viewModel.offeredId())
+        }
+
+    @Test
+    fun `a late undo for the first row does nothing`() =
+        runTest {
+            put(spend("a"), spend("b"))
+            val viewModel = open()
+            viewModel.delete("a")
+            viewModel.delete("b")
+
+            viewModel.send(TransactionMenuIntent.UndoClicked("a"))
+
+            assertNotNull(repo.stored.getValue("a").deletedAt)
+            assertNotNull(repo.stored.getValue("b").deletedAt)
+            assertEquals("b", viewModel.offeredId())
+        }
+
+    @Test
+    fun `a double tap undoes once`() =
+        runTest {
+            put(spend("a"))
+            val viewModel = open()
+            viewModel.delete("a")
+            val writes = repo.writes
+
+            viewModel.onIntent(TransactionMenuIntent.UndoClicked("a"))
+            viewModel.onIntent(TransactionMenuIntent.UndoClicked("a"))
+            runCurrent()
+
+            assertEquals(writes + 1, repo.writes)
+            assertEquals(listOf(settled("a", isDeleted = true), settled("a", isDeleted = false)), effects)
+        }
+
+    @Test
+    fun `undo brings the row back and settles it`() =
+        runTest {
+            put(spend("a"))
+            val viewModel = open()
+            viewModel.delete("a")
+
+            viewModel.send(TransactionMenuIntent.UndoClicked("a"))
+
+            assertEquals(spend("a"), repo.stored.getValue("a"))
+            assertNull(viewModel.state.value.offer)
+            assertEquals(listOf(settled("a", isDeleted = true), settled("a", isDeleted = false)), effects)
+        }
+
+    @Test
+    fun `an undo that finds a change says so`() =
+        runTest {
+            put(spend("a"))
+            val viewModel = open()
+            viewModel.delete("a")
+            accounts.stored[A] = accounts.stored.getValue(A).copy(initialBalance = 1)
+
+            viewModel.send(TransactionMenuIntent.UndoClicked("a"))
+
+            assertNotNull(repo.stored.getValue("a").deletedAt)
+            assertEquals(
+                listOf(settled("a", isDeleted = true), error(TransactionMenuError.UNDO_CHANGED)),
+                effects,
+            )
+        }
+
+    @Test
+    fun `a failed undo says so`() =
+        runTest {
+            put(spend("a"))
+            val viewModel = open()
+            viewModel.delete("a")
+            repo.failWrite = StorageException(RuntimeException())
+
+            viewModel.send(TransactionMenuIntent.UndoClicked("a"))
+
+            assertNotNull(repo.stored.getValue("a").deletedAt)
+            assertEquals(listOf(settled("a", isDeleted = true), error(TransactionMenuError.UNDO)), effects)
+        }
+
+    @Test
+    fun `an undo that overflows a balance says it failed`() =
+        runTest {
+            put(spend("a"))
+            val viewModel = open()
+            viewModel.delete("a")
+            repo.failUpdate = ArithmeticException()
+
+            viewModel.send(TransactionMenuIntent.UndoClicked("a"))
+
+            assertEquals(listOf(settled("a", isDeleted = true), error(TransactionMenuError.UNDO)), effects)
+        }
+
+    @Test
+    fun `a failed delete keeps the old offer and settles the row`() =
+        runTest {
+            put(spend("a"), spend("b"))
+            val viewModel = open()
+            viewModel.delete("a")
+
+            viewModel.delete("ghost")
+            repo.failWrite = StorageException(RuntimeException())
+            viewModel.delete("b")
+
+            assertNull(repo.stored.getValue("b").deletedAt)
+            assertEquals("a", viewModel.offeredId())
+            assertEquals(
+                listOf(
+                    settled("a", isDeleted = true),
+                    error(TransactionMenuError.DELETE),
+                    settled("ghost", isDeleted = false),
+                    error(TransactionMenuError.DELETE),
+                    settled("b", isDeleted = false),
+                ),
+                effects,
+            )
+        }
+
+    @Test
+    fun `a row already gone keeps the old offer`() =
+        runTest {
+            put(spend("a"), spend("b").copy(deletedAt = 1))
+            val viewModel = open()
+            viewModel.delete("a")
+
+            viewModel.delete("b")
+
+            assertEquals("a", viewModel.offeredId())
+            assertEquals(listOf(settled("a", isDeleted = true), settled("b", isDeleted = true)), effects)
+        }
+
+    @Test
+    fun `an adjustment asks with its own words and a cancel writes nothing`() =
+        runTest {
+            put(adjusted("a"))
+            val viewModel = open()
+
+            viewModel.pick("a", TransactionAction.DELETE)
+
+            assertNull(viewModel.state.value.menu)
+            assertEquals(MenuConfirm("a", MenuConfirmKind.DELETE_ADJUSTMENT), viewModel.state.value.confirm)
             assertEquals(listOf(closeDetail("a")), effects)
 
             viewModel.send(TransactionMenuIntent.ConfirmDismissed)
@@ -186,17 +361,67 @@ class TransactionMenuViewModelTest {
         }
 
     @Test
-    fun `a confirmed delete moves the row to the trash`() =
+    fun `deleting an adjustment ends the offer`() =
         runTest {
-            put(spend("a"))
+            put(spend("a"), adjusted("j"))
             val viewModel = open()
+            viewModel.delete("a")
 
-            viewModel.pick("a", TransactionAction.DELETE)
+            viewModel.pick("j", TransactionAction.DELETE)
+            assertEquals("a", viewModel.offeredId())
             viewModel.send(TransactionMenuIntent.ConfirmAccepted)
 
             assertNull(viewModel.state.value.confirm)
-            assertNotNull(repo.stored.getValue("a").deletedAt)
-            assertEquals(listOf(closeDetail("a")), effects)
+            assertNotNull(repo.stored.getValue("j").deletedAt)
+            assertNull(viewModel.state.value.offer)
+            assertEquals(listOf(settled("a", isDeleted = true), closeDetail("j")), effects)
+        }
+
+    @Test
+    fun `a failed adjustment delete says so and keeps the offer`() =
+        runTest {
+            put(spend("a"), adjusted("j"))
+            val viewModel = open()
+            viewModel.delete("a")
+            viewModel.pick("j", TransactionAction.DELETE)
+            repo.failWrite = StorageException(RuntimeException())
+
+            viewModel.send(TransactionMenuIntent.ConfirmAccepted)
+
+            assertNull(repo.stored.getValue("j").deletedAt)
+            assertEquals("a", viewModel.offeredId())
+            assertEquals(
+                listOf(settled("a", isDeleted = true), closeDetail("j"), error(TransactionMenuError.DELETE)),
+                effects,
+            )
+        }
+
+    @Test
+    fun `a refused adjustment delete says so`() =
+        runTest {
+            put(adjusted("a"))
+            val viewModel = open()
+            viewModel.pick("a", TransactionAction.DELETE)
+            repo.stored.remove("a")
+
+            viewModel.send(TransactionMenuIntent.ConfirmAccepted)
+
+            assertEquals(listOf(closeDetail("a"), error(TransactionMenuError.DELETE)), effects)
+        }
+
+    @Test
+    fun `an ended offer goes only when it is the shown one`() =
+        runTest {
+            put(spend("a"), spend("b"))
+            val viewModel = open()
+            viewModel.delete("a")
+            viewModel.delete("b")
+
+            viewModel.send(TransactionMenuIntent.OfferEnded("a"))
+            assertEquals("b", viewModel.offeredId())
+
+            viewModel.send(TransactionMenuIntent.OfferEnded("b"))
+            assertNull(viewModel.state.value.offer)
         }
 
     @Test
@@ -212,49 +437,6 @@ class TransactionMenuViewModelTest {
 
             assertEquals(1, pairs.unpairs)
             assertEquals(listOf(closeDetail("t")), effects)
-        }
-
-    @Test
-    fun `an adjustment asks with its own words`() =
-        runTest {
-            put(
-                spend("a").copy(
-                    type = TransactionType.ADJUSTMENT,
-                    adjustmentDirection = AdjustmentDirection.OUT,
-                ),
-            )
-            val viewModel = open()
-
-            viewModel.pick("a", TransactionAction.DELETE)
-
-            assertEquals(MenuConfirm("a", MenuConfirmKind.DELETE_ADJUSTMENT), viewModel.state.value.confirm)
-        }
-
-    @Test
-    fun `a failed delete says so`() =
-        runTest {
-            put(spend("a"))
-            val viewModel = open()
-            viewModel.pick("a", TransactionAction.DELETE)
-            repo.failWrite = StorageException(RuntimeException())
-
-            viewModel.send(TransactionMenuIntent.ConfirmAccepted)
-
-            assertNull(repo.stored.getValue("a").deletedAt)
-            assertEquals(listOf(closeDetail("a"), error(TransactionMenuError.DELETE)), effects)
-        }
-
-    @Test
-    fun `a refused delete says so`() =
-        runTest {
-            put(spend("a"))
-            val viewModel = open()
-            viewModel.pick("a", TransactionAction.DELETE)
-            repo.stored.remove("a")
-
-            viewModel.send(TransactionMenuIntent.ConfirmAccepted)
-
-            assertEquals(listOf(closeDetail("a"), error(TransactionMenuError.DELETE)), effects)
         }
 
     @Test
@@ -312,16 +494,34 @@ class TransactionMenuViewModelTest {
     @Test
     fun `a null request keeps an open confirm`() =
         runTest {
-            put(spend("a"))
+            paired()
             val viewModel = open()
-            viewModel.pick("a", TransactionAction.DELETE)
+            viewModel.pick("t", TransactionAction.UNPAIR)
 
             viewModel.send(TransactionMenuIntent.MenuDismissed)
 
-            assertEquals(MenuConfirm("a", MenuConfirmKind.DELETE), viewModel.state.value.confirm)
+            assertEquals(MenuConfirm("t", MenuConfirmKind.UNPAIR), viewModel.state.value.confirm)
+        }
+
+    @Test
+    fun `a split keeps the offer`() =
+        runTest {
+            paired()
+            put(spend("a"))
+            val viewModel = open()
+            viewModel.delete("a")
+
+            viewModel.pick("t", TransactionAction.UNPAIR)
+            viewModel.send(TransactionMenuIntent.ConfirmAccepted)
+
+            assertEquals(1, pairs.unpairs)
+            assertEquals("a", viewModel.offeredId())
         }
 
     private fun spend(id: String) = tx(TransactionType.EXPENSE, 100_000).copy(id = id)
+
+    private fun adjusted(id: String) =
+        spend(id).copy(type = TransactionType.ADJUSTMENT, adjustmentDirection = AdjustmentDirection.OUT)
 
     private fun put(vararg rows: Transaction) = rows.forEach { repo.stored[it.id] = it }
 
@@ -337,14 +537,13 @@ class TransactionMenuViewModelTest {
 
     private fun error(error: TransactionMenuError) = TransactionMenuEffect.ShowError(error)
 
+    private fun settled(
+        id: String,
+        isDeleted: Boolean,
+    ) = TransactionMenuEffect.DeleteSettled(id, isDeleted)
+
     private fun TestScope.open(): TransactionMenuViewModel {
-        val viewModel =
-            TransactionMenuViewModel(
-                getOpened = GetOpenedTransactionUseCase(gatedRepo, pairs),
-                deleteTransaction = DeleteTransactionUseCase(repo, FakeTransactionRunner(), Clock.systemUTC()),
-                unpairTransfer = UnpairTransferUseCase(repo, pairs, FakeTransactionRunner(), Clock.systemUTC()),
-                isDebuggable = true,
-            )
+        val viewModel = menuViewModel(repo, pairs, reads = gatedRepo, accounts = accounts)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.toList(effects) }
         return viewModel
     }
@@ -362,6 +561,14 @@ class TransactionMenuViewModelTest {
         send(TransactionMenuIntent.ActionPicked(action))
     }
 
+    private fun TransactionMenuViewModel.delete(id: String) = send(TransactionMenuIntent.DeleteRequested(id))
+
+    private fun TransactionMenuViewModel.offeredId() =
+        state.value.offer
+            ?.receipt
+            ?.row
+            ?.id
+
     private fun TransactionMenuViewModel.menuId() =
         state.value.menu
             ?.transaction
@@ -370,4 +577,31 @@ class TransactionMenuViewModelTest {
     private companion object {
         const val ARCHIVED = "archived-account"
     }
+}
+
+internal fun accountsOf(repo: FakeTransactionRepository) =
+    FakeAccountRepository().also { accounts ->
+        repo.activeAccounts.forEach { accounts.stored[it] = testAccount(it) }
+    }
+
+/** The menu's ViewModel on fakes, for every test of the menu. [reads] lets a test gate or break a read. */
+internal fun menuViewModel(
+    repo: FakeTransactionRepository,
+    pairs: FakeTransferPairRepository = FakeTransferPairRepository(repo),
+    reads: TransactionRepository = repo,
+    accounts: FakeAccountRepository = accountsOf(repo),
+    categories: FakeCategoryRepository = FakeCategoryRepository(),
+): TransactionMenuViewModel {
+    val tx = FakeTransactionRunner()
+    val clock = Clock.systemUTC()
+    val recurring = FakeRecurringRepository { repo.stored.values }
+    val delete = DeleteTransactionUseCase(reads, tx, clock)
+    return TransactionMenuViewModel(
+        getOpened = GetOpenedTransactionUseCase(reads, pairs),
+        deleteTransaction = delete,
+        deleteWithUndo = DeleteWithUndoUseCase(delete, reads, accounts, categories, recurring, tx),
+        undoDelete = UndoDeleteUseCase(reads, accounts, recurring, FakeTrashRepository(), tx, clock),
+        unpairTransfer = UnpairTransferUseCase(repo, pairs, tx, clock),
+        isDebuggable = true,
+    )
 }

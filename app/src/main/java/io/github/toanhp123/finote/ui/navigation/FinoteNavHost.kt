@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +50,9 @@ import io.github.toanhp123.finote.ui.settings.keywordruleedit.KeywordRuleEditVie
 import io.github.toanhp123.finote.ui.settings.keywordrules.KeywordRulesRoute
 import io.github.toanhp123.finote.ui.settings.logs.NotificationLogsRoute
 import io.github.toanhp123.finote.ui.setup.SetupRoute
+import io.github.toanhp123.finote.ui.transactionmenu.TransactionMenuIntent
 import io.github.toanhp123.finote.ui.transactionmenu.TransactionMenuRoute
+import io.github.toanhp123.finote.ui.transactionmenu.TransactionMenuViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -64,8 +65,9 @@ fun FinoteNavHost(
 ) {
     val start: NavKey = if (shouldStartAtSetup) Setup(isFromOnboarding = true) else Overview
     val backStack = rememberNavBackStack(start)
-    // The activity sends a new request for each tap on an alert.
-    LaunchedEffect(openTabRequest) { openTabRequest?.let { openTabFromAlert(backStack, it.target) } }
+    val onMenuIntent = hiltViewModel<TransactionMenuViewModel>()::onIntent
+    // A question of the menu belongs to the page under it, so an alert that leaves that page closes it.
+    OpenTabFromAlertEffect(openTabRequest, backStack) { onMenuIntent(TransactionMenuIntent.ConfirmDismissed) }
     val snackbarState = rememberFinoteSnackbarState()
     val motion = FinoteTheme.motion
     val navBar by hiltViewModel<NavBarViewModel>().state.collectAsStateWithLifecycle()
@@ -73,6 +75,7 @@ fun FinoteNavHost(
     val scope = rememberCoroutineScope()
     val handled = stringResource(R.string.inbox_snack_handled)
     val menus = rememberTransactionMenuRequests(backStack)
+    val rowActions = rememberTransactionRowActions(menus, onMenuIntent)
     FinoteScaffold(
         modifier = modifier,
         snackbarState = snackbarState,
@@ -101,9 +104,9 @@ fun FinoteNavHost(
             entryProvider =
                 entryProvider<NavKey> {
                     // A tab keeps room for the bar and a pushed page does not, each for its whole life.
-                    overviewEntry(backStack, snackbarState, padding.bar, menus::open)
-                    overviewPushedEntries(backStack, snackbarState, padding, menus::open)
-                    transactionsEntries(backStack, snackbarState, padding, menus::open)
+                    overviewEntry(backStack, snackbarState, padding.bar, rowActions)
+                    overviewPushedEntries(backStack, snackbarState, padding, rowActions)
+                    transactionsEntries(backStack, snackbarState, padding, rowActions)
                     budgetEntry(backStack, snackbarState, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
                     accountEditEntry(backStack, snackbarState, padding.page, scope)
@@ -115,13 +118,7 @@ fun FinoteNavHost(
                     editorEntry(backStack)
                     transactionDetailEntry(backStack, menus::open)
                     bookingEntry(backStack) { scope.launch { snackbarState.show(handled) } }
-                    entry<Setup> { key ->
-                        SetupRoute(
-                            viewModel = hiltViewModel(),
-                            onFinish = { finishSetup(backStack, key) },
-                            modifier = Modifier.padding(padding.page),
-                        )
-                    }
+                    setupEntry(backStack, padding.page)
                 },
         )
     }
@@ -132,7 +129,21 @@ fun FinoteNavHost(
         snackbarState = snackbarState,
         onOpenEditor = { replaceEditor(backStack, it) },
         onCloseDetail = { closeDetail(backStack, it) },
+        onSettleDelete = menus::settle,
     )
+}
+
+private fun EntryProviderScope<NavKey>.setupEntry(
+    backStack: MutableList<NavKey>,
+    padding: PaddingValues,
+) {
+    entry<Setup> { key ->
+        SetupRoute(
+            viewModel = hiltViewModel(),
+            onFinish = { finishSetup(backStack, key) },
+            modifier = Modifier.padding(padding),
+        )
+    }
 }
 
 private fun fadeThrough(motion: FinoteMotion): ContentTransform =

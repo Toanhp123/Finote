@@ -11,18 +11,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.transaction.model.TransactionAction
+import io.github.toanhp123.finote.domain.trash.model.UndoableDelete
 import io.github.toanhp123.finote.ui.common.ObserveEffects
+import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteContextMenu
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteMenuItem
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.rememberLastNonNull
-import io.github.toanhp123.finote.ui.transactionmenu.component.DeleteConfirmDialog
+import io.github.toanhp123.finote.ui.transactiondetail.logic.transactionTitle
+import io.github.toanhp123.finote.ui.transactionmenu.component.DeleteAdjustmentDialog
 import io.github.toanhp123.finote.ui.transactionmenu.component.UnpairConfirmDialog
 import kotlinx.coroutines.launch
 
 /**
- * The menu of one transaction and the questions its actions ask. The host calls it once, above every list;
- * a null [request] closes the menu.
+ * The menu of one transaction, the questions its actions ask, and the undo of a delete. The host calls it once,
+ * above every list; a null [request] closes the menu.
  */
 @Composable
 fun TransactionMenuRoute(
@@ -31,6 +35,7 @@ fun TransactionMenuRoute(
     snackbarState: FinoteSnackbarState,
     onOpenEditor: (NavKey) -> Unit,
     onCloseDetail: (id: String) -> Unit,
+    onSettleDelete: (id: String, isDeleted: Boolean) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -48,6 +53,10 @@ fun TransactionMenuRoute(
             is TransactionMenuEffect.ShowError -> {
                 scope.launch { snackbarState.show(resources.getString(effect.error.messageRes())) }
             }
+
+            is TransactionMenuEffect.DeleteSettled -> {
+                onSettleDelete(effect.id, effect.isDeleted)
+            }
         }
     }
     LaunchedEffect(viewModel, request) {
@@ -59,7 +68,27 @@ fun TransactionMenuRoute(
             }
         viewModel.onIntent(intent)
     }
+    // The offer is state, so the message shows again after a rotation.
+    val offer = state.offer
+    val message = offer?.let { deletedMessage(it) }.orEmpty()
+    val undo = stringResource(R.string.action_undo)
+    LaunchedEffect(offer) {
+        val id = offer?.receipt?.row?.id ?: return@LaunchedEffect
+        val isAccepted = snackbarState.showFirst(message, undo)
+        viewModel.onIntent(
+            if (isAccepted) TransactionMenuIntent.UndoClicked(id) else TransactionMenuIntent.OfferEnded(id),
+        )
+    }
     TransactionMenuScreen(state, request, viewModel::onIntent)
+}
+
+/** Names the row as the lists do, with the amount of the whole transaction. */
+@Composable
+private fun deletedMessage(offer: UndoableDelete): String {
+    val row = offer.receipt.row
+    val categories = listOfNotNull(offer.category).associateBy { it.id }
+    val title = LocalResources.current.transactionTitle(row, categories)
+    return stringResource(R.string.transaction_menu_deleted, title, moneyString(row.amount, MoneyKind.Neutral))
 }
 
 @Composable
@@ -70,18 +99,16 @@ fun TransactionMenuScreen(
 ) {
     // Only on the row it was asked for: a new request arrives one frame before the old menu is cleared.
     val matched = request?.takeIf { it.id == state.menu?.transaction?.id }
-    // The menu and the question keep their last content while they leave.
+    // The menu keeps its last content while it leaves.
     val menu = rememberLastNonNull(state.menu)
-    val confirm = rememberLastNonNull(state.confirm)
     FinoteContextMenu(
         isVisible = matched != null,
         source = rememberLastNonNull(matched?.source),
         items = menu?.actions.orEmpty().map { menuItem(it, onIntent) },
         onDismiss = { onIntent(TransactionMenuIntent.MenuDismissed) },
     )
-    DeleteConfirmDialog(
-        isVisible = state.confirm != null && state.confirm.kind != MenuConfirmKind.UNPAIR,
-        isAdjustment = confirm?.kind == MenuConfirmKind.DELETE_ADJUSTMENT,
+    DeleteAdjustmentDialog(
+        isVisible = state.confirm?.kind == MenuConfirmKind.DELETE_ADJUSTMENT,
         onConfirm = { onIntent(TransactionMenuIntent.ConfirmAccepted) },
         onDismiss = { onIntent(TransactionMenuIntent.ConfirmDismissed) },
     )
@@ -120,4 +147,6 @@ private fun TransactionMenuError.messageRes(): Int =
         TransactionMenuError.DELETE -> R.string.transactions_delete_error
         TransactionMenuError.UNPAIR -> R.string.transaction_menu_unpair_error
         TransactionMenuError.ACCOUNT_UNUSABLE -> R.string.cash_entry_error_account_unusable
+        TransactionMenuError.UNDO -> R.string.transaction_menu_undo_error
+        TransactionMenuError.UNDO_CHANGED -> R.string.transaction_menu_undo_changed
     }

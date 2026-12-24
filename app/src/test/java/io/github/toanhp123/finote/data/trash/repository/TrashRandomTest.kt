@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.data.account.local.entity.AccountIdentifierEntity
 import io.github.toanhp123.finote.data.account.repository.AccountRepositoryImpl
+import io.github.toanhp123.finote.data.category.repository.CategoryRepositoryImpl
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.database.TransactionFtsCallback
@@ -43,9 +44,11 @@ import io.github.toanhp123.finote.domain.transaction.usecase.RecordRefundUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.UnpairTransferUseCase
 import io.github.toanhp123.finote.domain.trash.error.RestoreWarning
 import io.github.toanhp123.finote.domain.trash.error.TrashError
+import io.github.toanhp123.finote.domain.trash.usecase.DeleteWithUndoUseCase
 import io.github.toanhp123.finote.domain.trash.usecase.FakeTrashStartRepository
 import io.github.toanhp123.finote.domain.trash.usecase.PurgeTrashUseCase
 import io.github.toanhp123.finote.domain.trash.usecase.RestoreTrashUseCase
+import io.github.toanhp123.finote.domain.trash.usecase.UndoDeleteUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -76,6 +79,7 @@ private enum class Step(
     ADD_TAG(2),
     RESTORE(5),
     PURGE(4),
+    UNDO(4),
 }
 
 /** Its message names the broken rule only: no value of a row may reach the output. */
@@ -151,6 +155,16 @@ private class World(
     private val trashStart = FakeTrashStartRepository()
     private val purgeTrash = PurgeTrashUseCase(trash, trashStart, clock)
     private val restoreTrash = restoreUseCase()
+    private val deleteWithUndo =
+        DeleteWithUndoUseCase(
+            deleteTransaction,
+            ledger,
+            accounts,
+            CategoryRepositoryImpl(db),
+            RecurringRepositoryImpl(db),
+            tx,
+        )
+    private val undoDelete = UndoDeleteUseCase(ledger, accounts, RecurringRepositoryImpl(db), trash, tx, clock)
     private val transferIds = mutableListOf<String>()
     private var ids = 0
 
@@ -194,6 +208,7 @@ private class World(
             Step.ADD_TAG -> addTag()
             Step.RESTORE -> restore()
             Step.PURGE -> purge()
+            Step.UNDO -> undo()
         }
 
     private suspend fun rows(sql: String): List<Row> =
@@ -364,6 +379,34 @@ private class World(
         }
         return result is Outcome.Ok
     }
+
+    /** Deletes a live row and undoes that at once: every row must be as before. */
+    private suspend fun undo(): Boolean {
+        clock.now = clock.now.plusSeconds(1)
+        val picked =
+            rows(
+                "SELECT id, accountId, toAccountId FROM transactions " +
+                    "WHERE deletedAt IS NULL AND type != 'ADJUSTMENT' ORDER BY rowid",
+            ).randomOrNull(random) ?: return false
+        // A rebuild also writes the months that passed since the last one.
+        listOfNotNull(picked["accountId"], picked["toAccountId"]).forEach { accounts.rebuildBalance(it) }
+        val before = ledgerRows()
+        val deleted = deleteWithUndo(picked.getValue("id")!!) as? Outcome.Ok
+        val receipt = deleted?.value?.receipt
+        ensure(receipt != null, "delete with undo gave no receipt")
+        ensure(undoDelete(receipt!!) is Outcome.Ok, "undo was refused")
+        ensure(ledgerRows() == before, "undo did not give the ledger back")
+        return true
+    }
+
+    /** Every rebuild stamps `updatedAt` of accounts and snapshots, so it is left out. */
+    private suspend fun ledgerRows(): List<List<Row>> =
+        listOf(
+            rows("SELECT * FROM transactions ORDER BY id"),
+            rows("SELECT * FROM accounts ORDER BY id").map { it - "updatedAt" },
+            rows("SELECT * FROM account_balance_snapshots ORDER BY id").map { it - "updatedAt" },
+            rows("SELECT * FROM transaction_tag_cross_ref ORDER BY transactionId, tagId"),
+        )
 
     /** What a purge must leave exactly as it was, the links it may touch, and what it may take. */
     private inner class State(

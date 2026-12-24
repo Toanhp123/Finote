@@ -10,6 +10,7 @@
     <string name="action_save">Save</string>
     <string name="action_retry">Retry</string>
     <string name="action_edit">Edit</string>
+    <string name="action_undo">Undo</string>
     <string name="sys_food">Food &amp; Drinks</string>
     <string name="sys_food_groceries">Groceries</string>
     <string name="sys_food_restaurants">Restaurants</string>
@@ -97,8 +98,6 @@
     <string name="refund_save_first">Save your changes first</string>
     <string name="refund_spend_fallback">Spend</string>
     <string name="cash_entry_done">Done</string>
-    <string name="cash_entry_delete_title">Delete this transaction?</string>
-    <string name="cash_entry_delete_text">The account balance will be recalculated.</string>
     <string name="cash_entry_unpair">Not a transfer</string>
     <string name="cash_entry_unpair_confirm_title">Split into two transactions?</string>
     <string name="cash_entry_unpair_confirm_body">This splits it back into the original expense and income. Any changes you made to this row will be lost.</string>
@@ -375,7 +374,6 @@
     <string name="inbox_ad_refusal_in_other_money_item">This phrase is also in another notification that looks like a transaction</string>
     <string name="inbox_ad_refusal_duplicate">You already added this phrase</string>
     <string name="inbox_snack_ad_learned">Ad notifications hidden</string>
-    <string name="inbox_snack_undo">Undo</string>
     <string name="category_edit_title_new">Add category</string>
     <string name="category_edit_title_edit">Edit category</string>
     <string name="category_edit_name">Category name</string>
@@ -695,7 +693,7 @@
     </plurals>
     <string name="trash_restore">Restore</string>
     <string name="trash_restore_count">Restore (%d)</string>
-    <string name="trash_long_click">Select multiple items</string>
+    <string name="trash_long_click">Select several</string>
     <string name="trash_close">Exit selection</string>
     <string name="trash_kind_tag">Tag</string>
     <string name="trash_deleted_on">Deleted on</string>
@@ -740,5 +738,8 @@
     <string name="menu_open">Open actions menu</string>
     <string name="transaction_menu_category">Change category</string>
     <string name="transaction_menu_unpair_error">Could not split. Try again.</string>
+    <string name="transaction_menu_deleted">Deleted %1$s, %2$s</string>
+    <string name="transaction_menu_undo_changed">Can\'t undo because the data has changed. Restore it from the Trash.</string>
+    <string name="transaction_menu_undo_error">Couldn\'t undo. Restore it from the Trash.</string>
     <string name="transaction_detail_read_only">The account is archived, ignored or deleted, so you can only view this.</string>
 </resources>

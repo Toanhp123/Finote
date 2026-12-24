@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
+import io.github.toanhp123.finote.ui.common.component.display.FinoteSwipeRow
+import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.component.overlay.menuSource
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberMenuSource
@@ -30,6 +32,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
  * When the row is too narrow, the amount moves under the title. The title is cut with an ellipsis, never the amount.
  * A [fee] above zero adds a second line under the amount. [isMuted] dims the row, for one left out of reports.
  * [onLongClick] gets the row as the source of a context menu, named by [title]. It needs [onClick].
+ * With [onSwipe] the row can be swiped away, see [FinoteSwipeRow].
  */
 @Composable
 fun TransactionRow(
@@ -44,27 +47,34 @@ fun TransactionRow(
     isMuted: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: ((MenuSource) -> Unit)? = null,
+    onSwipe: ((RowSwipe) -> Unit)? = null,
 ) {
-    var rowModifier = modifier
-    var longClick: (() -> Unit)? = null
-    var longClickLabel: String? = null
-    if (onLongClick != null) {
-        val source = rememberMenuSource(title)
-        // Outside the alpha, so the lifted copy of a muted row stays muted.
-        rowModifier = modifier.menuSource(source)
-        longClick = { onLongClick(source) }
-        longClickLabel = stringResource(R.string.menu_open)
+    FinoteSwipeRow(onSwipe = onSwipe) {
+        // The screen reader action, the menu source, the alpha and the clicks share the row's one node.
+        var node = modifier.then(rowModifier)
+        var longClick: (() -> Unit)? = null
+        var longClickLabel: String? = null
+        if (onLongClick != null) {
+            val source = rememberMenuSource(title)
+            // Outside the alpha, so the lifted copy of a muted row stays muted.
+            node = node.menuSource(source)
+            longClick = {
+                onLongPressed()
+                onLongClick(source)
+            }
+            longClickLabel = stringResource(R.string.menu_open)
+        }
+        FinoteListRow(
+            modifier = if (isMuted) node.alpha(FinoteTheme.colors.mutedAlpha) else node,
+            title = title,
+            subtitle = subtitle,
+            leading = { CategoryIcon(iconRes = iconRes, colorArgb = colorArgb, contentDescription = null) },
+            trailing = { RowAmount(amount, kind, fee) },
+            onClick = onClick.takeIf { isEnabled },
+            onLongClick = longClick.takeIf { isEnabled },
+            onLongClickLabel = longClickLabel,
+        )
     }
-    FinoteListRow(
-        modifier = if (isMuted) rowModifier.alpha(FinoteTheme.colors.mutedAlpha) else rowModifier,
-        title = title,
-        subtitle = subtitle,
-        leading = { CategoryIcon(iconRes = iconRes, colorArgb = colorArgb, contentDescription = null) },
-        trailing = { RowAmount(amount, kind, fee) },
-        onClick = onClick,
-        onLongClick = longClick,
-        onLongClickLabel = longClickLabel,
-    )
 }
 
 @Composable

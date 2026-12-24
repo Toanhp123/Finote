@@ -5,24 +5,20 @@ import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
 
-/** Asks before a row goes to the trash. A balance adjustment ([isAdjustment]) has its own words. */
+/** Asks before a balance correction goes to the trash. Other rows are deleted at once, with Undo. */
 @Composable
-fun DeleteConfirmDialog(
+fun DeleteAdjustmentDialog(
     isVisible: Boolean,
-    isAdjustment: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val title =
-        if (isAdjustment) R.string.transactions_delete_adjustment_title else R.string.cash_entry_delete_title
-    val text = if (isAdjustment) R.string.transactions_delete_adjustment_text else R.string.cash_entry_delete_text
     FinoteDialog(
         isVisible = isVisible,
-        title = stringResource(title),
+        title = stringResource(R.string.transactions_delete_adjustment_title),
         confirmText = stringResource(R.string.action_delete),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        text = stringResource(text),
+        text = stringResource(R.string.transactions_delete_adjustment_text),
         isDestructive = true,
     )
 }

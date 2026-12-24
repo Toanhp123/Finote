@@ -97,7 +97,10 @@ interface TransactionRepository {
         now: Long,
     )
 
-    /** Drops the refund link of [ids]. Call it inside the caller's write transaction. No balance moves. */
+    /**
+     * Drops the refund link of [ids] and clears `isExcludedFromAnalytics`, which came from the spend. Call it inside
+     * the caller's write transaction. No balance moves.
+     */
     suspend fun unlinkRefunds(
         ids: Set<String>,
         now: Long,

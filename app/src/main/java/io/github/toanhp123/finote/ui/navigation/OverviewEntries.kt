@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.ScaffoldPadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
-import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.networth.NetWorthRoute
 import io.github.toanhp123.finote.ui.overview.OverviewRoute
 import io.github.toanhp123.finote.ui.report.ReportListRoute
@@ -22,7 +22,7 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: PaddingValues,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     entry<Overview> {
         OverviewRoute(
@@ -41,7 +41,7 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             onOpenBudgetEditor = { openBudgetEditor(backStack) },
             onOpenBudgetTab = { selectTab(backStack, Budget) },
             onOpenTransaction = { id -> openDetail(backStack, id) },
-            onOpenMenu = onOpenMenu,
+            rowActions = rowActions,
             onOpenTransactionsTab = { selectTab(backStack, Transactions) },
             contentPadding = padding,
         )
@@ -53,9 +53,9 @@ internal fun EntryProviderScope<NavKey>.overviewPushedEntries(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
-    reportListEntry(backStack, snackbarState, padding, onOpenMenu)
+    reportListEntry(backStack, snackbarState, padding, rowActions)
     netWorthEntry(backStack, snackbarState, padding)
 }
 
@@ -64,7 +64,7 @@ private fun EntryProviderScope<NavKey>.reportListEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
-    onOpenMenu: (id: String, source: MenuSource) -> Unit,
+    rowActions: TransactionRowActions,
 ) {
     entry<ReportList>(clazzContentKey = { it.contentKey() }) { key ->
         ReportListRoute(
@@ -74,7 +74,7 @@ private fun EntryProviderScope<NavKey>.reportListEntry(
                 ),
             snackbarState = snackbarState,
             onOpenDetail = { id -> openDetail(backStack, id) },
-            onOpenMenu = onOpenMenu,
+            rowActions = rowActions,
             onClose = { backStack.remove(key) },
             contentPadding = padding.list,
         )

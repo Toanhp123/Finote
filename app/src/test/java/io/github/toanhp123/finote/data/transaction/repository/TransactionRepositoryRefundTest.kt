@@ -178,8 +178,11 @@ class TransactionRepositoryRefundTest {
 
             val row = checkNotNull(dao.getById("r1"))
             assertNull(row.refundForTransactionId)
+            assertFalse(row.isExcludedFromAnalytics)
             assertEquals(99L, row.updatedAt)
-            assertEquals("s1", checkNotNull(dao.getById("r2")).refundForTransactionId)
+            val kept = checkNotNull(dao.getById("r2"))
+            assertEquals("s1", kept.refundForTransactionId)
+            assertTrue(kept.isExcludedFromAnalytics)
             assertEquals(balance, checkNotNull(dbRule.db.accountDao().getById("acc-1")).currentBalance)
         }
 

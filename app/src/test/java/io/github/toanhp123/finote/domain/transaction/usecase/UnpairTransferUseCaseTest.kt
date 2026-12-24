@@ -84,6 +84,24 @@ class UnpairTransferUseCaseTest {
         }
 
     @Test
+    fun `a split drops the flag with the link`() =
+        runTest {
+            storePair()
+            repo.stored["o-1"] =
+                original("o-1", TransactionType.EXPENSE, "acc-a")
+                    .copy(amount = 100_000, isExcludedFromAnalytics = true)
+            repo.stored["r-1"] =
+                tx(TransactionType.REFUND, 150_000, account = "acc-a")
+                    .copy(id = "r-1", refundForTransactionId = "o-1", isExcludedFromAnalytics = true)
+
+            assertEquals(Outcome.Ok(Unit), unpair("t"))
+
+            val dropped = repo.stored.getValue("r-1")
+            assertNull(dropped.refundForTransactionId)
+            assertEquals(false, dropped.isExcludedFromAnalytics)
+        }
+
+    @Test
     fun `an archived original account is AccountUnusable and nothing changes`() =
         runTest {
             val archivedRepo = FakeTransactionRepository(activeAccounts = setOf("acc-a"))

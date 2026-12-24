@@ -21,6 +21,7 @@ import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.overview.attentionCategory
 import org.junit.Assert.assertEquals
@@ -75,7 +76,7 @@ class RecentBlockTest {
                 accounts = accounts,
                 categoriesById = categories.associateBy { it.id },
                 onRowClick = { clicked += it },
-                onRowLongClick = { id, _ -> pressed += id },
+                rowActions = TransactionRowActions(onOpenMenu = { id, _ -> pressed += id }),
                 onViewAll = { viewAllClicks++ },
             )
         }

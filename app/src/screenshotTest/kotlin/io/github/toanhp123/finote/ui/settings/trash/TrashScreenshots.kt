@@ -4,9 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountType
@@ -17,7 +20,12 @@ import io.github.toanhp123.finote.domain.trash.error.RestoreWarning
 import io.github.toanhp123.finote.domain.trash.model.Trash
 import io.github.toanhp123.finote.domain.trash.model.TrashItem
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
+import io.github.toanhp123.finote.ui.common.component.overlay.menuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.rememberMenuSource
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.settings.trash.component.TrashRow
+import io.github.toanhp123.finote.ui.settings.trash.component.TrashRowMenu
 import io.github.toanhp123.finote.ui.settings.trash.logic.trashDays
 import java.time.LocalDate
 import java.time.ZoneId
@@ -140,6 +148,35 @@ private fun TrashDialogPreview() =
 @ScreenPreviews
 @Composable
 private fun TrashEmptyPreview() = Screen(TrashState(today = today, isLoading = false))
+
+// A long press hands out the source, so this draws one row of the trash with a source of its own.
+@PreviewTest
+@ScreenPreviews
+@Composable
+private fun TrashRowMenuPreview() {
+    FinoteTheme {
+        Box(Modifier.fillMaxSize().background(FinoteTheme.colors.background).statusBarsPadding()) {
+            val source = rememberMenuSource("Cà phê")
+            FinoteCard(
+                modifier = Modifier.padding(FinoteTheme.spacing.lg),
+                contentPadding = FinoteTheme.spacing.none,
+            ) {
+                TrashRow(
+                    item = coffee,
+                    accountsById = listed.accountsById,
+                    categoriesById = emptyMap(),
+                    daysLeft = 30,
+                    isChecked = null,
+                    onClick = {},
+                    onLongClick = {},
+                    // One frame is drawn: send the new bounds at once, so the menu is measured again before the drawing.
+                    modifier = Modifier.menuSource(source).onGloballyPositioned { Snapshot.sendApplyNotifications() },
+                )
+            }
+            TrashRowMenu(TrashMenuRequest(coffee.key, source), onIntent = {}, onDismiss = {})
+        }
+    }
+}
 
 @Composable
 private fun Screen(state: TrashState) {

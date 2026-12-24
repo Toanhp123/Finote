@@ -7,6 +7,7 @@ import io.github.toanhp123.finote.domain.trash.error.RestoreWarning
 import io.github.toanhp123.finote.domain.trash.model.Trash
 import io.github.toanhp123.finote.domain.trash.model.TrashItem
 import io.github.toanhp123.finote.domain.trash.model.TrashKey
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.settings.trash.logic.TrashDay
 import java.time.LocalDate
 import io.github.toanhp123.finote.domain.trash.model.Restored as RestoreResult
@@ -38,13 +39,25 @@ data class TrashState(
     override fun toString() = "TrashState"
 }
 
+/** One long press. Not a data class: a second press on the same row is a new request. */
+class TrashMenuRequest(
+    val key: TrashKey,
+    val source: MenuSource,
+)
+
 sealed interface TrashIntent {
     /** A row was tapped: it toggles in the select mode and opens the sheet outside it. */
     data class RowClicked(
         val key: TrashKey,
     ) : TrashIntent
 
-    data class RowLongClicked(
+    /** The select mode takes this row, and starts if it was off. */
+    data class RowSelected(
+        val key: TrashKey,
+    ) : TrashIntent
+
+    /** "Restore" in the menu of a row: the button of the sheet, for that row. */
+    data class RowRestoreClicked(
         val key: TrashKey,
     ) : TrashIntent
 
