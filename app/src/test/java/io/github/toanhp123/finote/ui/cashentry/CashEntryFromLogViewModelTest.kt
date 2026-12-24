@@ -189,6 +189,23 @@ class CashEntryFromLogViewModelTest {
         }
 
     @Test
+    fun `an untouched date keeps the time of the log after a time zone change`() =
+        runTest(mainRule.dispatcher) {
+            val viewModel = open()
+            inbox.bookAnswers += BookInboxResult.Booked
+
+            clock.currentZone = ZoneId.of("Pacific/Honolulu") // the log is of the day before there
+            viewModel.save()
+
+            assertEquals(
+                Instant.parse(POST_TIME).toEpochMilli(),
+                inbox.bookCalls
+                    .single()
+                    .first.timestamp,
+            )
+        }
+
+    @Test
     fun `the date page opened past midnight keeps the date of the log`() =
         runTest(mainRule.dispatcher) {
             clock.now = Instant.parse("2026-11-03T16:59:00Z")

@@ -7,7 +7,6 @@ import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.service.RefundRules
-import io.github.toanhp123.finote.domain.transaction.service.manualTimestamp
 import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
@@ -15,6 +14,7 @@ import io.github.toanhp123.finote.ui.cashentry.RefundLinkUi
 import io.github.toanhp123.finote.ui.navigation.EditTransaction
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 
 /** The row as a picker or link row; the category is looked up in [categories] for its display name. */
 internal fun Transaction.toLinkUi(categories: List<Category>): RefundLinkUi {
@@ -116,18 +116,19 @@ internal fun CashEntryState.opensPicker(intent: CashEntryIntent.RefundStep): Boo
         else -> false
     }
 
-/** The time the picker measures its 180 days from: the stored row's, or the form's date when the user moved it. */
+/**
+ * The time the picker measures its 180 days from, the one Save stores: the row's own, or its time of day on the date
+ * the user picked, never ahead of now on today.
+ */
 internal fun CashEntryState.refundTimeOf(
     row: Transaction,
     clock: Clock,
-): Long =
-    if (date ==
-        Instant.ofEpochMilli(row.timestamp).atZone(clock.zone).toLocalDate()
-    ) {
-        row.timestamp
-    } else {
-        manualTimestamp(date, clock)
-    }
+): Long {
+    val isSameDate = date == Instant.ofEpochMilli(row.timestamp).atZone(clock.zone).toLocalDate()
+    if (!isDatePicked || isSameDate) return row.timestamp
+    val moved = inboxTimestamp(row.timestamp, date, clock.zone)
+    return if (date == LocalDate.now(clock)) minOf(moved, clock.millis()) else moved
+}
 
 /** The intents that only change the form. [candidates] are the rows the picker listed. */
 internal fun CashEntryState.afterRefund(

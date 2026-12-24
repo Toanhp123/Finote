@@ -121,9 +121,12 @@ internal fun CashEntryState.filledFromInbox(
 }
 
 /**
- * What the booking stores as time: exactly [logTime] while [date] is still its day, else [date] at the time of day of
- * [logTime] in [zone] (noon when the log has no valid time). It never goes through the manual entry's "now for today,
- * noon otherwise", which would move a missed morning spend behind an adjustment that already counts it.
+ * What the booking stores as time once the user picked [date]: exactly [logTime] while [date] is still its day, else
+ * [date] at the time of day of [logTime] in [zone] (noon when the log has no valid time). It never goes through the
+ * manual entry's "now for today, noon otherwise", which would move a missed morning spend behind an adjustment that
+ * already counts it.
+ *
+ * [refundTimeOf] also uses it for a stored row; there it must match the time `UpdateTransactionUseCase` stores.
  */
 internal fun inboxTimestamp(
     logTime: Long?,
@@ -160,7 +163,10 @@ internal fun CashEntryState.toInboxBooking(
         categoryId = selectedCategoryIds[type],
         note = note,
         merchantName = source.prefill.merchantName,
-        timestamp = inboxTimestamp(source.prefill.timestamp, date, zone),
+        // The date shown is of the time zone at load; only a picked one may move the log's time.
+        timestamp =
+            source.prefill.timestamp.takeUnless { isDatePicked }
+                ?: inboxTimestamp(source.prefill.timestamp, date, zone),
         resolvedAccountId = source.prefill.accountId,
         tagIds = selectedTagIds,
     )

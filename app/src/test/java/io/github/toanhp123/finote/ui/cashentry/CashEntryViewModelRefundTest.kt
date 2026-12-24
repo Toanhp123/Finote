@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.transaction.error.TransactionError
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -28,8 +29,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** The refund features of the cash entry sheet: refund mode (way A), the income to refund (way B), links and pages. */
@@ -38,7 +39,7 @@ class CashEntryViewModelRefundTest {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
-    private val clock = Clock.fixed(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
+    private val clock = MutableClock(Instant.parse("2026-11-04T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"))
     private val accounts =
         FakeAccountRepository().apply {
             stored[CASH] = testAccount(CASH)
@@ -369,6 +370,62 @@ class CashEntryViewModelRefundTest {
             assertEquals(SPEND, saved.refundForTransactionId)
             assertEquals("c1", saved.categoryId)
         }
+
+    @Test
+    fun `the picker lists a spend just before the refund after a time zone change`() =
+        runTest(mainRule.dispatcher) {
+            // The refund is at 23:00 on the 3rd here, 01:00 on the 4th in Tokyo; the spend is three hours earlier.
+            val refundTime = Instant.parse("2026-11-03T16:00:00Z")
+            transactions.stored[SPEND] = spend().copy(timestamp = refundTime.minusSeconds(3 * 3_600).toEpochMilli())
+            transactions.stored[INCOME] =
+                row(INCOME, TransactionType.INCOME, 100_000L).copy(timestamp = refundTime.toEpochMilli())
+            val viewModel = open(id = INCOME)
+
+            clock.currentZone = ZoneId.of("Asia/Tokyo")
+            viewModel.send(CashEntryIntent.ThisIsRefundClicked)
+
+            assertEquals(listOf(SPEND), viewModel.current.refundCandidates?.map { it.id })
+        }
+
+    @Test
+    fun `the picker measures from the time a picked date is saved with`() =
+        runTest(mainRule.dispatcher) {
+            // The income keeps its 20:00 on the picked 3rd; the spend is at 15:00 that day.
+            val viewModel = openMovedIncome(LocalDate.of(2026, 11, 3), spendTime = "2026-11-03T08:00:00Z")
+
+            assertEquals(listOf(SPEND), viewModel.current.refundCandidates?.map { it.id })
+
+            viewModel.send(CashEntryIntent.RefundOriginalPicked(SPEND))
+            viewModel.send(CashEntryIntent.SaveClicked)
+
+            val saved = transactions.stored.getValue(INCOME)
+            assertEquals(SPEND, saved.refundForTransactionId)
+            assertEquals(Instant.parse("2026-11-03T13:00:00Z").toEpochMilli(), saved.timestamp)
+        }
+
+    @Test
+    fun `the picker lists no spend ahead of now when today is picked`() =
+        runTest(mainRule.dispatcher) {
+            // Now is 10:00 on the 4th, before the income's 20:00; the spend is at 15:00.
+            val viewModel = openMovedIncome(LocalDate.of(2026, 11, 4), spendTime = "2026-11-04T08:00:00Z")
+
+            assertEquals(emptyList<String>(), viewModel.current.refundCandidates?.map { it.id })
+        }
+
+    /** The picker of an income of 20:00 on the 1st, after the user picked [date]. */
+    private fun TestScope.openMovedIncome(
+        date: LocalDate,
+        spendTime: String,
+    ): CashEntryViewModel {
+        transactions.stored[SPEND] = spend().copy(timestamp = Instant.parse(spendTime).toEpochMilli())
+        transactions.stored[INCOME] =
+            row(INCOME, TransactionType.INCOME, 100_000L)
+                .copy(timestamp = Instant.parse("2026-11-01T13:00:00Z").toEpochMilli())
+        val viewModel = open(id = INCOME)
+        viewModel.send(CashEntryIntent.DatePicked(date))
+        viewModel.send(CashEntryIntent.ThisIsRefundClicked)
+        return viewModel
+    }
 
     @Test
     fun `the picker with no original makes an unlinked refund with no category`() =
