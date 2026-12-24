@@ -1,7 +1,6 @@
 package io.github.toanhp123.finote.ui.budget
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -129,6 +128,14 @@ fun BudgetScreen(
             title = stringResource(R.string.tab_budget),
             collapse = collapse,
             isDividerShown = listState.canScrollBackward,
+            pinned = {
+                MonthSwitcher(
+                    month = state.month,
+                    isNextEnabled = state.month < state.currentMonth,
+                    onPrevious = { onIntent(BudgetIntent.PreviousMonth) },
+                    onNext = { onIntent(BudgetIntent.NextMonth) },
+                )
+            },
             actions = {
                 if (state.isAddEnabled) {
                     FinoteIconButton(
@@ -160,8 +167,8 @@ private fun contentOf(
     }
 }
 
-// One list: the banner scrolls away, the month header sticks, everything else scrolls under it. The header stays
-// while loading and on an error: the month is known, and another month retries.
+// The month switcher is pinned in the top bar, not in this list, so it stays while loading and on an error: the month
+// is known, and another month retries.
 @Composable
 private fun BudgetList(
     state: BudgetState,
@@ -185,7 +192,12 @@ private fun BudgetList(
     val side = Modifier.padding(horizontal = FinoteTheme.spacing.lg)
     LazyColumn(
         state = listState,
-        contentPadding = contentPadding,
+        // The switcher keeps `sm` of the `xl` under it inside the top bar, above its divider.
+        contentPadding =
+            PaddingValues(
+                top = FinoteTheme.spacing.xl - FinoteTheme.spacing.sm,
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
         // D3: items are sections (`xl`); a heading or hint sits with its card inside one item (`sm`).
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
@@ -193,16 +205,6 @@ private fun BudgetList(
             item(key = "banner") {
                 NotificationOffBanner(stringResource(R.string.budget_alerts_off), onEnableAlerts, side)
             }
-        }
-        stickyHeader(key = "month") {
-            MonthSwitcher(
-                month = state.month,
-                isNextEnabled = state.month < state.currentMonth,
-                onPrevious = { onIntent(BudgetIntent.PreviousMonth) },
-                onNext = { onIntent(BudgetIntent.NextMonth) },
-                // Opaque, so cards scrolling under the header never show through.
-                modifier = Modifier.background(FinoteTheme.colors.background),
-            )
         }
         when (contentOf(state, hasAnswer)) {
             Content.Loading -> loadingItems()

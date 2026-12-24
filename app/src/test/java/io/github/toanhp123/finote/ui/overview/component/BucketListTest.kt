@@ -112,20 +112,20 @@ class BucketListTest {
 
         names.take(3).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
         names.drop(3).forEach { rule.onAllNodesWithText(it).assertCountEquals(0) }
-        rule.onNodeWithText("Xem tất cả (2)").assertIsDisplayed()
+        rule.onNodeWithText("Xem thêm 2").assertIsDisplayed()
     }
 
     @Test
     fun `view all asks to toggle`() {
         show(five)
 
-        rule.onNodeWithText("Xem tất cả (2)").performClick()
+        rule.onNodeWithText("Xem thêm 2").performClick()
 
         assertEquals(listOf<OverviewIntent>(OverviewIntent.ToggleBuckets), intents)
     }
 
     @Test
-    fun `expanded it shows every row and a collapse row`() {
+    fun `expanded it shows every row and a collapse action`() {
         show(five, isExpanded = true)
 
         names.forEach { rule.onNodeWithText(it).assertIsDisplayed() }
@@ -133,10 +133,10 @@ class BucketListTest {
     }
 
     @Test
-    fun `three buckets have no view all row`() {
+    fun `three buckets have no view all action`() {
         show(five.take(3))
 
-        rule.onAllNodesWithText("Xem tất cả", substring = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Xem thêm", substring = true).assertCountEquals(0)
     }
 
     @Test

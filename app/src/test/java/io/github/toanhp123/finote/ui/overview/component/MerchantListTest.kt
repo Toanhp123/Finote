@@ -49,20 +49,20 @@ class MerchantListTest {
 
         names.take(3).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
         names.drop(3).forEach { rule.onAllNodesWithText(it).assertCountEquals(0) }
-        rule.onNodeWithText("Xem tất cả (2)").assertIsDisplayed()
+        rule.onNodeWithText("Xem thêm 2").assertIsDisplayed()
     }
 
     @Test
     fun `view all asks to toggle`() {
         show(merchants(5))
 
-        rule.onNodeWithText("Xem tất cả (2)").performClick()
+        rule.onNodeWithText("Xem thêm 2").performClick()
 
         assertEquals(listOf<OverviewIntent>(OverviewIntent.ToggleMerchants), intents)
     }
 
     @Test
-    fun `expanded it shows five rows and a collapse row`() {
+    fun `expanded it shows five rows and a collapse action`() {
         show(merchants(5), isExpanded = true)
 
         names.forEach { rule.onNodeWithText(it).assertIsDisplayed() }
@@ -70,11 +70,11 @@ class MerchantListTest {
     }
 
     @Test
-    fun `three merchants have no view all row`() {
+    fun `three merchants have no view all action`() {
         show(merchants(3))
 
         names.take(3).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
-        rule.onAllNodesWithText("Xem tất cả", substring = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Xem thêm", substring = true).assertCountEquals(0)
     }
 
     @Test

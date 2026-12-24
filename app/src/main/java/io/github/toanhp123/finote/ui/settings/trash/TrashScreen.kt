@@ -186,28 +186,28 @@ private fun TrashTopBar(
         return
     }
     val isStacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-    Column {
-        FinoteTopBar(
-            title = pluralStringResource(R.plurals.trash_selected, selectedCount, selectedCount),
-            isDividerShown = isDividerShown,
-            actions = {
-                if (!isStacked) SelectAllButton(onIntent)
-                FinoteIconButton(
-                    iconRes = R.drawable.ic_close,
-                    contentDescription = stringResource(R.string.trash_close),
-                    onClick = { onIntent(TrashIntent.SelectionClosed) },
-                )
-            },
-        )
-        if (isStacked) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = FinoteTheme.spacing.xs),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                SelectAllButton(onIntent)
+    FinoteTopBar(
+        title = pluralStringResource(R.plurals.trash_selected, selectedCount, selectedCount),
+        isDividerShown = isDividerShown,
+        pinned = {
+            if (isStacked) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = FinoteTheme.spacing.xs),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    SelectAllButton(onIntent)
+                }
             }
-        }
-    }
+        },
+        actions = {
+            if (!isStacked) SelectAllButton(onIntent)
+            FinoteIconButton(
+                iconRes = R.drawable.ic_close,
+                contentDescription = stringResource(R.string.trash_close),
+                onClick = { onIntent(TrashIntent.SelectionClosed) },
+            )
+        },
+    )
 }
 
 @Composable

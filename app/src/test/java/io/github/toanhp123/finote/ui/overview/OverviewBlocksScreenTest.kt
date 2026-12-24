@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
@@ -117,11 +118,17 @@ class OverviewBlocksScreenTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(label))
     }
 
+    // On to the end of the list, so the row is clear of the floating button, which would take the touch.
+    private fun scrollToRecentRow() {
+        scrollTo(text(R.string.transactions_uncategorized))
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+    }
+
     @Test
     fun `recent rows show in the current month and open by id`() {
         show(base.copy(recent = listOf(row)))
 
-        scrollTo(text(R.string.overview_view_all))
+        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.overview_recent)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performClick()
 
@@ -133,7 +140,7 @@ class OverviewBlocksScreenTest {
         val pressed = mutableListOf<String>()
         show(base.copy(recent = listOf(row)), TransactionRowActions(onOpenMenu = { id, _ -> pressed += id }))
 
-        scrollTo(text(R.string.overview_view_all))
+        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { longClick() }
 
         assertEquals(listOf("t1"), pressed)
@@ -143,7 +150,7 @@ class OverviewBlocksScreenTest {
     fun `a recent row of an archived account opens on tap and has no long click`() {
         show(base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true))))
 
-        scrollTo(text(R.string.overview_view_all))
+        scrollToRecentRow()
         rule
             .onNodeWithText(text(R.string.transactions_uncategorized))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
@@ -157,7 +164,7 @@ class OverviewBlocksScreenTest {
         val swiped = mutableListOf<String>()
         show(base.copy(recent = listOf(row)), TransactionRowActions(onDelete = { id, _ -> swiped += id }))
 
-        scrollTo(text(R.string.overview_view_all))
+        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { swipeLeft() }
         rule.waitForIdle()
 
@@ -170,7 +177,7 @@ class OverviewBlocksScreenTest {
         val state = base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true)))
         show(state, TransactionRowActions(onDelete = { id, _ -> swiped += id }))
 
-        scrollTo(text(R.string.overview_view_all))
+        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { swipeLeft() }
         rule.waitForIdle()
 
@@ -252,9 +259,9 @@ class OverviewBlocksScreenTest {
         val merchants = List(5) { MerchantTotal("Shop $it", (5 - it) * 100_000L) }
         show(base.copy(report = report(merchants = merchants)))
 
-        scrollTo("Xem tất cả (2)")
+        scrollTo("Xem thêm 2")
         rule.onAllNodesWithText("Shop 3").assertCountEquals(0)
-        rule.onNodeWithText("Xem tất cả (2)").performClick()
+        rule.onNodeWithText("Xem thêm 2").performClick()
 
         assertEquals(listOf<OverviewIntent>(OverviewIntent.ToggleMerchants), intents)
     }

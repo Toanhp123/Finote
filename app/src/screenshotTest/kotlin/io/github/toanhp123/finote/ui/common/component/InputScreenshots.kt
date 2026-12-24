@@ -17,6 +17,7 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteChip
 import io.github.toanhp123.finote.ui.common.component.control.FinoteFab
+import io.github.toanhp123.finote.ui.common.component.control.FinoteFoldButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSearchField
 import io.github.toanhp123.finote.ui.common.component.control.FinoteSegmented
@@ -49,6 +50,19 @@ private fun FinoteButtonPreview() {
 }
 
 private val FAB_NARROW_WIDTH = 200.dp
+
+/** The button under a folded list, then under an open one. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun FinoteFoldButtonPreview() {
+    FinotePreviewSurface {
+        Column {
+            FinoteFoldButton(isExpanded = false, hiddenCount = 2, onToggle = {})
+            FinoteFoldButton(isExpanded = true, hiddenCount = 2, onToggle = {})
+        }
+    }
+}
 
 /** A floating button with a short and a long text; the long one wraps and the button grows. */
 @PreviewTest

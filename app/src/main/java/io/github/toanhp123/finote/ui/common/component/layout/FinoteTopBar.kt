@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +22,8 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * A title row. A back button shows when [onBack] is set. [actions] sit at the end. The title wraps up to two lines.
- * [isDividerShown] fades in a hairline on the bottom edge; it takes no height.
+ * [pinned] is drawn under the row and never scrolls: a control that stays above the body, such as tabs.
+ * [isDividerShown] fades in a hairline on the bottom edge, under [pinned]; it takes no height.
  */
 @Composable
 fun FinoteTopBar(
@@ -29,38 +31,41 @@ fun FinoteTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     isDividerShown: Boolean = false,
+    pinned: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = FinoteTheme.spacing
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = FinoteTheme.sizes.touchTarget)
-                .topBarDivider(isDividerShown)
-                .padding(horizontal = spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            FinoteIconButton(
-                iconRes = R.drawable.ic_arrow_back,
-                contentDescription = stringResource(R.string.cd_back),
-                onClick = onBack,
-            )
-        }
-        Text(
-            text = title,
+    Column(modifier = modifier.fillMaxWidth().topBarDivider(isDividerShown)) {
+        Row(
             modifier =
                 Modifier
-                    .weight(1f)
-                    .padding(horizontal = if (onBack == null) spacing.md else spacing.xs)
-                    .semantics { heading() },
-            color = FinoteTheme.scheme.onSurface,
-            style = FinoteTheme.typography.material.titleLarge,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        actions()
+                    .fillMaxWidth()
+                    .heightIn(min = FinoteTheme.sizes.touchTarget)
+                    .padding(horizontal = spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                FinoteIconButton(
+                    iconRes = R.drawable.ic_arrow_back,
+                    contentDescription = stringResource(R.string.cd_back),
+                    onClick = onBack,
+                )
+            }
+            Text(
+                text = title,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = if (onBack == null) spacing.md else spacing.xs)
+                        .semantics { heading() },
+                color = FinoteTheme.scheme.onSurface,
+                style = FinoteTheme.typography.material.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            actions()
+        }
+        pinned()
     }
 }
 

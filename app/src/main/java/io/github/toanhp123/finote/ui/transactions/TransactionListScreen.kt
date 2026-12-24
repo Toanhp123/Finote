@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.transactions
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,17 +13,19 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
-import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -46,13 +49,10 @@ import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
-import io.github.toanhp123.finote.ui.common.theme.FinoteSpacing
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.transactions.component.BalanceDriftBanner
-import io.github.toanhp123.finote.ui.transactions.component.FailedInboxBanner
-import io.github.toanhp123.finote.ui.transactions.component.ListenerOffBanner
 import io.github.toanhp123.finote.ui.transactions.component.ReconcileSheet
 import io.github.toanhp123.finote.ui.transactions.component.SearchEntry
+import io.github.toanhp123.finote.ui.transactions.component.TransactionBanners
 import io.github.toanhp123.finote.ui.transactions.component.TransactionFilterChips
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackIcon
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
@@ -132,7 +132,11 @@ fun TransactionListScreen(
     rowActions: TransactionRowActions = TransactionRowActions(),
 ) {
     val collapse = rememberFinoteTitleCollapse()
-    val listState = rememberLazyListState()
+    // A new state per filter: the pinned chips work from any scroll position, and another list opens at its top.
+    val listState = key(state.selectedAccountId, state.isPendingOnly) { rememberLazyListState() }
+    // On a short window the pinned controls could cover the whole list, so there they scroll away with it.
+    val isShort = isShortWindow()
+    val controls = @Composable { TopControls(state, onIntent, onOpenSearch) }
     // The sheet is drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().nestedScroll(collapse.connection)) {
@@ -140,6 +144,7 @@ fun TransactionListScreen(
                 title = stringResource(R.string.tab_transactions),
                 collapse = collapse,
                 isDividerShown = listState.canScrollBackward,
+                pinned = { if (!isShort) controls() },
                 actions = {
                     FinoteIconButton(
                         iconRes = R.drawable.ic_add,
@@ -154,10 +159,10 @@ fun TransactionListScreen(
                 contentPadding = contentPadding,
                 collapse = collapse,
                 listState = listState,
+                topControls = { if (isShort) controls() },
                 isListenerOff = isListenerOff,
                 onAddTransaction = onAddTransaction,
                 onOpenSetup = onOpenSetup,
-                onOpenSearch = onOpenSearch,
                 rowActions = rowActions,
             )
         }
@@ -169,8 +174,7 @@ fun TransactionListScreen(
     }
 }
 
-// One list, so the search entry, the banners and the chips scroll away with the rows and the title can collapse.
-// The chips stay while loading and on an error: picking another account retries.
+// One list, so the banners scroll away with the rows and the title can collapse.
 @Composable
 private fun TransactionList(
     state: TransactionListState,
@@ -178,10 +182,10 @@ private fun TransactionList(
     contentPadding: PaddingValues,
     collapse: FinoteTitleCollapse,
     listState: LazyListState,
+    topControls: @Composable () -> Unit,
     isListenerOff: Boolean,
     onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
-    onOpenSearch: () -> Unit,
     rowActions: TransactionRowActions,
 ) {
     val resources = LocalResources.current
@@ -192,40 +196,41 @@ private fun TransactionList(
         }
     // A row on an archived or ignored account stays read-only: it has no menu and no swipe.
     val openableAccountIds = remember(state.accounts) { state.accounts.mapTo(mutableSetOf()) { it.id } }
-    val spacing = FinoteTheme.spacing
     LazyColumn(state = listState, contentPadding = contentPadding) {
-        headerItems(state, onIntent, spacing, isListenerOff, onOpenSetup, onOpenSearch)
+        // Always there, as it also holds the top gap: a list at its top stays there when a newer day is added.
+        item(key = "top") {
+            Column {
+                topControls()
+                TransactionBanners(state, onIntent, isListenerOff, onOpenSetup)
+            }
+        }
         bodyItems(state, onIntent, onAddTransaction, accountNames, openableAccountIds, rowActions)
     }
 }
 
-private fun LazyListScope.headerItems(
+@Composable
+private fun isShortWindow(): Boolean {
+    val height =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.height
+                .toDp()
+        }
+    return height < FinoteTheme.sizes.shortWindowHeight
+}
+
+@Composable
+private fun TopControls(
     state: TransactionListState,
     onIntent: (TransactionListIntent) -> Unit,
-    spacing: FinoteSpacing,
-    isListenerOff: Boolean,
-    onOpenSetup: () -> Unit,
     onOpenSearch: () -> Unit,
 ) {
-    // D3: the entry and the banners are separate surfaces in a list (`md` apart); the chips are a top control, so the
-    // first content sits `xl` under them. The `lg` side margin is drawn here, once, as the chips draw their own.
-    val stacked = Modifier.padding(start = spacing.lg, end = spacing.lg, bottom = spacing.md)
-    item(key = "search") { SearchEntry(onClick = onOpenSearch, modifier = stacked.padding(top = spacing.sm)) }
-    if (isListenerOff) item(key = "listener-off") { ListenerOffBanner(onClick = onOpenSetup, modifier = stacked) }
-    if (state.inboxBannerCount > 0) {
-        item(key = "inbox") {
-            FailedInboxBanner(
-                count = state.inboxBannerCount,
-                onReview = { onIntent(TransactionListIntent.InboxBannerClicked) },
-                onClose = { onIntent(TransactionListIntent.InboxBannerClosed) },
-                modifier = stacked,
-            )
-        }
-    }
-    // No item without a banner: an empty one would still take its place in the list.
-    if (state.shownDrifts().isNotEmpty()) item(key = "drift") { DriftBanners(state, onIntent, stacked) }
-    item(key = "chips") {
-        TransactionFilterChips(state, onIntent, Modifier.padding(bottom = spacing.xl))
+    val spacing = FinoteTheme.spacing
+    Column(
+        modifier = Modifier.padding(vertical = spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        SearchEntry(onClick = onOpenSearch, modifier = Modifier.padding(horizontal = spacing.lg))
+        TransactionFilterChips(state, onIntent)
     }
 }
 
@@ -296,29 +301,6 @@ private fun EmptyItem(
             },
     )
 }
-
-@Composable
-private fun DriftBanners(
-    state: TransactionListState,
-    onIntent: (TransactionListIntent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val resources = LocalResources.current
-    // One banner for the first drift; the rest only count, so many drifting accounts do not push the list away.
-    val shown = state.shownDrifts()
-    val drift = shown.firstOrNull() ?: return
-    val account = state.accountsById.getValue(drift.accountId)
-    BalanceDriftBanner(
-        accountName = resources.displayName(account.name, account.nameKey),
-        onReconcile = { onIntent(TransactionListIntent.ReconcileClicked(drift.accountId)) },
-        modifier = modifier,
-        otherCount = shown.size - 1,
-        isCard = account.type == AccountType.CREDIT_CARD,
-    )
-}
-
-// A drift on a gone account has no name to show.
-private fun TransactionListState.shownDrifts() = drifts.filter { it.accountId in accountsById }
 
 @StringRes
 private fun TransactionListState.emptyTitle(): Int =

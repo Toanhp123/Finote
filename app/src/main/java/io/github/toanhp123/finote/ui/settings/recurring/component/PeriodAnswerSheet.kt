@@ -26,8 +26,8 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.recurring.model.CandidateAction
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
+import io.github.toanhp123.finote.ui.common.component.control.FinoteFoldButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
-import io.github.toanhp123.finote.ui.common.component.control.FinoteTextLink
 import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
@@ -142,10 +142,12 @@ private fun LedgerRows(
             indent = { inset },
             endIndent = inset,
         ) { LedgerRow(state, it, onIntent) }
-        if (shown.size < rows.size) {
-            FinoteTextLink(
-                text = stringResource(R.string.recurring_answer_more),
-                onClick = { onIntent(AnswerIntent.MoreClicked) },
+        if (rows.size > SHOWN_ROWS) {
+            FinoteFoldButton(
+                isExpanded = state.isExpanded,
+                hiddenCount = rows.size - SHOWN_ROWS,
+                onToggle = { onIntent(AnswerIntent.MoreToggled) },
+                modifier = Modifier.escapeSidePadding(spacing.lg),
             )
         }
     }

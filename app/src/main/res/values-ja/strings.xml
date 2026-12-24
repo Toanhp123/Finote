@@ -233,6 +233,9 @@
     <string name="reorder_move_down">下へ移動</string>
     <string name="action_expand">展開</string>
     <string name="action_collapse">折りたたむ</string>
+    <plurals name="action_show_more">
+        <item quantity="other">他%1$d件を表示</item>
+    </plurals>
     <plurals name="accounts_group_count">
         <item quantity="other">%d件の口座</item>
     </plurals>
@@ -483,7 +486,6 @@
     <string name="overview_section_buckets">グループ別の支出</string>
     <string name="overview_section_merchants">よく使う店</string>
     <string name="overview_bucket_fees">振込手数料</string>
-    <string name="overview_buckets_view_all">すべて見る（%1$d）</string>
     <plurals name="overview_bucket_count">
         <item quantity="other">%d グループ</item>
     </plurals>
@@ -541,7 +543,6 @@
     <string name="recurring_reminders_off">定期取引の通知がオフです</string>
     <string name="recurring_answer_ledger">もう記録されていますか？</string>
     <string name="recurring_answer_this">これです</string>
-    <string name="recurring_answer_more">もっと見る</string>
     <string name="recurring_answer_convert">%1$sへの振替に変わり、そのままになります。</string>
     <string name="recurring_answer_note">お金はもう記録されています。行を手動で直してください。</string>
     <string name="amount_label">金額</string>

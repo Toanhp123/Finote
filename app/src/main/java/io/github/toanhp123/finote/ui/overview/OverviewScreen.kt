@@ -1,7 +1,6 @@
 package io.github.toanhp123.finote.ui.overview
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -171,6 +170,16 @@ fun OverviewScreen(
                 title = stringResource(R.string.tab_overview),
                 collapse = collapse,
                 isDividerShown = isBodyKnown && listState.canScrollBackward,
+                pinned = {
+                    if (isBodyKnown) {
+                        MonthSwitcher(
+                            month = state.month,
+                            isNextEnabled = state.month < state.currentMonth,
+                            onPrevious = { onIntent(OverviewIntent.PreviousMonth) },
+                            onNext = { onIntent(OverviewIntent.NextMonth) },
+                        )
+                    }
+                },
             )
             if (isBodyKnown) {
                 OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup, rowActions)
@@ -194,8 +203,8 @@ fun OverviewScreen(
     }
 }
 
-// One list: the month header sticks, everything else scrolls under it. The header stays while loading and on an
-// error: the month is known, and another month retries.
+// The month switcher is pinned in the top bar, not in this list, so it stays while loading and on an error: the month
+// is known, and another month retries.
 @Composable
 private fun OverviewList(
     state: OverviewState,
@@ -226,19 +235,14 @@ private fun OverviewList(
     val hero = side.graphicsLayer { alpha = heroAlpha.value }
     LazyColumn(
         state = listState,
-        contentPadding = contentPadding,
+        // The switcher keeps `sm` of the `xl` under it inside the top bar, above its divider.
+        contentPadding =
+            PaddingValues(
+                top = FinoteTheme.spacing.xl - FinoteTheme.spacing.sm,
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xl),
     ) {
-        stickyHeader(key = "month") {
-            MonthSwitcher(
-                month = state.month,
-                isNextEnabled = state.month < state.currentMonth,
-                onPrevious = { onIntent(OverviewIntent.PreviousMonth) },
-                onNext = { onIntent(OverviewIntent.NextMonth) },
-                // Opaque, so rows scrolling under the header never show through.
-                modifier = Modifier.background(FinoteTheme.colors.background),
-            )
-        }
         when (contentOf(state)) {
             OverviewContent.Retry -> {
                 retryItem(onIntent)

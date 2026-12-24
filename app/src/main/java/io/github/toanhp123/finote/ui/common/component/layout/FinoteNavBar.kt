@@ -103,9 +103,9 @@ private fun NavTab(
                     role = Role.Tab,
                     onClick = onClick,
                 ).semantics { badgeDescription?.let { contentDescription = it } }
-                .padding(vertical = FinoteTheme.spacing.sm),
+                .padding(vertical = FinoteTheme.spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
-        // Top-aligned so the icons line up when labels wrap to different line counts; sm above and below fills the
+        // Top-aligned so the icons line up when labels wrap to different line counts; md above and below fills the
         // minimum height at one line, so the content still looks centered at normal font.
         verticalArrangement = Arrangement.Top,
     ) {

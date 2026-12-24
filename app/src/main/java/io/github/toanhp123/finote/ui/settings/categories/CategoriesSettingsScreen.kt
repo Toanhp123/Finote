@@ -101,11 +101,6 @@ fun CategoriesSettingsScreen(
     val isContent = !state.isLoading && !state.hasError && draft == null
     // A new state when the list comes back, so its scroll position does not leak from the last one.
     val scrollState = key(isContent) { rememberScrollState() }
-    val tabLabels =
-        mapOf(
-            CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
-            CategoryType.INCOME to stringResource(R.string.categories_tab_income),
-        )
     Column(modifier = modifier.fillMaxSize()) {
         CategoriesTopBar(
             isReorder = draft != null,
@@ -113,25 +108,12 @@ fun CategoriesSettingsScreen(
             onIntent = onIntent,
             onBack = onBack,
             isDividerShown = isContent && scrollState.canScrollBackward,
+            pinned = { TypeTabs(state.type, onIntent, Modifier.padding(top = contentPadding.calculateTopPadding())) },
         )
-        // The tabs stay above the skeleton, the error and the list, so the first row lands where the first loaded one
-        // does. The reorder mode has no tabs.
-        if (draft == null) {
-            FinoteSegmented(
-                options = CategoryType.entries,
-                selected = state.type,
-                onSelect = { onIntent(CategoriesSettingsIntent.TabSelected(it)) },
-                label = { tabLabels.getValue(it) },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = contentPadding.calculateTopPadding())
-                        .padding(horizontal = spacing.lg),
-            )
-        }
         val body =
             if (draft == null) {
-                PaddingValues(top = spacing.xl, bottom = contentPadding.calculateBottomPadding())
+                // The tabs keep `sm` of the `xl` under them inside the top bar, above its divider.
+                PaddingValues(top = spacing.xl - spacing.sm, bottom = contentPadding.calculateBottomPadding())
             } else {
                 contentPadding
             }
@@ -162,6 +144,29 @@ fun CategoriesSettingsScreen(
     }
 }
 
+// Pinned in the top bar above the skeleton, the error and the list, so the first row lands where the first loaded one
+// does. The reorder mode has no tabs.
+@Composable
+private fun TypeTabs(
+    selected: CategoryType,
+    onIntent: (CategoriesSettingsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = FinoteTheme.spacing
+    val labels =
+        mapOf(
+            CategoryType.EXPENSE to stringResource(R.string.categories_tab_expense),
+            CategoryType.INCOME to stringResource(R.string.categories_tab_income),
+        )
+    FinoteSegmented(
+        options = CategoryType.entries,
+        selected = selected,
+        onSelect = { onIntent(CategoriesSettingsIntent.TabSelected(it)) },
+        label = { labels.getValue(it) },
+        modifier = modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.lg, bottom = spacing.sm),
+    )
+}
+
 @Composable
 private fun CategoriesTopBar(
     isReorder: Boolean,
@@ -169,6 +174,7 @@ private fun CategoriesTopBar(
     onIntent: (CategoriesSettingsIntent) -> Unit,
     onBack: () -> Unit,
     isDividerShown: Boolean,
+    pinned: @Composable () -> Unit,
 ) {
     if (isReorder) {
         FinoteTopBar(
@@ -191,6 +197,7 @@ private fun CategoriesTopBar(
             title = stringResource(R.string.settings_categories_title),
             onBack = onBack,
             isDividerShown = isDividerShown,
+            pinned = pinned,
             actions = {
                 if (canReorder) {
                     FinoteIconButton(

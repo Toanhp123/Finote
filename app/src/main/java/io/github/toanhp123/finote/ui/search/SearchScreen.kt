@@ -119,17 +119,23 @@ fun SearchScreen(
             title = stringResource(R.string.search_title),
             onBack = onBack,
             isDividerShown = isContent && listState.canScrollBackward,
+            pinned = {
+                // D3: `sm` under the title row, `md` between the field and the chips; the chips are a top control, so
+                // the first content sits `xl` under them.
+                FinoteSearchField(
+                    value = state.filter.text,
+                    onValueChange = { onIntent(SearchIntent.TextChanged(it)) },
+                    placeholder = stringResource(R.string.search_title),
+                    modifier = Modifier.padding(start = spacing.lg, top = spacing.sm, end = spacing.lg),
+                    focusRequester = focusRequester,
+                )
+                SearchFilterChips(state, onIntent, Modifier.padding(top = spacing.md, bottom = spacing.xl))
+                // D3: the total line to the first day header is `sm`; the header adds no padding of its own.
+                state.result?.takeIf { isContent }?.let {
+                    SearchTotalLine(it.totals, Modifier.padding(bottom = spacing.sm))
+                }
+            },
         )
-        // D3: `sm` under the top bar, `md` between the field and the chips; the chips are a top control, so the first
-        // content sits `xl` under them. The gaps are set here, not by the Column, so the `xl` is not added to an `md`.
-        FinoteSearchField(
-            value = state.filter.text,
-            onValueChange = { onIntent(SearchIntent.TextChanged(it)) },
-            placeholder = stringResource(R.string.search_title),
-            modifier = Modifier.padding(start = spacing.lg, top = spacing.sm, end = spacing.lg),
-            focusRequester = focusRequester,
-        )
-        SearchFilterChips(state, onIntent, Modifier.padding(top = spacing.md, bottom = spacing.xl))
         SearchBody(state, onIntent, contentPadding, listState = listState, rowActions = rowActions)
     }
     SearchPickers(state, onIntent)
@@ -166,8 +172,6 @@ private fun SearchBody(
         }
 
         else -> {
-            // D3: the total line to the first day header is `sm`; the header adds no padding of its own.
-            SearchTotalLine(result.totals, Modifier.padding(bottom = FinoteTheme.spacing.sm))
             ResultList(state, result, onIntent, contentPadding, listState = listState, rowActions = rowActions)
         }
     }

@@ -135,7 +135,7 @@ class RecentBlockTest {
     }
 
     @Test
-    fun `view all is a last row without a count`() {
+    fun `view all is in the heading without a count`() {
         show(listOf(tx("t1")))
 
         rule.onNodeWithText(text(R.string.overview_view_all)).performClick()

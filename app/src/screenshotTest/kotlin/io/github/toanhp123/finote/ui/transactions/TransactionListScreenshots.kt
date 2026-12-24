@@ -35,6 +35,12 @@ import java.time.ZoneId
 @Composable
 private fun TransactionListPreview() = Frame(populated())
 
+// A phone on its side at the largest font: the search entry and the chips are in the list, not pinned.
+@PreviewTest
+@Preview(name = "Large font", device = "spec:width=640dp,height=360dp,dpi=420", fontScale = 2f)
+@Composable
+private fun TransactionListShortWindowPreview() = Frame(populated())
+
 @PreviewTest
 @Preview(name = "Light", device = PHONE)
 @Composable

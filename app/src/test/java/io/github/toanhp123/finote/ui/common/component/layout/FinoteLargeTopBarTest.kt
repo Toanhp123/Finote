@@ -329,6 +329,26 @@ class FinoteLargeTopBarTest {
     }
 
     @Test
+    fun `the pinned slot stays under the title and above the divider when collapsed`() {
+        rule.setContent {
+            FinoteTheme {
+                collapse = rememberFinoteTitleCollapse()
+                FinoteLargeTopBar(
+                    title = "Transactions",
+                    collapse = collapse,
+                    pinned = { Text("month", Modifier.testTag("pinned")) },
+                )
+            }
+        }
+
+        setFraction(1f)
+
+        assertTrue(headingBounds().bottom <= bounds("pinned").top + 1f)
+        val divider = rule.onNode(SemanticsMatcher.keyIsDefined(TopBarDividerShown)).fetchSemanticsNode()
+        assertEquals(bounds("pinned").bottom, divider.boundsInRoot.bottom, 0f)
+    }
+
+    @Test
     fun `a lazy list that fits does not collapse the title`() {
         rule.setContent {
             FinoteTheme {

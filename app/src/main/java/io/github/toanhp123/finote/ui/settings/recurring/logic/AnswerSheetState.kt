@@ -53,7 +53,7 @@ sealed interface AnswerIntent {
     /** Writes the answer. */
     sealed interface Save : AnswerIntent
 
-    data object MoreClicked : Edit
+    data object MoreToggled : Edit
 
     data class AmountChanged(
         val text: String,
@@ -80,8 +80,8 @@ sealed interface AnswerIntent {
 
 fun AnswerSheetState.edited(intent: AnswerIntent.Edit): AnswerSheetState =
     when (intent) {
-        AnswerIntent.MoreClicked -> {
-            copy(isExpanded = true)
+        AnswerIntent.MoreToggled -> {
+            copy(isExpanded = !isExpanded)
         }
 
         is AnswerIntent.AmountChanged -> {

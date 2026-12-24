@@ -63,7 +63,7 @@ fun TransactionFilterChips(
 }
 
 // Only a new choice or new account ids scroll: a new balance must not undo a scroll by hand. The last handled pair is
-// saved, because the chips leave the day list and come back.
+// saved, because the chips leave with the tab, or with the list on a short window, and come back.
 @Composable
 private fun ScrollToSelectedChipEffect(
     state: TransactionListState,

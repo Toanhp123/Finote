@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.control
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -23,7 +25,10 @@ import java.time.YearMonth
 
 private const val PREVIEW_YEAR = 2026
 
-/** A month title between a previous and a next button. [isNextEnabled] is false at the newest month. */
+/**
+ * A month title between a previous and a next button, on the track of [FinoteSegmented]. It goes in the `pinned` slot
+ * of a top bar and draws its own margins. [isNextEnabled] is false at the newest month.
+ */
 @Composable
 fun MonthSwitcher(
     month: YearMonth,
@@ -32,10 +37,16 @@ fun MonthSwitcher(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = FinoteTheme.spacing
     val locale = LocalConfiguration.current.locales[0]
     val title = remember(month, locale) { formatMonthYear(month, locale) }
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = FinoteTheme.spacing.sm),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.sm)
+                .clip(FinoteTheme.shapes.md)
+                .background(FinoteTheme.colors.fill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FinoteIconButton(

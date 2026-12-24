@@ -1,6 +1,9 @@
 package io.github.toanhp123.finote.ui.transactions
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -117,17 +120,62 @@ class TransactionListScreenTest {
     }
 
     @Test
-    fun `banners scroll inside the list`() {
+    fun `banners scroll inside the list, the search entry and the chips stay`() {
         val banner = context.resources.getQuantityString(R.plurals.inbox_banner_message, 2, 2)
         show(withDays(DAYS).copy(inboxBannerCount = 2))
         rule.onNodeWithText(banner).assertIsDisplayed()
 
-        // Search entry, banner and chips come first, then one item per day.
+        // The banners come first, then one item per day.
         rule
             .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performScrollToIndex(FIRST_DAY_INDEX + DAYS - 1)
 
         rule.onNodeWithText(banner).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.search_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.transactions_all)).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp")
+    fun `on a short window the search entry and the chips scroll with the list`() {
+        show(withDays(DAYS))
+        rule.onNodeWithText(text(R.string.search_title)).assertIsDisplayed()
+
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToIndex(DAYS)
+
+        rule.onNodeWithText(text(R.string.search_title)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.transactions_all)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a list at its top stays there when a newer day is added`() {
+        val days = withDays(DAYS).days
+        var state by mutableStateOf(loaded.copy(days = days.drop(1)))
+        rule.setContent { FinoteTheme { TransactionListScreen(state = state, onIntent = {}) } }
+        rule.waitForIdle()
+
+        state = state.copy(days = days)
+
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(TopBarDividerShown))
+            .assert(SemanticsMatcher.expectValue(TopBarDividerShown, false))
+    }
+
+    @Test
+    fun `another filter opens its list at the top`() {
+        var state by mutableStateOf(withDays(DAYS))
+        rule.setContent { FinoteTheme { TransactionListScreen(state = state, onIntent = {}) } }
+        val bar = rule.onNode(SemanticsMatcher.keyIsDefined(TopBarDividerShown))
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToIndex(DAYS)
+        bar.assert(SemanticsMatcher.expectValue(TopBarDividerShown, true))
+
+        state = state.copy(isPendingOnly = true)
+
+        bar.assert(SemanticsMatcher.expectValue(TopBarDividerShown, false))
     }
 
     @Test
@@ -215,4 +263,4 @@ class TransactionListScreenTest {
 
 private const val DAY_MS = 86_400_000L
 private const val DAYS = 30
-private const val FIRST_DAY_INDEX = 3
+private const val FIRST_DAY_INDEX = 1

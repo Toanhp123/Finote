@@ -107,7 +107,7 @@ class FinoteNavBarTest {
         }
 
         val tabHeight = rule.onNode(tab("Home")).getUnclippedBoundsInRoot().height
-        assertTrue("tab height $tabHeight", tabHeight > 64.dp)
+        assertTrue("tab height $tabHeight", tabHeight > 72.dp)
         // "Transactions" is wider than a tab at this scale: it shrinks, "Ngân sách" wraps at its space.
         listOf("Transactions", longLabel).forEach { label ->
             rule.onNodeWithText(label).assertIsDisplayed()

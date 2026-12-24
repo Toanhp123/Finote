@@ -239,6 +239,10 @@
     <string name="reorder_move_down">Move down</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
+    <plurals name="action_show_more">
+        <item quantity="one">Show %1$d more</item>
+        <item quantity="other">Show %1$d more</item>
+    </plurals>
     <plurals name="accounts_group_count">
         <item quantity="one">%d account</item>
         <item quantity="other">%d accounts</item>
@@ -499,7 +503,6 @@
     <string name="overview_section_buckets">Spending by group</string>
     <string name="overview_section_merchants">Top merchants</string>
     <string name="overview_bucket_fees">Transfer fees</string>
-    <string name="overview_buckets_view_all">View all (%1$d)</string>
     <plurals name="overview_bucket_count">
         <item quantity="one">%d group</item>
         <item quantity="other">%d groups</item>
@@ -562,7 +565,6 @@
     <string name="recurring_reminders_off">Recurring reminders are off</string>
     <string name="recurring_answer_ledger">Already in the ledger?</string>
     <string name="recurring_answer_this">This is it</string>
-    <string name="recurring_answer_more">See more</string>
     <string name="recurring_answer_convert">Becomes a transfer to %1$s and stays one.</string>
     <string name="recurring_answer_note">The money is already in the ledger. Edit the rows yourself.</string>
     <string name="amount_label">Amount</string>

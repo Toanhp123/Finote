@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +35,19 @@ class FinoteTopBarTest {
         rule.runOnIdle { isShown = true }
 
         rule.onNode(SemanticsMatcher.expectValue(TopBarDividerShown, true)).assertExists()
+    }
+
+    @Test
+    fun `the divider is under the pinned slot`() {
+        rule.setContent {
+            FinoteTheme {
+                FinoteTopBar(title = "Transactions", pinned = { Text("tabs", Modifier.testTag("pinned")) })
+            }
+        }
+
+        val bar = rule.onNode(SemanticsMatcher.keyIsDefined(TopBarDividerShown)).fetchSemanticsNode()
+        val pinned = rule.onNodeWithTag("pinned").fetchSemanticsNode()
+        assertEquals(pinned.boundsInRoot.bottom, bar.boundsInRoot.bottom)
     }
 
     @Test

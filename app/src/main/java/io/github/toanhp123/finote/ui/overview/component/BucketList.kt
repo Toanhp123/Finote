@@ -22,7 +22,6 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteDeltaChip
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.display.FinoteShareBar
 import io.github.toanhp123.finote.ui.common.component.display.ShareSegment
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
@@ -38,8 +37,8 @@ import io.github.toanhp123.finote.ui.overview.logic.share
 import io.github.toanhp123.finote.ui.overview.logic.topShareOf
 
 /**
- * Spending by bucket of [report]: a share bar and its caption over the top [TOP_ROWS] rows; a row under them opens the
- * rest in place ([isExpanded]). Each row carries its share of the positive buckets and how far it moved against the
+ * Spending by bucket of [report]: a share bar and its caption over the top [TOP_ROWS] rows; a button under them opens
+ * the rest in place ([isExpanded]). Each row carries its share of the positive buckets and how far it moved against the
  * same period of last month. With future rows the two periods are unequal, so no row compares.
  * It draws nothing without a bucket above zero.
  */
@@ -54,24 +53,23 @@ fun BucketList(
     val buckets = report.buckets
     val total = positiveTotal(buckets)
     if (total <= 0) return
-    // A null entry is the "view all" row, so it takes part in the dividers like any other row.
-    val rows: List<BucketTotal?> = buckets + if (buckets.size > TOP_ROWS) listOf(null) else emptyList()
     val top = buckets.take(TOP_ROWS)
-    FinoteSection(title = stringResource(R.string.overview_section_buckets), modifier = modifier) {
+    FoldingSection(
+        title = stringResource(R.string.overview_section_buckets),
+        isExpanded = isExpanded,
+        hiddenCount = buckets.size - TOP_ROWS,
+        onToggle = { onIntent(OverviewIntent.ToggleBuckets) },
+        modifier = modifier,
+    ) {
         ShareHeader(buckets, categoriesById)
-        FinoteRowList(rows, isShown = { isExpanded || it == null || it in top }) { bucket ->
-            if (bucket == null) {
-                val hiddenCount = buckets.size - TOP_ROWS
-                ViewAllRow(isExpanded, hiddenCount, onToggle = { onIntent(OverviewIntent.ToggleBuckets) })
-            } else {
-                BucketRow(
-                    bucket = bucket,
-                    category = bucket.categoryIn(categoriesById),
-                    share = share(bucket.amount, total),
-                    lastMonth = report.bucketsSamePeriodLastMonth[bucket.filter].takeUnless { report.hasFutureRows },
-                    onClick = { onIntent(OverviewIntent.BucketClicked(bucket.filter)) },
-                )
-            }
+        FinoteRowList(buckets, isShown = { isExpanded || it in top }) { bucket ->
+            BucketRow(
+                bucket = bucket,
+                category = bucket.categoryIn(categoriesById),
+                share = share(bucket.amount, total),
+                lastMonth = report.bucketsSamePeriodLastMonth[bucket.filter].takeUnless { report.hasFutureRows },
+                onClick = { onIntent(OverviewIntent.BucketClicked(bucket.filter)) },
+            )
         }
     }
 }

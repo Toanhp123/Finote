@@ -233,6 +233,9 @@
     <string name="reorder_move_down">下移</string>
     <string name="action_expand">展开</string>
     <string name="action_collapse">收起</string>
+    <plurals name="action_show_more">
+        <item quantity="other">再显示 %1$d 项</item>
+    </plurals>
     <plurals name="accounts_group_count">
         <item quantity="other">%d 个账户</item>
     </plurals>
@@ -483,7 +486,6 @@
     <string name="overview_section_buckets">按分类支出</string>
     <string name="overview_section_merchants">常去商家</string>
     <string name="overview_bucket_fees">转账手续费</string>
-    <string name="overview_buckets_view_all">查看全部（%1$d）</string>
     <plurals name="overview_bucket_count">
         <item quantity="other">%d 个分组</item>
     </plurals>
@@ -541,7 +543,6 @@
     <string name="recurring_reminders_off">定期交易通知已关闭</string>
     <string name="recurring_answer_ledger">账本里已经有了吗？</string>
     <string name="recurring_answer_this">就是这笔</string>
-    <string name="recurring_answer_more">查看更多</string>
     <string name="recurring_answer_convert">将改为转入%1$s的转账，且不会改回。</string>
     <string name="recurring_answer_note">这笔钱已在账本中。请手动修改记录。</string>
     <string name="amount_label">金额</string>

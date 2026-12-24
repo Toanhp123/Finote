@@ -1,6 +1,7 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -113,7 +114,8 @@ private fun LazyListState.overflowPx(): Float {
 /**
  * A title row with a large title below it. One title does both jobs: [collapse] slides it up into the row and shrinks
  * it to the size of a small title, continuously, so a screen reader reads it once at any scroll. The bar is one
- * layout, so the title and the [actions] are measured in the same pass.
+ * layout, so the title and the [actions] are measured in the same pass. [pinned] is drawn under it and never scrolls;
+ * the divider is under [pinned].
  */
 @Composable
 fun FinoteLargeTopBar(
@@ -121,6 +123,7 @@ fun FinoteLargeTopBar(
     collapse: FinoteTitleCollapse,
     modifier: Modifier = Modifier,
     isDividerShown: Boolean = false,
+    pinned: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = FinoteTheme.spacing
@@ -132,23 +135,26 @@ fun FinoteLargeTopBar(
         remember(collapse, spacing, touchTarget, titleLarge) {
             largeTopBarPolicy(collapse, drawnSize, spacing, touchTarget, titleLarge)
         }
-    Layout(
-        content = {
-            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                color = FinoteTheme.scheme.onSurface,
-                style = largeTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = fitAutoSize(largeTitle),
-                onTextLayout = { drawnSize.value = it.layoutInput.style.fontSize },
-            )
-        },
-        modifier = modifier.fillMaxWidth().topBarDivider(isDividerShown),
-        measurePolicy = policy,
-    )
+    Column(modifier = modifier.fillMaxWidth().topBarDivider(isDividerShown)) {
+        Layout(
+            content = {
+                Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    color = FinoteTheme.scheme.onSurface,
+                    style = largeTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = fitAutoSize(largeTitle),
+                    onTextLayout = { drawnSize.value = it.layoutInput.style.fontSize },
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            measurePolicy = policy,
+        )
+        pinned()
+    }
 }
 
 /** The font size auto-size settled on. Plain, not state: measure writes it and placement reads it in the same pass. */

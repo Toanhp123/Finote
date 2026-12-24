@@ -193,7 +193,7 @@ class RecurringScreenTest {
     }
 
     @Test
-    fun `three ledger rows show, then See more shows the rest`() {
+    fun `three ledger rows show, and the fold button shows and folds the rest`() {
         var sheet by mutableStateOf(sheet(candidate("1"), candidate("2"), candidate("3"), candidate("4")))
         rule.setContent {
             FinoteTheme {
@@ -212,10 +212,14 @@ class RecurringScreenTest {
         rule.onNodeWithText("Shop 3").assertExists()
         rule.onNodeWithText("Shop 4").assertDoesNotExist()
 
-        rule.onNodeWithText(text(R.string.recurring_answer_more)).performScrollTo().performClick()
+        val more = context.resources.getQuantityString(R.plurals.action_show_more, 1, 1)
+        rule.onNodeWithText(more).performScrollTo().performClick()
 
         rule.onNodeWithText("Shop 4").assertExists()
-        rule.onNodeWithText(text(R.string.recurring_answer_more)).assertDoesNotExist()
+
+        rule.onNodeWithText(text(R.string.action_collapse)).performScrollTo().performClick()
+
+        rule.onNodeWithText("Shop 4").assertDoesNotExist()
     }
 
     @Test

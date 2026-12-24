@@ -233,6 +233,9 @@
     <string name="reorder_move_down">Chuyển xuống</string>
     <string name="action_expand">Mở rộng</string>
     <string name="action_collapse">Thu gọn</string>
+    <plurals name="action_show_more">
+        <item quantity="other">Xem thêm %1$d</item>
+    </plurals>
     <plurals name="accounts_group_count">
         <item quantity="other">%d tài khoản</item>
     </plurals>
@@ -506,7 +509,6 @@
     <string name="overview_section_buckets">Chi theo nhóm</string>
     <string name="overview_section_merchants">Nơi chi nhiều nhất</string>
     <string name="overview_bucket_fees">Phí chuyển khoản</string>
-    <string name="overview_buckets_view_all">Xem tất cả (%1$d)</string>
     <plurals name="overview_bucket_count">
         <item quantity="other">%d nhóm</item>
     </plurals>
@@ -564,7 +566,6 @@
     <string name="recurring_reminders_off">Thông báo định kỳ đang tắt</string>
     <string name="recurring_answer_ledger">Đã có trong sổ?</string>
     <string name="recurring_answer_this">Đúng là khoản này</string>
-    <string name="recurring_answer_more">Xem thêm</string>
     <string name="recurring_answer_convert">Sẽ đổi thành chuyển khoản sang %1$s và giữ như vậy.</string>
     <string name="recurring_answer_note">Tiền đã có trong sổ. Hãy tự sửa các dòng.</string>
     <string name="amount_label">Số tiền</string>

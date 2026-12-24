@@ -12,7 +12,9 @@ data class FinoteSizes(
     val titleMinWidth: Dp = 96.dp,
     val border: Dp = 1.dp,
     /** Least height of the bottom bar, without the system bar. It grows with the font scale. */
-    val navBarHeight: Dp = 64.dp,
+    val navBarHeight: Dp = 72.dp,
+    /** A window lower than this (landscape, split screen) has no room for controls pinned above a list. */
+    val shortWindowHeight: Dp = 480.dp,
     val navItemWidth: Dp = 56.dp,
     val navItemHeight: Dp = 32.dp,
     /** Least height of the snackbar's content, before its own padding. */
