@@ -162,7 +162,7 @@ class UpdateTransactionUseCase
         ): Transaction {
             val fields = edit.fields
             val old = Instant.ofEpochMilli(existing.timestamp).atZone(clock.zone)
-            val isSameDate = edit.date == old.toLocalDate()
+            val isSameDate = edit.date == null || edit.date == old.toLocalDate()
             val isSameReceiver =
                 isSameDate && fields.accountId == existing.accountId && fields.toAccountId == existing.toAccountId
             return existing.copy(

@@ -9,7 +9,6 @@ import io.github.toanhp123.finote.domain.recurring.model.PeriodStatus
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPeriod
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPlan
 import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
-import io.github.toanhp123.finote.domain.recurring.service.localDate
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
@@ -84,7 +83,7 @@ class LinkPeriodUseCase
             val edit =
                 TransactionEdit(
                     fields = fields,
-                    date = row.localDate(clock.zone),
+                    date = null,
                     note = row.note,
                     isExcludedFromAnalytics = row.isExcludedFromAnalytics,
                     reimbursementStatus = row.reimbursementStatus,

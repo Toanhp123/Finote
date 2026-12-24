@@ -24,7 +24,7 @@ data class CashEntryState(
     val date: LocalDate,
     /** Whether [date] is today by the ViewModel clock; the sheet shows the word "Today" for it. */
     val isToday: Boolean = true,
-    /** False until the user picks a date; a new row then takes the day of Save. */
+    /** False until the user picks a date; a new row then takes the day of Save, an edited row keeps its time. */
     val isDatePicked: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
     val expression: String = "",

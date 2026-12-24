@@ -12,6 +12,7 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
+import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.tag.usecase.FakeTagRepository
 import io.github.toanhp123.finote.domain.tag.usecase.testTag
@@ -77,17 +78,6 @@ private fun categoriesSeed() =
     FakeCategoryRepository().apply {
         listOf(testCategory("c1"), testCategory("c2")).forEach { stored[it.id] = it }
     }
-
-/** [clock] with a zone that can change, as the app clock does when the phone moves to another one. */
-private class TravellingClock : Clock() {
-    var current: ZoneId = clock.zone
-
-    override fun getZone(): ZoneId = current
-
-    override fun instant(): Instant = clock.instant()
-
-    override fun withZone(zone: ZoneId): Clock = fixed(instant(), zone)
-}
 
 /** Holds every update until [gate] completes, so a test can look at the sheet while the save runs. */
 private class GatedRepository(
@@ -193,10 +183,10 @@ class CashEntryCategoryModeTest {
             val lateEvening = Instant.parse("2026-10-30T16:00:00Z").toEpochMilli()
             val row = expense().copy(timestamp = lateEvening, postBalance = 900_000L)
             transactions.stored[ROW_ID] = row
-            val travelling = TravellingClock()
+            val travelling = MutableClock(clock.instant(), clock.zone)
             val viewModel = create(time = travelling)
             runCurrent()
-            travelling.current = ZoneId.of("Asia/Tokyo")
+            travelling.currentZone = ZoneId.of("Asia/Tokyo")
 
             viewModel.pick("c2")
 

@@ -246,7 +246,8 @@ class CashEntryViewModel
                         s.selectedTagIds,
                     )
                 } else {
-                    updateTransaction(transactionId, s.toEdit(fields))
+                    // The date shown is of the time zone at load; only a picked one may move the row.
+                    updateTransaction(transactionId, s.toEdit(fields).copy(date = s.date.takeIf { s.isDatePicked }))
                 }
             }
         }
@@ -257,7 +258,7 @@ class CashEntryViewModel
             val s = state.value
             val row = start?.row
             if (row == null || s.isSaving || !s.isVisible) return
-            val edit = s.categoryEdit(row, id, clock.zone) ?: return
+            val edit = s.categoryEdit(row, id) ?: return
             if (id == s.selectedCategoryIds[s.type]) {
                 setState { copy(isVisible = false) }
             } else {

@@ -25,7 +25,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** A sheet that stays open past midnight: which day Save stores. */
+/** A sheet that stays open past midnight or into another time zone: which day Save stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CashEntrySaveDayViewModelTest {
     @get:Rule
@@ -34,10 +34,14 @@ class CashEntrySaveDayViewModelTest {
     private val zone = ZoneId.of("Asia/Ho_Chi_Minh")
     private val clock = MutableClock(Instant.parse("2026-11-04T16:59:00Z"), zone) // 23:59 on 4 November
     private val openDay = LocalDate.of(2026, 11, 4)
-    private val accounts = FakeAccountRepository().apply { stored[ACCOUNT] = testAccount(ACCOUNT) }
+    private val accounts =
+        FakeAccountRepository().apply { listOf(ACCOUNT, BANK).forEach { stored[it] = testAccount(it) } }
     private val categories = FakeCategoryRepository().apply { stored["c1"] = testCategory("c1") }
     private val transactions =
-        FakeTransactionRepository(activeAccounts = setOf(ACCOUNT), categories = mapOf("c1" to CategoryType.EXPENSE))
+        FakeTransactionRepository(
+            activeAccounts = setOf(ACCOUNT, BANK),
+            categories = mapOf("c1" to CategoryType.EXPENSE),
+        )
 
     private fun TestScope.open(
         id: String? = null,
@@ -123,6 +127,62 @@ class CashEntrySaveDayViewModelTest {
             assertEquals(spend.timestamp, transactions.stored.getValue(spend.id).timestamp)
         }
 
+    // 23:00 on 3 November here, 01:00 on 4 November in Tokyo.
+    private fun storedTransfer(): Transaction {
+        val at = Instant.parse("2026-11-03T16:00:00Z").toEpochMilli()
+        return tx(TransactionType.TRANSFER, 10_000, account = ACCOUNT, to = BANK, at = at)
+            .copy(id = "transfer", postBalance = 900_000, toPostBalance = 500_000, toTimestamp = at + 1_000)
+            .also { transactions.stored[it.id] = it }
+    }
+
+    @Test
+    fun `an untouched date moves nothing after a time zone change`() =
+        runTest(mainRule.dispatcher) {
+            val row = storedTransfer()
+            val viewModel = open(id = row.id)
+            viewModel.onIntent(CashEntryIntent.NoteChanged("rent"))
+
+            clock.currentZone = ZoneId.of("Asia/Tokyo")
+            save(viewModel)
+
+            assertEquals(row.copy(note = "rent", updatedAt = clock.millis()), transactions.stored.getValue(row.id))
+        }
+
+    @Test
+    fun `a picked date moves the row at its old local time`() =
+        runTest(mainRule.dispatcher) {
+            val row = storedTransfer()
+            val viewModel = open(id = row.id)
+            viewModel.onIntent(CashEntryIntent.DatePicked(LocalDate.of(2026, 11, 1)))
+
+            save(viewModel)
+
+            val moved = Instant.parse("2026-11-01T16:00:00Z").toEpochMilli()
+            assertEquals(
+                row.copy(
+                    timestamp = moved,
+                    postBalance = null,
+                    toPostBalance = null,
+                    toTimestamp = null,
+                    updatedAt = clock.millis(),
+                ),
+                transactions.stored.getValue(row.id),
+            )
+        }
+
+    @Test
+    fun `picking the day already shown moves nothing`() =
+        runTest(mainRule.dispatcher) {
+            val row = storedTransfer()
+            val viewModel = open(id = row.id)
+            viewModel.onIntent(CashEntryIntent.DatePicked(LocalDate.of(2026, 11, 3)))
+            assertFalse(viewModel.state.value.isDirty)
+
+            save(viewModel)
+
+            assertEquals(row.copy(updatedAt = clock.millis()), transactions.stored.getValue(row.id))
+        }
+
     @Test
     fun `the date page opened past midnight preselects the new day`() =
         runTest(mainRule.dispatcher) {
@@ -149,5 +209,6 @@ class CashEntrySaveDayViewModelTest {
 
     private companion object {
         const val ACCOUNT = "sys_cash"
+        const val BANK = "bank"
     }
 }

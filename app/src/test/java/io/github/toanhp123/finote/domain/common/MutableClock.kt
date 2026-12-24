@@ -5,12 +5,15 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** A clock a test moves by assigning [now]. [withZone] copies the clock at the current instant. */
+/**
+ * A clock a test moves by assigning [now], or to another place by assigning [currentZone].
+ * [withZone] copies the clock at the current instant.
+ */
 class MutableClock(
     var now: Instant,
-    private val zone: ZoneId = ZoneOffset.UTC,
+    var currentZone: ZoneId = ZoneOffset.UTC,
 ) : Clock() {
-    override fun getZone(): ZoneId = zone
+    override fun getZone(): ZoneId = currentZone
 
     override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
 

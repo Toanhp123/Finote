@@ -1,7 +1,6 @@
 package io.github.toanhp123.finote.ui.cashentry.logic
 
 import io.github.toanhp123.finote.domain.category.model.Category
-import io.github.toanhp123.finote.domain.recurring.service.localDate
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionEdit
 import io.github.toanhp123.finote.domain.transaction.model.TransactionFields
@@ -10,7 +9,6 @@ import io.github.toanhp123.finote.ui.cashentry.CashEntryIntent
 import io.github.toanhp123.finote.ui.cashentry.CashEntryPage
 import io.github.toanhp123.finote.ui.cashentry.CashEntryState
 import java.time.LocalDate
-import java.time.ZoneId
 
 internal fun CashEntryState.backToKeypad() = copy(page = CashEntryPage.KEYPAD)
 
@@ -65,7 +63,7 @@ internal fun CashEntryState.toFields(): TransactionFields? {
     )
 }
 
-/** What an edit saves: [fields] with the form's date, note, reimbursement and tags. The tags replace the row's. */
+/** The form as an edit: [fields] with the form's date, note, reimbursement and tags. The tags replace the row's. */
 internal fun CashEntryState.toEdit(fields: TransactionFields): TransactionEdit =
     TransactionEdit(
         fields,
@@ -78,18 +76,16 @@ internal fun CashEntryState.toEdit(fields: TransactionFields): TransactionEdit =
 
 /**
  * What the category mode saves: the loaded edit with [categoryId]. The flag and status are [row]'s own, which [toEdit]
- * would round, and no tags leaves the row's tags as they are. The day is [row]'s in [zone], the one of the save: the
- * loaded day is of the zone at load time, and another day would move the row. Null when no row filled the form.
+ * would round; no date and no tags leave the row's as they are. Null when no row filled the form.
  */
 internal fun CashEntryState.categoryEdit(
     row: Transaction,
     categoryId: String?,
-    zone: ZoneId,
 ): TransactionEdit? =
     loadedEdit?.let {
         it.copy(
             fields = it.fields.copy(categoryId = categoryId),
-            date = row.localDate(zone),
+            date = null,
             isExcludedFromAnalytics = row.isExcludedFromAnalytics,
             reimbursementStatus = row.reimbursementStatus,
             tagIds = null,
