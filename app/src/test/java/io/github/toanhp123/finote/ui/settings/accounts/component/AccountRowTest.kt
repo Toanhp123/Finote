@@ -41,6 +41,7 @@ class AccountRowTest {
                 AccountRow(
                     account = testAccount(name = "Cash"),
                     onIntent = {},
+                    onOpenMenu = { _, _ -> },
                     modifier = Modifier.testTag("row"),
                     partner = testAccount(id = "acc-2", name = "Wallet"),
                 )
@@ -65,8 +66,13 @@ class AccountRowTest {
         rule.setContent {
             FinoteTheme {
                 Column {
-                    AccountRow(account = card, onIntent = {}, nextDue = due)
-                    AccountRow(account = card.copy(isIgnored = true), onIntent = {}, nextDue = due)
+                    AccountRow(account = card, onIntent = {}, onOpenMenu = { _, _ -> }, nextDue = due)
+                    AccountRow(
+                        account = card.copy(isIgnored = true),
+                        onIntent = {},
+                        onOpenMenu = { _, _ -> },
+                        nextDue = due,
+                    )
                 }
             }
         }

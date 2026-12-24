@@ -29,8 +29,8 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.navigation.EditAccount
 import io.github.toanhp123.finote.ui.settings.accounts.component.AccountGroupRow
 import io.github.toanhp123.finote.ui.settings.accounts.component.AccountRow
 import io.github.toanhp123.finote.ui.settings.accounts.component.ArchivedSection
@@ -42,7 +42,8 @@ import kotlinx.coroutines.launch
 fun AccountsSettingsRoute(
     viewModel: AccountsSettingsViewModel,
     snackbarState: FinoteSnackbarState,
-    onOpenAccount: (EditAccount) -> Unit,
+    onEvent: (AccountsSettingsEffect.PageEvent) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -54,8 +55,8 @@ fun AccountsSettingsRoute(
     val retryLabel = stringResource(R.string.action_retry)
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is AccountsSettingsEffect.OpenAccount -> {
-                onOpenAccount(EditAccount(effect.id, effect.mergeTargetId))
+            is AccountsSettingsEffect.PageEvent -> {
+                onEvent(effect)
             }
 
             AccountsSettingsEffect.ActionFailed -> {
@@ -78,13 +79,14 @@ fun AccountsSettingsRoute(
     }
     // Back leaves the reorder mode first, without saving.
     BackHandler(enabled = state.reorder != null) { viewModel.onIntent(AccountsSettingsIntent.ReorderCancelled) }
-    AccountsSettingsScreen(state, viewModel::onIntent, onClose, modifier, contentPadding)
+    AccountsSettingsScreen(state, viewModel::onIntent, onOpenMenu, onClose, modifier, contentPadding)
 }
 
 @Composable
 fun AccountsSettingsScreen(
     state: AccountsSettingsState,
     onIntent: (AccountsSettingsIntent) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -116,7 +118,7 @@ fun AccountsSettingsScreen(
             }
 
             else -> {
-                AccountList(state, onIntent, contentPadding, scrollState, Modifier.weight(1f))
+                AccountList(state, onIntent, onOpenMenu, contentPadding, scrollState, Modifier.weight(1f))
             }
         }
     }
@@ -173,6 +175,7 @@ private fun AccountsTopBar(
 private fun AccountList(
     state: AccountsSettingsState,
     onIntent: (AccountsSettingsIntent) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     contentPadding: PaddingValues,
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
@@ -197,12 +200,15 @@ private fun AccountList(
                 hasLeading = false,
                 indent = memberIndent,
                 isShown = { it !is AccountsRow.Member || it.isOpen },
+                // By key, so an open menu stays on its account when a row arrives above it.
+                key = { it.key },
             ) { row ->
                 when (row) {
                     is AccountsRow.Single -> {
                         AccountRow(
                             row.account,
                             onIntent,
+                            onOpenMenu,
                             partner = partnerOf(row.account),
                             nextDue = state.nextDue[row.account.id],
                         )
@@ -212,6 +218,7 @@ private fun AccountList(
                         AccountRow(
                             row.account,
                             onIntent,
+                            onOpenMenu,
                             indent = spacing.lg,
                             partner = partnerOf(row.account),
                             nextDue = state.nextDue[row.account.id],
@@ -230,25 +237,33 @@ private fun AccountList(
             }
         }
         if (state.archived.isNotEmpty()) {
-            ArchivedSection(state.archived, state.isArchivedExpanded, onIntent)
+            ArchivedSection(state.archived, state.isArchivedExpanded, onIntent, onOpenMenu)
         }
     }
 }
 
 /** One row of the accounts card: an account, a bank group, or a member that shows under its open group. */
 private sealed interface AccountsRow {
+    val key: String
+
     data class Single(
         val account: Account,
-    ) : AccountsRow
+    ) : AccountsRow {
+        override val key get() = account.id
+    }
 
     data class Header(
         val group: AccountListItem.Group,
-    ) : AccountsRow
+    ) : AccountsRow {
+        override val key get() = group.key
+    }
 
     data class Member(
         val account: Account,
         val isOpen: Boolean,
-    ) : AccountsRow
+    ) : AccountsRow {
+        override val key get() = account.id
+    }
 }
 
 /** Flattens the items so the dividers fall between every row, also between a group and its members. */

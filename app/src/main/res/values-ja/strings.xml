@@ -249,7 +249,6 @@
     </plurals>
     <string name="accounts_merge_confirm">統合</string>
     <string name="accounts_merge_drops_start">%2$sの開始残高 %1$s は破棄されます。調整で修正できます。</string>
-    <string name="accounts_ignore_dialog_title">この口座を無視しますか？</string>
     <string name="accounts_ignore_dialog_text">この口座の新しい取引は記録されません。</string>
     <plurals name="accounts_ignore_trash">
         <item quantity="other">古い取引 %d 件をゴミ箱に移動</item>
@@ -275,7 +274,6 @@
     <string name="account_edit_bank_app">銀行アプリ</string>
     <string name="account_edit_bank_none">選択しない</string>
     <string name="account_edit_bank_locked">一度選ぶと変更できません</string>
-    <string name="account_edit_no_merge_target">統合できる同じ銀行の他の口座がありません</string>
     <string name="account_edit_start_balance">開始残高</string>
     <string name="account_edit_start_hint">不明な場合は空のままにします</string>
     <string name="account_edit_debt_now">現在の利用残高</string>
@@ -309,12 +307,23 @@
     <string name="account_edit_remove_last_text">今後の通知で新しい口座が作られることがあります。</string>
     <string name="account_edit_archive">口座をアーカイブ</string>
     <string name="account_edit_unarchive">アーカイブを解除</string>
-    <string name="account_edit_archived_hint">残高の修正や番号の編集はアーカイブを解除してから行います。</string>
+    <string name="account_edit_archived_hint">番号の編集はアーカイブを解除してから行います。</string>
     <string name="account_edit_delete">口座を削除</string>
-    <string name="account_edit_delete_title">この口座を削除しますか？</string>
     <string name="account_edit_delete_text">取引のない口座だけ削除できます。取引がある場合はアーカイブしてください。</string>
     <string name="account_snack_deleted">口座を削除しました</string>
     <string name="account_snack_gone">口座は存在しません</string>
+    <string name="account_menu_view_transactions">取引を見る</string>
+    <string name="account_detail_provisional">残高は暫定です。「編集」から開始残高を入力してください。</string>
+    <string name="account_detail_provisional_debt">利用残高は暫定です。「編集」から開始時の利用残高を入力してください。</string>
+    <string name="account_detail_archived">アーカイブ済み</string>
+    <string name="account_ignore_title">%1$sを無視しますか？</string>
+    <string name="account_delete_title">%1$sを削除しますか？</string>
+    <string name="account_snack_starred">%1$sをメイン口座にしました</string>
+    <string name="account_snack_archived">%1$sをアーカイブしました</string>
+    <string name="account_snack_unarchived">%1$sのアーカイブを解除しました</string>
+    <string name="account_snack_ignored">%1$sを無視しました</string>
+    <string name="account_snack_followed">%1$sの記録を再開しました</string>
+    <string name="account_snack_no_primary">%1$s。現在、メイン口座はありません。</string>
     <string name="account_error_not_found">口座が見つかりません</string>
     <string name="account_error_blank_name">口座名を入力してください</string>
     <string name="account_error_currency">VNDのみ対応しています</string>

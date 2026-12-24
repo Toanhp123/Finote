@@ -75,6 +75,7 @@ class TransactionListRouteTest {
         val inbox = FakeFailedInboxRepository()
         val markers = FakeInboxMarkerRepository()
         return TransactionListViewModel(
+            accountId = null,
             savedStateHandle = SavedStateHandle(),
             observeList = ObserveTransactionListUseCase(fakeTx, accounts, clock),
             observeAccounts = ObserveAccountsUseCase(accounts),

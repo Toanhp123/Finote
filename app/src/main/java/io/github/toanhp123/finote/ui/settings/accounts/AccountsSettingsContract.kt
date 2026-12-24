@@ -66,11 +66,25 @@ sealed interface AccountsSettingsIntent {
 }
 
 sealed interface AccountsSettingsEffect {
-    /** Open the edit screen of [id], or the create screen when [id] is null. [mergeTargetId] opens its merge dialog. */
-    data class OpenAccount(
-        val id: String?,
-        val mergeTargetId: String? = null,
-    ) : AccountsSettingsEffect
+    /** What the page handles: the list only reports what was pressed. */
+    sealed interface PageEvent : AccountsSettingsEffect
+
+    data class ShowAccount(
+        val id: String,
+    ) : PageEvent
+
+    data object CreateAccount : PageEvent
+
+    /** The user asked to see the merge of [id] with its suggested [partnerId]. */
+    data class ReviewMerge(
+        val id: String,
+        val partnerId: String,
+    ) : PageEvent
+
+    data object ReorderStarted : PageEvent
+
+    /** The user asked to load the list again: the actions read the same accounts, so they restart too. */
+    data object ReloadRequested : PageEvent
 
     /** A write failed; the route shows a snackbar. */
     data object ActionFailed : AccountsSettingsEffect

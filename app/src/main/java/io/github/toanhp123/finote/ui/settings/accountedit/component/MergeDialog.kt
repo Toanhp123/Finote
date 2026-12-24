@@ -15,16 +15,16 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditDialog
-import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
+import io.github.toanhp123.finote.ui.settings.accountedit.MergeQuestion
 
 @Composable
 fun MergeDialog(
-    dialog: AccountEditDialog.Merge,
+    question: MergeQuestion,
     isVisible: Boolean,
-    onIntent: (AccountEditIntent) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val (source, target, count) = dialog
+    val (source, target, count) = question
     FinoteDialog(
         isVisible = isVisible,
         title =
@@ -33,10 +33,10 @@ fun MergeDialog(
                 displayName(source.name, source.nameKey),
                 displayName(target.name, target.nameKey),
             ),
-        text = mergeText(source, count, dialog.droppedStart),
-        onDismiss = { onIntent(AccountEditIntent.DialogDismissed) },
+        text = mergeText(source, count, question.droppedStart),
+        onDismiss = onDismiss,
         confirmText = stringResource(R.string.accounts_merge_confirm),
-        onConfirm = { onIntent(AccountEditIntent.MergeConfirmed) },
+        onConfirm = onConfirm,
         isDestructive = true,
         content = { MergeBalances(source, target) },
     )

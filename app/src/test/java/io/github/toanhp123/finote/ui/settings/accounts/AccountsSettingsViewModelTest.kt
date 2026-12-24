@@ -115,39 +115,65 @@ class AccountsSettingsViewModelTest {
         }
 
     @Test
-    fun `account click opens the edit screen`() =
+    fun `account click shows the account`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel(bank("a"))
 
             vm.effects.test {
                 vm.onIntent(AccountsSettingsIntent.AccountClicked("a"))
-                assertEquals(AccountsSettingsEffect.OpenAccount("a"), awaitItem())
-                cancelAndIgnoreRemainingEvents()
+                assertEquals(AccountsSettingsEffect.ShowAccount("a"), awaitItem())
+                expectNoEvents()
             }
         }
 
     @Test
-    fun `add click opens the create screen`() =
+    fun `add click asks for a new account`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel()
 
             vm.effects.test {
                 vm.onIntent(AccountsSettingsIntent.AddClicked)
-                assertEquals(AccountsSettingsEffect.OpenAccount(id = null), awaitItem())
-                cancelAndIgnoreRemainingEvents()
+                assertEquals(AccountsSettingsEffect.CreateAccount, awaitItem())
+                expectNoEvents()
             }
         }
 
     @Test
-    fun `suggestion click opens the edit screen with the partner`() =
+    fun `suggestion click reviews the merge with the partner`() =
         runTest(mainRule.dispatcher) {
             val vm = viewModel(bank("a"), bank("b"))
             assertEquals(mapOf("a" to "b", "b" to "a"), vm.state.value.suggestions)
 
             vm.effects.test {
                 vm.onIntent(AccountsSettingsIntent.SuggestionClicked("a"))
-                assertEquals(AccountsSettingsEffect.OpenAccount("a", mergeTargetId = "b"), awaitItem())
-                cancelAndIgnoreRemainingEvents()
+                assertEquals(AccountsSettingsEffect.ReviewMerge("a", "b"), awaitItem())
+                // A row with no partner left sends nothing.
+                vm.onIntent(AccountsSettingsIntent.SuggestionClicked("gone"))
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `reorder tells the page the list was left`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel(bank("a"), bank("b", pkg = null))
+
+            vm.effects.test {
+                vm.onIntent(AccountsSettingsIntent.ReorderClicked)
+                assertEquals(AccountsSettingsEffect.ReorderStarted, awaitItem())
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `Retry tells the page to reload`() =
+        runTest(mainRule.dispatcher) {
+            val vm = viewModel(bank("a"))
+
+            vm.effects.test {
+                vm.onIntent(AccountsSettingsIntent.RetryClicked)
+                assertEquals(AccountsSettingsEffect.ReloadRequested, awaitItem())
+                expectNoEvents()
             }
         }
 
@@ -281,6 +307,7 @@ class AccountsSettingsViewModelTest {
             vm.onIntent(AccountsSettingsIntent.ReorderClicked)
 
             vm.effects.test {
+                assertEquals(AccountsSettingsEffect.ReorderStarted, awaitItem())
                 vm.onIntent(AccountsSettingsIntent.ReorderDone)
                 assertEquals(AccountsSettingsEffect.ActionFailed, awaitItem())
                 cancelAndIgnoreRemainingEvents()

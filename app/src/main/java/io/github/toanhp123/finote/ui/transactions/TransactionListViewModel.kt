@@ -2,6 +2,9 @@ package io.github.toanhp123.finote.ui.transactions
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
@@ -29,13 +32,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = TransactionListViewModel.Factory::class)
 class TransactionListViewModel
     @Suppress("LongParameterList") // why: Hilt injects one collaborator per use case; grouping them would hide the deps
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted accountId: String?,
         private val savedStateHandle: SavedStateHandle,
         observeList: ObserveTransactionListUseCase,
         observeAccounts: ObserveAccountsUseCase,
@@ -52,12 +55,23 @@ class TransactionListViewModel
             TransactionListState(today = currentDay.date.value),
             isDebuggable,
         ) {
+        @AssistedFactory
+        interface Factory {
+            fun create(accountId: String?): TransactionListViewModel
+        }
+
         // An attempt starts with each list subscription and each retry run, so the catches of one failure (the list
         // and the screen's own sources) send one LoadFailed.
         private val retry = LoadRetry { sendEffect(TransactionListEffect.LoadFailed) }
 
         init {
             viewModelScope.launch { currentDay.date.collect { setState { copy(today = it) } } }
+
+            // An asked account replaces the saved choice before the first read, so the unfiltered list never shows.
+            if (accountId != null) {
+                savedStateHandle[PENDING_ONLY_KEY] = false
+                savedStateHandle[SELECTED_ACCOUNT_KEY] = accountId
+            }
 
             // The choices live in the handle only, so they survive process death.
             val selected = savedStateHandle.getStateFlow<String?>(SELECTED_ACCOUNT_KEY, null)

@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.settings.accountedit.component
+package io.github.toanhp123.finote.ui.settings.accountactions.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,28 +9,30 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteSwitchRow
 import io.github.toanhp123.finote.ui.common.component.layout.escapeSidePadding
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteDialog
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditDialog
-import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
+import io.github.toanhp123.finote.ui.settings.accountactions.AccountActionsIntent
+import io.github.toanhp123.finote.ui.settings.accountactions.AccountQuestion
 
+/** Asks before [name] is ignored, with the option to trash what it already holds. */
 @Composable
-fun IgnoreDialog(
-    dialog: AccountEditDialog.Ignore,
+fun IgnoreAccountDialog(
+    name: String,
+    question: AccountQuestion.Ignore,
     isVisible: Boolean,
-    onIntent: (AccountEditIntent) -> Unit,
+    onIntent: (AccountActionsIntent) -> Unit,
 ) {
     FinoteDialog(
         isVisible = isVisible,
-        title = stringResource(R.string.accounts_ignore_dialog_title),
+        title = stringResource(R.string.account_ignore_title, name),
         text = stringResource(R.string.accounts_ignore_dialog_text),
-        onDismiss = { onIntent(AccountEditIntent.DialogDismissed) },
+        onDismiss = { onIntent(AccountActionsIntent.QuestionDismissed) },
         confirmText = stringResource(R.string.accounts_ignore_confirm),
-        onConfirm = { onIntent(AccountEditIntent.IgnoreConfirmed) },
+        onConfirm = { onIntent(AccountActionsIntent.Confirmed) },
         isDestructive = true,
         content =
-            if (dialog.trashableCount > 0) {
+            if (question.trashableCount > 0) {
                 {
-                    TrashOption(dialog.trashableCount, dialog.shouldTrash) {
-                        onIntent(AccountEditIntent.TrashToggled(it))
+                    TrashOption(question.trashableCount, question.shouldTrash) {
+                        onIntent(AccountActionsIntent.TrashToggled(it))
                     }
                 }
             } else {

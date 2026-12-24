@@ -249,7 +249,6 @@
     </plurals>
     <string name="accounts_merge_confirm">Gộp</string>
     <string name="accounts_merge_drops_start">Số dư đầu %1$s của %2$s sẽ bị bỏ. Có thể chỉnh lại bằng Điều chỉnh.</string>
-    <string name="accounts_ignore_dialog_title">Bỏ qua tài khoản này?</string>
     <string name="accounts_ignore_dialog_text">Sẽ không ghi giao dịch mới nào cho tài khoản này.</string>
     <plurals name="accounts_ignore_trash">
         <item quantity="other">Chuyển %d giao dịch cũ vào thùng rác</item>
@@ -275,7 +274,6 @@
     <string name="account_edit_bank_app">Ứng dụng ngân hàng</string>
     <string name="account_edit_bank_none">Không chọn</string>
     <string name="account_edit_bank_locked">Không đổi được sau khi đã chọn</string>
-    <string name="account_edit_no_merge_target">Không có tài khoản nào khác của ngân hàng này để gộp</string>
     <string name="account_edit_start_balance">Số dư đầu</string>
     <string name="account_edit_start_hint">Để trống nếu chưa biết</string>
     <string name="account_edit_debt_now">Dư nợ hiện tại</string>
@@ -309,12 +307,23 @@
     <string name="account_edit_remove_last_text">Thông báo sau này có thể tạo ra một tài khoản mới.</string>
     <string name="account_edit_archive">Lưu trữ tài khoản</string>
     <string name="account_edit_unarchive">Bỏ lưu trữ</string>
-    <string name="account_edit_archived_hint">Bỏ lưu trữ để chỉnh số dư hoặc số cuối.</string>
+    <string name="account_edit_archived_hint">Bỏ lưu trữ để sửa số cuối.</string>
     <string name="account_edit_delete">Xóa tài khoản</string>
-    <string name="account_edit_delete_title">Xóa tài khoản này?</string>
     <string name="account_edit_delete_text">Chỉ xóa được khi chưa có giao dịch. Nếu đã có, hãy lưu trữ tài khoản.</string>
     <string name="account_snack_deleted">Đã xóa tài khoản</string>
     <string name="account_snack_gone">Tài khoản không còn nữa</string>
+    <string name="account_menu_view_transactions">Xem giao dịch</string>
+    <string name="account_detail_provisional">Số dư tạm tính. Bấm Sửa để nhập số dư đầu.</string>
+    <string name="account_detail_provisional_debt">Dư nợ tạm tính. Bấm Sửa để nhập dư nợ đầu.</string>
+    <string name="account_detail_archived">Đã lưu trữ</string>
+    <string name="account_ignore_title">Bỏ qua %1$s?</string>
+    <string name="account_delete_title">Xóa %1$s?</string>
+    <string name="account_snack_starred">Đã đặt %1$s làm tài khoản chính</string>
+    <string name="account_snack_archived">Đã lưu trữ %1$s</string>
+    <string name="account_snack_unarchived">Đã bỏ lưu trữ %1$s</string>
+    <string name="account_snack_ignored">Đã bỏ qua %1$s</string>
+    <string name="account_snack_followed">Đang theo dõi lại %1$s</string>
+    <string name="account_snack_no_primary">%1$s. Hiện chưa có tài khoản chính.</string>
     <string name="account_error_not_found">Không tìm thấy tài khoản</string>
     <string name="account_error_blank_name">Nhập tên tài khoản</string>
     <string name="account_error_currency">Chỉ hỗ trợ tiền VND</string>

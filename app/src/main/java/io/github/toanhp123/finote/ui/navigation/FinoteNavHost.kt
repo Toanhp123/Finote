@@ -39,7 +39,6 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.SettingsRoute
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditRoute
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditViewModel
-import io.github.toanhp123.finote.ui.settings.accounts.AccountsSettingsRoute
 import io.github.toanhp123.finote.ui.settings.capture.NotificationCaptureSettingsRoute
 import io.github.toanhp123.finote.ui.settings.categories.CategoriesSettingsRoute
 import io.github.toanhp123.finote.ui.settings.categoryedit.CategoryEditRoute
@@ -76,6 +75,7 @@ fun FinoteNavHost(
     val handled = stringResource(R.string.inbox_snack_handled)
     val menus = rememberTransactionMenuRequests(backStack)
     val rowActions = rememberTransactionRowActions(menus, onMenuIntent)
+    val requestedAccount = remember { RequestedAccount() }
     FinoteScaffold(
         modifier = modifier,
         snackbarState = snackbarState,
@@ -106,9 +106,10 @@ fun FinoteNavHost(
                     // A tab keeps room for the bar and a pushed page does not, each for its whole life.
                     overviewEntry(backStack, snackbarState, padding.bar, rowActions)
                     overviewPushedEntries(backStack, snackbarState, padding, rowActions)
-                    transactionsEntries(backStack, snackbarState, padding, rowActions)
+                    transactionsEntries(backStack, snackbarState, padding, rowActions, requestedAccount)
                     budgetEntry(backStack, snackbarState, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
+                    accountsEntry(backStack, snackbarState, padding.list, requestedAccount)
                     accountEditEntry(backStack, snackbarState, padding.page, scope)
                     categoryEditEntry(backStack, snackbarState, padding.page)
                     keywordRuleEntries(backStack, snackbarState, padding)

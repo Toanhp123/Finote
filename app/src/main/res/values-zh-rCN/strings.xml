@@ -249,7 +249,6 @@
     </plurals>
     <string name="accounts_merge_confirm">合并</string>
     <string name="accounts_merge_drops_start">%2$s的初始余额 %1$s 将被丢弃。可通过“调整”重新修正。</string>
-    <string name="accounts_ignore_dialog_title">忽略此账户？</string>
     <string name="accounts_ignore_dialog_text">不会再为此账户记录新交易。</string>
     <plurals name="accounts_ignore_trash">
         <item quantity="other">将 %d 笔旧交易移到回收站</item>
@@ -275,7 +274,6 @@
     <string name="account_edit_bank_app">银行应用</string>
     <string name="account_edit_bank_none">不选择</string>
     <string name="account_edit_bank_locked">选定后无法更改</string>
-    <string name="account_edit_no_merge_target">没有可合并的同一银行的其他账户</string>
     <string name="account_edit_start_balance">初始余额</string>
     <string name="account_edit_start_hint">不确定可留空</string>
     <string name="account_edit_debt_now">当前欠款</string>
@@ -309,12 +307,23 @@
     <string name="account_edit_remove_last_text">之后的通知可能会创建新账户。</string>
     <string name="account_edit_archive">归档账户</string>
     <string name="account_edit_unarchive">取消归档</string>
-    <string name="account_edit_archived_hint">取消归档后才能校正余额或编辑尾号。</string>
+    <string name="account_edit_archived_hint">取消归档后才能编辑尾号。</string>
     <string name="account_edit_delete">删除账户</string>
-    <string name="account_edit_delete_title">删除此账户？</string>
     <string name="account_edit_delete_text">只有没有交易的账户才能删除。否则请归档。</string>
     <string name="account_snack_deleted">账户已删除</string>
     <string name="account_snack_gone">账户已不存在</string>
+    <string name="account_menu_view_transactions">查看交易</string>
+    <string name="account_detail_provisional">余额为暂定值。点“编辑”输入初始余额。</string>
+    <string name="account_detail_provisional_debt">欠款为暂定值。点“编辑”输入初始欠款。</string>
+    <string name="account_detail_archived">已归档</string>
+    <string name="account_ignore_title">忽略%1$s？</string>
+    <string name="account_delete_title">删除%1$s？</string>
+    <string name="account_snack_starred">已将%1$s设为主账户</string>
+    <string name="account_snack_archived">已归档%1$s</string>
+    <string name="account_snack_unarchived">已取消归档%1$s</string>
+    <string name="account_snack_ignored">已忽略%1$s</string>
+    <string name="account_snack_followed">已重新记录%1$s</string>
+    <string name="account_snack_no_primary">%1$s。目前没有主账户。</string>
     <string name="account_error_not_found">找不到账户</string>
     <string name="account_error_blank_name">请输入账户名称</string>
     <string name="account_error_currency">仅支持越南盾</string>

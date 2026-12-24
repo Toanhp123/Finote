@@ -128,6 +128,7 @@ private fun Screen(state: AccountsSettingsState) {
             AccountsSettingsScreen(
                 state = state,
                 onIntent = {},
+                onOpenMenu = { _, _ -> },
                 onBack = {},
                 modifier = Modifier.statusBarsPadding(),
                 // What `ScaffoldPadding.list` hands a pushed list screen.

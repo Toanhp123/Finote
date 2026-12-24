@@ -16,6 +16,9 @@ import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.menuSource
+import io.github.toanhp123.finote.ui.common.component.overlay.rememberMenuSource
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMonthDay
@@ -24,27 +27,36 @@ import io.github.toanhp123.finote.ui.settings.accounts.AccountsSettingsIntent
 import java.time.LocalDate
 
 /**
- * One account. An ignored or archived one is muted. With a [partner] the row carries the merge suggestion: the user
- * can review the merge or say the two are not the same account. A card shows its [nextDue] date, unless it is ignored.
+ * One account. An ignored or archived one is muted. A long press gives [onOpenMenu] the row as the source of its
+ * menu; the suggestion under it is not part of that source. With a [partner] the row carries the merge suggestion: the
+ * user can review the merge or say the two are not the same account. A card shows its [nextDue] date, unless it is
+ * ignored.
  */
 @Composable
 fun AccountRow(
     account: Account,
     onIntent: (AccountsSettingsIntent) -> Unit,
+    onOpenMenu: (id: String, source: MenuSource) -> Unit,
     modifier: Modifier = Modifier,
     indent: Dp = FinoteTheme.spacing.none,
     partner: Account? = null,
     nextDue: LocalDate? = null,
 ) {
     val isMuted = account.isIgnored || account.isArchived
+    val name = displayName(account.name, account.nameKey)
+    val source = rememberMenuSource(name)
+    // Inside the source, so the lifted copy of a muted row is muted too.
+    val muted = if (isMuted) Modifier.alpha(FinoteTheme.colors.mutedAlpha) else Modifier
     Column(modifier = modifier) {
         FinoteListRow(
-            title = displayName(account.name, account.nameKey),
-            modifier = if (isMuted) Modifier.alpha(FinoteTheme.colors.mutedAlpha) else Modifier,
+            title = name,
+            modifier = Modifier.menuSource(source).then(muted),
             subtitle = subtitleOf(account, nextDue),
             trailing = { MoneyText(amount = account.currentBalance, kind = MoneyKind.Neutral) },
             onClick = { onIntent(AccountsSettingsIntent.AccountClicked(account.id)) },
             indent = indent,
+            onLongClick = { onOpenMenu(account.id, source) },
+            onLongClickLabel = stringResource(R.string.menu_open),
         )
         if (partner != null) {
             SuggestionStrip(

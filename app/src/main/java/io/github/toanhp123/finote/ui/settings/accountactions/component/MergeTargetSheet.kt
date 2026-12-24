@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.settings.accountedit.component
+package io.github.toanhp123.finote.ui.settings.accountactions.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,21 +13,21 @@ import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.rememberLastNonNull
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditDialog
-import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditIntent
+import io.github.toanhp123.finote.ui.settings.accountactions.AccountActionsIntent
+import io.github.toanhp123.finote.ui.settings.accountactions.AccountQuestion
 
-/** The accounts the edited one could merge into. A null [picker] hides the sheet; it keeps its rows while it leaves. */
+/** The accounts the asked one could merge into. A null [picker] hides the sheet; it keeps its rows while it leaves. */
 @Composable
-fun MergeTargetPickerSheet(
-    picker: AccountEditDialog.MergeTargetPicker?,
-    onIntent: (AccountEditIntent) -> Unit,
+fun MergeTargetSheet(
+    picker: AccountQuestion.MergeTarget?,
+    onIntent: (AccountActionsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shown = rememberLastNonNull(picker)
     FinoteBottomSheet(
         isVisible = picker != null,
         modifier = modifier,
-        onDismiss = { onIntent(AccountEditIntent.DialogDismissed) },
+        onDismiss = { onIntent(AccountActionsIntent.QuestionDismissed) },
         title = stringResource(R.string.accounts_merge_into),
     ) {
         // The rows escape the sheet padding, then indent so their titles sit at the sheet content edge.
@@ -42,7 +42,7 @@ fun MergeTargetPickerSheet(
             FinoteListRow(
                 title = displayName(target.name, target.nameKey),
                 trailing = { MoneyText(amount = target.currentBalance, kind = MoneyKind.Neutral) },
-                onClick = { onIntent(AccountEditIntent.MergeTargetPicked(target.id)) },
+                onClick = { onIntent(AccountActionsIntent.MergeTargetPicked(target.id)) },
                 indent = rowIndent,
                 endIndent = rowIndent,
             )

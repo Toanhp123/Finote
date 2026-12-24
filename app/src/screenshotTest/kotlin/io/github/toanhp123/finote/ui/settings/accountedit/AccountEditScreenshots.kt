@@ -18,9 +18,7 @@ import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
-import io.github.toanhp123.finote.ui.settings.accountedit.logic.cardSummaryOf
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
-import java.time.LocalDate
 
 private val apps =
     listOf(
@@ -75,7 +73,6 @@ private fun editing(
     identifiers = identifiers,
     bankApps = apps,
     dialog = dialog,
-    cardSummary = cardSummaryOf(stored, LocalDate.of(2026, 1, 10)),
 )
 
 private val provisional = account("vcb1", "VCB ••1234", 12_450_000L, isInitialized = false)
@@ -121,32 +118,7 @@ private fun AccountEditLargeFontShortPreview() = Screen(editing(initialized, mas
 private fun AccountEditAddIdentifierPreview() =
     Screen(editing(initialized, masks("1234"), dialog = AccountEditDialog.AddIdentifier))
 
-// The dialog has trashable transactions and the option ticked: the switch row breaks out of the dialog padding.
-@PreviewTest
-@ScreenPreviews
-@Composable
-private fun AccountEditIgnoreDialogPreview() =
-    Screen(
-        editing(
-            initialized,
-            masks("1234"),
-            dialog = AccountEditDialog.Ignore(trashableCount = 3, shouldTrash = true),
-        ),
-    )
-
 private val savings = account("sv1", "Savings", 3_000_000L, AccountType.CASH, bank = null)
-
-@PreviewTest
-@ScreenPreviews
-@Composable
-private fun AccountEditMergeTargetPickerPreview() =
-    Screen(
-        editing(
-            initialized,
-            masks("1234"),
-            dialog = AccountEditDialog.MergeTargetPicker(listOf(savings, cash)),
-        ),
-    )
 
 // Both balances sit in rows that break out of the dialog padding; the dropped start balance adds the warning.
 @PreviewTest
@@ -157,7 +129,7 @@ private fun AccountEditMergeDialogPreview() =
         editing(
             initialized,
             masks("1234"),
-            dialog = AccountEditDialog.Merge(initialized, savings, count = 12, droppedStart = 500_000L),
+            dialog = AccountEditDialog.Merge(MergeQuestion(initialized, savings, count = 12, droppedStart = 500_000L)),
         ),
     )
 
@@ -190,12 +162,6 @@ private fun AccountEditCreateCardPreview() =
 @TallScreenPreviews
 @Composable
 private fun AccountEditCardPreview() = Screen(editing(card, masks("4321")))
-
-@PreviewTest
-@TallScreenPreviews
-@Composable
-private fun AccountEditCardWithoutLimitPreview() =
-    Screen(editing(card.copy(creditLimit = null, statementDay = null, dueDay = null), masks("4321")))
 
 @Composable
 private fun Screen(state: AccountEditState) {

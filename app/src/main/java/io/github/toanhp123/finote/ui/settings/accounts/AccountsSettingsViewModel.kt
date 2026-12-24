@@ -83,11 +83,11 @@ class AccountsSettingsViewModel
         override fun onIntent(intent: AccountsSettingsIntent) {
             when (intent) {
                 is AccountsSettingsIntent.AccountClicked -> {
-                    sendEffect(AccountsSettingsEffect.OpenAccount(intent.id))
+                    sendEffect(AccountsSettingsEffect.ShowAccount(intent.id))
                 }
 
                 AccountsSettingsIntent.AddClicked -> {
-                    sendEffect(AccountsSettingsEffect.OpenAccount(id = null))
+                    sendEffect(AccountsSettingsEffect.CreateAccount)
                 }
 
                 is AccountsSettingsIntent.GroupToggled -> {
@@ -99,7 +99,7 @@ class AccountsSettingsViewModel
                 }
 
                 is AccountsSettingsIntent.SuggestionClicked -> {
-                    sendEffect(AccountsSettingsEffect.OpenAccount(intent.id, state.value.suggestions[intent.id]))
+                    reviewMerge(intent.id)
                 }
 
                 is AccountsSettingsIntent.SuggestionDismissed -> {
@@ -108,6 +108,7 @@ class AccountsSettingsViewModel
 
                 AccountsSettingsIntent.ReorderClicked -> {
                     setState { copy(reorder = items) }
+                    sendEffect(AccountsSettingsEffect.ReorderStarted)
                 }
 
                 is AccountsSettingsIntent.ReorderMoved -> {
@@ -124,12 +125,18 @@ class AccountsSettingsViewModel
 
                 AccountsSettingsIntent.RetryClicked -> {
                     retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                    sendEffect(AccountsSettingsEffect.ReloadRequested)
                 }
 
                 AccountsSettingsIntent.Resumed -> {
                     retry.restartIfFailed()
                 }
             }
+        }
+
+        private fun reviewMerge(id: String) {
+            val partner = state.value.suggestions[id] ?: return
+            sendEffect(AccountsSettingsEffect.ReviewMerge(id, partner))
         }
 
         private fun dismiss(id: String) {

@@ -10,11 +10,8 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountIdentifier
 import io.github.toanhp123.finote.domain.account.model.IdentifierKind
 import io.github.toanhp123.finote.domain.account.usecase.AddAccountIdentifierUseCase
-import io.github.toanhp123.finote.domain.account.usecase.ArchiveAccountUseCase
 import io.github.toanhp123.finote.domain.account.usecase.CountMergeMovesUseCase
-import io.github.toanhp123.finote.domain.account.usecase.CountTrashableTransactionsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.CreateAccountUseCase
-import io.github.toanhp123.finote.domain.account.usecase.DeleteAccountUseCase
 import io.github.toanhp123.finote.domain.account.usecase.GetMergeDroppedStartUseCase
 import io.github.toanhp123.finote.domain.account.usecase.MergeAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountIdentifiersUseCase
@@ -22,20 +19,14 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.RemoveAccountIdentifierUseCase
 import io.github.toanhp123.finote.domain.account.usecase.SaveAccountUseCase
-import io.github.toanhp123.finote.domain.account.usecase.SetAccountIgnoredUseCase
-import io.github.toanhp123.finote.domain.account.usecase.SetPrimaryAccountUseCase
-import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.common.Outcome
-import io.github.toanhp123.finote.domain.transaction.usecase.ReconcileBalanceUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.AccountDraft
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
-import io.github.toanhp123.finote.ui.settings.accountedit.logic.cardSummaryOf
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.isDirtyAgainst
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.isLastIdentifier
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.lockedBy
-import io.github.toanhp123.finote.ui.settings.accountedit.logic.mergeCandidates
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.startToSave
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toAccount
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
@@ -52,26 +43,17 @@ class AccountEditViewModel
     @Suppress("LongParameterList") // why: Hilt injects one collaborator per use case; grouping them would hide the deps
     @AssistedInject
     constructor(
-        @Assisted("id") private val id: String?,
-        // Not null: open the merge dialog with this account as target once the account loads (a list suggestion).
-        @Assisted("mergeTarget") mergeTargetId: String?,
+        @Assisted private val id: String?,
         private val observeAccounts: ObserveAccountsUseCase,
         private val observeIdentifiers: ObserveAccountIdentifiersUseCase,
         observeBankApps: ObserveBankAppsUseCase,
         private val createAccount: CreateAccountUseCase,
         private val saveAccount: SaveAccountUseCase,
-        private val setPrimary: SetPrimaryAccountUseCase,
-        private val archiveAccount: ArchiveAccountUseCase,
-        private val deleteAccount: DeleteAccountUseCase,
-        private val setIgnored: SetAccountIgnoredUseCase,
         private val addIdentifier: AddAccountIdentifierUseCase,
         private val removeIdentifier: RemoveAccountIdentifierUseCase,
         private val mergeAccounts: MergeAccountsUseCase,
         private val countMergeMoves: CountMergeMovesUseCase,
         private val getDroppedStart: GetMergeDroppedStartUseCase,
-        private val countTrashable: CountTrashableTransactionsUseCase,
-        private val reconcile: ReconcileBalanceUseCase,
-        private val currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<AccountEditState, AccountEditIntent, AccountEditEffect>(
             AccountEditState(draft = if (id == null) NewAccountDraft else null),
@@ -79,16 +61,10 @@ class AccountEditViewModel
         ) {
         @AssistedFactory
         interface Factory {
-            fun create(
-                @Assisted("id") id: String?,
-                @Assisted("mergeTarget") mergeTargetId: String?,
-            ): AccountEditViewModel
+            fun create(id: String?): AccountEditViewModel
         }
 
-        private var allAccounts: List<Account> = emptyList()
-        private var pendingMergeTarget: String? = mergeTargetId
-
-        // Set before an own delete or merge, so the account vanishing from the database closes with this reason.
+        // Set before an own merge, so the account vanishing from the database closes with this reason.
         private var pendingClose: CloseReason? = null
         private var isClosed = false
 
@@ -100,12 +76,6 @@ class AccountEditViewModel
                     }.collect { apps -> setState { copy(bankApps = apps) } }
             }
             if (id != null) load(id)
-            // The next statement and due dates of a card count from today.
-            viewModelScope.launch {
-                currentDay.date.collect { day ->
-                    setState { copy(cardSummary = stored?.let { cardSummaryOf(it, day) }) }
-                }
-            }
         }
 
         // The form loads once: with it on screen a failure keeps it and says so; without it, the error state offers
@@ -131,22 +101,10 @@ class AccountEditViewModel
                 is AccountEditIntent.DraftChanged -> changeDraft(intent.draft)
                 AccountEditIntent.DialogDismissed -> setState { copy(dialog = null) }
                 AccountEditIntent.SaveClicked -> save()
-                AccountEditIntent.StarToggled -> toggleStar()
-                AccountEditIntent.ArchiveToggled -> toggleArchive()
-                AccountEditIntent.FollowAgainClicked -> followAgain()
-                AccountEditIntent.ReconcileClicked -> openDialog(AccountEditDialog.Reconcile)
-                is AccountEditIntent.ReconcileSubmitted -> reconcileTo(intent.actual)
                 AccountEditIntent.AddIdentifierClicked -> openDialog(AccountEditDialog.AddIdentifier)
                 is AccountEditIntent.AddIdentifierSubmitted -> addMask(intent.kind, intent.mask)
                 is AccountEditIntent.RemoveIdentifierClicked -> removeMask(intent.identifier)
                 AccountEditIntent.RemoveIdentifierConfirmed -> confirmRemoveMask()
-                AccountEditIntent.IgnoreClicked -> askIgnore()
-                is AccountEditIntent.TrashToggled -> toggleTrash(intent.isChecked)
-                AccountEditIntent.IgnoreConfirmed -> confirmIgnore()
-                AccountEditIntent.DeleteClicked -> openDialog(AccountEditDialog.Delete)
-                AccountEditIntent.DeleteConfirmed -> confirmDelete()
-                AccountEditIntent.MergeClicked -> askMergeTarget()
-                is AccountEditIntent.MergeTargetPicked -> askMerge(intent.targetId)
                 AccountEditIntent.MergeConfirmed -> confirmMerge()
                 AccountEditIntent.RetryClicked -> retry()
             }
@@ -156,7 +114,6 @@ class AccountEditViewModel
             list: List<Account>,
             masks: List<AccountIdentifier>,
         ) {
-            allAccounts = list
             val account = list.firstOrNull { it.id == id && it.deletedAt == null }
             if (account == null) {
                 setState { copy(stored = null, dialog = null) }
@@ -170,14 +127,7 @@ class AccountEditViewModel
                     identifiers = masks,
                     draft = draft ?: account.toDraft(),
                     loadedStart = if (draft == null) account.initialBalance else loadedStart,
-                    cardSummary = cardSummaryOf(account, currentDay.date.value),
                 )
-            }
-            pendingMergeTarget?.let { targetId ->
-                pendingMergeTarget = null
-                allAccounts.firstOrNull { it.id == targetId }?.let { target ->
-                    launchCatching(onStorageError = ::sendStorageFailed) { openMerge(account, target) }
-                }
             }
         }
 
@@ -214,24 +164,6 @@ class AccountEditViewModel
         ): Boolean =
             saving {
                 saveAccount(draft.toAccount(stored, stored.id), draft.startToSave(stored, state.value.loadedStart))
-            }
-
-        // No use case unstars: the star moves when another account takes it.
-        private fun toggleStar() = withAccount { if (!it.isPrimary) act { setPrimary(it.id) } }
-
-        private fun toggleArchive() = withAccount { act { archiveAccount(it.id, archived = !it.isArchived) } }
-
-        private fun followAgain() =
-            withAccount { act { setIgnored(it.id, ignored = false, shouldTrashOldTransactions = false) } }
-
-        private fun reconcileTo(actual: Long) =
-            withAccount { account ->
-                launchCatching(onStorageError = ::sendStorageFailed) {
-                    when (val outcome = reconcile(account.id, actual)) {
-                        is Outcome.Ok -> setState { copy(dialog = null) }
-                        is Outcome.Err -> sendEffect(AccountEditEffect.ShowReconcileFailed(outcome.error))
-                    }
-                }
             }
 
         private fun addMask(
@@ -279,62 +211,10 @@ class AccountEditViewModel
             act { removeIdentifier(dialog.identifier) }
         }
 
-        private fun askIgnore() =
-            withAccount { account ->
-                launchCatching(onStorageError = ::sendStorageFailed) {
-                    val count = countTrashable(account.id)
-                    // The account may have gone while the count loaded.
-                    if (state.value.stored?.id == account.id) {
-                        setState { copy(dialog = AccountEditDialog.Ignore(trashableCount = count)) }
-                    }
-                }
-            }
-
-        private fun toggleTrash(isChecked: Boolean) =
-            setState {
-                val ignore = dialog as? AccountEditDialog.Ignore
-                copy(dialog = ignore?.copy(shouldTrash = isChecked) ?: dialog)
-            }
-
-        private fun confirmIgnore() =
-            withAccount { account ->
-                val dialog = state.value.dialog as? AccountEditDialog.Ignore ?: return@withAccount
-                // Ticked with nothing to trash must not trash: this is the only guard.
-                val shouldTrash = dialog.shouldTrash && dialog.trashableCount > 0
-                setState { copy(dialog = null) }
-                act { setIgnored(account.id, ignored = true, shouldTrashOldTransactions = shouldTrash) }
-            }
-
-        private fun confirmDelete() =
-            withAccount { account ->
-                if (state.value.dialog == AccountEditDialog.Delete) {
-                    setState { copy(dialog = null) }
-                    finish(CloseReason.DELETED) { deleteAccount(account.id) }
-                }
-            }
-
-        private fun askMergeTarget() =
-            withAccount { account ->
-                val targets = mergeCandidates(allAccounts, account)
-                if (targets.isEmpty()) {
-                    sendEffect(AccountEditEffect.ShowNoMergeTarget)
-                } else {
-                    setState { copy(dialog = AccountEditDialog.MergeTargetPicker(targets)) }
-                }
-            }
-
-        private fun askMerge(targetId: String) =
-            withAccount { account ->
-                val picker = state.value.dialog as? AccountEditDialog.MergeTargetPicker
-                picker?.targets?.firstOrNull { it.id == targetId }?.let { target ->
-                    launchCatching(onStorageError = ::sendStorageFailed) { openMerge(account, target) }
-                }
-            }
-
         private fun confirmMerge() {
-            val dialog = state.value.dialog as? AccountEditDialog.Merge ?: return
+            val question = (state.value.dialog as? AccountEditDialog.Merge)?.question ?: return
             setState { copy(dialog = null) }
-            finish(CloseReason.MERGED) { mergeAccounts(dialog.source.id, dialog.target.id) }
+            finish { mergeAccounts(question.source.id, question.target.id) }
         }
 
         private suspend fun openMerge(
@@ -345,7 +225,7 @@ class AccountEditViewModel
             val droppedStart = getDroppedStart(source.id, target.id)
             // The account may have gone while the numbers loaded.
             if (state.value.stored?.id != source.id) return
-            setState { copy(dialog = AccountEditDialog.Merge(source, target, count, droppedStart)) }
+            setState { copy(dialog = AccountEditDialog.Merge(MergeQuestion(source, target, count, droppedStart))) }
         }
 
         /** Runs a write; an `Err` becomes an [AccountEditEffect.ShowError]. True when it succeeded. */
@@ -374,19 +254,16 @@ class AccountEditViewModel
             launchCatching(onStorageError = ::sendStorageFailed) { attempt(block) }
         }
 
-        /** An own delete or merge: the screen closes with [reason] once it worked. */
-        private fun finish(
-            reason: CloseReason,
-            block: suspend () -> Outcome<*, AccountError>,
-        ) {
-            pendingClose = reason
+        /** An own merge: the screen closes once it worked. */
+        private fun finish(block: suspend () -> Outcome<*, AccountError>) {
+            pendingClose = CloseReason.MERGED
             launchCatching(
                 onStorageError = {
                     pendingClose = null
                     sendStorageFailed()
                 },
             ) {
-                if (attempt(block)) close(reason) else pendingClose = null
+                if (attempt(block)) close(CloseReason.MERGED) else pendingClose = null
             }
         }
 

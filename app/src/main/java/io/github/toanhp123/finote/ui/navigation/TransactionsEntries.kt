@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarStat
 import io.github.toanhp123.finote.ui.search.SearchRoute
 import io.github.toanhp123.finote.ui.search.SearchViewModel
 import io.github.toanhp123.finote.ui.transactions.TransactionListRoute
+import io.github.toanhp123.finote.ui.transactions.TransactionListViewModel
 
 /** The Transactions tab and the search screen pushed on top of it. One call keeps `FinoteNavHost` inside its limit. */
 internal fun EntryProviderScope<NavKey>.transactionsEntries(
@@ -16,10 +17,15 @@ internal fun EntryProviderScope<NavKey>.transactionsEntries(
     snackbarState: FinoteSnackbarState,
     padding: ScaffoldPadding,
     rowActions: TransactionRowActions,
+    requestedAccount: RequestedAccount,
 ) {
     entry<Transactions> {
         TransactionListRoute(
-            viewModel = hiltViewModel(),
+            // The callback runs only when the ViewModel is created, so the asked account is taken once.
+            viewModel =
+                hiltViewModel<TransactionListViewModel, TransactionListViewModel.Factory>(
+                    creationCallback = { factory -> factory.create(requestedAccount.take()) },
+                ),
             snackbarState = snackbarState,
             onOpenSetup = { openSetup(backStack) },
             onOpenDetail = { id -> openDetail(backStack, id) },

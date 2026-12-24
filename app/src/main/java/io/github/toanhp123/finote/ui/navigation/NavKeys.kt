@@ -41,13 +41,11 @@ data class EditRecurring(
 data object AccountsSettings : NavKey
 
 /**
- * The account create screen ([id] null) or edit screen, pushed on top of [AccountsSettings]. [mergeTargetId] opens the
- * merge dialog into that account on load (a list suggestion).
+ * The account create screen ([id] null) or edit screen, pushed on top of [AccountsSettings].
  */
 @Serializable
 data class EditAccount(
     val id: String? = null,
-    val mergeTargetId: String? = null,
 ) : NavKey
 
 /** The categories page (Expense and Income tabs, hide, reorder), pushed on top of [Settings]. */

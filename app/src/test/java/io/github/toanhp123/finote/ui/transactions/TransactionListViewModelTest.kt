@@ -15,7 +15,9 @@ import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
 import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -101,6 +103,77 @@ class TransactionListViewModelTest : TransactionListViewModelTestBase() {
                     .transactions
                     .map { it.id },
             )
+        }
+
+    @Test
+    fun `an asked account is the first list shown`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            store(row("in-a"))
+            val vm = viewModel(accountId = A)
+            val states = mutableListOf<TransactionListState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { states += it } }
+
+            runCurrent()
+
+            val loaded = states.filterNot { it.isLoading }
+            assertTrue(loaded.isNotEmpty())
+            assertTrue(loaded.all { it.selectedAccountId == A })
+        }
+
+    @Test
+    fun `an asked account replaces a saved pending choice`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+
+            val vm = open(SavedStateHandle(mapOf("pending_only" to true)), accountId = A)
+
+            assertEquals(A, vm.state.value.selectedAccountId)
+            assertFalse(vm.state.value.isPendingOnly)
+        }
+
+    @Test
+    fun `no asked account keeps the saved choice`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            accounts.stored[B] = testAccount(B)
+
+            val vm = open(SavedStateHandle(mapOf("selected_account_id" to B)), accountId = null)
+
+            assertEquals(B, vm.state.value.selectedAccountId)
+        }
+
+    @Test
+    fun `an asked account that is archived falls back to all`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            store(row("in-a"), tx(TransactionType.EXPENSE, 20_000, account = B, at = ROW_AT - 1).copy(id = "in-b"))
+
+            val vm = open(accountId = B)
+
+            assertNull(vm.state.value.selectedAccountId)
+            assertFalse(vm.state.value.isLoading)
+            assertEquals(
+                listOf("in-a", "in-b"),
+                vm.state.value.days
+                    .single()
+                    .transactions
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun `a chip picked after the asked account stays`() =
+        runTest(mainRule.dispatcher) {
+            seed()
+            accounts.stored[B] = testAccount(B)
+            val handle = SavedStateHandle()
+            val vm = open(handle, accountId = A)
+
+            vm.onIntent(TransactionListIntent.SelectAccount(B))
+            runCurrent()
+
+            assertEquals(B, open(handle, accountId = null).state.value.selectedAccountId)
         }
 
     @Test

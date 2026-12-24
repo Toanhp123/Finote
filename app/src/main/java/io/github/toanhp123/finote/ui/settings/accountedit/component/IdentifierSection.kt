@@ -23,7 +23,7 @@ import io.github.toanhp123.finote.ui.settings.accountedit.logic.labelRes
 
 /**
  * The masked numbers of a stored non-cash account. An account without a bank app cannot take one yet. An archived
- * account lists its numbers but offers no change.
+ * account lists its numbers but offers no change, and says how to get it back.
  */
 @Composable
 fun IdentifierSection(
@@ -47,6 +47,8 @@ fun IdentifierSection(
                 IdentifierRow(identifier, stored.isArchived, onIntent)
             }
         }
+        // Stands where the add row would be.
+        if (stored.isArchived) Hint(R.string.account_edit_archived_hint)
     }
 }
 

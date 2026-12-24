@@ -12,7 +12,6 @@ import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarStat
 import io.github.toanhp123.finote.ui.settings.SettingsRoute
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditRoute
 import io.github.toanhp123.finote.ui.settings.accountedit.AccountEditViewModel
-import io.github.toanhp123.finote.ui.settings.accounts.AccountsSettingsRoute
 import io.github.toanhp123.finote.ui.settings.capture.NotificationCaptureSettingsRoute
 import io.github.toanhp123.finote.ui.settings.categories.CategoriesSettingsRoute
 import io.github.toanhp123.finote.ui.settings.categoryedit.CategoryEditRoute
@@ -48,15 +47,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenLogs = { openPage(backStack, NotificationLogs) },
             onOpenTrash = { openPage(backStack, TrashSettings) },
             contentPadding = scaffoldPadding.bar,
-        )
-    }
-    entry<AccountsSettings> {
-        AccountsSettingsRoute(
-            viewModel = hiltViewModel(),
-            snackbarState = snackbarState,
-            onOpenAccount = { key -> openPage(backStack, key) },
-            onClose = { backStack.removeLastOrNull() },
-            contentPadding = padding,
         )
     }
     entry<CategoriesSettings> {
@@ -117,7 +107,7 @@ internal fun EntryProviderScope<NavKey>.accountEditEntry(
         AccountEditRoute(
             viewModel =
                 hiltViewModel<AccountEditViewModel, AccountEditViewModel.Factory>(
-                    creationCallback = { it.create(key.id, key.mergeTargetId) },
+                    creationCallback = { it.create(key.id) },
                 ),
             snackbarState = snackbarState,
             onClose = { message ->
@@ -212,7 +202,7 @@ internal fun EntryProviderScope<NavKey>.logsEntry(
 }
 
 /** Opens [key]. A second call while it is on top does nothing, so a double tap cannot stack it. */
-private fun openPage(
+internal fun openPage(
     backStack: MutableList<NavKey>,
     key: NavKey,
 ) {

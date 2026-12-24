@@ -133,6 +133,7 @@ class AccountsSettingsViewModelLoadFailureTest {
                 accounts.observeFailure = null
                 accounts.stored["b"] = bank("b")
                 vm.onIntent(AccountsSettingsIntent.RetryClicked)
+                assertEquals(AccountsSettingsEffect.ReloadRequested, awaitItem())
                 // The list stays while the retry runs: no skeleton, no error state.
                 assertFalse(vm.state.value.isLoading)
                 assertFalse(vm.state.value.hasError)

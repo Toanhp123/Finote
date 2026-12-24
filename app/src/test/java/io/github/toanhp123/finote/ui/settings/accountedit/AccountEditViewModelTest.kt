@@ -14,12 +14,11 @@ import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
-import io.github.toanhp123.finote.domain.transaction.error.TransactionError
-import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.NewAccountDraft
 import io.github.toanhp123.finote.ui.settings.accountedit.logic.toDraft
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -41,7 +40,6 @@ class AccountEditViewModelTest {
     private val clock = Clock.fixed(Instant.ofEpochMilli(5_000L), ZoneOffset.UTC)
     private val repo = FakeAccountRepository()
     private val mergeRepo = FakeAccountMergeRepository()
-    private val txRepo = FakeTransactionRepository(activeAccounts = setOf("a"))
     private val rules = FakeParserRuleRepository()
 
     private fun bank(
@@ -51,11 +49,10 @@ class AccountEditViewModelTest {
 
     private fun viewModel(
         id: String?,
-        mergeTargetId: String? = null,
         vararg accounts: Account,
     ): AccountEditViewModel {
         accounts.forEach { repo.stored[it.id] = it }
-        return accountEditViewModel(id, mergeTargetId, repo, mergeRepo, txRepo, rules, clock)
+        return accountEditViewModel(id, repo, mergeRepo, rules, clock)
     }
 
     @Test
@@ -127,7 +124,7 @@ class AccountEditViewModelTest {
     @Test
     fun `live update keeps the typed name`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
             val typed = checkNotNull(vm.state.value.draft).copy(name = "Abc")
             vm.onIntent(AccountEditIntent.DraftChanged(typed))
@@ -151,7 +148,7 @@ class AccountEditViewModelTest {
     @Test
     fun `an id that never loads closes the screen as GONE`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("missing", null)
+            val vm = viewModel("missing")
 
             val effect = effectOf(vm) {}
 
@@ -160,19 +157,17 @@ class AccountEditViewModelTest {
 
     @Test
     fun `toString of balances and masks stays out of logs`() {
-        val merge = AccountEditDialog.Merge(bank("a"), bank("b"), count = 1, droppedStart = 987_654L)
-        val reconcile = AccountEditIntent.ReconcileSubmitted(actual = 123_456L)
+        val merge = AccountEditDialog.Merge(MergeQuestion(bank("a"), bank("b"), count = 1, droppedStart = 987_654L))
         val addMask = AccountEditIntent.AddIdentifierSubmitted(IdentifierKind.ACCOUNT, mask = "4321")
 
         assertFalse(merge.toString().contains("987654"))
-        assertFalse(reconcile.toString().contains("123456"))
         assertFalse(addMask.toString().contains("4321"))
     }
 
     @Test
     fun `account gone closes the screen and save writes nothing`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
             vm.onIntent(AccountEditIntent.DraftChanged(checkNotNull(vm.state.value.draft).copy(name = "Abc")))
             val writes = repo.writes
@@ -197,7 +192,7 @@ class AccountEditViewModelTest {
     fun `save of an unchanged provisional start sends null start`() =
         runTest(mainRule.dispatcher) {
             val provisional = bank("a").copy(initialBalance = 1_000L, isInitialized = false)
-            val vm = viewModel("a", null, provisional)
+            val vm = viewModel("a", provisional)
             runCurrent()
             vm.onIntent(AccountEditIntent.DraftChanged(checkNotNull(vm.state.value.draft).copy(name = "New")))
 
@@ -213,7 +208,7 @@ class AccountEditViewModelTest {
     @Test
     fun `a rename after a booking moved the provisional start keeps it provisional`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a").copy(initialBalance = 1_000L, isInitialized = false))
+            val vm = viewModel("a", bank("a").copy(initialBalance = 1_000L, isInitialized = false))
             runCurrent()
             // A booking re-derives the provisional start while the form is open.
             repo.stored["a"] = bank("a").copy(initialBalance = 1_500L, isInitialized = false)
@@ -231,7 +226,7 @@ class AccountEditViewModelTest {
     @Test
     fun `save of a changed provisional start fixes it`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a").copy(initialBalance = 1_000L, isInitialized = false))
+            val vm = viewModel("a", bank("a").copy(initialBalance = 1_000L, isInitialized = false))
             runCurrent()
             vm.onIntent(AccountEditIntent.DraftChanged(checkNotNull(vm.state.value.draft).copy(startBalance = 2_000L)))
 
@@ -244,7 +239,7 @@ class AccountEditViewModelTest {
     @Test
     fun `the start of a fixed account stays read only`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a").copy(initialBalance = 1_000L, isInitialized = true))
+            val vm = viewModel("a", bank("a").copy(initialBalance = 1_000L, isInitialized = true))
             runCurrent()
 
             vm.onIntent(AccountEditIntent.DraftChanged(checkNotNull(vm.state.value.draft).copy(startBalance = 9L)))
@@ -261,23 +256,24 @@ class AccountEditViewModelTest {
         runTest(mainRule.dispatcher) {
             repo.identifiers += AccountIdentifier("vcb", IdentifierKind.ACCOUNT, "1234", "h")
             mergeRepo.droppedStarts["a" to "h"] = 700L
-            val vm = viewModel("a", null, bank("a"), bank("h"))
+            repo.liveCounts["a"] = 4
+            val vm = viewModel("a", bank("a"), bank("h"))
             runCurrent()
 
             vm.onIntent(AccountEditIntent.AddIdentifierClicked)
             vm.onIntent(AccountEditIntent.AddIdentifierSubmitted(IdentifierKind.ACCOUNT, "1234"))
             runCurrent()
 
-            val dialog = vm.state.value.dialog as AccountEditDialog.Merge
-            assertEquals("a" to "h", dialog.source.id to dialog.target.id)
-            assertEquals(700L, dialog.droppedStart)
+            val question = (vm.state.value.dialog as AccountEditDialog.Merge).question
+            assertEquals("a" to "h", question.source.id to question.target.id)
+            assertEquals(4 to 700L, question.count to question.droppedStart)
         }
 
     @Test
     fun `taken mask saves a dirty draft before it offers the merge`() =
         runTest(mainRule.dispatcher) {
             repo.identifiers += AccountIdentifier("vcb", IdentifierKind.ACCOUNT, "1234", "h")
-            val vm = viewModel("a", null, bank("a"), bank("h"))
+            val vm = viewModel("a", bank("a"), bank("h"))
             runCurrent()
             vm.onIntent(AccountEditIntent.DraftChanged(checkNotNull(vm.state.value.draft).copy(name = "Renamed")))
 
@@ -285,7 +281,7 @@ class AccountEditViewModelTest {
             runCurrent()
 
             assertEquals("Renamed", repo.stored["a"]?.name)
-            assertEquals("Renamed", (vm.state.value.dialog as AccountEditDialog.Merge).source.name)
+            assertEquals("Renamed", (vm.state.value.dialog as AccountEditDialog.Merge).question.source.name)
         }
 
     @Test
@@ -293,7 +289,7 @@ class AccountEditViewModelTest {
         runTest(mainRule.dispatcher) {
             val holder = bank("h", type = AccountType.CREDIT_CARD)
             repo.identifiers += AccountIdentifier("vcb", IdentifierKind.ACCOUNT, "1234", "h")
-            val vm = viewModel("a", null, bank("a"), holder)
+            val vm = viewModel("a", bank("a"), holder)
             runCurrent()
 
             val effect =
@@ -311,7 +307,7 @@ class AccountEditViewModelTest {
     @Test
     fun `a free mask is added and the input closes`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
             vm.onIntent(AccountEditIntent.AddIdentifierClicked)
 
@@ -331,7 +327,7 @@ class AccountEditViewModelTest {
         runTest(mainRule.dispatcher) {
             val mask = AccountIdentifier("vcb", IdentifierKind.ACCOUNT, "1234", "a")
             repo.identifiers += mask
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
 
             vm.onIntent(AccountEditIntent.RemoveIdentifierClicked(mask))
@@ -352,7 +348,7 @@ class AccountEditViewModelTest {
         runTest(mainRule.dispatcher) {
             val first = AccountIdentifier("vcb", IdentifierKind.ACCOUNT, "1234", "a")
             repo.identifiers += listOf(first, AccountIdentifier("vcb", IdentifierKind.CARD, "5678", "a"))
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
 
             vm.onIntent(AccountEditIntent.RemoveIdentifierClicked(first))
@@ -362,52 +358,20 @@ class AccountEditViewModelTest {
             assertEquals(listOf("5678"), repo.identifiers.map { it.mask })
         }
 
-    @Test
-    fun `mergeTargetId opens the merge dialog on load`() =
-        runTest(mainRule.dispatcher) {
-            repo.liveCounts["a"] = 4
-            val vm = viewModel("a", "b", bank("a"), bank("b"))
-            runCurrent()
-
-            val dialog = vm.state.value.dialog as AccountEditDialog.Merge
-            assertEquals(Triple("a", "b", 4), Triple(dialog.source.id, dialog.target.id, dialog.count))
-        }
-
-    @Test
-    fun `merge picker lists live accounts of the same bank and type`() =
-        runTest(mainRule.dispatcher) {
-            val archived = bank("old").copy(isArchived = true)
-            val vm = viewModel("a", null, bank("a"), bank("b"), bank("c", AccountType.CREDIT_CARD), archived)
-            runCurrent()
-
-            vm.onIntent(AccountEditIntent.MergeClicked)
-
-            val picker = vm.state.value.dialog as AccountEditDialog.MergeTargetPicker
-            assertEquals(listOf("b"), picker.targets.map { it.id })
-
-            vm.onIntent(AccountEditIntent.MergeTargetPicked("b"))
-            runCurrent()
-
-            assertEquals("b", (vm.state.value.dialog as AccountEditDialog.Merge).target.id)
-        }
-
-    @Test
-    fun `merge with no candidate says so and opens nothing`() =
-        runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"), bank("c", AccountType.CREDIT_CARD))
-            runCurrent()
-
-            val effect = effectOf(vm) { vm.onIntent(AccountEditIntent.MergeClicked) }
-
-            assertEquals(AccountEditEffect.ShowNoMergeTarget, effect)
-            assertNull(vm.state.value.dialog)
-        }
+    /** A view model of "a" that offers to merge into "b", the holder of the number it tried to add. */
+    private fun TestScope.offeringMerge(): AccountEditViewModel {
+        repo.identifiers += AccountIdentifier("vcb", IdentifierKind.ACCOUNT, "1234", "b")
+        val vm = viewModel("a", bank("a"), bank("b"))
+        runCurrent()
+        vm.onIntent(AccountEditIntent.AddIdentifierSubmitted(IdentifierKind.ACCOUNT, "1234"))
+        runCurrent()
+        return vm
+    }
 
     @Test
     fun `confirmed merge closes once as MERGED`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", "b", bank("a"), bank("b"))
-            runCurrent()
+            val vm = offeringMerge()
 
             vm.effects.test {
                 vm.onIntent(AccountEditIntent.MergeConfirmed)
@@ -422,56 +386,12 @@ class AccountEditViewModelTest {
         }
 
     @Test
-    fun `confirmed delete closes once as DELETED, not as GONE`() =
-        runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"))
-            runCurrent()
-            vm.onIntent(AccountEditIntent.DeleteClicked)
-
-            vm.effects.test {
-                vm.onIntent(AccountEditIntent.DeleteConfirmed)
-                runCurrent()
-
-                assertEquals(AccountEditEffect.Close(CloseReason.DELETED), awaitItem())
-                expectNoEvents()
-                cancelAndIgnoreRemainingEvents()
-            }
-            assertNotNull(repo.stored["a"]?.deletedAt)
-        }
-
-    @Test
-    fun `delete of an account with transactions is refused and the screen stays`() =
-        runTest(mainRule.dispatcher) {
-            repo.liveCounts["a"] = 2
-            val vm = viewModel("a", null, bank("a"))
-            runCurrent()
-            vm.onIntent(AccountEditIntent.DeleteClicked)
-
-            val effect = effectOf(vm) { vm.onIntent(AccountEditIntent.DeleteConfirmed) }
-
-            assertEquals(AccountEditEffect.ShowError(AccountError.HasTransactions), effect)
-            assertNull(repo.stored["a"]?.deletedAt)
-        }
-
-    @Test
-    fun `each account error maps to its own effect`() =
+    fun `a mask on an account without a bank app is refused`() =
         runTest(mainRule.dispatcher) {
             val cash = testAccount(id = SYSTEM_CASH_ACCOUNT_ID, type = AccountType.CASH)
-            val vm = viewModel(SYSTEM_CASH_ACCOUNT_ID, null, cash)
+            val vm = viewModel(SYSTEM_CASH_ACCOUNT_ID, cash)
             runCurrent()
 
-            // The only usable account cannot be archived.
-            assertEquals(
-                AccountEditEffect.ShowError(AccountError.LastUsableAccount),
-                effectOf(vm) { vm.onIntent(AccountEditIntent.ArchiveToggled) },
-            )
-            // The seeded cash account cannot be deleted.
-            vm.onIntent(AccountEditIntent.DeleteClicked)
-            assertEquals(
-                AccountEditEffect.ShowError(AccountError.SystemAccount),
-                effectOf(vm) { vm.onIntent(AccountEditIntent.DeleteConfirmed) },
-            )
-            // Cash has no bank app, so no masked number.
             assertEquals(
                 AccountEditEffect.ShowError(AccountError.NoBankApp),
                 effectOf(vm) {
@@ -481,15 +401,11 @@ class AccountEditViewModelTest {
         }
 
     @Test
-    fun `mask and star errors map to their own effect`() =
+    fun `mask errors map to their own effect`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a").copy(isArchived = true))
+            val vm = viewModel("a", bank("a").copy(isArchived = true))
             runCurrent()
 
-            assertEquals(
-                AccountEditEffect.ShowError(AccountError.Unusable),
-                effectOf(vm) { vm.onIntent(AccountEditIntent.StarToggled) },
-            )
             assertEquals(
                 AccountEditEffect.ShowError(AccountError.Archived),
                 effectOf(vm) {
@@ -508,9 +424,9 @@ class AccountEditViewModelTest {
     @Test
     fun `merge rejection emits its own error and the screen stays`() =
         runTest(mainRule.dispatcher) {
+            val vm = offeringMerge()
+            // A transfer between the two is booked after the merge was offered.
             mergeRepo.transferCounts[setOf("a", "b")] = 1
-            val vm = viewModel("a", "b", bank("a"), bank("b"))
-            runCurrent()
 
             val effect = effectOf(vm) { vm.onIntent(AccountEditIntent.MergeConfirmed) }
 
@@ -519,79 +435,11 @@ class AccountEditViewModelTest {
         }
 
     @Test
-    fun `star moves to this account`() =
-        runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"), bank("b").copy(isPrimary = true))
-            runCurrent()
-
-            vm.onIntent(AccountEditIntent.StarToggled)
-            runCurrent()
-
-            assertTrue(
-                vm.state.value.stored
-                    ?.isPrimary == true,
-            )
-            assertFalse(repo.stored.getValue("b").isPrimary)
-        }
-
-    @Test
-    fun `ignore with the trash box ticked trashes, follow again undoes it`() =
-        runTest(mainRule.dispatcher) {
-            repo.trashableCounts["a"] = 3
-            val vm = viewModel("a", null, bank("a"))
-            runCurrent()
-
-            vm.onIntent(AccountEditIntent.IgnoreClicked)
-            runCurrent()
-            assertEquals(AccountEditDialog.Ignore(trashableCount = 3), vm.state.value.dialog)
-            vm.onIntent(AccountEditIntent.TrashToggled(isChecked = true))
-            vm.onIntent(AccountEditIntent.IgnoreConfirmed)
-            runCurrent()
-            vm.onIntent(AccountEditIntent.FollowAgainClicked)
-            runCurrent()
-
-            assertEquals(
-                listOf(
-                    FakeAccountRepository.IgnoreCall("a", ignored = true, trash = true, now = 5_000L),
-                    FakeAccountRepository.IgnoreCall("a", ignored = false, trash = false, now = 5_000L),
-                ),
-                repo.ignores,
-            )
-            assertNull(vm.state.value.dialog)
-        }
-
-    @Test
-    fun `reconcile books the correction and closes the input`() =
-        runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a").copy(isInitialized = true))
-            runCurrent()
-            vm.onIntent(AccountEditIntent.ReconcileClicked)
-
-            vm.onIntent(AccountEditIntent.ReconcileSubmitted(actual = 9_000L))
-            runCurrent()
-
-            assertEquals(listOf(9_000L), txRepo.reconcileCalls.map { it.actualBalance })
-            assertNull(vm.state.value.dialog)
-        }
-
-    @Test
-    fun `reconcile of an unusable account emits ReconcileFailed`() =
-        runTest(mainRule.dispatcher) {
-            // "z" is not among the accounts the transaction repository counts as usable.
-            val vm = viewModel("z", null, bank("z"))
-            runCurrent()
-
-            val effect = effectOf(vm) { vm.onIntent(AccountEditIntent.ReconcileSubmitted(actual = 9_000L)) }
-
-            assertEquals(AccountEditEffect.ShowReconcileFailed(TransactionError.AccountUnusable), effect)
-        }
-
-    @Test
     fun `dismissed dialog clears and the draft is the stored account`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
-            vm.onIntent(AccountEditIntent.DeleteClicked)
+            vm.onIntent(AccountEditIntent.AddIdentifierClicked)
 
             vm.onIntent(AccountEditIntent.DialogDismissed)
 
@@ -603,7 +451,7 @@ class AccountEditViewModelTest {
     fun `load failure shows the error state`() =
         runTest(mainRule.dispatcher) {
             repo.observeFailure = StorageException(IllegalStateException("disk"))
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
 
             vm.effects.test {
@@ -618,7 +466,7 @@ class AccountEditViewModelTest {
     fun `retry after a load failure shows the form`() =
         runTest(mainRule.dispatcher) {
             repo.observeFailure = StorageException(IllegalStateException("disk"))
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
 
             repo.observeFailure = null
@@ -639,7 +487,7 @@ class AccountEditViewModelTest {
     fun `retry that fails again shows the error state again`() =
         runTest(mainRule.dispatcher) {
             repo.observeFailure = StorageException(IllegalStateException("disk"))
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
 
             vm.onIntent(AccountEditIntent.RetryClicked)
@@ -652,7 +500,7 @@ class AccountEditViewModelTest {
     @Test
     fun `a reload failure after the form showed keeps the form and sends ShowStorageFailed`() =
         runTest(mainRule.dispatcher) {
-            val vm = viewModel("a", null, bank("a"))
+            val vm = viewModel("a", bank("a"))
             runCurrent()
 
             val effect =

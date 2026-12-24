@@ -253,11 +253,11 @@ Binds every screen. Use the token of the tier, not the nearest number. A gap is 
 1. One gesture has one meaning in the whole app. Tap opens. A long press on a data row opens its menu. Drag exists only in reorder mode.
 2. A gesture is a shortcut, never the only way. Each one has a visible button that does the same, and an action for the screen reader.
 3. Swipe goes one way only, end to start, and only deletes. It is not configurable. The other direction stays empty.
-4. What can be undone is not asked first. A swipe deletes at once and shows "Undo". Only the last delete can be undone; the others are in the trash. Deleting several items still asks once, with the count. What has no undo asks first: deleting a balance correction, and splitting a transfer.
-5. Swipe is off while selecting. A read-only row (a row of an archived, ignored or deleted account) has a tap, which shows it, and no menu. A balance correction has a menu and no swipe. The same goes for a row that shows only the fee of a transfer: a swipe would delete the whole transfer.
+4. What can be undone is not asked first. A swipe deletes at once and shows "Undo". Only the last delete can be undone; the others are in the trash. Deleting several items still asks once, with the count. What has no undo asks first: deleting a balance correction, splitting a transfer, and deleting, ignoring or merging an account.
+5. Swipe is off while selecting. A read-only transaction (of an archived, ignored or deleted account) has a tap, which shows it, and no menu. The row of an archived or ignored account itself is muted and still has a menu, because its actions bring it back. A balance correction has a menu and no swipe. The same goes for a row that shows only the fee of a transfer: a swipe would delete the whole transfer.
 6. Never fight Back for the screen edge: no gesture exclusion areas.
 
-Today the app has tap, a long press for the row menu on transactions and in the trash, swipe to delete on transactions, and drag in reorder mode.
+Today the app has tap, a long press for the row menu on transactions, on accounts and in the trash, swipe to delete on transactions, and drag in reorder mode.
 
 | When | `HapticFeedbackType` | Who plays it |
 |---|---|---|
@@ -281,13 +281,13 @@ Today the app has tap, a long press for the row menu on transactions and in the 
 
 ### Row menu
 
-`FinoteContextMenu` with `rememberMenuSource` and `Modifier.menuSource`. The four transaction lists and the ⋮ of the transaction detail share one menu, `ui/transactionmenu`. The trash has its own, `TrashRowMenu`.
+`FinoteContextMenu` with `rememberMenuSource` and `Modifier.menuSource`. The four transaction lists and the ⋮ of the transaction detail share one menu, `ui/transactionmenu`. The accounts page and the ⋮ of the account sheet share `AccountMenu` in `ui/settings/accountactions`. The trash has its own, `TrashRowMenu`.
 
 - The page dims. For a row it also blurs from API 31, and a copy of the row is lifted above it; below API 31 the dim alone does the work. A button source is not lifted and does not blur.
 - The panel is a `raised` surface, `sizes.menuWidth` wide, below the row or above it when there is no room. It scrolls when it is taller than the window.
 - Every action in the menu can also be reached without the long press: a tap opens the detail, and its ⋮ opens the same menu. In the trash, the detail sheet restores and "Select" in the top bar selects.
 - A destructive item is last, red, with a divider above it. It acts at once and shows "Undo"; one without an undo asks in a dialog first (rule 4).
-- Only the actions the row allows are listed. The domain decides them (`TransactionActionRules`), not the screen. A row with none has no long press.
+- Only the actions the row allows are listed. The domain decides them (`TransactionActionRules`, `AccountActionRules`), not the screen. A row with none has no long press.
 - The menu closes when its row leaves the list. It never moves to another row.
 
 ### Select mode
@@ -350,9 +350,10 @@ Why the four are exempt:
 
 A source that only names or decorates what is on screen is not a load: its failure stays silent and keeps the last value (the bank names from the parser rules in Inbox and Logs fall back to the package; the spinner of Capture's check button). The preferences of Capture are no storage load either: they keep updating when the banks fail, and its switch waits for its first value behind a skeleton block.
 
-Four more loaders are in no list above and are not findings:
+Five more loaders are in no list above and are not findings:
 
 - `AccountEditViewModel`, `CategoryEditViewModel` and `RecurringEditViewModel`: they load the one record the form edits, and follow the form's rule (Forms): the form area shows `FinoteErrorState` with Retry, the top bar stays, there is no footer.
+- `AccountActionsViewModel`: it reads the accounts beside the accounts list, for the sheet and the menu over it. The list owns the load message. Its own reload failure is silent, unless the user waits for its result, and the next request reads again. With no accounts yet the sheet shows `FinoteErrorState`.
 - `NavBarViewModel`: it loads only the hint that decorates the bar (the dot on the Settings tab). It is a decoration source, so its failure stays silent and keeps the last value.
 
 A ViewModel that loads from storage and is in none of these lists is a finding. Each screen branch adds a ViewModel test for the retry.

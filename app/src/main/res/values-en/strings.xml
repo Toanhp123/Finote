@@ -257,7 +257,6 @@
     </plurals>
     <string name="accounts_merge_confirm">Merge</string>
     <string name="accounts_merge_drops_start">The starting balance %1$s of %2$s will be dropped. You can correct it with Adjust.</string>
-    <string name="accounts_ignore_dialog_title">Ignore this account?</string>
     <string name="accounts_ignore_dialog_text">No new transactions will be recorded for this account.</string>
     <plurals name="accounts_ignore_trash">
         <item quantity="one">Move %d old transaction to trash</item>
@@ -284,7 +283,6 @@
     <string name="account_edit_bank_app">Bank app</string>
     <string name="account_edit_bank_none">None</string>
     <string name="account_edit_bank_locked">Cannot be changed once set</string>
-    <string name="account_edit_no_merge_target">No other account of this bank to merge into</string>
     <string name="account_edit_start_balance">Starting balance</string>
     <string name="account_edit_start_hint">Leave empty if unknown</string>
     <string name="account_edit_debt_now">Current debt</string>
@@ -318,12 +316,23 @@
     <string name="account_edit_remove_last_text">A later notification may create a new account.</string>
     <string name="account_edit_archive">Archive account</string>
     <string name="account_edit_unarchive">Unarchive</string>
-    <string name="account_edit_archived_hint">Unarchive to correct the balance or edit numbers.</string>
+    <string name="account_edit_archived_hint">Unarchive to edit numbers.</string>
     <string name="account_edit_delete">Delete account</string>
-    <string name="account_edit_delete_title">Delete this account?</string>
     <string name="account_edit_delete_text">Only an account without transactions can be deleted. Otherwise, archive it.</string>
     <string name="account_snack_deleted">Account deleted</string>
     <string name="account_snack_gone">The account is gone</string>
+    <string name="account_menu_view_transactions">View transactions</string>
+    <string name="account_detail_provisional">The balance is provisional. Tap Edit to enter the start balance.</string>
+    <string name="account_detail_provisional_debt">The debt is provisional. Tap Edit to enter the starting debt.</string>
+    <string name="account_detail_archived">Archived</string>
+    <string name="account_ignore_title">Ignore %1$s?</string>
+    <string name="account_delete_title">Delete %1$s?</string>
+    <string name="account_snack_starred">%1$s is now the primary account</string>
+    <string name="account_snack_archived">%1$s archived</string>
+    <string name="account_snack_unarchived">%1$s unarchived</string>
+    <string name="account_snack_ignored">%1$s ignored</string>
+    <string name="account_snack_followed">Following %1$s again</string>
+    <string name="account_snack_no_primary">%1$s. There is no primary account now.</string>
     <string name="account_error_not_found">Account not found</string>
     <string name="account_error_blank_name">Enter an account name</string>
     <string name="account_error_currency">Only VND is supported</string>

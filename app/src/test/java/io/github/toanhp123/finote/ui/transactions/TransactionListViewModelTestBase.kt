@@ -61,29 +61,34 @@ open class TransactionListViewModelTestBase {
         categories.stored["cat-1"] = testCategory("cat-1")
     }
 
-    protected fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        TransactionListViewModel(
-            savedStateHandle = handle,
-            observeList = ObserveTransactionListUseCase(fakeTx, accounts, clock),
-            observeAccounts = ObserveAccountsUseCase(accounts),
-            observeCategories = ObserveCategoriesUseCase(categories),
-            observeDrifts =
-                ObserveBalanceDriftUseCase(
-                    ObserveUsableAccountsUseCase(ObserveAccountsUseCase(accounts)),
-                    fakeTx,
-                    acks,
-                ),
-            reconcileBalance = ReconcileBalanceUseCase(fakeTx, acks, FakeTransactionRunner(), clock),
-            observeAutoPairedIds = ObserveAutoPairedIdsUseCase(FakeTransferPairRepository(fakeTx)),
-            observeInboxAlerts = ObserveInboxAlertsUseCase(ObserveFailedInboxUseCase(inbox), markers),
-            observeInbox = ObserveFailedInboxUseCase(inbox),
-            dismissInboxBanner = DismissInboxBannerUseCase(markers),
-            currentDay = currentDay,
-            isDebuggable = true,
-        )
+    protected fun viewModel(
+        handle: SavedStateHandle = SavedStateHandle(),
+        accountId: String? = null,
+    ) = TransactionListViewModel(
+        accountId = accountId,
+        savedStateHandle = handle,
+        observeList = ObserveTransactionListUseCase(fakeTx, accounts, clock),
+        observeAccounts = ObserveAccountsUseCase(accounts),
+        observeCategories = ObserveCategoriesUseCase(categories),
+        observeDrifts =
+            ObserveBalanceDriftUseCase(
+                ObserveUsableAccountsUseCase(ObserveAccountsUseCase(accounts)),
+                fakeTx,
+                acks,
+            ),
+        reconcileBalance = ReconcileBalanceUseCase(fakeTx, acks, FakeTransactionRunner(), clock),
+        observeAutoPairedIds = ObserveAutoPairedIdsUseCase(FakeTransferPairRepository(fakeTx)),
+        observeInboxAlerts = ObserveInboxAlertsUseCase(ObserveFailedInboxUseCase(inbox), markers),
+        observeInbox = ObserveFailedInboxUseCase(inbox),
+        dismissInboxBanner = DismissInboxBannerUseCase(markers),
+        currentDay = currentDay,
+        isDebuggable = true,
+    )
 
-    protected fun TestScope.open(handle: SavedStateHandle = SavedStateHandle()) =
-        viewModel(handle).also { runCurrent() }
+    protected fun TestScope.open(
+        handle: SavedStateHandle = SavedStateHandle(),
+        accountId: String? = null,
+    ) = viewModel(handle, accountId).also { runCurrent() }
 
     protected fun inboxItem(
         id: String,
