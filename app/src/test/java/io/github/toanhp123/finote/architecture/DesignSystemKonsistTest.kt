@@ -109,7 +109,8 @@ class DesignSystemKonsistTest {
      */
     @Test
     fun `the large top bar is only for tab screens`() {
-        val tabScreens = setOf("OverviewScreen", "TransactionListScreen", "BudgetScreen", "SettingsScreen")
+        val tabScreens =
+            setOf("OverviewScreen", "TransactionListScreen", "AnalysisScreen", "BudgetScreen", "SettingsScreen")
         filesIn(UI)
             .filterNot { it.packageName().inPackage(UI_COMMON) || it.name in tabScreens }
             .assertTrue(strict = false, testName = "the large top bar is only for tab screens") {

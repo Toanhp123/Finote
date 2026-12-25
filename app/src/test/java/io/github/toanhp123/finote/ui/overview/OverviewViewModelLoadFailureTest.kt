@@ -8,6 +8,7 @@ import io.github.toanhp123.finote.domain.category.usecase.GatedCategories
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -23,13 +24,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
-import java.time.YearMonth
 
 /** Storage failures: the error state, the Retry, and the same-key rule that keeps data on a reload failure. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
     @Test
-    fun `storage error sets hasError and another month retries`() =
+    fun `storage error sets hasError and a new month retries`() =
         runTest(mainRule.dispatcher) {
             transactions.failObserve = StorageException(SQLiteException("disk"))
             val vm = open()
@@ -38,12 +38,11 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
             assertNull(vm.state.value.report)
 
             transactions.failObserve = null
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
+            passTo("2026-12-02T05:00:00Z")
 
             assertFalse(vm.state.value.hasError)
             assertEquals(
-                YearMonth.of(2026, 10),
+                november.plusMonths(1),
                 vm.state.value.report
                     ?.month,
             )
@@ -115,28 +114,6 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
         currentDay.refresh()
         advanceUntilIdle()
     }
-
-    @Test
-    fun `failed load of a new month shows the error state, not the old month`() =
-        runTest(mainRule.dispatcher) {
-            transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
-            val vm = open()
-            assertEquals(
-                10_000L,
-                vm.state.value.report
-                    ?.expense,
-            )
-
-            transactions.failObserve = StorageException(SQLiteException("disk"))
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
-
-            assertEquals(YearMonth.of(2026, 10), vm.state.value.month)
-            assertTrue(vm.state.value.hasError)
-            assertFalse(vm.state.value.isLoading)
-            assertNull(vm.state.value.report)
-            vm.effects.test { expectNoEvents() }
-        }
 
     @Test
     fun `same-month reload failure keeps the data and sends LoadFailed`() =
@@ -228,62 +205,6 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
                 assertFalse(vm.state.value.hasError)
                 assertFalse(vm.state.value.isLoading)
             }
-        }
-
-    @Test
-    fun `moving to another month after a kept-data failure shows that month, not the old report`() =
-        runTest(mainRule.dispatcher) {
-            transactions.transactionsFlow.value =
-                listOf(
-                    expense("a", 10_000, "2026-11-03T05:00:00Z"),
-                    expense("b", 7_000, "2026-10-03T05:00:00Z"),
-                )
-            val listed = FakeCategoryRepository()
-            val vm = open(listedCategories = listed)
-
-            vm.effects.test {
-                // The screen's category list ends the whole combine, so no month would load after it.
-                listed.failObserve = StorageException(SQLiteException("disk"))
-                listed.notifyChanged()
-                advanceUntilIdle()
-                assertEquals(OverviewEffect.LoadFailed, awaitItem())
-
-                listed.failObserve = null
-                vm.onIntent(OverviewIntent.PreviousMonth)
-                advanceUntilIdle()
-
-                assertEquals(YearMonth.of(2026, 10), vm.state.value.month)
-                assertFalse(vm.state.value.isLoading)
-                assertFalse(vm.state.value.hasError)
-                assertEquals(
-                    7_000L,
-                    vm.state.value.report
-                        ?.expense,
-                )
-            }
-        }
-
-    @Test
-    fun `moving to another month after a failed first load shows that month`() =
-        runTest(mainRule.dispatcher) {
-            transactions.transactionsFlow.value = listOf(expense("b", 7_000, "2026-10-03T05:00:00Z"))
-            val listed = FakeCategoryRepository()
-            listed.failObserve = StorageException(SQLiteException("disk"))
-            val vm = open(listedCategories = listed)
-            assertTrue(vm.state.value.hasError)
-
-            listed.failObserve = null
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
-
-            assertEquals(YearMonth.of(2026, 10), vm.state.value.month)
-            assertFalse(vm.state.value.isLoading)
-            assertFalse(vm.state.value.hasError)
-            assertEquals(
-                7_000L,
-                vm.state.value.report
-                    ?.expense,
-            )
         }
 
     @Test

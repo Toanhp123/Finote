@@ -1,16 +1,12 @@
 package io.github.toanhp123.finote.ui.overview
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.view.View
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -35,18 +31,18 @@ import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
-import io.github.toanhp123.finote.domain.report.model.MerchantTotal
+import io.github.toanhp123.finote.domain.account.testAccount
+import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.component.display.SKELETON_TAG
+import io.github.toanhp123.finote.ui.common.component.finance.NET_WORTH_PLACEHOLDER_TAG
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
-import io.github.toanhp123.finote.ui.common.format.formatMoney
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.overview.component.NET_WORTH_PLACEHOLDER_TAG
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +61,7 @@ class OverviewScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val month = YearMonth.of(2026, 11)
-    private val start = OverviewState(month = month, currentMonth = month, today = LocalDate.of(2026, 11, 15))
+    private val start = OverviewState(month = month, today = LocalDate.of(2026, 11, 15))
     private val emptyOverview =
         start.copy(
             isLoading = false,
@@ -107,40 +103,16 @@ class OverviewScreenTest {
 
     private fun button(id: Int): SemanticsNodeInteraction = rule.onNode(hasClickAction() and hasText(text(id)))
 
-    // captureToImage returns a flat placeholder under Robolectric, so draw the compose view into a bitmap.
-    private fun pixelsOf(
-        view: View,
-        node: SemanticsNodeInteraction,
-    ): IntArray {
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
-        val bounds = node.fetchSemanticsNode().boundsInRoot
-        val width = bounds.width.toInt()
-        val height = bounds.height.toInt()
-        return IntArray(width * height).also {
-            bitmap.getPixels(it, 0, width, bounds.left.toInt(), bounds.top.toInt(), width, height)
-        }
-    }
-
-    // One pixel inside the button's padding, left of the icon: its corners show the list under them, which dims.
-    private fun fabPixel(view: View): Int {
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
-        val bounds = button(R.string.overview_add_expense).fetchSemanticsNode().boundsInRoot
-        return bitmap.getPixel(bounds.left.toInt() + FAB_SAMPLE_INSET, bounds.center.y.toInt())
-    }
-
     @Test
     fun `before the first answer only the top bar shows`() {
         show(start)
 
-        rule.onNodeWithContentDescription(text(R.string.overview_month_prev_cd)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.overview_spent)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.overview_empty)).assertDoesNotExist()
     }
 
     @Test
-    fun `fresh install shows the switcher, hero at zero and the empty state`() {
+    fun `fresh install shows the hero at zero and the empty state`() {
         var zero = ""
         rule.setContent {
             FinoteTheme {
@@ -149,7 +121,6 @@ class OverviewScreenTest {
             }
         }
 
-        rule.onNodeWithContentDescription(text(R.string.overview_month_prev_cd)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.overview_spent)).assertIsDisplayed()
         assertTrue(rule.onAllNodesWithText(zero, substring = true).fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithText(text(R.string.overview_empty)).assertIsDisplayed()
@@ -195,17 +166,6 @@ class OverviewScreenTest {
     }
 
     @Test
-    fun `error keeps the month switcher usable`() {
-        val intents = mutableListOf<OverviewIntent>()
-        show(start.copy(isLoading = false, hasError = true), onIntent = { intents += it })
-
-        rule.onNodeWithContentDescription(text(R.string.overview_month_prev_cd)).performClick()
-
-        assertEquals(listOf<OverviewIntent>(OverviewIntent.PreviousMonth), intents)
-        rule.onNodeWithText(text(R.string.action_retry)).assertIsDisplayed()
-    }
-
-    @Test
     fun `load error shows the shared error text and Retry sends RetryClicked`() {
         val intents = mutableListOf<OverviewIntent>()
         show(start.copy(isLoading = false, hasError = true), onIntent = { intents += it })
@@ -232,21 +192,11 @@ class OverviewScreenTest {
     }
 
     @Test
-    fun `moving from an error to another month shows the skeleton until it answers`() {
+    fun `a load after an error shows the skeleton until it answers`() {
         show(start.copy(isLoading = true, hasError = true, hasTransactions = true))
 
         rule.onNodeWithText(text(R.string.load_error)).assertDoesNotExist()
         rule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(4)
-    }
-
-    @Test
-    fun `month change keeps the hero card`() {
-        show(populated.copy(isLoading = true))
-
-        // A skeleton would have no label: the label is the card.
-        rule.onNodeWithText(text(R.string.overview_spent)).assertIsDisplayed()
-        button(R.string.overview_add_expense).assertIsDisplayed()
-        rule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(0)
     }
 
     @Test
@@ -332,8 +282,12 @@ class OverviewScreenTest {
         assertFabAddsExpense(start.copy(isLoading = false, hasError = true))
 
     @Test
-    fun `the floating button still clicks while a month loads`() =
-        assertFabAddsExpense(populated.copy(isLoading = true))
+    fun `there is no month switcher`() {
+        show(populated)
+
+        rule.onNodeWithContentDescription(text(R.string.overview_month_prev_cd)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(text(R.string.overview_month_next_cd)).assertDoesNotExist()
+    }
 
     @Test
     fun `there is no top bar plus`() {
@@ -344,104 +298,19 @@ class OverviewScreenTest {
 
     @Test
     fun `last row clears the floating button at font 2`() {
-        val withMerchant = populated.copy(report = report().copy(merchants = listOf(MerchantTotal("Grab", 380_000))))
-        show(withMerchant, fontScale = 2f)
+        val row = tx(TransactionType.EXPENSE, 50_000)
+        show(populated.copy(recent = listOf(row), accounts = listOf(testAccount("a"))), fontScale = 2f)
 
         repeat(SWIPES) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
-        val lastRow = rule.onNodeWithText("Grab").getUnclippedBoundsInRoot()
+        val lastRow = rule.onNodeWithText(text(R.string.transactions_uncategorized)).getUnclippedBoundsInRoot()
         val fab = button(R.string.overview_add_expense).getUnclippedBoundsInRoot()
 
         val onePixel = with(rule.density) { 1.toDp() }
         assertTrue("the last row ends above the button", lastRow.bottom <= fab.top + onePixel)
     }
-
-    @Test
-    fun `month move dims the hero of the old month but not the floating button`() {
-        lateinit var view: View
-        var state by mutableStateOf(populated)
-        rule.setContent {
-            view = LocalView.current
-            FinoteTheme { OverviewScreen(state = state, onIntent = {}) }
-        }
-        rule.waitForIdle()
-        val cardBefore = pixelsOf(view, rule.onNodeWithText(text(R.string.overview_spent)))
-        val fabBefore = fabPixel(view)
-
-        // The month moved; the hero still belongs to the old one.
-        state = populated.copy(isLoading = true, month = month.minusMonths(1))
-        rule.waitForIdle()
-
-        assertFalse(
-            "the hero card is dimmed",
-            cardBefore.contentEquals(pixelsOf(view, rule.onNodeWithText(text(R.string.overview_spent)))),
-        )
-        assertTrue(
-            "the floating button is not dimmed",
-            fabBefore == fabPixel(view),
-        )
-    }
-
-    @Test
-    fun `a report that arrived before its budget leaves the old hero on screen, dimmed`() {
-        val october = month.minusMonths(1)
-        val oldFigure = formatMoney(8_450_000, MoneyKind.Neutral, context.resources.configuration.locales[0])
-        val newFigure = formatMoney(1_000_000, MoneyKind.Neutral, context.resources.configuration.locales[0])
-        // October's report is in, its budget is not: the hero is still November's.
-        show(populated.copy(month = october, report = report().copy(month = october, expense = 1_000_000)))
-
-        assertTrue(rule.onAllNodesWithText(oldFigure, substring = true).fetchSemanticsNodes().isNotEmpty())
-        rule.onAllNodesWithText(newFigure, substring = true).assertCountEquals(0)
-    }
-
-    @Test
-    fun `a reload of the same month does not dim the hero`() {
-        lateinit var view: View
-        var state by mutableStateOf(populated)
-        rule.setContent {
-            view = LocalView.current
-            FinoteTheme { OverviewScreen(state = state, onIntent = {}) }
-        }
-        rule.waitForIdle()
-        val before = pixelsOf(view, rule.onNodeWithText(text(R.string.overview_spent)))
-
-        // Same month, a reload: the hero is as fresh as before.
-        state = populated.copy(isLoading = true)
-        rule.waitForIdle()
-
-        assertTrue(before.contentEquals(pixelsOf(view, rule.onNodeWithText(text(R.string.overview_spent)))))
-    }
-
-    @Test
-    fun `month move on an empty list does not slide the zero figure`() {
-        fun emptyIn(month: YearMonth) =
-            emptyOverview.copy(
-                month = month,
-                report = report().copy(month = month, income = 0, expense = 0, net = 0),
-            )
-        var state by mutableStateOf(emptyIn(month))
-        var zero = ""
-        rule.setContent {
-            FinoteTheme {
-                zero = moneyString(0, MoneyKind.Neutral)
-                OverviewScreen(state = state, onIntent = {})
-            }
-        }
-        rule.mainClock.autoAdvance = false
-        val before = rule.onAllNodesWithText(zero, substring = true).fetchSemanticsNodes().size
-
-        rule.runOnIdle { state = emptyIn(month.minusMonths(1)) }
-        repeat(2) {
-            rule.mainClock.advanceTimeByFrame()
-            rule.waitForIdle()
-        }
-
-        // A slide would keep the outgoing zero on screen next to the incoming one.
-        assertEquals(before, rule.onAllNodesWithText(zero, substring = true).fetchSemanticsNodes().size)
-    }
 }
 
 private const val SWIPES = 6
-private const val FAB_SAMPLE_INSET = 8
 
 private fun heroOf(report: MonthReport) =
     HeroUi(report.month, report, BudgetUi.Loaded(total = null, attention = emptyList()))

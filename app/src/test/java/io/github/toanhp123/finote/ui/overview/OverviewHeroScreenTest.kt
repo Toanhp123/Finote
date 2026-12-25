@@ -23,6 +23,7 @@ import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.ui.common.component.textLayout
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
@@ -44,12 +45,10 @@ class OverviewHeroScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val november = YearMonth.of(2026, 11)
-    private val october = november.minusMonths(1)
     private val start =
         OverviewState(
             isLoading = false,
             month = november,
-            currentMonth = november,
             today = LocalDate.of(2026, 11, 15),
             hasTransactions = true,
             netWorth = NetWorthCardUi.Hidden,
@@ -61,19 +60,17 @@ class OverviewHeroScreenTest {
     private fun total(
         spent: Long,
         state: BudgetState = BudgetState.NORMAL,
-        month: YearMonth = november,
     ) = BudgetUi.Loaded(
-        total = BudgetStatus(testBudget("t", month), spent, 0, 1_000_000, state, percent = (spent / 10_000).toInt()),
+        total = BudgetStatus(testBudget("t", november), spent, 0, 1_000_000, state, percent = (spent / 10_000).toInt()),
         attention = emptyList(),
     )
 
     private fun stateOf(
         budget: BudgetUi,
-        viewed: YearMonth = november,
         netWorth: NetWorthCardUi = NetWorthCardUi.Hidden,
     ): OverviewState {
-        val report = report(viewed)
-        return start.copy(month = viewed, report = report, hero = HeroUi(viewed, report, budget), netWorth = netWorth)
+        val report = report(november)
+        return start.copy(report = report, hero = HeroUi(november, report, budget), netWorth = netWorth)
     }
 
     private fun show(
@@ -131,14 +128,6 @@ class OverviewHeroScreenTest {
     }
 
     @Test
-    fun `a past month says remaining, with no per-day line`() {
-        show(stateOf(total(spent = 400_000, month = october), viewed = october))
-
-        assertShown(text(R.string.budget_left_label), money(600_000))
-        assertGone(text(R.string.overview_can_spend), perDayLine(37_500), text(R.string.overview_set_budget))
-    }
-
-    @Test
     fun `no transaction yet with a total budget is the budget hero at zero spent`() {
         val zero = report(november).copy(income = 0, expense = 0, net = 0)
         show(
@@ -160,14 +149,6 @@ class OverviewHeroScreenTest {
         rule.onNodeWithText(text(R.string.overview_set_budget)).performClick()
 
         assertEquals(listOf<OverviewIntent>(OverviewIntent.SetBudgetClicked), intents)
-    }
-
-    @Test
-    fun `no budget action in a past month`() {
-        show(stateOf(BudgetUi.Loaded(total = null, attention = emptyList()), viewed = october))
-
-        assertShown(text(R.string.overview_spent))
-        assertGone(text(R.string.overview_set_budget))
     }
 
     @Test

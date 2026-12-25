@@ -137,6 +137,7 @@
     <string name="tag_more_cd">Tùy chọn cho %1$s</string>
     <string name="tab_overview">Tổng quan</string>
     <string name="tab_transactions">Giao dịch</string>
+    <string name="tab_analysis">Báo cáo</string>
     <string name="tab_budget">Ngân sách</string>
     <string name="tab_settings">Cài đặt</string>
     <string name="nav_item_new_cd">%1$s, mới</string>
@@ -506,7 +507,7 @@
     <string name="overview_pace_down">−%1$d%% so với cùng kỳ tháng trước</string>
     <string name="overview_pace_flat">0%% so với cùng kỳ tháng trước</string>
     <string name="overview_pace_chart_cd">Chi tiêu cộng dồn theo ngày, tháng này so với tháng trước</string>
-    <string name="overview_pace_future_note">Có giao dịch ngày tương lai: số tiền tính cả tháng, đường biểu đồ dừng ở hôm nay.</string>
+    <string name="overview_pace_future_note">Có giao dịch ngày tương lai: Đã chi và các nhóm tính cả tháng; nhịp chi và trung bình mỗi ngày chỉ tính tới hôm nay.</string>
     <string name="overview_section_buckets">Chi theo nhóm</string>
     <string name="overview_section_merchants">Nơi chi nhiều nhất</string>
     <string name="overview_bucket_fees">Phí chuyển khoản</string>
@@ -539,6 +540,14 @@
     <string name="overview_pace_slower">Chi chậm hơn nhịp ngân sách %1$s</string>
     <string name="overview_same_period_last_month">Cùng kỳ tháng trước</string>
     <string name="overview_pace_legend_budget">Nhịp ngân sách</string>
+    <string name="analysis_section_spending">Chi tiêu</string>
+    <string name="analysis_section_cash_flow">Dòng tiền</string>
+    <string name="analysis_empty">Không có giao dịch trong tháng đã chọn.</string>
+    <string name="analysis_biggest_rise">Tăng nhiều nhất</string>
+    <string name="analysis_average">Trung bình mỗi ngày</string>
+    <string name="analysis_net_so_far">Ròng đến nay</string>
+    <string name="analysis_kept">Giữ lại %1$d%% số tiền thu được</string>
+    <string name="analysis_overspent">Chi nhiều hơn thu %1$s</string>
     <string name="chart_today">Hôm nay</string>
     <string name="report_list_empty">Không còn giao dịch nào trong mục này</string>
     <string name="budget_alert_channel">Ngân sách</string>

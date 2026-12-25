@@ -9,9 +9,11 @@ import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextLink
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.BudgetCardBody
+import io.github.toanhp123.finote.ui.common.component.finance.NetWorthFooter
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.format.headlineOf
+import io.github.toanhp123.finote.ui.common.format.spentFigureOf
 import io.github.toanhp123.finote.ui.overview.BudgetUi
-import io.github.toanhp123.finote.ui.overview.NetWorthCardUi
 import io.github.toanhp123.finote.ui.overview.OverviewIntent
 import io.github.toanhp123.finote.ui.overview.OverviewState
 import java.time.LocalDate
@@ -28,7 +30,6 @@ fun OverviewHero(
     modifier: Modifier = Modifier,
 ) {
     val hero = state.hero
-    val isCurrentMonth = hero == null || hero.month == state.currentMonth
     val total = (hero?.budget as? BudgetUi.Loaded)?.total
     val netWorth = state.netWorth
     val footer: (@Composable () -> Unit)? =
@@ -38,10 +39,10 @@ fun OverviewHero(
             { NetWorthFooter(netWorth, onClick = { onIntent(OverviewIntent.NetWorthClicked) }) }
         }
     if (hero != null && total != null) {
-        BudgetHero(total, hero.report, state.today, isCurrentMonth, footer, modifier)
+        BudgetHero(total, hero.report, state.today, footer, modifier)
     } else {
         // A failed budget read offers nothing to act on: the editor would open on a budget we could not read.
-        val canSetBudget = isCurrentMonth && hero?.budget !is BudgetUi.Failed
+        val canSetBudget = hero?.budget !is BudgetUi.Failed
         SpentHero(hero?.report, canSetBudget, { onIntent(OverviewIntent.SetBudgetClicked) }, footer, modifier)
     }
 }
@@ -52,15 +53,14 @@ private fun BudgetHero(
     total: BudgetStatus,
     report: MonthReport,
     today: LocalDate,
-    isCurrentMonth: Boolean,
     footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val headline = headlineOf(total)
     // A minus amount is nothing you can spend.
-    val canSpend = isCurrentMonth && headline.amount >= 0
+    val label = if (headline.amount >= 0) R.string.overview_can_spend else R.string.budget_left_label
     BalanceHeroCard(
-        label = stringResource(if (canSpend) R.string.overview_can_spend else R.string.budget_left_label),
+        label = stringResource(label),
         amount = headline.amount,
         income = report.income,
         net = report.net,
@@ -68,7 +68,7 @@ private fun BudgetHero(
         month = report.month,
         footer = footer,
         amountColor = headline.amountColor,
-        body = { BudgetCardBody(total, today, isCurrentMonth) },
+        body = { BudgetCardBody(total, today, isCurrentMonth = true) },
     )
 }
 
@@ -81,18 +81,10 @@ private fun SpentHero(
     footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    // Refunds above spending read as their own words, never as a plain expense.
-    val isRefund = report != null && report.expense < 0
+    val (label, amount) = spentFigureOf(report?.expense ?: 0)
     BalanceHeroCard(
-        label = stringResource(if (isRefund) R.string.overview_spent_refund else R.string.overview_spent),
-        amount =
-            if (report == null) {
-                0
-            } else if (isRefund) {
-                Math.negateExact(report.expense)
-            } else {
-                report.expense
-            },
+        label = stringResource(label),
+        amount = amount,
         income = report?.income ?: 0,
         net = report?.net ?: 0,
         modifier = modifier,

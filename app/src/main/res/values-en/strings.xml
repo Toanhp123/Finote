@@ -136,8 +136,9 @@
     <string name="tag_action_delete">Delete tag</string>
     <string name="tag_delete_confirm">Delete tag? Transactions stay as they are.</string>
     <string name="tag_more_cd">Options for %1$s</string>
-    <string name="tab_overview">Overview</string>
-    <string name="tab_transactions">Transactions</string>
+    <string name="tab_overview">Home</string>
+    <string name="tab_transactions">Activity</string>
+    <string name="tab_analysis">Reports</string>
     <string name="tab_budget">Budget</string>
     <string name="tab_settings">Settings</string>
     <string name="nav_item_new_cd">%1$s, new</string>
@@ -500,7 +501,7 @@
     <string name="overview_pace_down">−%1$d%% vs the same period last month</string>
     <string name="overview_pace_flat">0%% vs the same period last month</string>
     <string name="overview_pace_chart_cd">Cumulative spending by day, this month against last month</string>
-    <string name="overview_pace_future_note">Some rows are dated in the future: amounts count the whole month, the chart stops today.</string>
+    <string name="overview_pace_future_note">Some rows are dated in the future: Spent and the groups count the whole month; the pace and the daily average stop today.</string>
     <string name="overview_section_buckets">Spending by group</string>
     <string name="overview_section_merchants">Top merchants</string>
     <string name="overview_bucket_fees">Transfer fees</string>
@@ -537,6 +538,14 @@
     <string name="overview_pace_slower">%1$s behind budget pace</string>
     <string name="overview_same_period_last_month">Same period last month</string>
     <string name="overview_pace_legend_budget">Budget pace</string>
+    <string name="analysis_section_spending">Spending</string>
+    <string name="analysis_section_cash_flow">Cash flow</string>
+    <string name="analysis_empty">No transactions in the selected month.</string>
+    <string name="analysis_biggest_rise">Biggest rise</string>
+    <string name="analysis_average">Average per day</string>
+    <string name="analysis_net_so_far">Net so far</string>
+    <string name="analysis_kept">Kept %1$d%% of income</string>
+    <string name="analysis_overspent">Spent %1$s more than earned</string>
     <string name="chart_today">Today</string>
     <string name="report_list_empty">No transactions left in this group</string>
     <string name="budget_alert_channel">Budgets</string>

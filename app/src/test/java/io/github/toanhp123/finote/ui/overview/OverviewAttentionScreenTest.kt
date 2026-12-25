@@ -14,6 +14,7 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -33,13 +34,11 @@ class OverviewAttentionScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val november = YearMonth.of(2026, 11)
-    private val october = november.minusMonths(1)
     private val categories = listOf(attentionCategory("c1", "Alpha"), attentionCategory("c2", "Bravo"))
     private val start =
         OverviewState(
             isLoading = false,
             month = november,
-            currentMonth = november,
             today = LocalDate.of(2026, 11, 15),
             hasTransactions = true,
             netWorth = NetWorthCardUi.Hidden,
@@ -69,19 +68,12 @@ class OverviewAttentionScreenTest {
             attention = listOf(attentionStatus("c1", month), attentionStatus("c2", month, BudgetState.OVER, 1_200_000)),
         )
 
-    // The hero belongs to [heroMonth]; the report and the screen to [viewed].
     private fun stateOf(
         budget: BudgetUi,
         uncategorizedCount: Int = 4,
-        viewed: YearMonth = november,
-        heroMonth: YearMonth = viewed,
     ): OverviewState {
-        val shown = report(viewed, uncategorizedCount)
-        return start.copy(
-            month = viewed,
-            report = shown,
-            hero = HeroUi(heroMonth, report(heroMonth, uncategorizedCount), budget),
-        )
+        val shown = report(november, uncategorizedCount)
+        return start.copy(report = shown, hero = HeroUi(november, shown, budget))
     }
 
     private fun show(state: OverviewState) =
@@ -130,21 +122,20 @@ class OverviewAttentionScreenTest {
     }
 
     @Test
-    fun `no rows while the hero is stale`() {
-        // The report of October is in; the hero, and so the budget, is still November's.
-        show(stateOf(attentionOf(november), viewed = october, heroMonth = november))
-
-        rule.onAllNodesWithText(text(R.string.overview_attention)).assertCountEquals(0)
-        rule.onAllNodesWithText("Alpha").assertCountEquals(0)
-        rule.onAllNodesWithText(uncategorized(4)).assertCountEquals(0)
-    }
-
-    @Test
     fun `a failed budget still shows the uncategorized row`() {
         show(stateOf(BudgetUi.Failed))
 
         rule.onAllNodesWithText("Alpha").assertCountEquals(0)
         rule.onNodeWithText(uncategorized(4)).assertIsDisplayed()
+    }
+
+    // The budget has not answered: the block waits for it, so no row moves when the budget rows arrive.
+    @Test
+    fun `no uncategorized row before the hero is there`() {
+        show(start.copy(report = report(november, uncategorizedCount = 4)))
+
+        rule.onAllNodesWithText(text(R.string.overview_attention)).assertCountEquals(0)
+        rule.onAllNodesWithText(uncategorized(4)).assertCountEquals(0)
     }
 
     @Test

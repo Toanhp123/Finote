@@ -137,6 +137,7 @@
     <string name="tag_more_cd">%1$s的选项</string>
     <string name="tab_overview">概览</string>
     <string name="tab_transactions">交易</string>
+    <string name="tab_analysis">报表</string>
     <string name="tab_budget">预算</string>
     <string name="tab_settings">设置</string>
     <string name="nav_item_new_cd">%1$s，有新内容</string>
@@ -483,7 +484,7 @@
     <string name="overview_pace_down">较上月同期 −%1$d%%</string>
     <string name="overview_pace_flat">较上月同期 0%%</string>
     <string name="overview_pace_chart_cd">按日累计支出，本月与上月对比</string>
-    <string name="overview_pace_future_note">有未来日期的交易：金额按整月计算，图表只到今天。</string>
+    <string name="overview_pace_future_note">有未来日期的交易：支出和分类按整月计算，节奏和日均支出只算到今天。</string>
     <string name="overview_section_buckets">按分类支出</string>
     <string name="overview_section_merchants">常去商家</string>
     <string name="overview_bucket_fees">转账手续费</string>
@@ -516,6 +517,14 @@
     <string name="overview_pace_slower">比预算节奏慢 %1$s</string>
     <string name="overview_same_period_last_month">上月同期</string>
     <string name="overview_pace_legend_budget">预算节奏</string>
+    <string name="analysis_section_spending">支出</string>
+    <string name="analysis_section_cash_flow">收支</string>
+    <string name="analysis_empty">所选月份没有交易。</string>
+    <string name="analysis_biggest_rise">增长最多</string>
+    <string name="analysis_average">日均支出</string>
+    <string name="analysis_net_so_far">目前净额</string>
+    <string name="analysis_kept">结余占收入的 %1$d%%</string>
+    <string name="analysis_overspent">支出比收入多 %1$s</string>
     <string name="chart_today">今天</string>
     <string name="report_list_empty">此分组下已无交易</string>
     <string name="budget_alert_channel">预算</string>

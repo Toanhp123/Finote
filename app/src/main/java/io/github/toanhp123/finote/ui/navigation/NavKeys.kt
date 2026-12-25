@@ -12,6 +12,9 @@ data object Overview : NavKey
 data object Transactions : NavKey
 
 @Serializable
+data object Analysis : NavKey
+
+@Serializable
 data object Budget : NavKey
 
 @Serializable
@@ -139,7 +142,7 @@ data class EditBudget(
     val id: String? = null,
 ) : NavKey
 
-/** The net worth screen: total, chart and month list. Pushed on top of [Overview]. */
+/** The net worth screen: total, chart and month list. Pushed on top of [Overview] or [Analysis]. */
 @Serializable
 data object NetWorth : NavKey
 
@@ -148,7 +151,7 @@ data object NetWorth : NavKey
 enum class ReportListKind { CATEGORY, UNCATEGORIZED, TRANSFER_FEES, MERCHANT, ALL_SPENDING }
 
 /**
- * The rows behind one Overview amount, pushed on top of [Overview]. [month] is `yyyy-MM`. [key] is the category id
+ * The rows behind one Overview or Reports amount, pushed over that tab. [month] is `yyyy-MM`. [key] is the category id
  * ([ReportListKind.CATEGORY]) or the merchant name ([ReportListKind.MERCHANT]) and is null for the other kinds.
  */
 @Serializable

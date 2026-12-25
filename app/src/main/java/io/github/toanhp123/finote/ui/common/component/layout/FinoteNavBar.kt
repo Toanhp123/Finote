@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.display.fitAutoSize
@@ -146,6 +147,7 @@ private fun NavTab(
                     .padding(horizontal = FinoteTheme.spacing.xs),
             color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
             style = style,
+            textAlign = TextAlign.Center,
             fontWeight = if (selected) FontWeight.SemiBold else null,
             maxLines = fitMaxLines(item.label, 2),
             overflow = TextOverflow.Ellipsis,
@@ -155,12 +157,13 @@ private fun NavTab(
     }
 }
 
-/** The four main destinations, for previews and screenshot tests. */
+/** The five main destinations, for previews and screenshot tests. */
 internal fun previewNavItems(hasSettingsBadge: Boolean = false): List<FinoteNavItem> =
     listOf(
         FinoteNavItem(R.drawable.ic_home, "Home"),
-        FinoteNavItem(R.drawable.ic_receipt_long, "Transactions"),
-        FinoteNavItem(R.drawable.ic_pie_chart, "Reports"),
+        FinoteNavItem(R.drawable.ic_receipt_long, "Activity"),
+        FinoteNavItem(R.drawable.ic_bar_chart, "Reports"),
+        FinoteNavItem(R.drawable.ic_pie_chart, "Budget"),
         FinoteNavItem(R.drawable.ic_settings, "Settings", hasBadge = hasSettingsBadge),
     )
 
@@ -169,6 +172,6 @@ internal fun previewNavItems(hasSettingsBadge: Boolean = false): List<FinoteNavI
 private fun FinoteNavBarPreview() {
     FinotePreviewSurface {
         FinoteNavBar(items = previewNavItems(), selectedIndex = 0, onSelect = {})
-        FinoteNavBar(items = previewNavItems(hasSettingsBadge = true), selectedIndex = 3, onSelect = {})
+        FinoteNavBar(items = previewNavItems(hasSettingsBadge = true), selectedIndex = 4, onSelect = {})
     }
 }

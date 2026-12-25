@@ -1,6 +1,5 @@
 package io.github.toanhp123.finote.ui.overview
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.sqlite.SQLiteException
 import app.cash.turbine.Event
 import app.cash.turbine.test
@@ -12,9 +11,9 @@ import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
-import io.github.toanhp123.finote.domain.report.model.TrendColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.report.ReportListState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -42,7 +41,6 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             val state = open().state.value
 
             assertEquals(november, state.month)
-            assertEquals(november, state.currentMonth)
             assertFalse(state.isLoading)
             assertFalse(state.hasError)
             assertEquals(true, state.hasTransactions)
@@ -60,57 +58,12 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `previous then next month moves and next stops at the current month`() =
-        runTest(mainRule.dispatcher) {
-            val vm = open()
-
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            // The header moves at once and the body waits for the new month.
-            assertEquals(YearMonth.of(2026, 10), vm.state.value.month)
-            assertTrue(vm.state.value.isLoading)
-            advanceUntilIdle()
-            assertFalse(vm.state.value.isLoading)
-            assertEquals(YearMonth.of(2026, 10), vm.state.value.month)
-            assertEquals(
-                YearMonth.of(2026, 10),
-                vm.state.value.report
-                    ?.month,
-            )
-
-            vm.onIntent(OverviewIntent.NextMonth)
-            advanceUntilIdle()
-            assertEquals(november, vm.state.value.month)
-
-            vm.onIntent(OverviewIntent.NextMonth)
-            advanceUntilIdle()
-            assertEquals(november, vm.state.value.month)
-        }
-
-    @Test
-    fun `month survives process death`() =
-        runTest(mainRule.dispatcher) {
-            val handle = SavedStateHandle()
-            open(handle).onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
-
-            val revived = viewModel(handle)
-
-            assertEquals(YearMonth.of(2026, 10), revived.state.value.month)
-            advanceUntilIdle()
-            assertEquals(
-                YearMonth.of(2026, 10),
-                revived.state.value.report
-                    ?.month,
-            )
-        }
-
-    @Test
     fun `a new row re-emits the report`() =
         runTest(mainRule.dispatcher) {
             transactions.transactionsFlow.value = listOf(expense("a", 10_000, "2026-11-03T05:00:00Z"))
             val vm = open()
 
-            // Only the expense: the recent rows and the trend change on the same write.
+            // Only the expense: the recent rows change on the same write.
             vm.state.map { it.report?.expense }.distinctUntilChanged().test {
                 assertEquals(10_000L, awaitItem())
                 transactions.transactionsFlow.value += expense("b", 5_000, "2026-11-04T05:00:00Z")
@@ -123,45 +76,15 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
     fun `bucket click sends OpenReport with month and filter`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
 
             vm.effects.test {
                 vm.onIntent(OverviewIntent.BucketClicked(ReportFilter.TransferFees))
-                assertEquals(
-                    OverviewEffect.OpenReport(YearMonth.of(2026, 10), ReportFilter.TransferFees),
-                    awaitItem(),
-                )
+                assertEquals(OverviewEffect.OpenReport(november, ReportFilter.TransferFees), awaitItem())
             }
         }
 
     @Test
-    fun `merchant click sends the ByMerchant filter`() =
-        runTest(mainRule.dispatcher) {
-            val vm = open()
-
-            vm.effects.test {
-                vm.onIntent(OverviewIntent.MerchantClicked("Highlands"))
-                assertEquals(
-                    OverviewEffect.OpenReport(november, ReportFilter.ByMerchant("Highlands")),
-                    awaitItem(),
-                )
-            }
-        }
-
-    @Test
-    fun `toggle buckets expands and collapses`() =
-        runTest(mainRule.dispatcher) {
-            val vm = open()
-
-            vm.onIntent(OverviewIntent.ToggleBuckets)
-            assertTrue(vm.state.value.isBucketListExpanded)
-            vm.onIntent(OverviewIntent.ToggleBuckets)
-            assertFalse(vm.state.value.isBucketListExpanded)
-        }
-
-    @Test
-    fun `a new day moves the pace without leaving the shown month`() =
+    fun `a new day in the same month moves the pace`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             assertEquals(
@@ -187,27 +110,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `after the month ends the old month shows as a past month`() =
-        runTest(mainRule.dispatcher) {
-            val vm = open()
-            clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
-
-            currentDay.refresh()
-            advanceUntilIdle()
-
-            assertEquals(november, vm.state.value.month)
-            assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
-            assertEquals(
-                30,
-                vm.state.value.report
-                    ?.pace
-                    ?.thisMonth
-                    ?.size,
-            )
-        }
-
-    @Test
-    fun `state, intent and chart strings carry no amount or merchant name`() =
+    fun `state, effect and chart strings carry no amount or merchant name`() =
         runTest(mainRule.dispatcher) {
             val merchant = "Highlands"
             val series = ChartSeries(listOf(123_456_789L, 987_654_321L), ChartLine.Primary)
@@ -226,14 +129,9 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             val state =
                 OverviewState(
                     month = november,
-                    currentMonth = november,
                     today = LocalDate.of(2026, 11, 20),
                     hero = hero,
                     recent = listOf(row),
-                    trend =
-                        listOf(
-                            TrendColumn(november, income = 555_666_777L, expense = 111_222_333L, hasRows = true),
-                        ),
                     netWorth =
                         NetWorthCardUi.Shown(
                             total = 777_888_999L,
@@ -245,7 +143,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
                 (plainEvents(merchant) + listOf(hero, loaded, BudgetUi.Failed, state, series, listState))
                     .joinToString { it.toString() }
 
-            listOf(merchant, "123456789", "135792468", "246813579", "192837465", "314159265", "555666777", "777888999")
+            listOf(merchant, "123456789", "135792468", "246813579", "192837465", "314159265", "777888999")
                 .forEach { assertFalse(it, text.contains(it)) }
             assertTrue(text.contains("hasTotal=true"))
         }
@@ -262,13 +160,10 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
 
     private fun plainEvents(merchant: String): List<Any> =
         listOf(
-            OverviewIntent.MerchantClicked(merchant),
             OverviewIntent.SetBudgetClicked,
             OverviewIntent.BudgetLinkClicked,
             OverviewIntent.RecentClicked("row"),
             OverviewIntent.RecentViewAllClicked,
-            OverviewIntent.ColumnSelected(november),
-            OverviewIntent.ToggleMerchants,
             OverviewEffect.OpenReport(november, ReportFilter.ByMerchant(merchant)),
             OverviewEffect.OpenBudgetEditor,
             OverviewEffect.OpenBudgetTab,
@@ -397,27 +292,24 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         assertFalse(
             OverviewState(
                 month = november,
-                currentMonth = november,
                 today = LocalDate.of(2026, 11, 15),
             ).toString().contains("Shown"),
         )
     }
 
     @Test
-    fun `new month after midnight moves currentMonth`() =
+    fun `a new month after midnight moves the month`() =
         runTest(mainRule.dispatcher) {
             val vm = open()
             clock.now = Instant.parse("2026-11-30T17:30:00Z") // 00:30 on 1 December in Ho Chi Minh City
 
-            assertEquals(november, vm.state.value.currentMonth)
+            assertEquals(november, vm.state.value.month)
             currentDay.refresh()
             runCurrent()
-            assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
+            assertEquals(YearMonth.of(2026, 12), vm.state.value.month)
 
-            clock.now = Instant.parse("2026-12-31T17:30:00Z")
-            currentDay.refresh()
             transactions.transactionsFlow.value = listOf(expense("a", 1, "2026-12-03T05:00:00Z"))
-            advanceUntilIdle()
-            assertEquals(YearMonth.of(2027, 1), vm.state.value.currentMonth)
+            passTo("2026-12-31T17:30:00Z")
+            assertEquals(YearMonth.of(2027, 1), vm.state.value.month)
         }
 }

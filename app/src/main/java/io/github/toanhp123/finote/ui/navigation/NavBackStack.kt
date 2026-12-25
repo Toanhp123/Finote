@@ -3,7 +3,7 @@ package io.github.toanhp123.finote.ui.navigation
 import androidx.navigation3.runtime.NavKey
 
 /** The tabs of the bottom bar, in display order. */
-val TopLevelTabs: List<NavKey> = listOf(Overview, Transactions, Budget, Settings)
+val TopLevelTabs: List<NavKey> = listOf(Overview, Transactions, Analysis, Budget, Settings)
 
 /** Back stack after picking [tab]: [Overview] alone, or [Overview, tab]. */
 fun backStackFor(tab: NavKey): List<NavKey> = if (tab == Overview) listOf(Overview) else listOf(Overview, tab)

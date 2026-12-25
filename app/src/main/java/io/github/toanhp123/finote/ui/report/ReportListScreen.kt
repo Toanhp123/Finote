@@ -157,8 +157,8 @@ private fun ReportListState.title(): String =
     }
 
 /**
- * The month under the title, and the total that equals the number tapped on Overview. They stack, so at a large font
- * neither squeezes the other.
+ * The month under the title, and the total that equals the number tapped on Overview or Reports. They stack, so at a
+ * large font neither squeezes the other.
  */
 @Composable
 private fun Summary(

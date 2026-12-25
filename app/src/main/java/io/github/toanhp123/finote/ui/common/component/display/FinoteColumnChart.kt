@@ -132,7 +132,7 @@ private fun rememberColumnChart(columns: List<ChartColumn>): CartesianChart {
 
 // One slot per column, as tall as the chart and as wide as the column's share. Weights, not dp: Zoom.Content scales
 // Vico's layer padding, so slots from the same weights keep matching the columns at any width.
-// shortcut: more columns than fit at 48dp get narrower slots; Overview passes at most 6.
+// shortcut: more columns than fit at 48dp get narrower slots; Reports passes at most 6.
 @Composable
 private fun SelectionTargets(
     columns: List<ChartColumn>,

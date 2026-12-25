@@ -113,21 +113,24 @@ private fun FinoteTopBarDividerPreview() {
 
 /** The real tab labels at 200%: a one-word label shrinks inside its tab, a two-word one wraps between words. */
 @PreviewTest
-@Preview(name = "English large font", locale = "en", fontScale = 2f)
-@Preview(name = "Vietnamese large font", locale = "vi", fontScale = 2f)
+@Preview(name = "English large font", locale = "en", fontScale = 2f, widthDp = 360)
+@Preview(name = "Vietnamese large font", locale = "vi", fontScale = 2f, widthDp = 360)
+@Preview(name = "Japanese large font", locale = "ja", fontScale = 2f, widthDp = 360)
+@Preview(name = "Chinese large font", locale = "zh-rCN", fontScale = 2f, widthDp = 360)
 @Composable
 private fun FinoteNavBarTabLabelsLargeFontPreview() {
     val items =
         listOf(
             FinoteNavItem(R.drawable.ic_home, stringResource(R.string.tab_overview)),
             FinoteNavItem(R.drawable.ic_receipt_long, stringResource(R.string.tab_transactions)),
+            FinoteNavItem(R.drawable.ic_bar_chart, stringResource(R.string.tab_analysis)),
             FinoteNavItem(R.drawable.ic_pie_chart, stringResource(R.string.tab_budget)),
             FinoteNavItem(R.drawable.ic_settings, stringResource(R.string.tab_settings), hasBadge = true),
         )
     FinotePreviewSurface {
         Column {
             FinoteNavBar(items = items, selectedIndex = 1, onSelect = {})
-            FinoteNavBar(items = items, selectedIndex = 3, onSelect = {})
+            FinoteNavBar(items = items, selectedIndex = 4, onSelect = {})
         }
     }
 }
@@ -152,7 +155,7 @@ private fun FinoteNavBarBadgePreview() {
     FinotePreviewSurface {
         Column {
             FinoteNavBar(items = previewNavItems(hasSettingsBadge = true), selectedIndex = 0, onSelect = {})
-            FinoteNavBar(items = previewNavItems(hasSettingsBadge = true), selectedIndex = 3, onSelect = {})
+            FinoteNavBar(items = previewNavItems(hasSettingsBadge = true), selectedIndex = 4, onSelect = {})
         }
     }
 }

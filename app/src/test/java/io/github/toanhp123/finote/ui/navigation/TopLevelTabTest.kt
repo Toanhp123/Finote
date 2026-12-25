@@ -8,6 +8,30 @@ class TopLevelTabTest {
     private data object Child : NavKey
 
     @Test
+    fun `tabs are in bar order`() {
+        assertEquals(listOf<NavKey>(Overview, Transactions, Analysis, Budget, Settings), TopLevelTabs)
+    }
+
+    @Test
+    fun `picking reports replaces the tab on top`() {
+        val stack = mutableListOf<NavKey>(Overview, Transactions)
+
+        selectTab(stack, Analysis)
+
+        assertEquals(listOf<NavKey>(Overview, Analysis), stack)
+    }
+
+    @Test
+    fun `back from reports returns to overview`() {
+        val stack = mutableListOf<NavKey>(Overview, Analysis)
+
+        stack.removeLastOrNull()
+
+        assertEquals(listOf<NavKey>(Overview), stack)
+        assertEquals(Overview, currentTab(stack))
+    }
+
+    @Test
     fun `overview back stack is overview alone`() {
         assertEquals(listOf<NavKey>(Overview), backStackFor(Overview))
     }

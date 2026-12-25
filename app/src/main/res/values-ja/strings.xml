@@ -137,6 +137,7 @@
     <string name="tag_more_cd">%1$sのオプション</string>
     <string name="tab_overview">概要</string>
     <string name="tab_transactions">取引</string>
+    <string name="tab_analysis">レポート</string>
     <string name="tab_budget">予算</string>
     <string name="tab_settings">設定</string>
     <string name="nav_item_new_cd">%1$s、新着あり</string>
@@ -483,7 +484,7 @@
     <string name="overview_pace_down">先月同時期比 −%1$d%%</string>
     <string name="overview_pace_flat">先月同時期比 0%%</string>
     <string name="overview_pace_chart_cd">日ごとの累計支出、今月と先月の比較</string>
-    <string name="overview_pace_future_note">未来の日付の取引があります。金額は月全体を集計し、グラフは今日までです。</string>
+    <string name="overview_pace_future_note">未来の日付の取引があります。支出とグループ別は月全体、ペースと1日あたりの平均は今日までの集計です。</string>
     <string name="overview_section_buckets">グループ別の支出</string>
     <string name="overview_section_merchants">よく使う店</string>
     <string name="overview_bucket_fees">振込手数料</string>
@@ -516,6 +517,14 @@
     <string name="overview_pace_slower">予算ペースより %1$s 遅い</string>
     <string name="overview_same_period_last_month">先月の同時期</string>
     <string name="overview_pace_legend_budget">予算ペース</string>
+    <string name="analysis_section_spending">支出</string>
+    <string name="analysis_section_cash_flow">収支</string>
+    <string name="analysis_empty">選択した月の取引はありません。</string>
+    <string name="analysis_biggest_rise">増加が最も大きい</string>
+    <string name="analysis_average">1日あたりの平均</string>
+    <string name="analysis_net_so_far">ここまでの収支</string>
+    <string name="analysis_kept">収入の%1$d%%が残る</string>
+    <string name="analysis_overspent">支出が収入を%1$s上回る</string>
     <string name="chart_today">今日</string>
     <string name="report_list_empty">このグループに取引はありません</string>
     <string name="budget_alert_channel">予算</string>

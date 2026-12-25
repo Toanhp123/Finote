@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -76,6 +77,7 @@ fun FinoteNavHost(
     val menus = rememberTransactionMenuRequests(backStack)
     val rowActions = rememberTransactionRowActions(menus, onMenuIntent)
     val requestedAccount = remember { RequestedAccount() }
+    val activityOwner = checkNotNull(LocalViewModelStoreOwner.current) // Reports' picks must outlive its tab entry.
     FinoteScaffold(
         modifier = modifier,
         snackbarState = snackbarState,
@@ -107,6 +109,7 @@ fun FinoteNavHost(
                     overviewEntry(backStack, snackbarState, padding.bar, rowActions)
                     overviewPushedEntries(backStack, snackbarState, padding, rowActions)
                     transactionsEntries(backStack, snackbarState, padding, rowActions, requestedAccount)
+                    analysisEntry(backStack, snackbarState, padding.bar) { hiltViewModel(activityOwner) }
                     budgetEntry(backStack, snackbarState, padding.bar)
                     settingsEntries(backStack, snackbarState, padding)
                     accountsEntry(backStack, snackbarState, padding.list, requestedAccount)
@@ -232,6 +235,7 @@ private fun NavKey.iconRes(): Int =
     when (this) {
         Overview -> R.drawable.ic_home
         Transactions -> R.drawable.ic_receipt_long
+        Analysis -> R.drawable.ic_bar_chart
         Budget -> R.drawable.ic_pie_chart
         Settings -> R.drawable.ic_settings
         else -> error("not a top-level tab: $this")
@@ -242,6 +246,7 @@ private fun NavKey.labelRes(): Int =
     when (this) {
         Overview -> R.string.tab_overview
         Transactions -> R.string.tab_transactions
+        Analysis -> R.string.tab_analysis
         Budget -> R.string.tab_budget
         Settings -> R.string.tab_settings
         else -> error("not a top-level tab: $this")

@@ -60,6 +60,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
+private val TAB_TITLES =
+    listOf(
+        R.string.tab_overview,
+        R.string.tab_transactions,
+        R.string.tab_analysis,
+        R.string.tab_budget,
+        R.string.tab_settings,
+    )
+
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [37], qualifiers = "w360dp-h640dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // the legacy mode measures every glyph as one pixel, so nothing would wrap
@@ -276,7 +285,6 @@ class FinoteLargeTopBarTest {
         }
         val slotWidth =
             bounds("bar").width - 2 * with(density) { (spacing.xs + spacing.md).toPx() } - bounds("action").width
-        val ids = listOf(R.string.tab_overview, R.string.tab_transactions, R.string.tab_budget, R.string.tab_settings)
         val context = ApplicationProvider.getApplicationContext<Context>()
 
         rule.runOnIdle {
@@ -286,7 +294,7 @@ class FinoteLargeTopBarTest {
                         context.resources.configuration,
                     ).apply { setLocale(Locale.forLanguageTag(tag)) }
                 val localized = context.createConfigurationContext(config)
-                for (id in ids) {
+                for (id in TAB_TITLES) {
                     val text = localized.getString(id)
                     val layout =
                         measurer.measure(

@@ -9,6 +9,7 @@ import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -48,12 +49,10 @@ private class GatedBudgetRepository(
 /** The hero pairs a month's report with that month's budget, and the intents and effects the budget work adds. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
-    private val october = november.minusMonths(1)
     private val disk = StorageException(SQLiteException("disk"))
 
     private fun setUpTotals() {
-        budgets.setUp += listOf(october, november)
-        budgets.stored["t0"] = testBudget("t0", october)
+        budgets.setUp += november
         budgets.stored["t1"] = testBudget("t1", november)
     }
 
@@ -96,61 +95,42 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
         }
 
     @Test
-    fun `month change keeps the old hero until both answers arrive`() =
+    fun `the old hero is not drawn on the new month's first day`() =
         runTest(mainRule.dispatcher) {
+            val december = november.plusMonths(1)
             setUpTotals()
+            budgets.setUp += december
+            budgets.stored["t2"] = testBudget("t2", december)
             transactions.transactionsFlow.value =
                 listOf(
                     expense("n", 10_000, "2026-11-03T05:00:00Z"),
-                    expense("o", 20_000, "2026-10-03T05:00:00Z"),
+                    expense("d", 20_000, "2026-12-01T03:00:00Z"),
                 )
             val gated = GatedBudgetRepository(budgets)
-            val gate = CompletableDeferred<Unit>().also { gated.gates[october] = it }
+            val gate = CompletableDeferred<Unit>().also { gated.gates[december] = it }
             val vm = open(budgetSource = gated)
             val seen = mutableListOf<OverviewState>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { seen += it } }
 
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
+            passTo("2026-12-01T05:00:00Z")
 
             // The report is not gated on the budget; only the hero waits for both.
             with(vm.state.value) {
-                assertEquals(october, month)
-                assertEquals(october, report?.month)
+                assertEquals(december, month)
+                assertEquals(december, report?.month)
                 assertFalse(isLoading)
-                assertEquals(november, hero?.month)
-                assertEquals(november, hero?.report?.month)
+                assertNull(hero)
             }
 
             gate.complete(Unit)
             advanceUntilIdle()
 
             with(vm.state.value) {
-                assertEquals(october, hero?.month)
-                assertEquals(october, hero?.report?.month)
+                assertEquals(december, hero?.month)
                 assertEquals(20_000L, hero?.report?.expense)
                 assertTrue(hero?.budget is BudgetUi.Loaded)
             }
-            assertTrue(seen.isNotEmpty())
-            assertTrue(seen.all { it.hero == null || it.hero.report.month == it.hero.month })
-        }
-
-    @Test
-    fun `a failed report of a new month leaves the last good hero`() =
-        runTest(mainRule.dispatcher) {
-            setUpTotals()
-            val vm = open()
-            transactions.failObserve = disk
-
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
-
-            with(vm.state.value) {
-                assertEquals(october, month)
-                assertTrue(hasError)
-                assertEquals(november, hero?.month)
-                assertEquals(november, hero?.report?.month)
-            }
+            assertTrue(seen.all { it.hero == null || (it.hero.month == it.month && it.hero.report.month == it.month) })
         }
 
     @Test
@@ -171,16 +151,17 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
     @Test
     fun `budget error on a new month shows Failed, silently`() =
         runTest(mainRule.dispatcher) {
+            val december = november.plusMonths(1)
             setUpTotals()
-            val gated = GatedBudgetRepository(budgets).also { it.failures[october] = disk }
+            budgets.setUp += december
+            val gated = GatedBudgetRepository(budgets).also { it.failures[december] = disk }
             val vm = open(budgetSource = gated)
 
             vm.effects.test {
-                vm.onIntent(OverviewIntent.PreviousMonth)
-                advanceUntilIdle()
+                passTo("2026-12-02T05:00:00Z")
 
                 assertEquals(
-                    october,
+                    december,
                     vm.state.value.hero
                         ?.month,
                 )
@@ -190,7 +171,7 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
                         ?.budget,
                 )
                 assertEquals(
-                    october,
+                    december,
                     vm.state.value.hero
                         ?.report
                         ?.month,
@@ -255,34 +236,6 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
             assertEquals(expected, awaitItem())
         }
     }
-
-    @Test
-    fun `merchant toggle flips`() =
-        runTest(mainRule.dispatcher) {
-            val vm = open()
-
-            vm.onIntent(OverviewIntent.ToggleMerchants)
-            assertTrue(vm.state.value.isMerchantListExpanded)
-            vm.onIntent(OverviewIntent.ToggleMerchants)
-            assertFalse(vm.state.value.isMerchantListExpanded)
-        }
-
-    @Test
-    fun `month change resets merchants, buckets and the selected column`() =
-        runTest(mainRule.dispatcher) {
-            val vm = open()
-            vm.onIntent(OverviewIntent.ToggleMerchants)
-            vm.onIntent(OverviewIntent.ToggleBuckets)
-            vm.onIntent(OverviewIntent.ColumnSelected(october))
-            assertEquals(october, vm.state.value.selectedMonth)
-
-            vm.onIntent(OverviewIntent.PreviousMonth)
-            advanceUntilIdle()
-
-            assertFalse(vm.state.value.isMerchantListExpanded)
-            assertFalse(vm.state.value.isBucketListExpanded)
-            assertNull(vm.state.value.selectedMonth)
-        }
 
     @Test
     fun `the state carries today and a day change moves it`() =

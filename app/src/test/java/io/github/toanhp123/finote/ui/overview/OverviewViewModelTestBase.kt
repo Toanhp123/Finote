@@ -1,6 +1,5 @@
 package io.github.toanhp123.finote.ui.overview
 
-import androidx.lifecycle.SavedStateHandle
 import io.github.toanhp123.finote.domain.account.model.MonthlyBalance
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import io.github.toanhp123.finote.domain.account.testAccount
@@ -20,7 +19,6 @@ import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
-import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthTrendUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -53,9 +51,8 @@ open class OverviewViewModelTestBase {
     protected val categories = FakeCategoryRepository()
     protected val budgets = FakeBudgetRepository()
 
-    // What the trend, the recent rows and the account list read. A test swaps one to fail or hold that block apart
-    // from the report; a field, not a parameter, so [viewModel] stays at the parameter limit.
-    protected var trendSource: TransactionRepository = transactions
+    // What the recent rows and the account list read. A test swaps one to fail that block apart from the report; a
+    // field, not a parameter, so [viewModel] stays at the parameter limit.
     protected var recentSource: TransactionRepository = transactions
     protected var accountsSource: AccountRepository = accounts
 
@@ -63,14 +60,12 @@ open class OverviewViewModelTestBase {
     // [budgetSource] is what the budget reads: a test wraps [budgets] to hold or fail one month. The budget reads the
     // plain [categories], so a test that gates the report's list counts its reads once.
     protected fun viewModel(
-        handle: SavedStateHandle = SavedStateHandle(),
         listedCategories: CategoryRepository = categories,
         netWorthAccounts: FakeAccountRepository = accounts,
         reportCategories: CategoryRepository = categories,
         hasTransactionsSource: TransactionRepository = transactions,
         budgetSource: BudgetRepository = budgets,
     ) = OverviewViewModel(
-        savedStateHandle = handle,
         observeMonthReport =
             ObserveMonthReportUseCase(
                 ObserveReportInputUseCase(transactions, accounts, reportCategories, clock),
@@ -86,8 +81,6 @@ open class OverviewViewModelTestBase {
                 ObserveReportInputUseCase(transactions, accounts, categories, clock),
                 clock,
             ),
-        observeMonthTrend =
-            ObserveMonthTrendUseCase(ObserveReportInputUseCase(trendSource, accounts, categories, clock), clock),
         observeRecent = ObserveRecentTransactionsUseCase(recentSource, clock),
         observeAccounts = ObserveAccountsUseCase(accountsSource),
         currentDay = currentDay,
@@ -95,14 +88,20 @@ open class OverviewViewModelTestBase {
     )
 
     protected fun TestScope.open(
-        handle: SavedStateHandle = SavedStateHandle(),
         listedCategories: CategoryRepository = categories,
         netWorthAccounts: FakeAccountRepository = accounts,
         reportCategories: CategoryRepository = categories,
         hasTransactionsSource: TransactionRepository = transactions,
         budgetSource: BudgetRepository = budgets,
-    ) = viewModel(handle, listedCategories, netWorthAccounts, reportCategories, hasTransactionsSource, budgetSource)
+    ) = viewModel(listedCategories, netWorthAccounts, reportCategories, hasTransactionsSource, budgetSource)
         .also { advanceUntilIdle() }
+
+    // The clock moves and the app notices, as on a day change.
+    protected fun TestScope.passTo(instant: String) {
+        clock.now = Instant.parse(instant)
+        currentDay.refresh()
+        advanceUntilIdle()
+    }
 
     protected fun expense(
         id: String,
