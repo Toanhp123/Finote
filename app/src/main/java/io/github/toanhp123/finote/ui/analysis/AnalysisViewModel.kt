@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,6 +61,9 @@ class AnalysisViewModel
         // and the category list read the same storage) send one LoadFailed.
         private val retry = LoadRetry { sendEffect(AnalysisEffect.LoadFailed) }
 
+        /** A LoadFailed still holds; the screen drops the effect of one that no longer does. */
+        val isFailureStanding = retry.isFailureStanding
+
         // The day the report, budget, trend and net worth are keyed on. It follows CurrentDay, but only after the
         // state is ready for it, see followDay.
         private val day = MutableStateFlow(currentDay.date.value)
@@ -89,15 +91,16 @@ class AnalysisViewModel
 
             // A budget error is silent: no total for a month with no answer yet, and the last answer stays for the
             // month already answered. shortcut: four transaction flows on Reports, alive as long as the activity once
-            // Reports was opened; merge with N8 (roadmap step 30)
-            // shortcut: a budget error stops the budget flow until a day change, a month move or Retry; Resumed does
-            // not restart it. Upgrade with N8, when the budget joins the shared flow.
+            // Reports was opened; one shared read is debt N-67
             @OptIn(ExperimentalCoroutinesApi::class)
             val budgets =
                 months.flatMapLatest { month ->
                     observeBudgetMonth(month)
                         .map { MonthBudget(month, it.total) }
-                        .catchStorage { if (state.value.budget?.month != month) emit(MonthBudget(month, null)) }
+                        .catchStorage {
+                            retry.failedSilently()
+                            if (state.value.budget?.month != month) emit(MonthBudget(month, null))
+                        }
                 }
 
             // Apart from the report: it follows today, and a storage error here touches the card only.
@@ -112,8 +115,7 @@ class AnalysisViewModel
                 retry.collectRuns {
                     coroutineScope {
                         launch { showReport(combine(reports, observeCategories(), ::Pair)) }
-                        // Silent blocks: a storage error alone does not arm Retry. Trend and budget recover on a month
-                        // move or a day change; the net worth card on the next run restart.
+                        // Silent blocks: no effect on a storage error; the next resume loads them again.
                         launch { budgets.collect { setState { copy(budget = it) } } }
                         launch { showTrend(months) }
                         launch { showNetWorthCard(netWorth, observeHasTransactions()) }
@@ -142,13 +144,14 @@ class AnalysisViewModel
 
         @OptIn(ExperimentalCoroutinesApi::class)
         private suspend fun showTrend(months: Flow<YearMonth>) {
-            var shownMonth: YearMonth? = null
             months
                 .flatMapLatest { month ->
-                    observeMonthTrend(month)
-                        .onEach { shownMonth = month }
-                        // A new day that fails to read keeps the trend of the month on screen.
-                        .catchStorage { if (shownMonth != month) emit(emptyList()) }
+                    observeMonthTrend(month).catchStorage {
+                        retry.failedSilently()
+                        // A new day or a reload that fails to read keeps the trend of this month: its last column.
+                        val onScreen = state.value.trend?.lastOrNull()
+                        if (onScreen?.month != month) emit(emptyList())
+                    }
                 }.collect { setState { copy(trend = it) } }
         }
 
@@ -160,13 +163,20 @@ class AnalysisViewModel
             val hasRows =
                 hasTransactions
                     .map<Boolean, Boolean?> { it }
-                    .catchStorage { emit(null) }
-                    .runningReduce { last, next -> next ?: last }
-            combine(netWorth, hasRows) { series, rows -> rows?.let { netWorthCardOf(series, it) } }
-                .map { it ?: NetWorthCardUi.Hidden }
+                    .catchStorage {
+                        retry.failedSilently()
+                        emit(null)
+                    }.runningReduce { last, next -> next ?: last }
+            combine(netWorth, hasRows) { series, rows ->
+                // No answer on a reload: a card on screen had counted, so it stays and its total stays live.
+                val known = rows ?: true.takeIf { state.value.netWorth is NetWorthCardUi.Shown }
+                known?.let { netWorthCardOf(series, it) } ?: NetWorthCardUi.Hidden
+            }
                 // A failed series never leaves an old total on screen.
-                .catchStorage { emit(NetWorthCardUi.Hidden) }
-                .collect { setState { copy(netWorth = it) } }
+                .catchStorage {
+                    retry.failedSilently()
+                    emit(NetWorthCardUi.Hidden)
+                }.collect { setState { copy(netWorth = it) } }
         }
 
         override fun onIntent(intent: AnalysisIntent) {

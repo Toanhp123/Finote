@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.overview
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +22,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,9 +43,12 @@ import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.plusBottom
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.rememberLoadFailedSnackbar
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.overview.component.AttentionBlock
+import io.github.toanhp123.finote.ui.overview.component.DuesSheet
+import io.github.toanhp123.finote.ui.overview.component.HERO_ITEM_TAG
 import io.github.toanhp123.finote.ui.overview.component.HeroSkeleton
 import io.github.toanhp123.finote.ui.overview.component.OverviewHero
 import io.github.toanhp123.finote.ui.overview.component.RecentBlock
@@ -52,7 +56,6 @@ import io.github.toanhp123.finote.ui.overview.logic.OverviewContent
 import io.github.toanhp123.finote.ui.overview.logic.attentionRows
 import io.github.toanhp123.finote.ui.overview.logic.budgetForBlocks
 import io.github.toanhp123.finote.ui.overview.logic.contentOf
-import kotlinx.coroutines.launch
 import java.time.YearMonth
 
 private const val SKELETON_ROWS = 3
@@ -70,13 +73,15 @@ fun OverviewRoute(
     onOpenTransaction: (String) -> Unit,
     rowActions: TransactionRowActions,
     onOpenTransactionsTab: () -> Unit,
+    onOpenRecurring: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val loadError = stringResource(R.string.load_error)
-    val retryLabel = stringResource(R.string.action_retry)
+    val showLoadFailed =
+        rememberLoadFailedSnackbar(snackbarState, viewModel.isFailureStanding) {
+            viewModel.onIntent(OverviewIntent.RetryClicked)
+        }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is OverviewEffect.OpenReport -> {
@@ -103,10 +108,12 @@ fun OverviewRoute(
                 onOpenTransactionsTab()
             }
 
+            OverviewEffect.OpenRecurring -> {
+                onOpenRecurring()
+            }
+
             OverviewEffect.LoadFailed -> {
-                scope.launch {
-                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(OverviewIntent.RetryClicked)
-                }
+                showLoadFailed()
             }
         }
     }
@@ -178,6 +185,13 @@ fun OverviewScreen(
                     .padding(end = lg, bottom = lg + contentPadding.calculateBottomPadding())
                     .onSizeChanged { fabHeight = it.height },
         )
+        DuesSheet(
+            dues = state.hero?.dues,
+            isVisible = state.isDuesOpen,
+            today = state.today,
+            onRecurring = { onIntent(OverviewIntent.RecurringClicked) },
+            onDismiss = { onIntent(OverviewIntent.DuesDismissed) },
+        )
     }
 }
 
@@ -205,7 +219,7 @@ private fun OverviewList(
             }
 
             OverviewContent.Loading -> {
-                loadingItems(state, side)
+                loadingItems(state, onIntent, side)
             }
 
             OverviewContent.Empty -> {
@@ -223,26 +237,31 @@ private fun LazyListScope.retryItem(onIntent: (OverviewIntent) -> Unit) {
     item(key = "error") { FinoteErrorState(onRetry = { onIntent(OverviewIntent.RetryClicked) }) }
 }
 
-// The hero card is drawn invisibly under its skeleton, so the block is as tall as the card that replaces it, whatever
-// its net worth row and font scale. The rows under it take the side margin the cards draw (`side`).
+// The hero is the item the other states draw, without the hero a failed report may have left, so it is a skeleton in
+// every loading state. The rows under it take the side margin the cards draw (`side`).
 private fun LazyListScope.loadingItems(
     state: OverviewState,
+    onIntent: (OverviewIntent) -> Unit,
     side: Modifier,
 ) {
-    item(key = "hero") { HeroSkeleton(state, side) }
+    heroItem(state.copy(hero = null), onIntent, side)
     item(key = "loading") {
         FinoteSkeletonList(contentPadding = PaddingValues(horizontal = FinoteTheme.spacing.lg), rows = SKELETON_ROWS)
     }
 }
 
-// A report or a hero that has not answered yet is a skeleton; the pair is never drawn half.
+// A report or a hero that has not answered yet is a skeleton; the pair is never drawn half. One box holds both, so it
+// keeps its size across the swap and a card shorter than its skeleton closes the gap in motion, not in a jump.
 private fun LazyListScope.heroItem(
     state: OverviewState,
     onIntent: (OverviewIntent) -> Unit,
     modifier: Modifier,
 ) {
     item(key = "hero") {
-        if (state.hero == null) HeroSkeleton(state, modifier) else OverviewHero(state, onIntent, modifier)
+        // After the margin, so the clip of the size animation sits on the card's own edge.
+        Box(modifier.testTag(HERO_ITEM_TAG).animateContentSize(FinoteTheme.motion.standardSize)) {
+            if (state.hero == null) HeroSkeleton(state) else OverviewHero(state, onIntent)
+        }
     }
 }
 

@@ -178,6 +178,8 @@ class AnalysisTabNavigationTest : AnalysisViewModelTestBase() {
         listed.stored["cat-1"] = testCategory("cat-1")
         pick(Analysis)
 
+        // The LoadFailed that waited for this return is stale: the reload is good.
+        rule.onNodeWithText(text(R.string.load_error)).assertDoesNotExist()
         assertEquals(
             setOf("cat-1"),
             created

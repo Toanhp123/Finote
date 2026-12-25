@@ -3,11 +3,15 @@ package io.github.toanhp123.finote.ui.budget
 import androidx.lifecycle.SavedStateHandle
 import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
+import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
+import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetAndBillsUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
@@ -19,6 +23,11 @@ import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.FakeRecurringRepository
+import io.github.toanhp123.finote.domain.recurring.model.LedgerSnapshot
+import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
+import io.github.toanhp123.finote.domain.recurring.testPlan
+import io.github.toanhp123.finote.domain.recurring.testRow
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
@@ -26,7 +35,12 @@ import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
 import io.github.toanhp123.finote.ui.navigation.ReportListKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -51,6 +65,25 @@ class BudgetViewModelTest {
     private val budgets = FakeBudgetRepository()
     private val categories = FakeCategoryRepository()
     private val transactions = FakeTransactionRepository()
+    private val accounts = FakeAccountRepository().apply { stored["cash"] = testAccount(id = "cash") }
+    private val recurring = FakeRecurringRepository(transactions, accounts)
+    private var recurringFailure: StorageException? = null
+
+    // Fails the plans alone, so the rows and periods of the same read still feed the budget.
+    private val failingRecurring =
+        object : RecurringRepository by recurring {
+            override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+                recurring.observeLedger(from).map { if (recurringFailure != null) it.copy(plans = null) else it }
+        }
+
+    private var budgetFailure: StorageException? = null
+
+    // Fails the budget read alone, so the bills read stays good.
+    private val failingBudgets =
+        object : BudgetRepository by budgets {
+            override fun observeUpTo(month: YearMonth): Flow<List<Budget>> =
+                budgets.observeUpTo(month).onEach { budgetFailure?.let { failure -> throw failure } }
+        }
 
     private fun TestScope.open(
         handle: SavedStateHandle = SavedStateHandle(),
@@ -62,13 +95,21 @@ class BudgetViewModelTest {
             savedStateHandle = handle,
             observeBudgetMonth =
                 ObserveBudgetMonthUseCase(
-                    budgets,
-                    EnsureBudgetMonthUseCase(budgets, FakeTransactionRunner(), clock),
+                    failingBudgets,
+                    EnsureBudgetMonthUseCase(failingBudgets, FakeTransactionRunner(), clock),
                     reportInput,
                     clock,
                 ),
             observeCategories = ObserveCategoriesUseCase(categoryRepository),
             deleteBudget = DeleteBudgetUseCase(budgets, FakeTransactionRunner(), clock),
+            observeBudgetAndBills =
+                ObserveBudgetAndBillsUseCase(
+                    failingBudgets,
+                    EnsureBudgetMonthUseCase(failingBudgets, FakeTransactionRunner(), clock),
+                    failingRecurring,
+                    categoryRepository,
+                    clock,
+                ),
             currentDay = currentDay,
             isDebuggable = true,
         ).also { advanceUntilIdle() }
@@ -588,5 +629,144 @@ class BudgetViewModelTest {
             assertEquals(november, vm.state.value.month)
             assertEquals(YearMonth.of(2026, 12), vm.state.value.currentMonth)
             assertFalse(vm.state.value.isAddEnabled)
+        }
+
+    @Test
+    fun `the bills reach the state`() =
+        runTest(mainRule.dispatcher) {
+            recurring.insertPlan(testPlan(start = LocalDate.of(2026, 11, 20)))
+
+            val dues = open().state.value.dues
+
+            assertEquals(november, dues?.month)
+            assertEquals(1_000_000L, dues?.total)
+        }
+
+    @Test
+    fun `a failed budget read takes the bills away until Retry brings both back`() =
+        runTest(mainRule.dispatcher) {
+            setUp(november, "t" to null)
+            recurring.insertPlan(testPlan(start = LocalDate.of(2026, 11, 20)))
+            val vm = open()
+            assertEquals(
+                1_000_000L,
+                vm.state.value.dues
+                    ?.total,
+            )
+
+            budgetFailure = StorageException(SQLiteException("disk"))
+            budgets.update(testBudget("t", november, threshold = 81))
+            advanceUntilIdle()
+            categories.notifyChanged() // A re-pair of the kept rows must not bring the line back.
+            advanceUntilIdle()
+
+            assertEquals(null, vm.state.value.dues)
+
+            budgetFailure = null
+            vm.onIntent(BudgetIntent.RetryClicked)
+            advanceUntilIdle()
+
+            assertEquals(
+                1_000_000L,
+                vm.state.value.dues
+                    ?.total,
+            )
+        }
+
+    @Test
+    fun `a bills error is silent and the list stays`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            recurringFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+
+            assertEquals(null, vm.state.value.dues)
+            assertEquals(1, vm.state.value.rows.size)
+            assertFalse(vm.state.value.hasError)
+            vm.effects.test { expectNoEvents() }
+        }
+
+    @Test
+    fun `a return after a bills error reads the bills again`() =
+        runTest(mainRule.dispatcher) {
+            recurring.insertPlan(testPlan(start = LocalDate.of(2026, 11, 20)))
+            recurringFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+
+            recurringFailure = null
+            vm.onIntent(BudgetIntent.Resumed)
+            advanceUntilIdle()
+
+            assertEquals(
+                1_000_000L,
+                vm.state.value.dues
+                    ?.total,
+            )
+        }
+
+    @Test
+    fun `a new day reads the bills again`() =
+        runTest(mainRule.dispatcher) {
+            recurring.insertPlan(testPlan(start = LocalDate.of(2026, 12, 5)))
+            val vm = open()
+            assertEquals(
+                0L,
+                vm.state.value.dues
+                    ?.total,
+            )
+
+            clock.now = Instant.parse("2026-12-01T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+            // Only the current month carries bills, and the screen stays on the month it showed.
+            vm.onIntent(BudgetIntent.NextMonth)
+            advanceUntilIdle()
+
+            assertEquals(
+                YearMonth.of(2026, 12),
+                vm.state.value.dues
+                    ?.month,
+            )
+            assertEquals(
+                1_000_000L,
+                vm.state.value.dues
+                    ?.total,
+            )
+        }
+
+    @Test
+    fun `a bills error does not stop the read of the next day`() =
+        runTest(mainRule.dispatcher) {
+            recurringFailure = StorageException(SQLiteException("disk"))
+            val vm = open()
+
+            recurringFailure = null
+            clock.now = Instant.parse("2026-11-16T05:00:00Z")
+            currentDay.refresh()
+            advanceUntilIdle()
+
+            assertEquals(
+                november,
+                vm.state.value.dues
+                    ?.month,
+            )
+        }
+
+    @Test
+    fun `a payment moves the spent amount and the bills in one state`() =
+        runTest(mainRule.dispatcher) {
+            setUp(november, "t" to null)
+            recurring.insertPlan(testPlan(amount = 300_000, start = LocalDate.of(2026, 11, 20)))
+            val vm = open()
+            val seen = mutableListOf<Pair<Long?, Long?>>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.state.collect { seen += it.total?.spent to it.dues?.total }
+            }
+
+            transactions.transactionsFlow.value = listOf(testRow(LocalDate.of(2026, 11, 15), amount = 300_000))
+            advanceUntilIdle()
+
+            assertEquals(listOf(0L to 300_000L, 300_000L to 0L), seen.distinct())
         }
 }

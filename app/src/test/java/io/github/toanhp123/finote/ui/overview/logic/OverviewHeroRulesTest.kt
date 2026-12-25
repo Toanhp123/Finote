@@ -1,5 +1,11 @@
 package io.github.toanhp123.finote.ui.overview.logic
 
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.budget.testBudget
+import io.github.toanhp123.finote.domain.recurring.model.DueBill
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.ui.overview.BudgetUi
@@ -35,7 +41,28 @@ class OverviewHeroRulesTest {
                 hasFutureRows = false,
             ),
         budget = budget,
+        dues = null,
     )
+
+    private fun status(available: Long) =
+        BudgetStatus(testBudget("t", november), spent = 0, carry = 0, available, BudgetState.NORMAL, percent = null)
+
+    private fun dues(amount: Long) =
+        MonthDues(november, listOf(DueBill(testPlan(amount = amount), listOf(LocalDate.of(2026, 11, 20)))))
+
+    @Test
+    fun `the bills take their share of what can be spent`() {
+        assertEquals(0.25f, reservedShareOf(status(available = 1_000_000), dues(250_000)))
+        // Over the whole amount: the bar clamps it, the share says it as it is.
+        assertEquals(2f, reservedShareOf(status(available = 1_000_000), dues(2_000_000)))
+    }
+
+    @Test
+    fun `no share without the bills or with nothing available`() {
+        assertEquals(0f, reservedShareOf(status(available = 1_000_000), dues = null))
+        assertEquals(0f, reservedShareOf(status(available = 0), dues(250_000)))
+        assertEquals(0f, reservedShareOf(status(available = -1), dues(250_000)))
+    }
 
     @Test
     fun `blocks read the budget on the hero`() {

@@ -10,6 +10,7 @@ import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -162,5 +163,87 @@ class OverviewViewModelRecentTest : OverviewViewModelTestBase() {
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    private var isFailing = true
+
+    private fun flakyRecent() =
+        object : TransactionRepository by transactions {
+            var subscriptions = 0
+
+            override fun observeRecent(
+                limit: Int,
+                endExclusive: Long,
+            ): Flow<List<Transaction>> =
+                flow {
+                    subscriptions++
+                    if (isFailing) throw disk
+                    emitAll(transactions.observeRecent(limit, endExclusive))
+                }
+        }
+
+    @Test
+    fun `Resumed after a recent error loads the rows again`() =
+        runTest(mainRule.dispatcher) {
+            transactions.transactionsFlow.value = listOf(expense("n", 2_000, "2026-11-03T05:00:00Z"))
+            recentSource = flakyRecent()
+            val vm = open()
+            assertTrue(
+                vm.state.value.recent
+                    .isEmpty(),
+            )
+            val seen = record(vm)
+
+            isFailing = false
+            resume(vm)
+
+            assertEquals(
+                listOf("n"),
+                vm.state.value.recent
+                    .map { it.id },
+            )
+            seen.assertReportStays()
+        }
+
+    @Test
+    fun `a block that fails again is tried once per resume`() =
+        runTest(mainRule.dispatcher) {
+            val source = flakyRecent()
+            recentSource = source
+            val vm = open()
+            assertEquals(1, source.subscriptions)
+
+            resume(vm)
+            assertEquals(2, source.subscriptions)
+
+            resume(vm)
+            assertEquals(3, source.subscriptions)
+        }
+
+    @Test
+    fun `Resumed after an accounts error loads the accounts again`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["a"] = testAccount(id = "a")
+            accountsSource =
+                object : AccountRepository by accounts {
+                    override fun observeAccounts(): Flow<List<Account>> =
+                        flow {
+                            if (isFailing) throw disk
+                            emitAll(accounts.observeAccounts())
+                        }
+                }
+            val vm = open()
+            assertNull(vm.state.value.accounts)
+            val seen = record(vm)
+
+            isFailing = false
+            resume(vm)
+
+            assertEquals(
+                listOf("a"),
+                vm.state.value.accounts
+                    ?.map { it.id },
+            )
+            seen.assertReportStays()
         }
 }

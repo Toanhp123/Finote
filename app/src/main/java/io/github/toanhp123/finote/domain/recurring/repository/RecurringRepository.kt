@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.domain.recurring.repository
 
+import io.github.toanhp123.finote.domain.recurring.model.LedgerSnapshot
 import io.github.toanhp123.finote.domain.recurring.model.LostPeriod
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPeriod
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPlan
@@ -16,6 +17,14 @@ interface RecurringRepository {
     fun observePlans(): Flow<List<RecurringPlan>>
 
     fun observePeriods(): Flow<List<RecurringPeriod>>
+
+    /**
+     * The live rows with `from <= timestamp`, the live accounts as `AccountRepository.observeAccounts` orders them, all
+     * periods and all plans, from one read of the database: at start, then after each commit to any of the four tables.
+     * Bursts may be conflated into one emission. A failed read of the rows, accounts or periods ends the flow; one of
+     * the plans gives null [LedgerSnapshot.plans], and the next commit reads again.
+     */
+    fun observeLedger(from: Long): Flow<LedgerSnapshot>
 
     suspend fun getPlans(): List<RecurringPlan>
 

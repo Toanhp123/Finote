@@ -1,6 +1,9 @@
 package io.github.toanhp123.finote.ui.overview
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +23,9 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.budget.testBudget
+import io.github.toanhp123.finote.domain.recurring.model.DueBill
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.ui.common.component.textLayout
@@ -26,6 +33,7 @@ import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.overview.component.HERO_ITEM_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,13 +73,32 @@ class OverviewHeroScreenTest {
         attention = emptyList(),
     )
 
+    // One plan per amount, each due once on the 20th.
+    private fun dues(vararg amounts: Long) =
+        MonthDues(
+            november,
+            amounts.mapIndexed { index, amount ->
+                DueBill(testPlan(id = "p$index", amount = amount), listOf(LocalDate.of(2026, 11, 20)))
+            },
+        )
+
     private fun stateOf(
         budget: BudgetUi,
         netWorth: NetWorthCardUi = NetWorthCardUi.Hidden,
-    ): OverviewState {
-        val report = report(november)
-        return start.copy(report = report, hero = HeroUi(november, report, budget), netWorth = netWorth)
-    }
+        dues: MonthDues? = dues(),
+        report: MonthReport = report(november),
+    ): OverviewState = start.copy(report = report, hero = HeroUi(november, report, budget, dues), netWorth = netWorth)
+
+    private val noBudget = BudgetUi.Loaded(total = null, attention = emptyList())
+
+    private fun canSpend() = context.getString(R.string.overview_can_spend_until, "tháng 11")
+
+    private fun spentIn() = context.getString(R.string.overview_spent_in, "tháng 11")
+
+    private fun perDay(amount: Long) =
+        context.resources.getQuantityString(R.plurals.overview_per_day_days_left, DAYS_LEFT, DAYS_LEFT, money(amount))
+
+    private fun billsLine(count: Int) = context.resources.getQuantityString(R.plurals.overview_dues, count, count)
 
     private fun show(
         state: OverviewState,
@@ -88,8 +115,6 @@ class OverviewHeroScreenTest {
 
     private fun money(amount: Long) = formatMoney(amount, MoneyKind.Neutral, context.resources.configuration.locales[0])
 
-    private fun perDayLine(amount: Long) = context.getString(R.string.budget_per_day_line, money(amount))
-
     private fun assertShown(vararg texts: String) =
         texts.forEach { assertTrue(it, rule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()) }
 
@@ -100,23 +125,169 @@ class OverviewHeroScreenTest {
             .textLayout(text, useUnmergedTree = true)
             .layoutInput.style.color
 
+    // Without a total budget the card is shorter than the skeleton's sample; the blocks below must not jump.
+    @Test
+    fun `the hero height moves from the skeleton to a shorter card`() {
+        val loaded = stateOf(noBudget)
+        var state by mutableStateOf(loaded)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = {}) } }
+
+        fun height() = rule.onNodeWithTag(HERO_ITEM_TAG).getUnclippedBoundsInRoot().run { bottom - top }
+
+        fun settle() = rule.mainClock.advanceTimeBy(SETTLE_MILLIS)
+
+        val card = height()
+        // A retry after a report error keeps the last hero; it still loads as a skeleton.
+        state = loaded.copy(isLoading = true, report = null)
+        settle()
+        val skeleton = height()
+        assertTrue("skeleton $skeleton, card $card", skeleton > card)
+
+        state = loaded
+        repeat(4) { rule.mainClock.advanceTimeByFrame() }
+        val moving = height()
+        assertTrue("moving $moving, between $card and $skeleton", moving > card && moving < skeleton)
+
+        settle()
+        assertEquals(card, height())
+    }
+
     @Test
     fun `budget in the current month says what is left, per day, and what is spent`() {
         show(stateOf(total(spent = 400_000)))
 
-        assertShown(text(R.string.overview_can_spend), money(600_000), perDayLine(37_500))
-        assertShown("${text(R.string.budget_spent)} ${money(400_000)} / ${money(1_000_000)}")
+        assertShown(canSpend(), money(600_000), perDay(37_500), money(400_000), money(1_000_000))
+        assertShown(text(R.string.budget_spent), text(R.string.overview_budget_month))
         assertGone(text(R.string.budget_word_over), text(R.string.overview_set_budget))
     }
 
     @Test
-    fun `over budget says over in the error color, with the minus amount`() {
-        show(stateOf(total(spent = 1_200_000, state = BudgetState.OVER)))
+    fun `row 1, unread bills keep what is left, with no per day and no bills line`() {
+        show(stateOf(total(spent = 400_000), dues = null))
 
-        assertShown(text(R.string.budget_left_label), text(R.string.budget_word_over), money(-200_000))
-        assertGone(text(R.string.overview_can_spend))
+        assertShown(text(R.string.budget_left_label), money(600_000))
+        assertGone(canSpend(), perDay(37_500), billsLine(1))
+    }
+
+    @Test
+    fun `row 3, over budget says over in the error color, with the minus amount and the bills`() {
+        show(stateOf(total(spent = 1_200_000, state = BudgetState.OVER), dues = dues(300_000)))
+
+        assertShown(text(R.string.overview_over), text(R.string.budget_word_over), money(-200_000), billsLine(1))
+        assertGone(canSpend(), perDay(0))
         assertEquals(error, colorOf(text(R.string.budget_word_over)))
         assertEquals(error, colorOf(money(-200_000)))
+    }
+
+    @Test
+    fun `row 4, bills that do not fit say heading over budget, with the minus amount`() {
+        show(stateOf(total(spent = 900_000, state = BudgetState.WARNING), dues = dues(300_000)))
+
+        assertShown(text(R.string.overview_bills_over), money(-200_000), billsLine(1))
+        assertGone(canSpend())
+        assertEquals(error, colorOf(money(-200_000)))
+    }
+
+    @Test
+    fun `row 5, nothing left and no bill is the alert color`() {
+        show(stateOf(total(spent = 1_000_000, state = BudgetState.OVER)))
+
+        assertShown(canSpend(), money(0), text(R.string.budget_word_used_up))
+        assertEquals(error, colorOf(money(0)))
+        assertGone(perDay(0))
+    }
+
+    @Test
+    fun `the mock figures`() {
+        val status =
+            BudgetStatus(
+                testBudget("t", november, limit = 12_000_000),
+                spent = 8_450_000,
+                carry = 0,
+                available = 12_000_000,
+                state = BudgetState.NORMAL,
+                percent = 70,
+            )
+        val budget = BudgetUi.Loaded(total = status, attention = emptyList())
+        show(stateOf(budget, dues = dues(3_000_000, 260_000, 220_000)))
+
+        assertShown("Còn tiêu được đến hết tháng 11", money(70_000), perDay(4_375), billsLine(3), money(3_480_000))
+        assertEquals("Khoảng ${money(4_375)} mỗi ngày, còn 16 ngày", perDay(4_375))
+    }
+
+    @Test
+    fun `the bills line is hidden with none and opens the sheet`() {
+        val intents = mutableListOf<OverviewIntent>()
+        var state by mutableStateOf(stateOf(total(spent = 400_000)))
+        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = { intents += it }) } }
+        assertGone(billsLine(0), billsLine(1))
+
+        state = stateOf(total(spent = 400_000), dues = dues(100_000))
+        rule.onNodeWithText(billsLine(1)).performClick()
+        assertEquals(listOf<OverviewIntent>(OverviewIntent.DuesClicked), intents)
+        assertGone(text(R.string.overview_dues_title))
+
+        state = state.copy(isDuesOpen = true)
+        assertShown(text(R.string.overview_dues_title))
+    }
+
+    @Test
+    fun `the sheet's link asks for the recurring page`() {
+        val intents = mutableListOf<OverviewIntent>()
+        show(stateOf(total(spent = 400_000), dues = dues(100_000)).copy(isDuesOpen = true)) { intents += it }
+
+        rule.onNodeWithText(text(R.string.overview_open_recurring)).performClick()
+
+        assertEquals(listOf<OverviewIntent>(OverviewIntent.RecurringClicked), intents)
+    }
+
+    @Test
+    fun `the amounts of all lines end at the same place`() {
+        show(stateOf(total(spent = 400_000), dues = dues(100_000)))
+
+        fun right(amount: Long) =
+            rule
+                .onNodeWithText(money(amount), useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+                .right.value
+
+        assertEquals(right(400_000), right(100_000), 0.5f)
+        assertEquals(right(400_000), right(1_000_000), 0.5f)
+    }
+
+    @Test
+    fun `nothing available with a bill due draws, and says what is left`() {
+        val status =
+            BudgetStatus(
+                testBudget("t", november, limit = 2_000_000, isRollover = true),
+                spent = 0,
+                carry = -2_000_000,
+                available = 0,
+                state = BudgetState.OVER,
+                percent = null,
+            )
+        show(stateOf(BudgetUi.Loaded(total = status, attention = emptyList()), dues = dues(300_000)))
+
+        assertShown(text(R.string.budget_left_label), money(0), billsLine(1), text(R.string.budget_word_used_up))
+        assertGone(canSpend())
+    }
+
+    @Test
+    fun `a rolling budget keeps its carry line`() {
+        val status =
+            BudgetStatus(
+                testBudget("t", november, isRollover = true),
+                spent = 400_000,
+                carry = 200_000,
+                available = 1_200_000,
+                state = BudgetState.NORMAL,
+                percent = 33,
+            )
+        show(stateOf(BudgetUi.Loaded(total = status, attention = emptyList())))
+
+        val carried = formatMoney(200_000, MoneyKind.Income, context.resources.configuration.locales[0])
+        assertShown(text(R.string.budget_carry), carried, money(1_200_000))
     }
 
     @Test
@@ -133,30 +304,54 @@ class OverviewHeroScreenTest {
         show(
             start.copy(
                 hasTransactions = false,
-                hero = HeroUi(november, zero, total(spent = 0)),
+                hero = HeroUi(november, zero, total(spent = 0), dues()),
             ),
         )
 
-        assertShown(text(R.string.overview_can_spend), money(0), text(R.string.overview_empty))
+        assertShown(canSpend(), money(1_000_000), text(R.string.overview_empty))
     }
 
     @Test
-    fun `no total budget says spent and offers to set one`() {
+    fun `no budget shows spent, the change, the bills and the action`() {
         val intents = mutableListOf<OverviewIntent>()
-        show(stateOf(BudgetUi.Loaded(total = null, attention = emptyList())), onIntent = { intents += it })
+        val pace = Pace(percent = null, thisMonth = listOf(8_450_000), lastMonth = listOf(8_000_000))
+        val state = stateOf(noBudget, dues = dues(100_000, 200_000), report = report(november).copy(pace = pace))
+        show(state, onIntent = { intents += it })
 
-        assertShown(text(R.string.overview_spent), money(8_450_000))
+        assertShown(spentIn(), money(8_450_000), billsLine(2), money(300_000))
+        rule.onNodeWithContentDescription(context.getString(R.string.delta_up_cd, money(450_000))).assertIsDisplayed()
+        rule.onNodeWithText(billsLine(2)).performClick()
         rule.onNodeWithText(text(R.string.overview_set_budget)).performClick()
 
-        assertEquals(listOf<OverviewIntent>(OverviewIntent.SetBudgetClicked), intents)
+        assertEquals(listOf(OverviewIntent.DuesClicked, OverviewIntent.SetBudgetClicked), intents)
+    }
+
+    @Test
+    fun `a month refunded past its spending keeps the refund label`() {
+        show(stateOf(noBudget, report = report(november).copy(expense = -120_000)))
+
+        assertShown(text(R.string.overview_spent_refund), money(120_000))
+        assertGone(spentIn())
     }
 
     @Test
     fun `no budget action when the budget could not be read`() {
         show(stateOf(BudgetUi.Failed))
 
-        assertShown(text(R.string.overview_spent))
+        assertShown(spentIn())
         assertGone(text(R.string.overview_set_budget))
+    }
+
+    @Test
+    fun `income and net are not on Overview`() {
+        var state by mutableStateOf(stateOf(total(spent = 400_000)))
+        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = {}) } }
+        val gone = arrayOf(text(R.string.balance_income), text(R.string.balance_net), money(15_000_000))
+        assertGone(*gone, money(6_550_000))
+
+        state = stateOf(noBudget)
+        assertShown(spentIn())
+        assertGone(*gone, money(6_550_000))
     }
 
     @Test
@@ -208,6 +403,9 @@ class OverviewHeroScreenTest {
         rule.onNodeWithContentDescription(text(R.string.overview_net_worth_trend_cd)).assertDoesNotExist()
     }
 }
+
+private const val DAYS_LEFT = 16
+private const val SETTLE_MILLIS = 2_000L
 
 private fun report(month: YearMonth) =
     MonthReport(

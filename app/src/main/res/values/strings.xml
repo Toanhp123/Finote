@@ -492,9 +492,26 @@
     <string name="keyword_rule_delete_title">Xóa luật \"%1$s\"?</string>
     <string name="keyword_rule_delete_text">Giao dịch đã có danh mục vẫn giữ nguyên.</string>
     <string name="overview_spent">Đã chi</string>
+    <string name="overview_spent_in">Đã chi trong %1$s</string>
     <string name="overview_spent_refund">Hoàn nhiều hơn chi</string>
     <string name="overview_add_expense">Ghi chi tiêu</string>
-    <string name="overview_can_spend">Còn tiêu được</string>
+    <string name="overview_can_spend_until">Còn tiêu được đến hết %1$s</string>
+    <string name="overview_bills_over">Dự kiến vượt ngân sách</string>
+    <string name="overview_over">Đã vượt ngân sách</string>
+    <plurals name="overview_per_day_days_left">
+        <item quantity="other">Khoảng %2$s mỗi ngày, còn %1$d ngày</item>
+    </plurals>
+    <plurals name="overview_dues">
+        <item quantity="other">%1$d khoản sắp đến hạn</item>
+    </plurals>
+    <string name="overview_budget_month">Ngân sách tháng</string>
+    <string name="overview_dues_title">Sắp đến hạn trong tháng</string>
+    <plurals name="overview_dues_times">
+        <item quantity="other">%1$d kỳ</item>
+    </plurals>
+    <string name="overview_dues_late">quá hạn</string>
+    <string name="overview_dues_total">Tổng</string>
+    <string name="overview_open_recurring">Mở khoản định kỳ</string>
     <string name="overview_set_budget">Đặt ngân sách tháng</string>
     <string name="overview_net_worth_today">Tài sản ròng hôm nay</string>
     <string name="overview_net_worth_trend_cd">Tài sản ròng 6 tháng gần nhất</string>
@@ -648,6 +665,8 @@
     <string name="budget_section_categories">Theo danh mục</string>
     <string name="budget_marker_hint">Vạch = hôm nay</string>
     <string name="budget_per_day_line">Khoảng %1$s mỗi ngày</string>
+    <string name="budget_per_day_after_bills">Khoảng %1$s mỗi ngày, sau %2$s sắp đến hạn</string>
+    <string name="budget_bills_take_all">%1$s sắp đến hạn, không còn dư để chi thêm</string>
     <string name="budget_carry">Gồm kết chuyển</string>
     <string name="budget_empty">Chưa có ngân sách tháng này</string>
     <string name="budget_add">Thêm ngân sách</string>

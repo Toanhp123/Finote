@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.theme
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -8,7 +9,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
+import io.github.toanhp123.finote.ui.common.component.finance.MonthSlideContent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +40,9 @@ class MonthSlideTest {
         var month by mutableStateOf(YearMonth.of(2026, 11))
         var amount by mutableLongStateOf(111_000)
         rule.setContent {
-            FinoteTheme { BalanceHeroCard(label = "Spent", amount = amount, income = 0, net = 0, month = month) }
+            FinoteTheme {
+                MonthSlideContent(target = month to amount, monthOf = { it.first }) { Text("${it.second}") }
+            }
         }
         rule.mainClock.autoAdvance = false
 

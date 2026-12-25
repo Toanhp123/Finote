@@ -72,32 +72,6 @@ private fun FiguresAndWord(status: BudgetStatus) {
     }
 }
 
-/** What a rolling budget carried in or out. Nothing is drawn without a carry. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun BudgetCarryLine(status: BudgetStatus) {
-    if (!status.budget.isRollover || status.carry == 0L) return
-    val gap = Arrangement.spacedBy(FinoteTheme.spacing.xs)
-    val amount = smallAmountStyle()
-    // A carry in is income-colored with "+", a carry out is expense-colored with the minus sign.
-    FlowRow(
-        horizontalArrangement = gap,
-        verticalArrangement = gap,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.budget_carry),
-            color = FinoteTheme.scheme.onSurfaceVariant,
-            style = FinoteTheme.typography.caption,
-        )
-        if (status.carry > 0) {
-            MoneyText(amount = status.carry, kind = MoneyKind.Income, style = amount)
-        } else {
-            MoneyText(amount = Math.negateExact(status.carry), kind = MoneyKind.Expense, style = amount)
-        }
-    }
-}
-
 /** The color of the state's words: plain when normal, so only a warning or a breach stands out. */
 @Composable
 internal fun stateColor(state: BudgetState): Color =
@@ -109,7 +83,7 @@ internal fun stateColor(state: BudgetState): Color =
 
 /** An amount at the size of its label, so a line of small print does not mix two sizes. */
 @Composable
-private fun smallAmountStyle(): TextStyle {
+internal fun smallAmountStyle(): TextStyle {
     val label = FinoteTheme.typography.caption
     return FinoteTheme.typography.amountSmall.copy(
         color = FinoteTheme.scheme.onSurfaceVariant,

@@ -13,10 +13,12 @@ import io.github.toanhp123.finote.domain.budget.model.Budget
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.previewBill
 import java.time.LocalDate
 import java.time.YearMonth
 import io.github.toanhp123.finote.domain.budget.model.BudgetState as Level
@@ -165,6 +167,7 @@ private fun state(
     rows = rows.map { it.copy(status = it.status.copy(budget = it.status.budget.copy(month = month))) },
     isAddEnabled = isAddEnabled,
     isLoading = false,
+    dues = MonthDues(NOVEMBER, listOf(previewBill("Internet", 500_000, LocalDate.of(2026, 11, 20)))),
 )
 
 private fun food(spent: Long) = row("sys_food", "restaurant", 0xFFE53935.toInt(), 3_000_000, spent)

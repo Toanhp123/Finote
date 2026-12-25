@@ -7,6 +7,10 @@ import androidx.room3.Update
 import io.github.toanhp123.finote.data.account.local.entity.AccountEntity
 import kotlinx.coroutines.flow.Flow
 
+// The one rule for which accounts are live and in what order, watched here and read inside the ledger snapshot.
+private const val LIVE_ACCOUNTS =
+    "SELECT * FROM accounts WHERE deletedAt IS NULL ORDER BY sortOrder ASC, createdAt ASC, id ASC"
+
 @Dao
 interface AccountDao {
     @Insert
@@ -18,8 +22,11 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun getById(id: String): AccountEntity?
 
-    @Query("SELECT * FROM accounts WHERE deletedAt IS NULL ORDER BY sortOrder ASC, createdAt ASC, id ASC")
+    @Query(LIVE_ACCOUNTS)
     fun observeAccounts(): Flow<List<AccountEntity>>
+
+    @Query(LIVE_ACCOUNTS)
+    suspend fun getAccounts(): List<AccountEntity>
 
     @Query("SELECT COUNT(*) FROM recurring_plans WHERE accountId = :id OR toAccountId = :id")
     suspend fun countRecurringPlans(id: String): Int

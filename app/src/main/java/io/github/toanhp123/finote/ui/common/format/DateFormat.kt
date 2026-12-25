@@ -7,6 +7,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.format.TextStyle
 import java.util.Locale
 
 private const val DAY_SKELETON = "MMddEEE"
@@ -15,6 +16,7 @@ private const val DAY_YEAR_SKELETON = "yMMddEEE"
 private const val MONTH_YEAR_SKELETON = "yMMMM"
 private const val SHORT_MONTH_SKELETON = "MMM"
 private const val VIETNAMESE = "vi"
+private const val CHINESE = "zh"
 private const val VIETNAMESE_MONTH_DAY_PATTERN = "dd/MM"
 
 /** Weekday and day for [locale], with the year unless [date] is in the year of [today]. The locale sets the order. */
@@ -62,6 +64,21 @@ fun formatShortMonth(
     val pattern = DateTimePatternGenerator.getInstance(locale).getBestPattern(SHORT_MONTH_SKELETON)
     return DateTimeFormatter.ofPattern(pattern, locale).format(month)
 }
+
+/** The month as a word: `tháng 11` in Vietnamese, the locale's full name elsewhere (`November`). */
+fun formatMonthName(
+    month: YearMonth,
+    locale: Locale,
+): String =
+    when (locale.language) {
+        // CLDR capitalizes the Vietnamese name, and it goes inside a sentence.
+        VIETNAMESE -> "tháng ${month.monthValue}"
+
+        // The full Chinese name is in characters (十一月); the rest of the app writes 11月.
+        CHINESE -> formatShortMonth(month, locale)
+
+        else -> month.month.getDisplayName(TextStyle.FULL, locale)
+    }
 
 /** A medium date such as `Nov 5, 2026`, in [locale]. */
 fun formatMediumDate(

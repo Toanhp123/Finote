@@ -302,6 +302,7 @@ private fun LazyListScope.cardItems(
             Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
                 BudgetTotalCard(
                     status = total,
+                    dues = state.dues,
                     today = state.today,
                     isCurrentMonth = state.isLive,
                     onClick = { onIntent(BudgetIntent.TotalClicked) },

@@ -4,15 +4,17 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
+import io.github.toanhp123.finote.domain.budget.model.BudgetAndBills
 import io.github.toanhp123.finote.domain.budget.model.BudgetMonth
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
-import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
+import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetAndBillsUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
@@ -45,7 +47,7 @@ class OverviewViewModel
         observeHasTransactions: ObserveHasTransactionsUseCase,
         observeCategories: ObserveCategoriesUseCase,
         observeNetWorth: ObserveNetWorthUseCase,
-        observeBudgetMonth: ObserveBudgetMonthUseCase,
+        private val observeBudgetAndBills: ObserveBudgetAndBillsUseCase,
         private val observeRecent: ObserveRecentTransactionsUseCase,
         private val observeAccounts: ObserveAccountsUseCase,
         currentDay: CurrentDay,
@@ -61,16 +63,19 @@ class OverviewViewModel
         // and the lists read the same storage) send one LoadFailed.
         private val retry = LoadRetry { sendEffect(OverviewEffect.LoadFailed) }
 
-        // The latest budget answer. The hero pairs it with the report of the same month only; it is not a report input
-        // that gates the screen, so a slow budget never holds the report back.
-        private val budgetAnswer = MutableStateFlow<BudgetShown?>(null)
+        /** A LoadFailed still holds; the screen drops the effect of one that no longer does. */
+        val isFailureStanding = retry.isFailureStanding
 
-        // The day the report, budget, recent rows and net worth are keyed on. It follows CurrentDay, but only after the
-        // state is ready for it, see followDay.
+        // The latest budget and bills, from one read of the ledger. The hero pairs them with the report of the same
+        // month only; they are not report inputs that gate the screen, so a slow budget never holds the report back.
+        private val planAnswer = MutableStateFlow<PlanShown?>(null)
+
+        // The day the report, budget, bills, recent rows and net worth are keyed on. It follows CurrentDay, but only
+        // after the state is ready for it, see followDay.
         private val day = MutableStateFlow(currentDay.date.value)
 
         init {
-            // The report and the budget read the clock when they compute, so a new day emits again and resubscribes.
+            // The report reads the clock when it computes, so a new day emits again and resubscribes.
             val months = day.map(YearMonth::from)
             viewModelScope.launch { currentDay.date.collect(::followDay) }
 
@@ -83,18 +88,6 @@ class OverviewViewModel
                     observeMonthReport(month)
                         .map<MonthReport, Shown> { Shown(month, it) }
                         .catchStorage { if (isShown(month)) retry.loadFailed() else emit(Shown(month, null)) }
-                }
-
-            // A budget error is silent: Failed for a month with no answer yet, and the last Loaded stays for the
-            // month already answered. shortcut: four transaction flows on Overview, merge with N8 (roadmap step 30)
-            // shortcut: a budget error stops the budget flow until a day change or Retry; Resumed does
-            // not restart it. Upgrade with N8, when the budget joins the shared flow.
-            @OptIn(ExperimentalCoroutinesApi::class)
-            val budgets =
-                months.flatMapLatest { month ->
-                    observeBudgetMonth(month)
-                        .map { BudgetShown(month, budgetUiOf(it)) }
-                        .catchStorage { if (!keepsLoaded(month)) emit(BudgetShown(month, BudgetUi.Failed)) }
                 }
 
             // Apart from the report: a storage error here hides the card only, and a report error leaves it.
@@ -110,15 +103,22 @@ class OverviewViewModel
                         // One collector for both: a storage failure ends it with a null, which stays as the last value.
                         val hasTransactionsOrNull: Flow<Boolean?> =
                             observeHasTransactions()
-                                .catchStorage<Boolean?> { emit(null) }
-                                .shareIn(this, SharingStarted.Eagerly, replay = 1)
+                                .catchStorage<Boolean?> {
+                                    retry.failedSilently()
+                                    emit(null)
+                                }.shareIn(this, SharingStarted.Eagerly, replay = 1)
                         launch { showNetWorthCard(netWorth, hasTransactionsOrNull) }
-                        launch { budgets.collect { budgetAnswer.value = it } }
+                        launch { showPlan() }
                         val inputs =
-                            combine(reports, hasTransactionsOrNull, observeCategories(), budgetAnswer, ::ReportInputs)
+                            combine(
+                                reports,
+                                hasTransactionsOrNull,
+                                observeCategories(),
+                                planAnswer,
+                                ::ReportInputs,
+                            )
                         launch { showReport(inputs) }
-                        // Silent blocks: a storage error empties the list, no effect. shortcut: such an error alone
-                        // does not arm Retry. Recent recovers on a day change; accounts only on the next run restart.
+                        // Silent blocks: a storage error empties the list, no effect; the next resume loads it again.
                         launch { showRecent() }
                         launch { showAccounts() }
                     }
@@ -132,8 +132,10 @@ class OverviewViewModel
         ) {
             // A null card is a failed has-transactions read.
             combine(netWorth, hasTransactionsOrNull) { series, hasRows -> hasRows?.let { netWorthCardOf(series, it) } }
-                .catchStorage<NetWorthCardUi?> { emit(NetWorthCardUi.Hidden) }
-                .collect { card ->
+                .catchStorage<NetWorthCardUi?> {
+                    retry.failedSilently()
+                    emit(NetWorthCardUi.Hidden)
+                }.collect { card ->
                     // With the month on screen (same-key rule) the card stays, as the report does.
                     if (card == null && isShown(state.value.month)) return@collect
                     setState { copy(netWorth = card ?: NetWorthCardUi.Hidden) }
@@ -154,23 +156,67 @@ class OverviewViewModel
                         hasTransactions = hasRows,
                         report = shown.report,
                         categoriesById = list.associateBy { it.id },
-                        // Moves only when the budget answered for this very month; until then the last hero stays.
-                        hero = pairedHero(shown, input.budget) ?: hero,
+                        // Moves only when budget and bills answered for this month; until then the last hero stays.
+                        hero = pairedHero(shown, input.plan, onScreen = hero) ?: hero,
                     )
                 }
             }
+        }
+
+        // Silent like the other blocks: a failed read is not reported and the next resume reads again. A failed bills
+        // read takes the bills off the hero, and the sheet closes with the last bill, so it cannot come back by itself.
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private suspend fun showPlan() {
+            day
+                .flatMapLatest { date ->
+                    val month = YearMonth.from(date)
+                    observeBudgetAndBills(date)
+                        .catchStorage { emit(BudgetAndBills(budget = null, recurring = null)) }
+                        .map { month to it }
+                }.collect { (month, answer) ->
+                    if (answer.budget == null || answer.recurring == null) retry.failedSilently()
+                    val dues = answer.recurring?.dues
+                    planAnswer.value = planShown(month, answer.budget, dues)
+                    val hasBills = dues?.count?.let { it > 0 } == true
+                    setState {
+                        copy(
+                            questions = answer.recurring?.questions.orEmpty(),
+                            isDuesOpen = isDuesOpen && hasBills,
+                        )
+                    }
+                }
+        }
+
+        // A failed budget keeps the last one of the month, marked stale. Failed bills are never kept: old bills would
+        // be subtracted from a remaining amount that goes on moving.
+        private fun planShown(
+            month: YearMonth,
+            budget: BudgetMonth?,
+            dues: MonthDues?,
+        ): PlanShown {
+            if (budget != null) return PlanShown(month, budgetUiOf(budget), dues)
+            val kept = planAnswer.value?.takeIf { it.month == month && it.ui is BudgetUi.Loaded }
+            return PlanShown(month, kept?.ui ?: BudgetUi.Failed, dues, isStale = kept != null)
         }
 
         // The day is the key, so a new day re-subscribes with the new end of day and a row dated for it appears.
         @OptIn(ExperimentalCoroutinesApi::class)
         private suspend fun showRecent() {
             day
-                .flatMapLatest { date -> observeRecent(RECENT_LIMIT, date).catchStorage { emit(emptyList()) } }
-                .collect { setState { copy(recent = it) } }
+                .flatMapLatest { date ->
+                    observeRecent(RECENT_LIMIT, date).catchStorage {
+                        retry.failedSilently()
+                        emit(emptyList())
+                    }
+                }.collect { setState { copy(recent = it) } }
         }
 
         private suspend fun showAccounts() {
-            observeAccounts().catchStorage<List<Account>?> { emit(null) }.collect { setState { copy(accounts = it) } }
+            observeAccounts()
+                .catchStorage<List<Account>?> {
+                    retry.failedSilently()
+                    emit(null)
+                }.collect { setState { copy(accounts = it) } }
         }
 
         override fun onIntent(intent: OverviewIntent) {
@@ -182,6 +228,19 @@ class OverviewViewModel
 
                 OverviewIntent.RetryClicked -> {
                     retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
+                }
+
+                OverviewIntent.DuesClicked -> {
+                    setState { copy(isDuesOpen = true) }
+                }
+
+                OverviewIntent.DuesDismissed -> {
+                    setState { copy(isDuesOpen = false) }
+                }
+
+                OverviewIntent.RecurringClicked -> {
+                    setState { copy(isDuesOpen = false) }
+                    sendEffect(OverviewEffect.OpenRecurring)
                 }
 
                 // Handled by effectOf above; listed so a new intent still fails to compile here.
@@ -239,7 +298,15 @@ class OverviewViewModel
             }
             retry.restartAfter(state.value.hasError) {
                 setState {
-                    copy(month = now, today = date, isLoading = true, hasError = false, report = null, hero = null)
+                    copy(
+                        month = now,
+                        today = date,
+                        isLoading = true,
+                        hasError = false,
+                        report = null,
+                        hero = null,
+                        isDuesOpen = false,
+                    )
                 }
                 day.value = date
             }
@@ -260,31 +327,43 @@ class OverviewViewModel
             val report: MonthReport?,
         )
 
-        /** The budget of [month] as the hero shows it. */
-        private data class BudgetShown(
+        /**
+         * The budget and bills of [month] as the hero shows them. [isStale]: a later read failed, so [ui] may be
+         * outdated. A null [dues] is a failed bills read.
+         */
+        private data class PlanShown(
             val month: YearMonth,
             val ui: BudgetUi,
+            val dues: MonthDues?,
+            val isStale: Boolean = false,
         )
 
         private data class ReportInputs(
             val shown: Shown,
             val hasRows: Boolean?,
             val categories: List<Category>,
-            val budget: BudgetShown?,
+            val plan: PlanShown?,
         )
 
-        // The hero of the report's own month, or null while the budget of that month has not answered or its report
-        // failed: the last good hero of the month stays.
+        // The hero of the report's own month, or null while the budget and bills of that month have not answered or its
+        // report failed: the last good hero of the month stays. A stale total budget must not be set against live
+        // bills: the total hero [onScreen] stays as it is, and without one the budget counts as failed.
         private fun pairedHero(
             shown: Shown,
-            budget: BudgetShown?,
+            plan: PlanShown?,
+            onScreen: HeroUi?,
         ): HeroUi? {
-            val report = shown.report ?: return null
-            return budget?.takeIf { it.month == shown.month }?.let { HeroUi(shown.month, report, it.ui) }
+            val report = shown.report
+            val answered = plan?.takeIf { it.month == shown.month }
+            if (report == null || answered == null) return null
+            // Without a total budget the hero shows spending from the live report, so nothing is held back.
+            val isOutdated = answered.isStale && answered.ui.hasTotal()
+            val frozen = onScreen?.takeIf { isOutdated && it.month == shown.month && it.budget.hasTotal() }
+            val ui = if (isOutdated) BudgetUi.Failed else answered.ui
+            return frozen ?: HeroUi(shown.month, report, ui, answered.dues)
         }
 
-        private fun keepsLoaded(month: YearMonth) =
-            budgetAnswer.value?.let { it.month == month && it.ui is BudgetUi.Loaded } == true
+        private fun BudgetUi.hasTotal() = this is BudgetUi.Loaded && total != null
     }
 
 private const val RECENT_LIMIT = 3

@@ -41,6 +41,7 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             onOpenTransaction = { id -> openDetail(backStack, id) },
             rowActions = rowActions,
             onOpenTransactionsTab = { selectTab(backStack, Transactions) },
+            onOpenRecurring = { openPage(backStack, RecurringSettings) },
             contentPadding = padding,
         )
     }

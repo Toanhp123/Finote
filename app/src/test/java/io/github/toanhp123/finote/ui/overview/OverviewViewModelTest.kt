@@ -10,6 +10,11 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.model.DueBill
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
+import io.github.toanhp123.finote.domain.recurring.testPeriod
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
 import io.github.toanhp123.finote.ui.common.component.display.ChartSeries
@@ -125,13 +130,17 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
             transactions.transactionsFlow.value = listOf(row)
             val status = overStatus()
             val loaded = BudgetUi.Loaded(total = status, attention = listOf(status))
-            val hero = HeroUi(november, requireNotNull(open().state.value.report), loaded)
+            val plan = testPlan(name = merchant, amount = 246_813_579L)
+            val billDay = LocalDate.of(2026, 11, 20)
+            val dues = MonthDues(november, listOf(DueBill(plan, listOf(billDay))))
+            val hero = HeroUi(november, requireNotNull(open().state.value.report), loaded, dues)
             val state =
                 OverviewState(
                     month = november,
                     today = LocalDate.of(2026, 11, 20),
                     hero = hero,
                     recent = listOf(row),
+                    questions = listOf(PeriodItem(plan, testPeriod(billDay), daysLate = 0)),
                     netWorth =
                         NetWorthCardUi.Shown(
                             total = 777_888_999L,
@@ -140,7 +149,7 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
                         ),
                 )
             val text =
-                (plainEvents(merchant) + listOf(hero, loaded, BudgetUi.Failed, state, series, listState))
+                (plainEvents(merchant) + listOf(hero, dues, loaded, BudgetUi.Failed, state, series, listState))
                     .joinToString { it.toString() }
 
             listOf(merchant, "123456789", "135792468", "246813579", "192837465", "314159265", "777888999")

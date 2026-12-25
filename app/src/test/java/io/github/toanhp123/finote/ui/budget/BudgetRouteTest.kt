@@ -17,6 +17,7 @@ import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
+import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetAndBillsUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
@@ -25,6 +26,7 @@ import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.FakeRecurringRepository
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteScaffold
@@ -70,6 +72,14 @@ class BudgetRouteTest {
                 ),
             observeCategories = ObserveCategoriesUseCase(categories),
             deleteBudget = DeleteBudgetUseCase(budgets, FakeTransactionRunner(), clock),
+            observeBudgetAndBills =
+                ObserveBudgetAndBillsUseCase(
+                    budgets,
+                    EnsureBudgetMonthUseCase(budgets, FakeTransactionRunner(), clock),
+                    FakeRecurringRepository(transactions),
+                    categories,
+                    clock,
+                ),
             currentDay = currentDay,
             isDebuggable = true,
         )

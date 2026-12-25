@@ -469,9 +469,26 @@
     <string name="keyword_rule_delete_title">ルール「%1$s」を削除しますか？</string>
     <string name="keyword_rule_delete_text">すでにカテゴリが付いた取引は変わりません。</string>
     <string name="overview_spent">支出</string>
+    <string name="overview_spent_in">%1$sの支出</string>
     <string name="overview_spent_refund">払い戻しが支出を上回る</string>
     <string name="overview_add_expense">支出を記録</string>
-    <string name="overview_can_spend">使える残り</string>
+    <string name="overview_can_spend_until">%1$s末まで使える残り</string>
+    <string name="overview_bills_over">予算超過の見込み</string>
+    <string name="overview_over">予算超過</string>
+    <plurals name="overview_per_day_days_left">
+        <item quantity="other">1日あたり約%2$s、残り%1$d日</item>
+    </plurals>
+    <plurals name="overview_dues">
+        <item quantity="other">支払い予定%1$d件</item>
+    </plurals>
+    <string name="overview_budget_month">月の予算</string>
+    <string name="overview_dues_title">今月の支払い予定</string>
+    <plurals name="overview_dues_times">
+        <item quantity="other">%1$d回</item>
+    </plurals>
+    <string name="overview_dues_late">期限超過</string>
+    <string name="overview_dues_total">合計</string>
+    <string name="overview_open_recurring">定期取引を開く</string>
     <string name="overview_set_budget">月の予算を設定</string>
     <string name="overview_net_worth_today">今日の純資産</string>
     <string name="overview_net_worth_trend_cd">直近6か月の純資産</string>
@@ -625,6 +642,8 @@
     <string name="budget_section_categories">カテゴリ別</string>
     <string name="budget_marker_hint">線 = 今日</string>
     <string name="budget_per_day_line">1日あたり約%1$s</string>
+    <string name="budget_per_day_after_bills">1日あたり約%1$s（今後の支払い予定%2$sを除く）</string>
+    <string name="budget_bills_take_all">今後の支払い予定が%1$sあり、ほかに使える残りはありません</string>
     <string name="budget_carry">繰越を含む</string>
     <string name="budget_empty">今月の予算はありません</string>
     <string name="budget_add">予算を追加</string>

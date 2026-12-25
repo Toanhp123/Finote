@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.domain.report.service
 
+import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
 import io.github.toanhp123.finote.domain.report.model.IncomeExpense
@@ -21,6 +22,9 @@ import java.time.ZoneId
 
 private const val TOP_MERCHANTS = 5
 private const val PERCENT = 100L
+
+/** The accounts whose rows a report leaves out. */
+internal fun List<Account>.ignoredIds(): Set<String> = filter { it.isIgnored }.mapTo(HashSet()) { it.id }
 
 /**
  * The one place that decides what counts as income and expense in a report. Pure math. Long overflow throws

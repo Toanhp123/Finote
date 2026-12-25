@@ -26,8 +26,11 @@ import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepos
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import java.time.Instant
 import java.time.YearMonth
@@ -100,6 +103,21 @@ open class AnalysisViewModelTestBase {
     protected fun TestScope.passTo(instant: String) {
         clock.now = Instant.parse(instant)
         currentDay.refresh()
+        advanceUntilIdle()
+    }
+
+    /** Every state from now on, to check that a reload never takes the report off the screen. */
+    protected fun TestScope.record(vm: AnalysisViewModel): List<AnalysisState> {
+        val seen = mutableListOf<AnalysisState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect(seen::add) }
+        return seen
+    }
+
+    protected fun List<AnalysisState>.assertReportStays() =
+        assertTrue(all { !it.isLoading && !it.hasError && it.report != null })
+
+    protected fun TestScope.resume(vm: AnalysisViewModel) {
+        vm.onIntent(AnalysisIntent.Resumed)
         advanceUntilIdle()
     }
 

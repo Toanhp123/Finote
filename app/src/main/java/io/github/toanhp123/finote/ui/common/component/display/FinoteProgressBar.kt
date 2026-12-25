@@ -22,7 +22,7 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 /**
  * Draws no semantics: the row that holds it says the state in words, so color is never the only signal. [marker]
  * (0..1, clamped) draws a thin tick across the bar, reaching `spacing.xs` past it on both sides. It takes no layout
- * space.
+ * space. [reserved] is a second part after [fraction], for money already spoken for; the two never pass the full width.
  */
 @Composable
 fun FinoteProgressBar(
@@ -30,16 +30,14 @@ fun FinoteProgressBar(
     tone: ProgressTone,
     modifier: Modifier = Modifier,
     marker: Float? = null,
+    reserved: Float = 0f,
 ) {
     val sizes = FinoteTheme.sizes
     val tickColor = FinoteTheme.scheme.onSurface
     val overhang = FinoteTheme.spacing.xs
-    val fill: Color =
-        when (tone) {
-            ProgressTone.Normal -> FinoteTheme.scheme.primary
-            ProgressTone.Warning -> FinoteTheme.colors.warning.color
-            ProgressTone.Over -> FinoteTheme.scheme.error
-        }
+    val fill = progressColor(tone)
+    val filled = fraction.coerceIn(0f, 1f)
+    val held = reserved.coerceIn(0f, 1f - filled)
     Box(
         modifier =
             modifier
@@ -64,16 +62,35 @@ fun FinoteProgressBar(
                 .clip(FinoteTheme.shapes.full)
                 .background(FinoteTheme.colors.fill),
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .clip(FinoteTheme.shapes.full)
-                    .background(fill),
-            )
+            // Drawn from the start and under the fill, so the two parts meet without a gap at the fill's round end.
+            if (held > 0f) BarPart(filled + held, FinoteTheme.scheme.onSurfaceVariant)
+            BarPart(filled, fill)
         }
     }
 }
+
+@Composable
+private fun BarPart(
+    fraction: Float,
+    color: Color,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth(fraction)
+            .fillMaxHeight()
+            .clip(FinoteTheme.shapes.full)
+            .background(color),
+    )
+}
+
+/** The fill of a bar of [tone], also for a legend swatch beside it. */
+@Composable
+internal fun progressColor(tone: ProgressTone): Color =
+    when (tone) {
+        ProgressTone.Normal -> FinoteTheme.scheme.primary
+        ProgressTone.Warning -> FinoteTheme.colors.warning.color
+        ProgressTone.Over -> FinoteTheme.scheme.error
+    }
 
 enum class ProgressTone { Normal, Warning, Over }
 
@@ -87,6 +104,7 @@ private fun FinoteProgressBarPreview() {
             FinoteProgressBar(fraction = 1f, tone = ProgressTone.Over)
             FinoteProgressBar(fraction = 0f, tone = ProgressTone.Normal)
             FinoteProgressBar(fraction = 0.4f, tone = ProgressTone.Normal, marker = 0.6f)
+            FinoteProgressBar(fraction = 0.4f, tone = ProgressTone.Normal, reserved = 0.3f)
         }
     }
 }

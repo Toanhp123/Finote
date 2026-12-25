@@ -5,22 +5,26 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.budget.model.BudgetMonth
 import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
+import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetAndBillsUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
 import io.github.toanhp123.finote.ui.navigation.ReportListKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -28,12 +32,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class BudgetViewModel
+    @Suppress("LongParameterList") // why: Hilt wires one use case per thing the screen reads or does.
     @Inject
     constructor(
         private val savedStateHandle: SavedStateHandle,
-        observeBudgetMonth: ObserveBudgetMonthUseCase,
+        private val observeBudgetMonth: ObserveBudgetMonthUseCase,
         observeCategories: ObserveCategoriesUseCase,
         private val deleteBudget: DeleteBudgetUseCase,
+        private val observeBudgetAndBills: ObserveBudgetAndBillsUseCase,
         private val currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<BudgetState, BudgetIntent, BudgetEffect>(
@@ -70,34 +76,67 @@ class BudgetViewModel
 
             // A failed month becomes a null result for that month, so moving to another month retries. A reload
             // of the month already on screen keeps it instead (same-key rule).
-            // The use case copies the current month forward on subscribe, so a new day resubscribes it.
+            // The use cases copy the current month forward on subscribe, so a new day resubscribes it.
             @OptIn(ExperimentalCoroutinesApi::class)
             val budgets =
-                combine(months.distinctUntilChanged(), currentDay.date) { month, _ -> month }.flatMapLatest { month ->
+                combine(months.distinctUntilChanged(), currentDay.date, ::Pair).flatMapLatest { (month, day) ->
                     retry.startAttempt()
-                    observeBudgetMonth(month)
-                        .map<BudgetMonth, Shown> { Shown(month, it) }
-                        .catchStorage { if (isShown(month)) retry.loadFailed() else emit(Shown(month, null)) }
+                    observeShown(month, day)
                 }
             viewModelScope.launch {
                 // Each Retry restarts the whole chain, so a cold source that failed is subscribed again.
                 retry.collectRuns {
-                    combine(budgets, observeCategories()) { shown, categoryList -> shown to categoryList }
-                        .catchStorage {
-                            // Ends this run only; the user's Retry starts the next. No cause is logged.
-                            if (isShown(savedMonth(savedStateHandle, currentDay.date.value))) {
-                                retry.loadFailed()
-                            } else {
-                                setState { copy(isLoading = false, hasError = true, total = null, rows = emptyList()) }
-                            }
-                        }.collect { (shown, categoryList) ->
-                            // A result of the month the user just left can still arrive once; the new one follows.
-                            if (shown.month != savedMonth(savedStateHandle, currentDay.date.value)) return@collect
-                            retry.resultCollected(shown)
-                            setState { shownState(shown, categoryList) }
-                        }
+                    showBudgets(combine(budgets, observeCategories(), ::Pair))
                 }
             }
+        }
+
+        private suspend fun showBudgets(inputs: Flow<Pair<Shown, List<Category>>>) {
+            inputs
+                .catchStorage {
+                    // Ends this run only; the user's Retry starts the next. No cause is logged.
+                    if (isShown(savedMonth(savedStateHandle, currentDay.date.value))) {
+                        failReload()
+                    } else {
+                        setState { copy(isLoading = false, hasError = true, total = null, rows = emptyList()) }
+                    }
+                }.collect { (shown, categoryList) ->
+                    // A result of the month the user just left can still arrive once; the new one follows.
+                    if (shown.month != savedMonth(savedStateHandle, currentDay.date.value)) return@collect
+                    retry.resultCollected(shown)
+                    setState { shownState(shown, categoryList) }
+                }
+        }
+
+        // The current month comes with its bills from one read of the ledger; another month has no bills. A failed
+        // bills read only takes the per-day line away, and a return to the screen reads again.
+        private fun observeShown(
+            month: YearMonth,
+            day: LocalDate,
+        ): Flow<Shown> {
+            val isCurrent = month == YearMonth.from(day)
+            val answers =
+                if (isCurrent) {
+                    observeBudgetAndBills(day).map { answer ->
+                        if (answer.recurring == null) retry.failedSilently()
+                        Shown(month, answer.budget, answer.recurring?.dues?.takeIf { answer.budget != null })
+                    }
+                } else {
+                    observeBudgetMonth(month).map { Shown(month, it) }
+                }
+            return answers
+                .transform { if (it.result == null && isShown(month)) failReload() else emit(it) }
+                .catchStorage {
+                    // The one read failed, so the bills of the current month are unknown too.
+                    if (isCurrent) retry.failedSilently()
+                    if (isShown(month)) failReload() else emit(Shown(month, null))
+                }
+        }
+
+        // The rows stay, but the budget on screen is old now, so the per-day line goes.
+        private fun failReload() {
+            retry.loadFailed()
+            setState { copy(dues = null) }
         }
 
         // Data of this month is on screen: not loading, not an error.
@@ -124,6 +163,8 @@ class BudgetViewModel
                 today = day,
                 total = result?.total,
                 rows = rows,
+                // The same result can come again with a failure standing (a categories change).
+                dues = shown.dues.takeUnless { retry.isFailureStanding.value },
                 isAddEnabled = shown.month == current && result != null && hasRoomToAdd(result, categoryList),
             )
         }
@@ -195,10 +236,11 @@ class BudgetViewModel
                 savedStateHandle[MONTH_KEY] = month.toString()
             }
 
-        /** The budgets of [month]; a null [result] is a failed month. */
+        /** The budgets of [month] and, for the current one, its bills; a null [result] is a failed month. */
         private data class Shown(
             val month: YearMonth,
             val result: BudgetMonth?,
+            val dues: MonthDues? = null,
         )
     }
 

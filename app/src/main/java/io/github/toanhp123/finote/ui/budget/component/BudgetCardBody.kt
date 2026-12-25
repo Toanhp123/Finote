@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.common.component.finance
+package io.github.toanhp123.finote.ui.budget.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,10 +8,13 @@ import androidx.compose.ui.Modifier
 import io.github.toanhp123.finote.domain.budget.model.Budget
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.ui.common.component.display.FinoteProgressBar
+import io.github.toanhp123.finote.ui.common.component.finance.BudgetSmallPrint
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.fractionOf
+import io.github.toanhp123.finote.ui.common.format.freeOf
 import io.github.toanhp123.finote.ui.common.format.perDayOf
 import io.github.toanhp123.finote.ui.common.format.todayMarkerOf
 import io.github.toanhp123.finote.ui.common.format.toneOf
@@ -21,20 +24,27 @@ import java.time.Month
 import java.time.YearMonth
 
 /**
- * What sits under the big figure of a total-budget card: the per-day line (current month only), the bar with today's
- * tick and the small print. Shared by the Budget tab's total card and the Overview hero, so the two cannot drift. The
- * parent card spaces its children by `xs`; so does this column.
+ * What sits under the big figure of the Budget tab's total card: the per-day line (current month only), the bar with
+ * today's tick and the small print. The parent card spaces its children by `xs`; so does this column. There is no
+ * per-day line while [dues] is null.
  */
 @Composable
 fun BudgetCardBody(
     status: BudgetStatus,
+    dues: MonthDues?,
     today: LocalDate,
     isCurrentMonth: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val perDay = if (isCurrentMonth) perDayOf(status, today) else null
+    // Null: the bills are unknown, nothing is available or the month is not the current one, so there is no line.
+    val free = if (isCurrentMonth) freeOf(status, dues) else null
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
-        if (perDay != null) BudgetPerDayLine(perDay)
+        if (free != null && dues != null) {
+            val perDay = perDayOf(status, dues, today)
+            // Without a per-day amount there is a line only when the bills are what took the rest.
+            val isTakenByBills = dues.total > 0 && status.remaining >= 0
+            if (perDay != null || isTakenByBills) BudgetPerDayLine(perDay, billsDue = dues.total)
+        }
         FinoteProgressBar(
             fraction = fractionOf(status),
             tone = toneOf(status.state),
@@ -77,6 +87,8 @@ private fun previewStatus() =
 @Composable
 private fun BudgetCardBodyPreview() {
     FinotePreviewSurface {
-        BudgetCardBody(previewStatus(), LocalDate.of(PREVIEW_YEAR, Month.NOVEMBER, PREVIEW_DAY), isCurrentMonth = true)
+        val status = previewStatus()
+        val today = LocalDate.of(PREVIEW_YEAR, Month.NOVEMBER, PREVIEW_DAY)
+        BudgetCardBody(status, MonthDues(status.budget.month, emptyList()), today, isCurrentMonth = true)
     }
 }

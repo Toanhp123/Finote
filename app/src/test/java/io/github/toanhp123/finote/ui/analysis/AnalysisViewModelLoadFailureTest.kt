@@ -3,10 +3,15 @@ package io.github.toanhp123.finote.ui.analysis
 import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
+import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.GatedCategories
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.report.model.TrendColumn
+import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
@@ -14,6 +19,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -24,6 +31,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.YearMonth
 
 /** Storage failures: the error state, the Retry, and the same-key rule that keeps data on a reload failure. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -438,6 +446,150 @@ class AnalysisViewModelLoadFailureTest : AnalysisViewModelTestBase() {
                 assertEquals(AnalysisEffect.LoadFailed, awaitItem())
             }
         }
+
+    // [isFailing] is read on each subscription, so a test can heal the source.
+    private fun flakyTrend(isFailing: () -> Boolean) =
+        object : TransactionRepository by transactions {
+            override fun observeTransactionsBetween(
+                startInclusive: Long,
+                endExclusive: Long,
+            ): Flow<List<Transaction>> =
+                flow {
+                    if (isFailing()) throw disk
+                    emitAll(transactions.observeTransactionsBetween(startInclusive, endExclusive))
+                }
+        }
+
+    @Test
+    fun `Resumed after a net worth error loads the card again`() =
+        runTest(mainRule.dispatcher) {
+            val broken = FakeAccountRepository()
+            seedNetWorth(broken)
+            broken.observeFailure = disk
+            val vm = open(netWorthAccounts = broken)
+            assertEquals(NetWorthCardUi.Hidden, vm.state.value.netWorth)
+            val seen = record(vm)
+
+            broken.observeFailure = null
+            resume(vm)
+
+            assertTrue(vm.state.value.netWorth is NetWorthCardUi.Shown)
+            seen.assertReportStays()
+        }
+
+    @Test
+    fun `Resumed after a has-transactions error loads it again`() =
+        runTest(mainRule.dispatcher) {
+            seedNetWorth()
+            transactions.failHasTransactions = disk
+            val vm = open()
+            assertEquals(NetWorthCardUi.Hidden, vm.state.value.netWorth)
+            val seen = record(vm)
+
+            transactions.failHasTransactions = null
+            resume(vm)
+
+            assertTrue(vm.state.value.netWorth is NetWorthCardUi.Shown)
+            seen.assertReportStays()
+        }
+
+    @Test
+    fun `a card on screen stays when the reload cannot read has-transactions`() =
+        runTest(mainRule.dispatcher) {
+            seedNetWorth()
+            val gated = GatedHasTransactions(transactions)
+            val vm = open(hasTransactionsSource = gated)
+            gated.failure.complete(Unit)
+            advanceUntilIdle()
+            val seen = record(vm)
+
+            // The gate is open for good, so the reload fails as soon as it subscribes.
+            resume(vm)
+
+            assertEquals(2, gated.subscriptions)
+            assertTrue(seen.all { it.netWorth is NetWorthCardUi.Shown })
+
+            // Still live: a new balance reaches the kept card.
+            accounts.setBalanceSnapshots(listOf(closing(october, 1_000_000), closing(november, 1_800_000)))
+            advanceUntilIdle()
+
+            assertEquals(
+                NetWorthCardUi.Shown(1_800_000, 800_000, listOf(1_000_000, 1_800_000)),
+                vm.state.value.netWorth,
+            )
+        }
+
+    @Test
+    fun `Resumed after a trend error loads the trend again`() =
+        runTest(mainRule.dispatcher) {
+            seedExpense()
+            var isFailing = true
+            trendSource = flakyTrend { isFailing }
+            val vm = open()
+            assertEquals(emptyList<TrendColumn>(), vm.state.value.trend)
+            val seen = record(vm)
+
+            isFailing = false
+            resume(vm)
+
+            assertTrue(
+                vm.state.value.trend
+                    ?.isNotEmpty() == true,
+            )
+            seen.assertReportStays()
+        }
+
+    @Test
+    fun `a trend on screen stays when the reload cannot read it`() =
+        runTest(mainRule.dispatcher) {
+            seedExpense()
+            var isFailing = false
+            var reads = 0
+            trendSource =
+                flakyTrend {
+                    reads++
+                    isFailing
+                }
+            val vm = open()
+            val trend = vm.state.value.trend
+            isFailing = true
+            passTo("2026-11-16T05:00:00Z")
+            val readsBefore = reads
+            val seen = record(vm)
+
+            resume(vm)
+
+            assertEquals(readsBefore + 1, reads)
+            assertTrue(seen.all { it.trend == trend })
+        }
+
+    @Test
+    fun `Resumed after a budget error loads the budget again`() =
+        runTest(mainRule.dispatcher) {
+            seedExpense()
+            budgets.stored["t1"] = testBudget("t1", november)
+            var isFailing = true
+            val flaky =
+                object : BudgetRepository by budgets {
+                    override fun observeUpTo(month: YearMonth): Flow<List<Budget>> =
+                        flow {
+                            if (isFailing) throw disk
+                            emitAll(budgets.observeUpTo(month))
+                        }
+                }
+            val vm = open(budgetSource = flaky)
+            assertEquals(MonthBudget(november, null), vm.state.value.budget)
+            val seen = record(vm)
+
+            isFailing = false
+            resume(vm)
+
+            assertNotNull(
+                vm.state.value.budget
+                    ?.total,
+            )
+            seen.assertReportStays()
+        }
 }
 
 /** The has-transactions flow answers, then fails when [failure] completes: a failure after data is on screen. */
@@ -445,9 +597,11 @@ private class GatedHasTransactions(
     private val inner: FakeTransactionRepository,
 ) : TransactionRepository by inner {
     val failure = CompletableDeferred<Unit>()
+    var subscriptions = 0
 
     override fun observeHasTransactions(): Flow<Boolean> =
         channelFlow {
+            subscriptions++
             launch {
                 failure.await()
                 throw StorageException(SQLiteException("disk"))

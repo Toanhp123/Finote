@@ -2,6 +2,9 @@ package io.github.toanhp123.finote.ui.overview
 
 import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
+import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.GatedCategories
@@ -13,6 +16,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -24,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.YearMonth
 
 /** Storage failures: the error state, the Retry, and the same-key rule that keeps data on a reload failure. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -371,6 +377,68 @@ class OverviewViewModelLoadFailureTest : OverviewViewModelTestBase() {
                 )
                 assertEquals(OverviewEffect.LoadFailed, awaitItem())
             }
+        }
+
+    @Test
+    fun `Resumed after a net worth error loads the card again`() =
+        runTest(mainRule.dispatcher) {
+            val broken = FakeAccountRepository()
+            seedNetWorth(broken)
+            broken.observeFailure = StorageException(SQLiteException("disk"))
+            val vm = open(netWorthAccounts = broken)
+            assertEquals(NetWorthCardUi.Hidden, vm.state.value.netWorth)
+            val seen = record(vm)
+
+            broken.observeFailure = null
+            resume(vm)
+
+            assertTrue(vm.state.value.netWorth is NetWorthCardUi.Shown)
+            seen.assertReportStays()
+        }
+
+    @Test
+    fun `Resumed after a has-transactions error loads it again`() =
+        runTest(mainRule.dispatcher) {
+            transactions.failHasTransactions = StorageException(SQLiteException("disk"))
+            val vm = open()
+            assertTrue(vm.state.value.hasError)
+
+            transactions.failHasTransactions = null
+            resume(vm)
+
+            assertEquals(2, transactions.hasTransactionsSubscriptions)
+            assertFalse(vm.state.value.hasError)
+            assertEquals(false, vm.state.value.hasTransactions)
+        }
+
+    @Test
+    fun `Resumed after a budget error loads the budget again`() =
+        runTest(mainRule.dispatcher) {
+            var isFailing = true
+            val flaky =
+                object : BudgetRepository by budgets {
+                    override fun observeUpTo(month: YearMonth): Flow<List<Budget>> =
+                        flow {
+                            if (isFailing) throw StorageException(SQLiteException("disk"))
+                            emitAll(budgets.observeUpTo(month))
+                        }
+                }
+            val vm = open(budgetSource = flaky)
+            assertEquals(
+                BudgetUi.Failed,
+                vm.state.value.hero
+                    ?.budget,
+            )
+            val seen = record(vm)
+
+            isFailing = false
+            resume(vm)
+
+            assertTrue(
+                vm.state.value.hero
+                    ?.budget is BudgetUi.Loaded,
+            )
+            seen.assertReportStays()
         }
 }
 

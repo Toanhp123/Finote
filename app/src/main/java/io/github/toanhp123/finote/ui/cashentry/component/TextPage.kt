@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,7 +35,9 @@ fun TextPage(
     keyboardType: KeyboardType = KeyboardType.Unspecified,
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocusAfterOpen() }
+    // Not in a preview: the cursor would blink in and out of the screenshots.
+    val isPreview = LocalInspectionMode.current
+    LaunchedEffect(focusRequester) { if (!isPreview) focusRequester.requestFocusAfterOpen() }
     // A number field holds an amount (the fee): show it grouped.
     val locale = LocalConfiguration.current.locales[0]
     val transformation =

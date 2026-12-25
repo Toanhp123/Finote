@@ -2,12 +2,17 @@ package io.github.toanhp123.finote.ui.overview
 
 import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
+import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.model.LedgerSnapshot
+import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -42,12 +47,21 @@ class OverviewViewModelMonthTest : OverviewViewModelTestBase() {
             budgets.stored["t1"] = testBudget("t1", november)
             budgets.stored["t2"] = testBudget("t2", december)
             seedBothMonths()
+            accounts.stored["cash"] = testAccount(id = "cash")
+            recurring.insertPlan(testPlan(start = LocalDate.of(2026, 11, 20)))
             val vm = open()
             assertEquals(
                 november,
                 vm.state.value.hero
                     ?.month,
             )
+            assertEquals(
+                november,
+                vm.state.value.hero
+                    ?.dues
+                    ?.month,
+            )
+            vm.onIntent(OverviewIntent.DuesClicked)
 
             passToDecember()
 
@@ -61,6 +75,48 @@ class OverviewViewModelMonthTest : OverviewViewModelTestBase() {
             assertEquals(4_000L, state.hero?.report?.expense)
             val budget = state.hero?.budget as BudgetUi.Loaded
             assertEquals(december, budget.total?.budget?.month)
+            val dues = checkNotNull(state.hero.dues)
+            assertEquals(december, dues.month)
+            assertEquals(listOf(LocalDate.of(2026, 12, 20)), dues.bills.single().dates)
+            // The sheet of last month's bills does not come back over the new month.
+            assertFalse(state.isDuesOpen)
+        }
+
+    @Test
+    fun `the new month's hero waits for the new month's bills`() =
+        runTest(mainRule.dispatcher) {
+            budgets.setUp += listOf(november, december)
+            budgets.stored["t1"] = testBudget("t1", november)
+            budgets.stored["t2"] = testBudget("t2", december)
+            seedBothMonths()
+            var gate: CompletableDeferred<Unit>? = null
+            recurringSource =
+                object : RecurringRepository by recurring {
+                    override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+                        recurring.observeLedger(from).onStart { gate?.await() }
+                }
+            val vm = open()
+            val held = CompletableDeferred<Unit>().also { gate = it }
+
+            passToDecember()
+
+            // The report and the budget of December are in; November's bills are not the answer for it.
+            assertEquals(
+                december,
+                vm.state.value.report
+                    ?.month,
+            )
+            assertNull(vm.state.value.hero)
+
+            held.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(
+                december,
+                vm.state.value.hero
+                    ?.dues
+                    ?.month,
+            )
         }
 
     @Test

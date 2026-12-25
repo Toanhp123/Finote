@@ -24,6 +24,9 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.Budget
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.ui.budget.component.BudgetCardBody
+import io.github.toanhp123.finote.ui.budget.component.BudgetPerDayLine
 import io.github.toanhp123.finote.ui.common.component.control.MonthSwitcher
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ChartLine
@@ -50,8 +53,6 @@ import io.github.toanhp123.finote.ui.common.component.display.ProgressTone
 import io.github.toanhp123.finote.ui.common.component.display.SectionAction
 import io.github.toanhp123.finote.ui.common.component.display.ShareSegment
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
-import io.github.toanhp123.finote.ui.common.component.finance.BudgetCardBody
-import io.github.toanhp123.finote.ui.common.component.finance.BudgetPerDayLine
 import io.github.toanhp123.finote.ui.common.component.finance.BudgetRow
 import io.github.toanhp123.finote.ui.common.component.finance.BudgetSmallPrint
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
@@ -365,8 +366,6 @@ private fun BalanceHeroCardPreview() {
         BalanceHeroCard(
             label = stringResource(R.string.overview_spent),
             amount = 2_100_000,
-            income = 15_000_000,
-            net = 12_900_000,
         )
     }
 }
@@ -379,8 +378,6 @@ private fun BalanceHeroCardNegativePreview() {
         BalanceHeroCard(
             label = stringResource(R.string.overview_spent),
             amount = 3_500_000,
-            income = 1_000_000,
-            net = -2_500_000,
         )
     }
 }
@@ -393,8 +390,6 @@ private fun BalanceHeroCardHugePreview() {
         BalanceHeroCard(
             label = stringResource(R.string.overview_spent),
             amount = 999_999_999_999,
-            income = 1_000_000,
-            net = -998_999_999_999,
         )
     }
 }
@@ -407,8 +402,6 @@ private fun BalanceHeroCardBodyPreview() {
         BalanceHeroCard(
             label = stringResource(R.string.budget_left_label),
             amount = -3_500_000,
-            income = 1_000_000,
-            net = -2_500_000,
             amountColor = FinoteTheme.scheme.error,
             body = { BudgetPerDayLine(perDay = BUDGET_PER_DAY) },
         )
@@ -444,7 +437,9 @@ private fun BudgetPerDayLinePreview() {
 @Composable
 private fun BudgetCardBodyPreview() {
     FinotePreviewSurface {
-        BudgetCardBody(budgetStatus(), LocalDate.of(BUDGET_YEAR, Month.NOVEMBER, BUDGET_TODAY), isCurrentMonth = true)
+        val status = budgetStatus()
+        val today = LocalDate.of(BUDGET_YEAR, Month.NOVEMBER, BUDGET_TODAY)
+        BudgetCardBody(status, MonthDues(status.budget.month, emptyList()), today, isCurrentMonth = true)
     }
 }
 
@@ -761,6 +756,7 @@ private fun FinoteProgressBarScreenshot() {
             FinoteProgressBar(fraction = 1f, tone = ProgressTone.Over)
             FinoteProgressBar(fraction = 0f, tone = ProgressTone.Normal)
             FinoteProgressBar(fraction = 0.4f, tone = ProgressTone.Normal, marker = 0.6f)
+            FinoteProgressBar(fraction = 0.4f, tone = ProgressTone.Normal, reserved = 0.3f)
         }
     }
 }

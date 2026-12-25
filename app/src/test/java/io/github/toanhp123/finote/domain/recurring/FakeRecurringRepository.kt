@@ -1,5 +1,8 @@
 package io.github.toanhp123.finote.domain.recurring
 
+import io.github.toanhp123.finote.domain.account.repository.AccountRepository
+import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
+import io.github.toanhp123.finote.domain.recurring.model.LedgerSnapshot
 import io.github.toanhp123.finote.domain.recurring.model.LostPeriod
 import io.github.toanhp123.finote.domain.recurring.model.PeriodStatus
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPeriod
@@ -7,14 +10,20 @@ import io.github.toanhp123.finote.domain.recurring.model.RecurringPlan
 import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
+import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 
 /**
  * Copies from the real repository: the sort orders, the cascade to periods, and one period per plan and date and per
- * row. [transactions] is the ledger the row queries read, for example `FakeTransactionRepository.stored.values`.
+ * row. [transactions] is the ledger the row queries read, for example `FakeTransactionRepository.stored.values`;
+ * [observeLedger] reads [observedRows] and [accounts].
  */
 class FakeRecurringRepository(
+    private val observedRows: TransactionRepository = FakeTransactionRepository(),
+    private val accounts: AccountRepository = FakeAccountRepository(),
     private val transactions: () -> Collection<Transaction> = { emptyList() },
 ) : RecurringRepository {
     private val plans = MutableStateFlow<List<RecurringPlan>>(emptyList())
@@ -39,6 +48,16 @@ class FakeRecurringRepository(
     override fun observePlans(): Flow<List<RecurringPlan>> = plans
 
     override fun observePeriods(): Flow<List<RecurringPeriod>> = periods
+
+    // Separate flows, so a change to two is two emissions here; the one real read is in RecurringRepositoryImplTest.
+    override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+        combine(
+            observedRows.observeTransactionsBetween(from, Long.MAX_VALUE),
+            periods,
+            accounts.observeAccounts(),
+            plans,
+            ::LedgerSnapshot,
+        )
 
     override suspend fun getPlans(): List<RecurringPlan> = plans.value
 

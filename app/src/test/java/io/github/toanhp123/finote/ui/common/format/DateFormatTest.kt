@@ -38,6 +38,14 @@ class DateFormatTest {
     }
 
     @Test
+    fun `formatMonthName fits inside a sentence`() {
+        assertEquals("th\u00e1ng 11", formatMonthName(november, Locale.forLanguageTag("vi-VN")))
+        assertEquals("November", formatMonthName(november, Locale.US))
+        assertEquals("11\u6708", formatMonthName(november, Locale.JAPAN))
+        assertEquals("11\u6708", formatMonthName(november, Locale.SIMPLIFIED_CHINESE))
+    }
+
+    @Test
     fun `formatMonthDay puts the day first in Vietnamese`() {
         val date = LocalDate.of(2026, 12, 5)
         assertEquals("05/12", formatMonthDay(date, Locale.forLanguageTag("vi")))

@@ -71,7 +71,7 @@ Category page (stage 2): **extend the existing `ReportList` screen for `ByCatego
 
 A pure function in `domain/recurring/service/` computes `MonthDues(month, bills)`; a bill is a plan, its unpaid due dates and their amount. `total` and `count` come from `bills`; **`count` is the number of plans, not of dates** **[C]**, so a daily plan reads "1 khoản".
 
-One new use case returns the recurring questions and the dues of one day together, from one combined read of plans, periods, accounts and the transactions of the windows below. Overview and the Budget tab both use it, so the two cannot disagree. It shares its grouping with `ObserveRecurringUseCase`; the recurring page keeps that one and reads no transactions.
+One new use case returns the budget month, the recurring questions and the dues of one day together. The plans, the periods, the accounts and the transactions come from one database read, and the budget is computed from the same transactions, so a payment is never subtracted twice or not at all, not even for a moment. Overview and the Budget tab both use it, so the two cannot disagree. It shares its grouping with `ObserveRecurringUseCase`; the recurring page keeps that one and reads no transactions.
 
 A plan counts when it is active, its type is `EXPENSE`, and every account it uses is usable (`isUsable`: live, not archived, not ignored). A `TRANSFER` (a card repayment, for example) is not spending, and an ignored account is outside the budget.
 
@@ -81,12 +81,15 @@ Its unpaid due dates are the union, by date, of:
 - `OPEN` periods of an earlier month that are not asked about yet (`questionDate` is after today; null means the app writes the row itself, dated in that earlier month, so it does not count), such as a bank-fed bill of the 30th on the 2nd. Once asked, "Cần chú ý" carries it and it stops counting **[C]**: old unanswered ones are more often paid but not recorded, and they pile up;
 - schedule dates from `max(nextDueDate, first day of the month)` to the end of the month that have no period of any status. `nextDueDate` can be stale until a sync runs, so both guards are needed.
 
+A `PAID` period whose linked transaction is no longer live counts as `OPEN` here at once: deleting a payment lowers `spent` right away, while the period itself reopens only at the next sync. **[C]**
+
 **Already in the ledger.** A date is left out when the ledger holds a live transaction in that date's window that is not linked to a period, has the plan's route (`hasSameRoute`) and exact amount, and was not rejected for that period. The window runs from half an interval before the due date (31 days at most) to the day before the next due date, so a payment late last month clears a bill of the 5th, and last period's payment does not clear a new plan's first date. Each transaction clears one date, earliest date first. This covers a bill paid early and a payment entered with a future date, which are both in `spent` already. **[C]**
 
 Known limits **[C]**:
 
 - A payment whose amount differs from the plan is counted twice until its period is answered. On a bank-fed account the question comes 4 days after the due date for a monthly bill.
 - An unrelated expense with the same account and exact amount clears a bill by mistake.
+- A linked payment that the user re-dates to, or records with, a date more than 34 days before the month is outside the rows read, so its bill counts as unpaid.
 
 The amount of a date is `plan.amount`. Sums are exact (`Math.addExact`). The use case takes the day from its caller; both ViewModels key it on `CurrentDay`.
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -46,9 +45,9 @@ import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitle
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.format.spentChangeOf
+import io.github.toanhp123.finote.ui.common.rememberLoadFailedSnackbar
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
-import kotlinx.coroutines.launch
 import java.time.YearMonth
 
 private const val SKELETON_ROWS = 3
@@ -63,9 +62,10 @@ fun AnalysisRoute(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val loadError = stringResource(R.string.load_error)
-    val retryLabel = stringResource(R.string.action_retry)
+    val showLoadFailed =
+        rememberLoadFailedSnackbar(snackbarState, viewModel.isFailureStanding) {
+            viewModel.onIntent(AnalysisIntent.RetryClicked)
+        }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             is AnalysisEffect.OpenReport -> {
@@ -77,9 +77,7 @@ fun AnalysisRoute(
             }
 
             AnalysisEffect.LoadFailed -> {
-                scope.launch {
-                    if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(AnalysisIntent.RetryClicked)
-                }
+                showLoadFailed()
             }
         }
     }

@@ -9,10 +9,18 @@ import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.model.LedgerSnapshot
+import io.github.toanhp123.finote.domain.recurring.model.PeriodStatus
+import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
+import io.github.toanhp123.finote.domain.recurring.testPeriod
+import io.github.toanhp123.finote.domain.recurring.testPlan
+import io.github.toanhp123.finote.domain.recurring.testRow
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
+import io.github.toanhp123.finote.ui.common.format.freeOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -55,6 +63,187 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
         budgets.setUp += november
         budgets.stored["t1"] = testBudget("t1", november)
     }
+
+    private val billDay = LocalDate.of(2026, 11, 20)
+
+    // A manual bill of 300.000 on the 20th, against the total budget of 1.000.000.
+    private suspend fun seedBill() {
+        setUpTotals()
+        accounts.stored["cash"] = testAccount(id = "cash")
+        recurring.insertPlan(testPlan(amount = 300_000, start = billDay))
+    }
+
+    private fun free(vm: OverviewViewModel): Long? {
+        val hero = checkNotNull(vm.state.value.hero)
+        return freeOf(checkNotNull((hero.budget as BudgetUi.Loaded).total), hero.dues)
+    }
+
+    @Test
+    fun `the hero waits for the report, the budget and the bills`() =
+        runTest(mainRule.dispatcher) {
+            seedBill()
+            val gate = CompletableDeferred<Unit>()
+            recurringSource =
+                object : RecurringRepository by recurring {
+                    override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+                        recurring.observeLedger(from).onStart { gate.await() }
+                }
+            val vm = open()
+
+            with(vm.state.value) {
+                assertNotNull(report)
+                assertFalse(isLoading)
+                assertNull(hero)
+            }
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(
+                300_000L,
+                vm.state.value.hero
+                    ?.dues
+                    ?.total,
+            )
+        }
+
+    @Test
+    fun `bills that cannot be read give a hero without them`() =
+        runTest(mainRule.dispatcher) {
+            seedBill()
+            var isFailing = true
+            recurringSource =
+                object : RecurringRepository by recurring {
+                    override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+                        recurring.observeLedger(from).map { if (isFailing) it.copy(plans = null) else it }
+                }
+            val vm = open()
+
+            vm.effects.test {
+                assertNotNull(vm.state.value.hero)
+                assertNull(
+                    vm.state.value.hero
+                        ?.dues,
+                )
+                expectNoEvents()
+            }
+
+            // The next return to the screen reads them again.
+            isFailing = false
+            resume(vm)
+
+            assertEquals(
+                300_000L,
+                vm.state.value.hero
+                    ?.dues
+                    ?.total,
+            )
+        }
+
+    @Test
+    fun `a bills error after an answer falls back to what is left and clears the questions`() =
+        runTest(mainRule.dispatcher) {
+            val due = LocalDate.of(2026, 11, 13)
+            setUpTotals()
+            accounts.stored["cash"] = testAccount(id = "cash")
+            recurring.insertPlan(testPlan(amount = 300_000, start = due, nextDue = due.plusMonths(1)))
+            recurring.insertPeriods(listOf(testPeriod(due)))
+            var isFailing = false
+            recurringSource =
+                object : RecurringRepository by recurring {
+                    override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+                        recurring.observeLedger(from).map { if (isFailing) it.copy(plans = null) else it }
+                }
+            val vm = open()
+            vm.onIntent(OverviewIntent.DuesClicked)
+            assertEquals(1, vm.state.value.questions.size)
+            assertEquals(700_000L, free(vm))
+
+            vm.effects.test {
+                isFailing = true
+                recurring.insertPlan(testPlan(id = "other", start = billDay))
+                advanceUntilIdle()
+
+                val state = vm.state.value
+                assertNotNull(state.hero)
+                assertNull(state.hero?.dues)
+                assertNull(free(vm))
+                assertTrue(state.questions.isEmpty())
+                assertFalse(state.isDuesOpen)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `paying a bill leaves the free amount the same`() =
+        runTest(mainRule.dispatcher) {
+            seedBill()
+            val vm = open()
+            assertEquals(700_000L, free(vm))
+
+            transactions.transactionsFlow.value = listOf(testRow(LocalDate.of(2026, 11, 15), amount = 300_000))
+            advanceUntilIdle()
+
+            val hero = checkNotNull(vm.state.value.hero)
+            assertEquals(300_000L, hero.report.expense)
+            assertEquals(0L, hero.dues?.total)
+            assertEquals(700_000L, free(vm))
+        }
+
+    @Test
+    fun `skipping a bill raises the free amount`() =
+        runTest(mainRule.dispatcher) {
+            seedBill()
+            val vm = open()
+            assertEquals(700_000L, free(vm))
+
+            recurring.insertPeriods(listOf(testPeriod(billDay, status = PeriodStatus.SKIPPED)))
+            advanceUntilIdle()
+
+            assertEquals(1_000_000L, free(vm))
+        }
+
+    @Test
+    fun `the sheet closes with the last bill and stays closed when a new one appears`() =
+        runTest(mainRule.dispatcher) {
+            seedBill()
+            val vm = open()
+            vm.onIntent(OverviewIntent.DuesClicked)
+            assertTrue(vm.state.value.isDuesOpen)
+
+            recurring.insertPeriods(listOf(testPeriod(billDay, status = PeriodStatus.SKIPPED)))
+            advanceUntilIdle()
+            assertFalse(vm.state.value.isDuesOpen)
+
+            recurring.insertPlan(testPlan(id = "other", start = billDay))
+            advanceUntilIdle()
+
+            assertEquals(
+                1,
+                vm.state.value.hero
+                    ?.dues
+                    ?.count,
+            )
+            assertFalse(vm.state.value.isDuesOpen)
+        }
+
+    @Test
+    fun `dismissing closes the sheet, and the recurring link closes it and opens the page`() =
+        runTest(mainRule.dispatcher) {
+            seedBill()
+            val vm = open()
+            vm.onIntent(OverviewIntent.DuesClicked)
+            vm.onIntent(OverviewIntent.DuesDismissed)
+            assertFalse(vm.state.value.isDuesOpen)
+            vm.onIntent(OverviewIntent.DuesClicked)
+
+            vm.effects.test {
+                vm.onIntent(OverviewIntent.RecurringClicked)
+
+                assertFalse(vm.state.value.isDuesOpen)
+                assertEquals(OverviewEffect.OpenRecurring, awaitItem())
+            }
+        }
 
     @Test
     fun `with a total budget the hero carries it`() =

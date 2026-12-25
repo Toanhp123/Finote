@@ -486,9 +486,29 @@
     <string name="keyword_rule_delete_title">Delete rule \"%1$s\"?</string>
     <string name="keyword_rule_delete_text">Transactions that already have a category stay as they are.</string>
     <string name="overview_spent">Spent</string>
+    <string name="overview_spent_in">Spent in %1$s</string>
     <string name="overview_spent_refund">Refunds exceed spending</string>
     <string name="overview_add_expense">Add expense</string>
-    <string name="overview_can_spend">Left to spend</string>
+    <string name="overview_can_spend_until">Left to spend through %1$s</string>
+    <string name="overview_bills_over">Heading over budget</string>
+    <string name="overview_over">Over budget</string>
+    <plurals name="overview_per_day_days_left">
+        <item quantity="one">About %2$s per day, %1$d day left</item>
+        <item quantity="other">About %2$s per day, %1$d days left</item>
+    </plurals>
+    <plurals name="overview_dues">
+        <item quantity="one">%1$d upcoming bill</item>
+        <item quantity="other">%1$d upcoming bills</item>
+    </plurals>
+    <string name="overview_budget_month">Monthly budget</string>
+    <string name="overview_dues_title">Due this month</string>
+    <plurals name="overview_dues_times">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
+    <string name="overview_dues_late">late</string>
+    <string name="overview_dues_total">Total</string>
+    <string name="overview_open_recurring">Open recurring</string>
     <string name="overview_set_budget">Set a monthly budget</string>
     <string name="overview_net_worth_today">Net worth today</string>
     <string name="overview_net_worth_trend_cd">Net worth, last 6 months</string>
@@ -649,6 +669,8 @@
     <string name="budget_section_categories">By category</string>
     <string name="budget_marker_hint">Line = today</string>
     <string name="budget_per_day_line">About %1$s per day</string>
+    <string name="budget_per_day_after_bills">About %1$s per day, after %2$s in upcoming bills</string>
+    <string name="budget_bills_take_all">%1$s in upcoming bills, nothing left to spend</string>
     <string name="budget_carry">Includes rollover</string>
     <string name="budget_empty">No budgets this month</string>
     <string name="budget_add">Add budget</string>

@@ -1,10 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.finance
 
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -23,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.YearMonth
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -36,7 +31,7 @@ class BalanceHeroCardTest {
     fun `footer draws when given`() {
         rule.setContent {
             FinoteTheme {
-                BalanceHeroCard(label = "Spent", amount = 100, income = 0, net = 0, footer = { Text("Footer row") })
+                BalanceHeroCard(label = "Spent", amount = 100, footer = { Text("Footer row") })
             }
         }
 
@@ -46,70 +41,25 @@ class BalanceHeroCardTest {
     @Test
     fun `card without footer has no clickable node`() {
         rule.setContent {
-            FinoteTheme { BalanceHeroCard(label = "Spent", amount = 100, income = 0, net = 0) }
+            FinoteTheme { BalanceHeroCard(label = "Spent", amount = 100) }
         }
 
         rule.onAllNodes(hasClickAction()).assertCountEquals(0)
     }
 
     @Test
-    fun `a new amount in the same month replaces the figure without a slide`() {
-        var amount by mutableLongStateOf(111_000)
+    fun `body sits under the figure and above the footer`() {
         rule.setContent {
             FinoteTheme {
-                BalanceHeroCard(label = "Spent", amount = amount, income = 0, net = 0, month = YearMonth.of(2026, 11))
-            }
-        }
-        rule.mainClock.autoAdvance = false
-
-        rule.runOnIdle { amount = 222_000 }
-        advanceFrames()
-
-        rule.onNodeWithText("222", substring = true).assertExists()
-        // A slide would keep the outgoing figure on screen for a while.
-        rule.onNodeWithText("111", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun `a new month slides and keeps the outgoing figure until the slide ends`() {
-        var month by mutableStateOf(YearMonth.of(2026, 11))
-        var amount by mutableLongStateOf(111_000)
-        rule.setContent {
-            FinoteTheme { BalanceHeroCard(label = "Spent", amount = amount, income = 0, net = 0, month = month) }
-        }
-        rule.mainClock.autoAdvance = false
-
-        rule.runOnIdle {
-            month = month.plusMonths(1)
-            amount = 222_000
-        }
-        advanceFrames()
-
-        rule.onNodeWithText("222", substring = true).assertExists()
-        rule.onNodeWithText("111", substring = true).assertExists()
-    }
-
-    @Test
-    fun `body sits between the figure and the income line`() {
-        rule.setContent {
-            FinoteTheme {
-                BalanceHeroCard(label = "Spent", amount = 777_000, income = 5, net = 6, body = { Text("B") })
+                BalanceHeroCard(label = "Spent", amount = 777_000, body = { Text("B") }, footer = { Text("F") })
             }
         }
 
-        val figureBottom =
-            rule
-                .onNodeWithText("777", substring = true)
-                .fetchSemanticsNode()
-                .boundsInRoot.bottom
+        val figure = rule.onNodeWithText("777", substring = true).fetchSemanticsNode().boundsInRoot
         val body = rule.onNodeWithText("B").fetchSemanticsNode().boundsInRoot
-        val incomeTop =
-            rule
-                .onNodeWithText("Thu")
-                .fetchSemanticsNode()
-                .boundsInRoot.top
-        assertTrue(body.top >= figureBottom)
-        assertTrue(body.bottom <= incomeTop)
+        val footer = rule.onNodeWithText("F").fetchSemanticsNode().boundsInRoot
+        assertTrue(body.top >= figure.bottom)
+        assertTrue(body.bottom <= footer.top)
     }
 
     @Test
@@ -118,7 +68,7 @@ class BalanceHeroCardTest {
         rule.setContent {
             FinoteTheme {
                 onSurface = FinoteTheme.scheme.onSurface
-                BalanceHeroCard(label = "Spent", amount = 777_000, income = 0, net = 0)
+                BalanceHeroCard(label = "Spent", amount = 777_000)
             }
         }
 
@@ -135,8 +85,6 @@ class BalanceHeroCardTest {
                 BalanceHeroCard(
                     label = "Spent",
                     amount = 777_000,
-                    income = 0,
-                    net = 0,
                     amountColor = Color.Blue,
                 )
             }
@@ -153,10 +101,4 @@ class BalanceHeroCardTest {
             .first()
             .layoutInput.style.color
     }
-
-    private fun advanceFrames() =
-        repeat(2) {
-            rule.mainClock.advanceTimeByFrame()
-            rule.waitForIdle()
-        }
 }

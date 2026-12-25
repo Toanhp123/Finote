@@ -469,9 +469,26 @@
     <string name="keyword_rule_delete_title">删除规则\"%1$s\"？</string>
     <string name="keyword_rule_delete_text">已有分类的交易保持不变。</string>
     <string name="overview_spent">支出</string>
+    <string name="overview_spent_in">%1$s支出</string>
     <string name="overview_spent_refund">退款多于支出</string>
     <string name="overview_add_expense">记一笔支出</string>
-    <string name="overview_can_spend">还可花费</string>
+    <string name="overview_can_spend_until">%1$s底前还可花费</string>
+    <string name="overview_bills_over">预计超出预算</string>
+    <string name="overview_over">已超出预算</string>
+    <plurals name="overview_per_day_days_left">
+        <item quantity="other">每天约%2$s，还剩%1$d天</item>
+    </plurals>
+    <plurals name="overview_dues">
+        <item quantity="other">%1$d笔即将到期</item>
+    </plurals>
+    <string name="overview_budget_month">月度预算</string>
+    <string name="overview_dues_title">本月即将到期</string>
+    <plurals name="overview_dues_times">
+        <item quantity="other">%1$d期</item>
+    </plurals>
+    <string name="overview_dues_late">已逾期</string>
+    <string name="overview_dues_total">合计</string>
+    <string name="overview_open_recurring">打开定期交易</string>
     <string name="overview_set_budget">设置月度预算</string>
     <string name="overview_net_worth_today">今日净资产</string>
     <string name="overview_net_worth_trend_cd">最近6个月净资产</string>
@@ -625,6 +642,8 @@
     <string name="budget_section_categories">按分类</string>
     <string name="budget_marker_hint">竖线 = 今天</string>
     <string name="budget_per_day_line">每天约%1$s</string>
+    <string name="budget_per_day_after_bills">每天约%1$s（已扣除即将到期的%2$s）</string>
+    <string name="budget_bills_take_all">即将到期%1$s，已无余额可再支出</string>
     <string name="budget_carry">含结转</string>
     <string name="budget_empty">本月暂无预算</string>
     <string name="budget_add">添加预算</string>

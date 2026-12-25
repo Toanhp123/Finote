@@ -32,6 +32,16 @@ interface RecurringDao {
     @Query("SELECT * FROM recurring_periods ORDER BY dueDate ASC, id ASC")
     fun observePeriods(): Flow<List<RecurringPeriodEntity>>
 
+    @Query("SELECT * FROM recurring_periods ORDER BY dueDate ASC, id ASC")
+    suspend fun getAllPeriods(): List<RecurringPeriodEntity>
+
+    /** Live rows with `timestamp >= from`, ordered like `TransactionDao.observeBetween`. */
+    @Query(
+        "SELECT * FROM transactions WHERE deletedAt IS NULL AND timestamp >= :from " +
+            "ORDER BY timestamp DESC, createdAt DESC, id DESC",
+    )
+    suspend fun getLiveRows(from: Long): List<TransactionEntity>
+
     @Query("SELECT * FROM recurring_periods WHERE planId = :planId ORDER BY dueDate ASC")
     suspend fun getPeriods(planId: String): List<RecurringPeriodEntity>
 

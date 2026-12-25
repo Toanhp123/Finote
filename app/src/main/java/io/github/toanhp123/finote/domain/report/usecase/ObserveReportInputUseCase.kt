@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.domain.report.usecase
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.report.model.ReportInput
+import io.github.toanhp123.finote.domain.report.service.ignoredIds
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -42,7 +43,7 @@ class ObserveReportInputUseCase
                     .toEpochMilli()
             // Only the ignored-id set matters, so a balance write does not recompute the report.
             val ignoredIds =
-                accounts.observeAccounts().map { all -> all.filter { it.isIgnored }.map { it.id }.toSet() }
+                accounts.observeAccounts().map { it.ignoredIds() }
             return combine(
                 transactions.observeTransactionsBetween(start, end),
                 ignoredIds.distinctUntilChanged(),

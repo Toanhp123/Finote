@@ -1,15 +1,19 @@
 package io.github.toanhp123.finote.data.recurring.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import io.github.toanhp123.finote.data.account.repository.AccountMergeRepositoryImpl
 import io.github.toanhp123.finote.data.database.InMemoryDatabaseRule
 import io.github.toanhp123.finote.data.database.account
 import io.github.toanhp123.finote.data.database.assertStorageFailure
 import io.github.toanhp123.finote.data.database.category
+import io.github.toanhp123.finote.data.database.storageWrite
 import io.github.toanhp123.finote.data.database.transaction
 import io.github.toanhp123.finote.domain.recurring.model.LostPeriod
 import io.github.toanhp123.finote.domain.recurring.model.PeriodStatus
 import io.github.toanhp123.finote.domain.recurring.model.RecurrenceFrequency
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPeriod
+import io.github.toanhp123.finote.domain.recurring.model.RecurringPlan
 import io.github.toanhp123.finote.domain.recurring.testPeriod
 import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.transaction.model.AdjustmentDirection
@@ -24,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
@@ -287,5 +292,162 @@ class RecurringRepositoryImplTest {
             insertLog("pending", "PENDING")
 
             assertTrue(repository.hasPendingNotifications())
+        }
+
+    // The amount differs from the plan's, as for an answered question: a row without its period would not match.
+    @Test
+    fun `the ledger read never holds a payment without its paid period`() =
+        runTest {
+            insertAccounts("cash")
+            repository.insertPlan(testPlan(amount = 300_000))
+            val open = testPeriod(dueDate = jan1)
+            repository.insertPeriods(listOf(open))
+            val cash = checkNotNull(dbRule.db.accountDao().getById("cash"))
+            val spent = cash.copy(currentBalance = cash.currentBalance - 300_000)
+
+            repository.observeLedger(0L).test {
+                assertEquals(listOf(open), awaitItem().periods)
+
+                repeat(20) { round ->
+                    dbRule.db.storageWrite {
+                        insertRow("tx-$round")
+                        repository.updatePeriod(open.copy(status = PeriodStatus.PAID, transactionId = "tx-$round"))
+                        dbRule.db.accountDao().update(spent)
+                    }
+                    // Waits for the write to show; every emission on the way must be one state of the database.
+                    do {
+                        val read = awaitItem()
+                        val paidBy = read.periods.single().transactionId
+                        assertTrue(paidBy == null || read.rows.any { it.id == paidBy })
+                        assertEquals(if (paidBy == null) 0 else 1, read.rows.size)
+                        val expected = if (paidBy == null) cash else spent
+                        assertEquals(expected.currentBalance, read.accounts.single().currentBalance)
+                    } while (paidBy != "tx-$round")
+                    dbRule.db.storageWrite {
+                        repository.updatePeriod(open)
+                        dbRule.execSql("DELETE FROM transactions")
+                        dbRule.db.accountDao().update(cash)
+                    }
+                    do {
+                        val read = awaitItem()
+                        val paidBy = read.periods.single().transactionId
+                        assertEquals(if (paidBy == null) 0 else 1, read.rows.size)
+                        val expected = if (paidBy == null) cash else spent
+                        assertEquals(expected.currentBalance, read.accounts.single().currentBalance)
+                    } while (paidBy != null)
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    // The sync books a period and moves the plan past it in one write: apart, the date would drop out of the bills.
+    @Test
+    fun `the ledger read never holds a moved plan without its period`() =
+        runTest {
+            insertAccounts("cash")
+            val plan = testPlan(nextDue = jan1)
+            repository.insertPlan(plan)
+            val period = testPeriod(dueDate = jan1)
+            val moved = plan.copy(nextDueDate = feb1)
+
+            repository.observeLedger(0L).test {
+                assertEquals(listOf(plan), awaitItem().plans)
+
+                // Waits for the write to show; every emission on the way must be one state of the database.
+                suspend fun awaitPlan(expected: RecurringPlan) {
+                    do {
+                        val read = awaitItem()
+                        val current = read.plans.orEmpty().single()
+                        assertEquals(current == moved, read.periods.isNotEmpty())
+                    } while (current != expected)
+                }
+                repeat(20) {
+                    dbRule.db.storageWrite {
+                        repository.insertPeriods(listOf(period))
+                        repository.updatePlan(moved)
+                    }
+                    awaitPlan(moved)
+                    dbRule.db.storageWrite {
+                        repository.deletePeriods(setOf(period.id))
+                        repository.updatePlan(plan)
+                    }
+                    awaitPlan(plan)
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    // A merge moves the plans and drops the source in one write: apart, the bills of a moved plan would drop out.
+    @Test
+    fun `the ledger read never holds a plan whose account is missing`() =
+        runTest {
+            insertAccounts("cash")
+            val merges = AccountMergeRepositoryImpl(dbRule.db, Clock.systemUTC())
+
+            repository.observeLedger(0L).test {
+                // Waits until [done]; every emission on the way must be one state of the database.
+                suspend fun awaitPlans(done: (List<RecurringPlan>) -> Boolean) {
+                    do {
+                        val read = awaitItem()
+                        val plans = read.plans.orEmpty()
+                        assertTrue(plans.all { plan -> read.accounts.any { it.id == plan.accountId } })
+                    } while (!done(plans))
+                }
+                repeat(20) { round ->
+                    val source = "source-$round"
+                    dbRule.db.storageWrite {
+                        insertAccounts(source)
+                        repository.insertPlan(testPlan(id = "plan-$round", accountId = source))
+                    }
+                    awaitPlans { plans -> plans.any { it.accountId == source } }
+                    merges.merge(source, "cash", now = 1L)
+                    awaitPlans { plans -> plans.size == round + 1 && plans.all { it.accountId == "cash" } }
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `the ledger read holds the live rows from the start time on`() =
+        runTest {
+            insertAccounts("cash")
+            insertRow("before", timestamp = 99L)
+            insertRow("at", timestamp = 100L)
+            insertRow("later", timestamp = 5_000_000_000_000L)
+            dbRule.db.transactionDao().insert(transaction(id = "gone", accountId = "cash").copy(deletedAt = 1L))
+
+            val read = repository.observeLedger(100L).first()
+
+            assertEquals(listOf("later", "at"), read.rows.map { it.id })
+        }
+
+    @Test
+    fun `plans that cannot be read leave the rows and periods, and the next commit reads them again`() =
+        runTest {
+            insertAccounts("cash")
+            repository.insertPlan(testPlan())
+            val period = testPeriod(dueDate = jan1)
+            repository.insertPeriods(listOf(period))
+            dbRule.execSql("ALTER TABLE recurring_plans RENAME COLUMN createdAt TO renamed")
+
+            repository.observeLedger(0L).test {
+                val failed = awaitItem()
+                assertNull(failed.plans)
+                assertEquals(listOf(period), failed.periods)
+
+                dbRule.execSql("ALTER TABLE recurring_plans RENAME COLUMN renamed TO createdAt")
+                dbRule.db.storageWrite { insertRow("tx-1") }
+
+                assertEquals(1, awaitItem().plans?.size)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failure inside the ledger read is a storage error`() =
+        runTest {
+            dbRule.execSql("ALTER TABLE recurring_periods RENAME COLUMN dueDate TO renamed")
+
+            assertStorageFailure { repository.observeLedger(0L).first() }
         }
 }

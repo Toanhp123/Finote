@@ -1,5 +1,7 @@
 package io.github.toanhp123.finote.data.recurring.repository
 
+import androidx.room3.withReadTransaction
+import io.github.toanhp123.finote.data.account.mapper.toDomain
 import io.github.toanhp123.finote.data.database.FinoteDatabase
 import io.github.toanhp123.finote.data.database.mapStorageErrors
 import io.github.toanhp123.finote.data.database.storage
@@ -7,6 +9,8 @@ import io.github.toanhp123.finote.data.database.storageWrite
 import io.github.toanhp123.finote.data.recurring.mapper.toDomain
 import io.github.toanhp123.finote.data.recurring.mapper.toEntity
 import io.github.toanhp123.finote.data.transaction.mapper.toDomain
+import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.recurring.model.LedgerSnapshot
 import io.github.toanhp123.finote.domain.recurring.model.LostPeriod
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPeriod
 import io.github.toanhp123.finote.domain.recurring.model.RecurringPlan
@@ -22,12 +26,35 @@ class RecurringRepositoryImpl
         private val db: FinoteDatabase,
     ) : RecurringRepository {
         private val recurring = db.recurringDao()
+        private val accounts = db.accountDao()
 
         override fun observePlans(): Flow<List<RecurringPlan>> =
             recurring.observePlans().map { list -> list.map { it.toDomain() } }.mapStorageErrors()
 
         override fun observePeriods(): Flow<List<RecurringPeriod>> =
             recurring.observePeriods().map { list -> list.map { it.toDomain() } }.mapStorageErrors()
+
+        override fun observeLedger(from: Long): Flow<LedgerSnapshot> =
+            db.invalidationTracker
+                .createFlow("transactions", "accounts", "recurring_periods", "recurring_plans")
+                .map {
+                    db.withReadTransaction {
+                        LedgerSnapshot(
+                            rows = recurring.getLiveRows(from).map { it.toDomain() },
+                            periods = recurring.getAllPeriods().map { it.toDomain() },
+                            accounts = accounts.getAccounts().map { it.toDomain() },
+                            plans = plansOrNull(),
+                        )
+                    }
+                }.mapStorageErrors()
+
+        // A failure of the plans alone leaves the rest of the same read usable. Nothing is logged.
+        private suspend fun plansOrNull(): List<RecurringPlan>? =
+            try {
+                getPlans()
+            } catch (_: StorageException) {
+                null
+            }
 
         override suspend fun getPlans(): List<RecurringPlan> = storage { recurring.getPlans().map { it.toDomain() } }
 

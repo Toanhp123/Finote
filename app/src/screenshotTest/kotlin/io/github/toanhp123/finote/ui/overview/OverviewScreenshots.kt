@@ -16,14 +16,18 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.TallScreenPreviews
+import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.overview.component.DuesSheet
+import io.github.toanhp123.finote.ui.previewBill
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -103,7 +107,8 @@ private fun OverviewErrorPreview() = Frame(populated().copy(report = null, hasEr
 @Composable
 private fun OverviewRefundPreview() = Frame(populated(report = report(income = 1_000_000, expense = -120_000)))
 
-// Path A: a total budget with room left, and one category near its limit under "Cần chú ý".
+// Path A: a total budget with room left after the bills (the mock figures of the spec: 70.000 to spend, 4.375 a day),
+// and one category near its limit under "Cần chú ý".
 @PreviewTest
 @TallScreenPreviews
 @Composable
@@ -148,6 +153,16 @@ private fun OverviewNetWorthLargePreview() =
         ).copy(netWorth = NetWorthCardUi.Shown(total = 2_450_000_000, change = 12_500_000, points = netWorthPoints)),
     )
 
+// What the bills line opens: a date, a count of payments, and a late one.
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun DuesSheetPreview() {
+    FinoteTheme {
+        DuesSheet(dues = dues, isVisible = true, today = TODAY, onRecurring = {}, onDismiss = {})
+    }
+}
+
 @Composable
 private fun Frame(
     state: OverviewState,
@@ -176,11 +191,21 @@ private fun populated(
         hasTransactions = true,
         today = TODAY,
         report = report,
-        hero = HeroUi(report.month, report, budget),
+        hero = HeroUi(report.month, report, budget, dues),
         categoriesById = categories.associateBy { it.id },
         netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = 850_000, points = netWorthPoints),
         recent = recent,
         accounts = listOf(bank),
+    )
+
+private val dues =
+    MonthDues(
+        NOVEMBER,
+        listOf(
+            previewBill("Internet", 220_000, NOVEMBER.atDay(10)),
+            previewBill("Rent", 3_000_000, NOVEMBER.atDay(20)),
+            previewBill("Music", 130_000, NOVEMBER.atDay(18), NOVEMBER.atDay(25)),
+        ),
     )
 
 private val netWorthPoints = listOf(9_800_000L, 10_400_000L, 10_100_000L, 11_300_000L, 11_600_000L, 12_450_000L)

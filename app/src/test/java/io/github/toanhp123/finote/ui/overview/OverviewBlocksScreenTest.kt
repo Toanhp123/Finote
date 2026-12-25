@@ -71,7 +71,7 @@ class OverviewBlocksScreenTest {
             today = LocalDate.of(2026, 11, 15),
             hasTransactions = true,
             report = report(),
-            hero = HeroUi(NOVEMBER, report(), BudgetUi.Loaded(total = null, attention = emptyList())),
+            hero = HeroUi(NOVEMBER, report(), BudgetUi.Loaded(total = null, attention = emptyList()), dues = null),
             netWorth = NetWorthCardUi.Hidden,
             accounts = listOf(bank),
         )

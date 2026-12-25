@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -183,5 +185,70 @@ class LoadRetryTest {
             retry.restartIfFailed()
             runCurrent()
             assertEquals(2, runs[0])
+        }
+
+    @Test
+    fun `a failure stands until a restart or a fresh result`() =
+        runTest {
+            val runs = intArrayOf(0)
+            startRuns(runs)
+            assertFalse(retry.isFailureStanding.value)
+
+            retry.loadFailed()
+            assertTrue(retry.isFailureStanding.value)
+            retry.resultCollected(Any())
+            assertFalse(retry.isFailureStanding.value)
+
+            retry.loadFailed()
+            retry.restartIfFailed()
+            assertFalse(retry.isFailureStanding.value)
+        }
+
+    @Test
+    fun `a silent failure restarts on resume and sends nothing`() =
+        runTest {
+            val runs = intArrayOf(0)
+            startRuns(runs)
+
+            retry.failedSilently()
+            assertFalse(retry.isFailureStanding.value)
+            retry.restartIfFailed()
+            runCurrent()
+
+            assertEquals(2, runs[0])
+            assertEquals(0, sent)
+        }
+
+    @Test
+    fun `a fresh result does not clear a silent failure`() =
+        runTest {
+            val runs = intArrayOf(0)
+            startRuns(runs)
+            retry.failedSilently()
+
+            retry.resultCollected(Any())
+            retry.restartIfFailed()
+            runCurrent()
+
+            assertEquals(2, runs[0])
+        }
+
+    @Test
+    fun `a silent failure restarts once per resume`() =
+        runTest {
+            val runs = intArrayOf(0)
+            startRuns(runs)
+            retry.failedSilently()
+
+            retry.restartIfFailed()
+            runCurrent()
+            retry.restartIfFailed()
+            runCurrent()
+            assertEquals(2, runs[0])
+
+            retry.failedSilently()
+            retry.restartIfFailed()
+            runCurrent()
+            assertEquals(3, runs[0])
         }
 }

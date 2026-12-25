@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
-import io.github.toanhp123.finote.ui.common.component.finance.BudgetCardBody
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.MonthSlideContent
 import io.github.toanhp123.finote.ui.common.format.BudgetHeadline
@@ -26,11 +26,13 @@ import java.time.YearMonth
 
 /**
  * The total budget on top of the list, in its own card: what is left (or the minus amount once over), what that is per
- * day in the current month, and the bar with today's tick. [onEdit] is null in a past month.
+ * day in the current month once the bills [dues] are known, and the bar with today's tick. [onEdit] is null in a past
+ * month.
  */
 @Composable
 fun BudgetTotalCard(
     status: BudgetStatus,
+    dues: MonthDues?,
     today: LocalDate,
     isCurrentMonth: Boolean,
     onClick: () -> Unit,
@@ -58,7 +60,7 @@ fun BudgetTotalCard(
                     )
                     SlidingFigure(Figure(status.budget.month, headline))
                 }
-                BudgetCardBody(status, today, isCurrentMonth)
+                BudgetCardBody(status, dues, today, isCurrentMonth)
             }
             if (onEdit != null) EditButton(onEdit, Modifier.align(Alignment.TopEnd))
         }

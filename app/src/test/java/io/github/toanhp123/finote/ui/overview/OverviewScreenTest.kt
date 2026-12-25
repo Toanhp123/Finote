@@ -33,6 +33,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.budget.testBudget
+import io.github.toanhp123.finote.domain.recurring.model.DueBill
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
@@ -77,6 +83,7 @@ class OverviewScreenTest {
             hero = heroOf(report()),
             netWorth = NetWorthCardUi.Shown(total = 5_000_000, change = 100_000),
         )
+    private val budgeted = populated.copy(hero = budgetHeroOf(report()))
 
     private fun show(
         state: OverviewState,
@@ -101,13 +108,15 @@ class OverviewScreenTest {
 
     private fun text(id: Int) = context.getString(id)
 
+    private fun spent() = context.getString(R.string.overview_spent_in, "November")
+
     private fun button(id: Int): SemanticsNodeInteraction = rule.onNode(hasClickAction() and hasText(text(id)))
 
     @Test
     fun `before the first answer only the top bar shows`() {
         show(start)
 
-        rule.onNodeWithText(text(R.string.overview_spent)).assertDoesNotExist()
+        rule.onNodeWithText(spent()).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.overview_empty)).assertDoesNotExist()
     }
 
@@ -121,7 +130,7 @@ class OverviewScreenTest {
             }
         }
 
-        rule.onNodeWithText(text(R.string.overview_spent)).assertIsDisplayed()
+        rule.onNodeWithText(spent()).assertIsDisplayed()
         assertTrue(rule.onAllNodesWithText(zero, substring = true).fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithText(text(R.string.overview_empty)).assertIsDisplayed()
     }
@@ -204,25 +213,31 @@ class OverviewScreenTest {
         show(populated.copy(hero = null))
 
         rule.onAllNodesWithTag(SKELETON_TAG).assertCountEquals(1)
-        rule.onNodeWithText(text(R.string.overview_spent)).assertDoesNotExist()
+        rule.onNodeWithText(spent()).assertDoesNotExist()
         button(R.string.overview_add_expense).assertIsDisplayed()
     }
 
     @Test
-    fun `first load shows a skeleton as tall as the hero card`() {
+    fun `first load shows a skeleton as tall as a budget hero with bills`() {
         var inset = Dp.Unspecified
-        var state by mutableStateOf(populated.copy(report = null, hero = null, isLoading = true))
+        var state by mutableStateOf(budgeted.copy(report = null, hero = null, isLoading = true))
         rule.setContent {
             FinoteTheme {
                 inset = FinoteTheme.spacing.md
                 OverviewScreen(state = state, onIntent = {})
             }
         }
+        val canSpend = context.getString(R.string.overview_can_spend_until, "November")
+        val billsLine = context.resources.getQuantityString(R.plurals.overview_dues, 1, 1)
         val skeleton = rule.onAllNodesWithTag(SKELETON_TAG)[0].getUnclippedBoundsInRoot().height
+        // The sample card that sizes it is not there to be read.
+        rule.onNodeWithText(canSpend).assertDoesNotExist()
+        rule.onNodeWithText(billsLine).assertDoesNotExist()
 
-        state = populated
+        state = budgeted
         rule.waitForIdle()
-        val label = rule.onNodeWithText(text(R.string.overview_spent)).getUnclippedBoundsInRoot()
+        rule.onNodeWithText(billsLine).assertIsDisplayed()
+        val label = rule.onNodeWithText(canSpend).getUnclippedBoundsInRoot()
         val footer = button(R.string.overview_net_worth_today).getUnclippedBoundsInRoot()
 
         // The card starts one inset above its label and ends under the net worth row.
@@ -251,7 +266,7 @@ class OverviewScreenTest {
     fun `only the net worth row is a button inside the hero card`() {
         show(populated)
 
-        rule.onNodeWithText(text(R.string.overview_spent)).assertHasNoClickAction()
+        rule.onNodeWithText(spent()).assertHasNoClickAction()
         button(R.string.overview_net_worth_today).assertHasClickAction()
     }
 
@@ -312,8 +327,24 @@ class OverviewScreenTest {
 
 private const val SWIPES = 6
 
+// A total budget with room left and one bill due: the card most users with a budget see.
+private fun budgetHeroOf(report: MonthReport): HeroUi {
+    val status =
+        BudgetStatus(
+            testBudget("t", report.month, limit = 12_000_000),
+            spent = 8_450_000,
+            carry = 0,
+            available = 12_000_000,
+            state = BudgetState.NORMAL,
+            percent = 70,
+        )
+    val bill = DueBill(testPlan(), listOf(report.month.atDay(20)))
+    val budget = BudgetUi.Loaded(total = status, attention = emptyList())
+    return HeroUi(report.month, report, budget, MonthDues(report.month, listOf(bill)))
+}
+
 private fun heroOf(report: MonthReport) =
-    HeroUi(report.month, report, BudgetUi.Loaded(total = null, attention = emptyList()))
+    HeroUi(report.month, report, BudgetUi.Loaded(total = null, attention = emptyList()), dues = null)
 
 private fun report() =
     MonthReport(

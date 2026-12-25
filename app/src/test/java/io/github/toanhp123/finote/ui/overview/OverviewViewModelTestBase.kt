@@ -9,7 +9,7 @@ import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
-import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
+import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetAndBillsUseCase
 import io.github.toanhp123.finote.domain.category.repository.CategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
@@ -17,6 +17,8 @@ import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
+import io.github.toanhp123.finote.domain.recurring.FakeRecurringRepository
+import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
@@ -27,8 +29,11 @@ import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepo
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveRecentTransactionsUseCase
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import java.time.Instant
 import java.time.YearMonth
@@ -50,11 +55,13 @@ open class OverviewViewModelTestBase {
     protected val accounts = FakeAccountRepository()
     protected val categories = FakeCategoryRepository()
     protected val budgets = FakeBudgetRepository()
+    protected val recurring = FakeRecurringRepository(transactions, accounts)
 
-    // What the recent rows and the account list read. A test swaps one to fail that block apart from the report; a
-    // field, not a parameter, so [viewModel] stays at the parameter limit.
+    // What the recent rows, the account list and the bills read. A test swaps one to fail that block apart from the
+    // report; a field, not a parameter, so [viewModel] stays at the parameter limit.
     protected var recentSource: TransactionRepository = transactions
     protected var accountsSource: AccountRepository = accounts
+    protected var recurringSource: RecurringRepository = recurring
 
     // [reportCategories] is the list the month report reads; [listedCategories] the screen's own, apart from it.
     // [budgetSource] is what the budget reads: a test wraps [budgets] to hold or fail one month. The budget reads the
@@ -74,11 +81,12 @@ open class OverviewViewModelTestBase {
         observeHasTransactions = ObserveHasTransactionsUseCase(hasTransactionsSource),
         observeCategories = ObserveCategoriesUseCase(listedCategories),
         observeNetWorth = ObserveNetWorthUseCase(netWorthAccounts),
-        observeBudgetMonth =
-            ObserveBudgetMonthUseCase(
+        observeBudgetAndBills =
+            ObserveBudgetAndBillsUseCase(
                 budgetSource,
                 EnsureBudgetMonthUseCase(budgetSource, FakeTransactionRunner(), clock),
-                ObserveReportInputUseCase(transactions, accounts, categories, clock),
+                recurringSource,
+                categories,
                 clock,
             ),
         observeRecent = ObserveRecentTransactionsUseCase(recentSource, clock),
@@ -100,6 +108,21 @@ open class OverviewViewModelTestBase {
     protected fun TestScope.passTo(instant: String) {
         clock.now = Instant.parse(instant)
         currentDay.refresh()
+        advanceUntilIdle()
+    }
+
+    /** Every state from now on, to check that a reload never takes the report off the screen. */
+    protected fun TestScope.record(vm: OverviewViewModel): List<OverviewState> {
+        val seen = mutableListOf<OverviewState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect(seen::add) }
+        return seen
+    }
+
+    protected fun List<OverviewState>.assertReportStays() =
+        assertTrue(all { !it.isLoading && !it.hasError && it.report != null })
+
+    protected fun TestScope.resume(vm: OverviewViewModel) {
+        vm.onIntent(OverviewIntent.Resumed)
         advanceUntilIdle()
     }
 

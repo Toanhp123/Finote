@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.budget
 
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
@@ -27,6 +28,8 @@ class BudgetMenuRequest(
  * [month] is the month shown; [currentMonth] and [today] come from CurrentDay, so the screen never reads a clock.
  * [isAddEnabled] is true in the current month while the total or a shown top-level expense category has no budget.
  * [deletingId] is the budget the delete dialog asks about; null: no dialog.
+ * [dues] are the bills still due in the month of [today], read with [total] and [rows]; null on another month, until
+ * they are read and after a read failed.
  */
 data class BudgetState(
     val month: YearMonth,
@@ -38,6 +41,7 @@ data class BudgetState(
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
     val deletingId: String? = null,
+    val dues: MonthDues? = null,
 ) {
     val isCurrentMonth get() = month == currentMonth
 

@@ -3,6 +3,8 @@ package io.github.toanhp123.finote.ui.overview
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
@@ -14,9 +16,11 @@ import java.time.YearMonth
  * [month] is the month of CurrentDay, never another one, and [today] comes from it too: the screen never reads a clock.
  * [report] belongs to [month] (null while loading or after an error). [hasTransactions] is false only when the user has
  * no live row at all, and null until the first read answers: the screen must not guess a layout it may have to swap.
- * [hero] pairs a report with the budget of the same month; it is null until both answered. [recent] and [accounts] feed
- * the recent rows (the screen names the accounts, it needs resources for that). [accounts] is null until the list
- * answers and after a failed read: the recent block is then not drawn, as for any failed source.
+ * [hero] pairs a report with the budget and the bills of the same month; it is null until all three answered.
+ * [recent] and [accounts] feed the recent rows (the screen names the accounts, it needs resources for that). [accounts]
+ * is null until the list answers and after a failed read: the recent block is then not drawn, as for any failed source.
+ * [questions] are the recurring periods to answer today, empty after a failed read. [isDuesOpen] is the sheet of the
+ * bills still due; it is only true while there is a bill to list.
  */
 data class OverviewState(
     val isLoading: Boolean = true,
@@ -30,13 +34,16 @@ data class OverviewState(
     val hero: HeroUi? = null,
     val recent: List<Transaction> = emptyList(),
     val accounts: List<Account>? = null,
+    val questions: List<PeriodItem> = emptyList(),
+    val isDuesOpen: Boolean = false,
 )
 
-/** The hero of [month]: its [report] next to its [budget], never another month's. */
+/** The hero of [month]: its [report], [budget] and [dues], never another month's. [dues] is null: the read failed. */
 data class HeroUi(
     val month: YearMonth,
     val report: MonthReport,
     val budget: BudgetUi,
+    val dues: MonthDues?,
 ) {
     override fun toString() = "HeroUi(month=$month)"
 }
@@ -68,6 +75,14 @@ sealed interface OverviewIntent {
 
     data object BudgetLinkClicked : OverviewIntent
 
+    /** The bills line of the hero: opens the sheet that lists them. */
+    data object DuesClicked : OverviewIntent
+
+    data object DuesDismissed : OverviewIntent
+
+    /** The sheet's link to the recurring page. */
+    data object RecurringClicked : OverviewIntent
+
     data class RecentClicked(
         val id: String,
     ) : OverviewIntent
@@ -85,6 +100,8 @@ sealed interface OverviewEffect {
     data object OpenBudgetEditor : OverviewEffect
 
     data object OpenBudgetTab : OverviewEffect
+
+    data object OpenRecurring : OverviewEffect
 
     data class OpenTransaction(
         val id: String,

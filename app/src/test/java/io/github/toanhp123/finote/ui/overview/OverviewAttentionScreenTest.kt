@@ -73,7 +73,7 @@ class OverviewAttentionScreenTest {
         uncategorizedCount: Int = 4,
     ): OverviewState {
         val shown = report(november, uncategorizedCount)
-        return start.copy(report = shown, hero = HeroUi(november, shown, budget))
+        return start.copy(report = shown, hero = HeroUi(november, shown, budget, dues = null))
     }
 
     private fun show(state: OverviewState) =
