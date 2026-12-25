@@ -3,8 +3,10 @@ package io.github.toanhp123.finote.ui.budget
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.sqlite.SQLiteException
 import androidx.test.core.app.ApplicationProvider
@@ -13,6 +15,7 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
+import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.testCategory
@@ -66,17 +69,32 @@ class BudgetRouteTest {
                     clock,
                 ),
             observeCategories = ObserveCategoriesUseCase(categories),
+            deleteBudget = DeleteBudgetUseCase(budgets, FakeTransactionRunner(), clock),
             currentDay = currentDay,
             isDebuggable = true,
         )
     }
 
     @Test
-    fun `a reload failure shows the snackbar, its Retry action reloads and fresh data shows`() {
+    fun `the delete dialog names the budget, and a failed delete says so and keeps the row`() {
         categories.stored["food"] = testCategory("food", name = "Food")
         budgets.setUp += november
         budgets.stored["b1"] = testBudget("b1", november, "food")
-        val viewModel = viewModel()
+        budgets.failDelete = StorageException(SQLiteException("disk"))
+        show(viewModel())
+
+        rule.onNodeWithText("Food").performTouchInput { longClick() }
+        rule.onNodeWithText(text(R.string.action_delete)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(R.string.budget_delete_named_title, "Food")).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.action_delete)).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText(text(R.string.budget_error_failed)).assertIsDisplayed()
+        rule.onNodeWithText("Food").assertIsDisplayed()
+    }
+
+    private fun show(viewModel: BudgetViewModel) {
         rule.setContent {
             FinoteTheme {
                 val snackbarState = rememberFinoteSnackbarState()
@@ -86,6 +104,14 @@ class BudgetRouteTest {
             }
         }
         rule.waitForIdle()
+    }
+
+    @Test
+    fun `a reload failure shows the snackbar, its Retry action reloads and fresh data shows`() {
+        categories.stored["food"] = testCategory("food", name = "Food")
+        budgets.setUp += november
+        budgets.stored["b1"] = testBudget("b1", november, "food")
+        show(viewModel())
         rule.onNodeWithText("Food").assertIsDisplayed()
 
         // The day rolls on inside the same month: the month is subscribed again and storage fails.

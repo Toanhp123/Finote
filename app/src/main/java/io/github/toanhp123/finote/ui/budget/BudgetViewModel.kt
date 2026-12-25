@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.budget.model.BudgetMonth
+import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
@@ -32,6 +33,7 @@ class BudgetViewModel
         private val savedStateHandle: SavedStateHandle,
         observeBudgetMonth: ObserveBudgetMonthUseCase,
         observeCategories: ObserveCategoriesUseCase,
+        private val deleteBudget: DeleteBudgetUseCase,
         private val currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<BudgetState, BudgetIntent, BudgetEffect>(
@@ -154,6 +156,18 @@ class BudgetViewModel
                     sendEffect(BudgetEffect.OpenEditor(EditBudget(intent.budgetId)))
                 }
 
+                is BudgetIntent.DeleteClicked -> {
+                    setState { copy(deletingId = intent.budgetId) }
+                }
+
+                BudgetIntent.DeleteConfirmed -> {
+                    delete()
+                }
+
+                BudgetIntent.DeleteDismissed -> {
+                    setState { copy(deletingId = null) }
+                }
+
                 BudgetIntent.RetryClicked -> {
                     retry.retryClicked(state.value.hasError) { setState { copy(isLoading = true, hasError = false) } }
                 }
@@ -162,6 +176,13 @@ class BudgetViewModel
                     sendEffect(BudgetEffect.OpenEditor(EditBudget()))
                 }
             }
+        }
+
+        // A refusal means the row is gone or its month has passed: the list already shows that, so nothing is said.
+        private fun delete() {
+            val id = state.value.deletingId ?: return
+            setState { copy(deletingId = null) }
+            launchCatching(onStorageError = { sendEffect(BudgetEffect.DeleteFailed) }) { deleteBudget(id) }
         }
 
         private fun openReport(key: ReportList) = sendEffect(BudgetEffect.OpenReport(key))

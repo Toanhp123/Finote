@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import io.github.toanhp123.finote.R
@@ -26,8 +27,8 @@ fun FinoteIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    tint: Color = FinoteTheme.scheme.onSurface,
 ) {
-    val onSurface = FinoteTheme.scheme.onSurface
     Box(
         modifier =
             modifier
@@ -40,7 +41,7 @@ fun FinoteIconButton(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
             modifier = Modifier.size(FinoteTheme.sizes.iconMd),
-            tint = if (enabled) onSurface else onSurface.copy(alpha = FinoteTheme.colors.disabledAlpha),
+            tint = if (enabled) tint else tint.copy(alpha = FinoteTheme.colors.disabledAlpha),
         )
     }
 }

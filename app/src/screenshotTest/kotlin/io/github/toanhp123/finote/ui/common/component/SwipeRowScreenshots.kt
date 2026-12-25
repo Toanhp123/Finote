@@ -25,7 +25,12 @@ private fun SwipeRowBeforeThresholdPreview() = SwipedRows(offset = 72.dp, isPast
 @Composable
 private fun SwipeRowPastThresholdPreview() = SwipedRows(offset = 180.dp, isPastThreshold = true)
 
-/** A row at rest, then a plain and a muted row moved by [offset]. */
+@PreviewTest
+@FinotePreviews
+@Composable
+private fun SwipeRowEditPreview() = SwipedRows(offset = (-180).dp, isPastThreshold = true)
+
+/** A row at rest, then a plain and a muted row moved by [offset]; below 0 it shows the edit side. */
 @Composable
 private fun SwipedRows(
     offset: Dp,

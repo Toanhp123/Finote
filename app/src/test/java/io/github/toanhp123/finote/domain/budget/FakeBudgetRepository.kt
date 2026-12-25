@@ -14,6 +14,7 @@ import java.time.YearMonth
 class FakeBudgetRepository : BudgetRepository {
     val stored = linkedMapOf<String, Budget>()
     val setUp = sortedSetOf<YearMonth>()
+    var failDelete: Throwable? = null
     private val version = MutableStateFlow(0)
 
     private fun changed() {
@@ -47,6 +48,7 @@ class FakeBudgetRepository : BudgetRepository {
     }
 
     override suspend fun delete(id: String) {
+        failDelete?.let { throw it }
         stored.remove(id)
         changed()
     }

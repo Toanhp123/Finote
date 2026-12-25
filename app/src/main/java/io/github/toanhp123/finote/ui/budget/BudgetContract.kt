@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.budget
 
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
+import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.navigation.EditBudget
 import io.github.toanhp123.finote.ui.navigation.ReportList
 import java.time.LocalDate
@@ -16,9 +17,16 @@ data class BudgetRowUi(
     override fun toString() = "BudgetRowUi(budget=${status.budget})"
 }
 
+/** The row whose menu is open. [source] is the row itself. */
+class BudgetMenuRequest(
+    val budgetId: String,
+    val source: MenuSource,
+)
+
 /**
  * [month] is the month shown; [currentMonth] and [today] come from CurrentDay, so the screen never reads a clock.
  * [isAddEnabled] is true in the current month while the total or a shown top-level expense category has no budget.
+ * [deletingId] is the budget the delete dialog asks about; null: no dialog.
  */
 data class BudgetState(
     val month: YearMonth,
@@ -29,6 +37,7 @@ data class BudgetState(
     val isAddEnabled: Boolean = false,
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
+    val deletingId: String? = null,
 ) {
     val isCurrentMonth get() = month == currentMonth
 
@@ -56,6 +65,15 @@ sealed interface BudgetIntent {
         val budgetId: String,
     ) : BudgetIntent
 
+    /** A delete has no undo, so it only opens the dialog. */
+    data class DeleteClicked(
+        val budgetId: String,
+    ) : BudgetIntent
+
+    data object DeleteConfirmed : BudgetIntent
+
+    data object DeleteDismissed : BudgetIntent
+
     data object AddClicked : BudgetIntent
 
     /** The user asked to load the screen again after a storage error. */
@@ -73,4 +91,6 @@ sealed interface BudgetEffect {
 
     /** A reload failed while the month on screen kept its data: the screen offers a Retry in a snackbar. */
     data object LoadFailed : BudgetEffect
+
+    data object DeleteFailed : BudgetEffect
 }

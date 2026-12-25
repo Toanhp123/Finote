@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
+import io.github.toanhp123.finote.domain.budget.usecase.DeleteBudgetUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.model.CategoryType
@@ -67,6 +68,7 @@ class BudgetViewModelTest {
                     clock,
                 ),
             observeCategories = ObserveCategoriesUseCase(categoryRepository),
+            deleteBudget = DeleteBudgetUseCase(budgets, FakeTransactionRunner(), clock),
             currentDay = currentDay,
             isDebuggable = true,
         ).also { advanceUntilIdle() }
@@ -127,6 +129,27 @@ class BudgetViewModelTest {
                 vm.onIntent(BudgetIntent.AddClicked)
                 assertEquals(BudgetEffect.OpenEditor(EditBudget()), awaitItem())
             }
+        }
+
+    @Test
+    fun `delete asks first and only a yes deletes`() =
+        runTest(mainRule.dispatcher) {
+            categories.stored["food"] = testCategory("food")
+            setUp(november, "b1" to "food")
+            val vm = open()
+
+            vm.onIntent(BudgetIntent.DeleteClicked("b1"))
+            assertEquals("b1", vm.state.value.deletingId)
+            vm.onIntent(BudgetIntent.DeleteDismissed)
+            advanceUntilIdle()
+            assertEquals(null, vm.state.value.deletingId)
+            assertTrue("b1" in budgets.stored)
+
+            vm.onIntent(BudgetIntent.DeleteClicked("b1"))
+            vm.onIntent(BudgetIntent.DeleteConfirmed)
+            advanceUntilIdle()
+            assertEquals(null, vm.state.value.deletingId)
+            assertFalse("b1" in budgets.stored)
         }
 
     @Test

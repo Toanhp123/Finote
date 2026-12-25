@@ -609,14 +609,13 @@
     </plurals>
     <string name="budget_spent">支出</string>
     <string name="budget_left">残り</string>
-    <string name="budget_word_over">超過</string>
-    <string name="budget_word_used_up">使い切り</string>
+    <string name="budget_word_over">上限超過</string>
+    <string name="budget_word_used_up">上限到達</string>
     <string name="budget_word_near">まもなく上限</string>
     <string name="budget_left_label">残額</string>
     <string name="budget_section_categories">カテゴリ別</string>
     <string name="budget_marker_hint">線 = 今日</string>
     <string name="budget_per_day_line">1日あたり約%1$s</string>
-    <string name="budget_separator">·</string>
     <string name="budget_carry">繰越を含む</string>
     <string name="budget_empty">今月の予算はありません</string>
     <string name="budget_add">予算を追加</string>
@@ -629,7 +628,8 @@
     <string name="budget_edit_threshold">通知する使用率</string>
     <string name="budget_edit_save">保存</string>
     <string name="budget_delete_title">この予算を削除しますか？</string>
-    <string name="budget_delete_text">過去の月の予算は残ります。</string>
+    <string name="budget_delete_named_title">「%1$s」の予算を削除しますか？</string>
+    <string name="budget_delete_text">過去の月の予算は残ります。元に戻せません。</string>
     <string name="budget_error_limit">0より大きい上限額を入力してください</string>
     <string name="budget_error_duplicate">このカテゴリにはすでに予算があります</string>
     <string name="budget_error_invalid_category">このカテゴリには予算を設定できません</string>

@@ -79,30 +79,22 @@ class BudgetWordingTest {
     }
 
     @Test
-    fun `headline of a healthy budget uses the given label and what is left`() {
-        val headline = headlineOf(status(available = 1_000, spent = 100, state = BudgetState.NORMAL), 42)
+    fun `headline is what is left until nothing is`() {
+        val healthy = status(available = 1_000, spent = 100, state = BudgetState.NORMAL)
+        val near = status(available = 1_000, spent = 850, state = BudgetState.WARNING)
 
-        assertEquals(BudgetHeadline(42, 900L, isAlert = false, isWarning = false), headline)
+        assertEquals(BudgetHeadline(900L, isAlert = false), headlineOf(healthy))
+        assertEquals(BudgetHeadline(150L, isAlert = false), headlineOf(near))
     }
 
     @Test
-    fun `headline of a near-limit budget keeps the word and what is left, as a warning`() {
-        val headline = headlineOf(status(available = 1_000, spent = 850, state = BudgetState.WARNING), 42)
+    fun `headline of a breach is the minus amount, or zero when there is no figure to be over`() {
+        val over = status(available = 1_000, spent = 1_250, state = BudgetState.OVER)
+        val used = status(available = 1_000, spent = 1_000, state = BudgetState.OVER)
+        val below = status(available = -500, spent = 300, state = BudgetState.OVER)
 
-        assertEquals(BudgetHeadline(R.string.budget_word_near, 150L, isAlert = false, isWarning = true), headline)
-    }
-
-    @Test
-    fun `headline of an over budget shows by how much, as an alert`() {
-        val headline = headlineOf(status(available = 1_000, spent = 1_250, state = BudgetState.OVER), 42)
-
-        assertEquals(BudgetHeadline(R.string.budget_word_over, 250L, isAlert = true, isWarning = false), headline)
-    }
-
-    @Test
-    fun `headline of a used up budget shows zero, as an alert`() {
-        val headline = headlineOf(status(available = 1_000, spent = 1_000, state = BudgetState.OVER), 42)
-
-        assertEquals(BudgetHeadline(R.string.budget_word_used_up, 0L, isAlert = true, isWarning = false), headline)
+        assertEquals(BudgetHeadline(-250L, isAlert = true), headlineOf(over))
+        assertEquals(BudgetHeadline(0L, isAlert = true), headlineOf(used))
+        assertEquals(BudgetHeadline(0L, isAlert = true), headlineOf(below))
     }
 }

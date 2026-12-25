@@ -19,15 +19,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,8 @@ class BudgetRowTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private var opened = 0
     private var edited = 0
+    private var deleted = 0
+    private var menus = 0
 
     private fun status(
         spent: Long,
@@ -92,7 +95,9 @@ class BudgetRowTest {
                         title = "Food",
                         onClick = { opened++ },
                         modifier = Modifier.testTag("card"),
+                        onLongClick = { menus++ },
                         onEdit = onEdit,
+                        onDelete = { deleted++ },
                     )
                 }
             }
@@ -144,10 +149,8 @@ class BudgetRowTest {
         assertEquals(1, opened)
     }
 
-    // The 48dp edit button sits in the row's md padding like a FinoteListRow trailing touch target: a 64dp top line
-    // beside a 40dp icon, not 72dp, and the icon ends md from the row edge.
     @Test
-    fun `edit button uses the row padding as its margin`() {
+    fun `icon sits at the middle of the row`() {
         rule.setContent {
             FinoteTheme {
                 BudgetRow(
@@ -155,29 +158,80 @@ class BudgetRowTest {
                     title = "Food",
                     onClick = {},
                     modifier = Modifier.testTag("card"),
-                    leading = { Box(Modifier.size(FinoteTheme.sizes.avatar)) },
-                    onEdit = {},
+                    leading = { Box(Modifier.size(FinoteTheme.sizes.avatar).testTag("icon")) },
                 )
             }
         }
 
         val row = rule.onNodeWithTag("card").getUnclippedBoundsInRoot()
-        val cd = context.getString(R.string.budget_edit_cd, "Food")
-        val button = rule.onNodeWithContentDescription(cd).getUnclippedBoundsInRoot()
-        assertEquals("button center below row top", 32f, (button.top + button.height / 2 - row.top).value, 0.5f)
-        assertEquals("button height", 48f, button.height.value, 0.01f)
-        // The 24dp icon is centered in the 48dp box, so the box ends at the row edge when the icon ends 12dp from it.
-        assertEquals("button end", row.right.value, button.right.value, 0.5f)
+        val icon = rule.onNodeWithTag("icon", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals((row.top + row.height / 2).value, (icon.top + icon.height / 2).value, 0.5f)
     }
 
     @Test
-    fun `tapping edit edits and does not open the budget`() {
+    fun `a swipe asks to delete or edit and the row comes back`() {
         show(onEdit = { edited++ })
 
-        rule.onNodeWithContentDescription(context.getString(R.string.budget_edit_cd, "Food")).performClick()
+        swipe(-0.6f)
+        assertEquals(1, deleted)
+        assertEquals(0, edited)
+        assertEquals(0f, rowLeft(), 0f)
 
+        swipe(0.6f)
+        assertEquals(1, deleted)
         assertEquals(1, edited)
+        assertEquals(0f, rowLeft(), 0f)
         assertEquals(0, opened)
+    }
+
+    @Test
+    fun `a screen reader edits and deletes without a swipe`() {
+        show(onEdit = { edited++ })
+        val actions =
+            rule
+                .onNodeWithTag("card")
+                .fetchSemanticsNode()
+                .config[SemanticsActions.CustomActions]
+        assertEquals(listOf(text(R.string.action_edit), text(R.string.action_delete)), actions.map { it.label })
+
+        rule.runOnIdle { actions[0].action() }
+        assertEquals(1, edited)
+        assertEquals(0, deleted)
+
+        rule.runOnIdle { actions[1].action() }
+        rule.waitForIdle()
+        assertEquals(1, edited)
+        assertEquals(1, deleted)
+    }
+
+    @Test
+    fun `a long press opens the menu and not the budget`() {
+        show()
+
+        rule.onNodeWithTag("card").performTouchInput { longClick() }
+
+        assertEquals(1, menus)
+        assertEquals(0, opened)
+    }
+
+    private fun rowLeft() =
+        rule
+            .onNodeWithTag("card")
+            .fetchSemanticsNode()
+            .positionInRoot.x
+
+    private fun swipe(share: Float) {
+        val y =
+            rule
+                .onNodeWithTag("card")
+                .fetchSemanticsNode()
+                .boundsInRoot.center.y
+        rule.onRoot().performTouchInput {
+            down(Offset(centerX, y))
+            moveBy(Offset(share * width, 0f))
+            up()
+        }
+        rule.waitForIdle()
     }
 
     @Test
@@ -185,8 +239,8 @@ class BudgetRowTest {
         // Limit 1.000.000 plus carry 200.000: the second figure is what can be spent, not the limit.
         show(status(spent = 300_000, available = 1_200_000, carry = 200_000))
 
-        assertShown(money(300_000), money(1_200_000))
-        assertGone(money(1_000_000))
+        // A screen reader hears "Spent"; the eye sees the figures alone.
+        assertShown("${text(R.string.budget_spent)} ${money(300_000)} / ${money(1_200_000)}")
     }
 
     @Test
@@ -205,19 +259,26 @@ class BudgetRowTest {
     }
 
     @Test
-    fun `over says over and by how much`() {
+    fun `over says over the limit and by how much`() {
         show(status(spent = 1_500, state = BudgetState.OVER))
 
-        assertShown(text(R.string.budget_word_over), money(500))
+        assertShown(text(R.string.budget_word_over), money(-500))
         assertGone(text(R.string.budget_left))
     }
 
     @Test
-    fun `used up says used up and nothing else`() {
+    fun `used up says so with nothing left`() {
         show(status(spent = 1_000, state = BudgetState.OVER))
 
-        assertShown(text(R.string.budget_word_used_up))
-        assertGone(text(R.string.budget_left), text(R.string.budget_word_over))
+        assertShown(text(R.string.budget_word_used_up), text(R.string.budget_left), money(0))
+        assertGone(text(R.string.budget_word_over))
+    }
+
+    @Test
+    fun `nothing available reads as used up`() {
+        show(status(spent = 300, available = -200, carry = -1_200, state = BudgetState.OVER))
+
+        assertShown(text(R.string.budget_word_used_up), money(0))
     }
 
     @Test
@@ -249,19 +310,17 @@ class BudgetRowTest {
     }
 
     @Test
-    fun `state sits beside the name at font 1`() {
-        show(status(spent = 850, state = BudgetState.WARNING), onEdit = {})
+    fun `amount sits beside the name and the word at the end of the figures`() {
+        show(status(spent = 850, state = BudgetState.WARNING))
 
-        val name = rule.onNodeWithText("Food", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val state =
-            rule
-                .onNodeWithText(
-                    text(R.string.budget_word_near),
-                    useUnmergedTree = true,
-                ).getUnclippedBoundsInRoot()
-
-        assertTrue("state top ${state.top} should be above name bottom ${name.bottom}", state.top < name.bottom)
+        val name = bounds("Food")
+        assertTrue("amount beside the name", bounds(money(150)).top < name.bottom)
+        val word = bounds(text(R.string.budget_word_near))
+        assertTrue("word below the name", word.top >= name.bottom)
+        assertEquals("word ends with the amount", bounds(money(150)).right.value, word.right.value, 1f)
     }
+
+    private fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     @Test
     fun `a long state text leaves the name room between font 1_3 and 1_9`() {
@@ -269,7 +328,7 @@ class BudgetRowTest {
         val status = status(spent = 1_000, available = 1_235_567, state = BudgetState.WARNING)
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                FinoteTheme { BudgetRow(status = status, title = "Food", onClick = {}, onEdit = {}) }
+                FinoteTheme { BudgetRow(status = status, title = "Food", onClick = {}) }
             }
         }
 
@@ -285,17 +344,11 @@ class BudgetRowTest {
     }
 
     @Test
-    fun `state moves under the name at font 2`() {
-        show(status(spent = 850, state = BudgetState.WARNING), onEdit = {}, fontScale = 2f)
+    fun `amount moves under the name at font 2`() {
+        show(status(spent = 850, state = BudgetState.WARNING), fontScale = 2f)
 
-        val name = rule.onNodeWithText("Food", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val state =
-            rule
-                .onNodeWithText(
-                    text(R.string.budget_word_near),
-                    useUnmergedTree = true,
-                ).getUnclippedBoundsInRoot()
-
-        assertTrue("state top ${state.top} should be at or below name bottom ${name.bottom}", state.top >= name.bottom)
+        val name = bounds("Food")
+        val amount = bounds(money(150))
+        assertTrue("amount top ${amount.top} should be at or below ${name.bottom}", amount.top >= name.bottom)
     }
 }

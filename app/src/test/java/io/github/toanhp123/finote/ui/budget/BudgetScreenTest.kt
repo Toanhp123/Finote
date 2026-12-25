@@ -4,18 +4,23 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
@@ -148,28 +153,39 @@ class BudgetScreenTest {
     }
 
     @Test
-    fun `edit icon only in the current month`() {
-        show(populated)
-
-        rule.onAllNodesWithContentDescription(editOf("Food")).assertCountEquals(1)
+    fun `the current month edits and deletes a row from its menu`() {
+        val intents = mutableListOf<BudgetIntent>()
+        show(populated, onIntent = { intents += it })
         rule.onAllNodesWithContentDescription(editOf(text(R.string.budget_total_title))).assertCountEquals(1)
+
+        rule.onNodeWithText("Food").performTouchInput { longClick() }
+        rule.onNodeWithText(text(R.string.action_edit)).performClick()
+        rule.onNodeWithText("Food").performTouchInput { longClick() }
+        rule.onNodeWithText(text(R.string.action_delete)).performClick()
+
+        assertEquals(listOf(BudgetIntent.EditClicked("b-food"), BudgetIntent.DeleteClicked("b-food")), intents)
     }
 
     @Test
-    fun `no edit icon in a past month`() {
+    fun `a past month cannot edit or delete`() {
         show(populated.copy(month = november.minusMonths(1)))
 
-        rule.onAllNodesWithContentDescription(editOf("Food")).assertCountEquals(0)
-        rule.onAllNodesWithContentDescription(editOf(text(R.string.budget_total_title))).assertCountEquals(0)
+        assertReadOnly()
     }
 
     @Test
-    fun `old cards of a loading month have no edit buttons`() {
+    fun `old cards of a loading month cannot be edited or deleted`() {
         // The month is already the current one, but the figures on screen are still the old month's.
         show(populated.copy(isLoading = true))
 
-        rule.onAllNodesWithContentDescription(editOf("Food")).assertCountEquals(0)
+        assertReadOnly()
+    }
+
+    private fun assertReadOnly() {
         rule.onAllNodesWithContentDescription(editOf(text(R.string.budget_total_title))).assertCountEquals(0)
+        val row = rule.onNodeWithText("Food")
+        row.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CustomActions))
+        row.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
     @Test

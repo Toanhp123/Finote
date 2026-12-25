@@ -31,7 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.budget.component.BudgetRowMenu
 import io.github.toanhp123.finote.ui.budget.component.BudgetTotalCard
+import io.github.toanhp123.finote.ui.budgetedit.component.DeleteBudgetDialog
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
@@ -54,6 +56,7 @@ import io.github.toanhp123.finote.ui.common.format.iconRes
 import io.github.toanhp123.finote.ui.common.format.todayMarkerOf
 import io.github.toanhp123.finote.ui.common.notification.areBudgetAlertsEnabled
 import io.github.toanhp123.finote.ui.common.notification.rememberEnableNotifications
+import io.github.toanhp123.finote.ui.common.rememberLastNonNull
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.common.theme.STALE_ALPHA
 import io.github.toanhp123.finote.ui.navigation.EditBudget
@@ -76,6 +79,7 @@ fun BudgetRoute(
     val scope = rememberCoroutineScope()
     val loadError = stringResource(R.string.load_error)
     val retryLabel = stringResource(R.string.action_retry)
+    val deleteError = stringResource(R.string.budget_error_failed)
     var isAlertsEnabled by remember { mutableStateOf(areBudgetAlertsEnabled(context)) }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -91,6 +95,10 @@ fun BudgetRoute(
                 scope.launch {
                     if (snackbarState.show(loadError, retryLabel)) viewModel.onIntent(BudgetIntent.RetryClicked)
                 }
+            }
+
+            BudgetEffect.DeleteFailed -> {
+                scope.launch { snackbarState.show(deleteError) }
             }
         }
     }
@@ -109,6 +117,14 @@ fun BudgetRoute(
         modifier = modifier,
         contentPadding = contentPadding,
     )
+    val deleting = state.rows.find { it.status.budget.id == state.deletingId }?.category
+    DeleteBudgetDialog(
+        isVisible = state.deletingId != null,
+        onConfirm = { viewModel.onIntent(BudgetIntent.DeleteConfirmed) },
+        onDismiss = { viewModel.onIntent(BudgetIntent.DeleteDismissed) },
+        // Kept while the dialog closes.
+        name = rememberLastNonNull(deleting)?.let { displayName(it.name, it.nameKey) },
+    )
 }
 
 /** [contentPadding] keeps the last row clear of the nav bar. [isBannerShown] shows the alerts-off banner. */
@@ -123,6 +139,7 @@ fun BudgetScreen(
 ) {
     val collapse = rememberFinoteTitleCollapse()
     val listState = rememberLazyListState()
+    var menu by remember { mutableStateOf<BudgetMenuRequest?>(null) }
     Column(modifier = modifier.fillMaxSize().nestedScroll(collapse.connection)) {
         FinoteLargeTopBar(
             title = stringResource(R.string.tab_budget),
@@ -146,8 +163,18 @@ fun BudgetScreen(
                 }
             },
         )
-        BudgetList(state, onIntent, isBannerShown, onEnableAlerts, contentPadding, collapse, listState)
+        BudgetList(
+            state = state,
+            onIntent = onIntent,
+            onOpenMenu = { menu = it },
+            isBannerShown = isBannerShown,
+            onEnableAlerts = onEnableAlerts,
+            contentPadding = contentPadding,
+            collapse = collapse,
+            listState = listState,
+        )
     }
+    BudgetRowMenu(menu, onIntent, onDismiss = { menu = null })
 }
 
 private enum class Content { Loading, Retry, Empty, Cards }
@@ -173,6 +200,7 @@ private fun contentOf(
 private fun BudgetList(
     state: BudgetState,
     onIntent: (BudgetIntent) -> Unit,
+    onOpenMenu: (BudgetMenuRequest) -> Unit,
     isBannerShown: Boolean,
     onEnableAlerts: () -> Unit,
     contentPadding: PaddingValues,
@@ -207,10 +235,21 @@ private fun BudgetList(
             }
         }
         when (contentOf(state, hasAnswer)) {
-            Content.Loading -> loadingItems()
-            Content.Retry -> retryItem(onIntent)
-            Content.Empty -> emptyItem(state, onIntent)
-            Content.Cards -> cardItems(state, onIntent, side, side.graphicsLayer { alpha = staleAlpha.value })
+            Content.Loading -> {
+                loadingItems()
+            }
+
+            Content.Retry -> {
+                retryItem(onIntent)
+            }
+
+            Content.Empty -> {
+                emptyItem(state, onIntent)
+            }
+
+            Content.Cards -> {
+                cardItems(state, onIntent, onOpenMenu, side, side.graphicsLayer { alpha = staleAlpha.value })
+            }
         }
     }
 }
@@ -254,6 +293,7 @@ private fun LazyListScope.loadingItems() {
 private fun LazyListScope.cardItems(
     state: BudgetState,
     onIntent: (BudgetIntent) -> Unit,
+    onOpenMenu: (BudgetMenuRequest) -> Unit,
     side: Modifier,
     stale: Modifier,
 ) {
@@ -279,8 +319,9 @@ private fun LazyListScope.cardItems(
             Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
                 SectionHeader(isMarkerHintShown = state.isCurrentMonth, modifier = side)
                 FinoteCard(modifier = stale.fillMaxWidth(), contentPadding = FinoteTheme.spacing.none) {
-                    FinoteRowList(items = state.rows, hasLeading = true) { row ->
+                    FinoteRowList(items = state.rows, hasLeading = true, key = { it.status.budget.id }) { row ->
                         val category = row.category
+                        val budgetId = row.status.budget.id
                         BudgetRow(
                             status = row.status,
                             title = displayName(category.name, category.nameKey),
@@ -293,7 +334,11 @@ private fun LazyListScope.cardItems(
                                 )
                             },
                             marker = marker,
-                            onEdit = editOf(state, onIntent, row.status.budget.id),
+                            onLongClick =
+                                if (state.isLive) ({ onOpenMenu(BudgetMenuRequest(budgetId, it)) }) else null,
+                            onEdit = editOf(state, onIntent, budgetId),
+                            onDelete =
+                                if (state.isLive) ({ onIntent(BudgetIntent.DeleteClicked(budgetId)) }) else null,
                         )
                     }
                 }
@@ -303,7 +348,7 @@ private fun LazyListScope.cardItems(
 }
 
 // The cards of the month on screen: while another month loads, the old cards (of another month) stay, dimmed, and a
-// past month is read-only, so only a loaded current month has edit buttons and today's tick.
+// past month is read-only, so only a loaded current month has edit, delete and today's tick.
 private val BudgetState.isLive get() = isCurrentMonth && !isLoading
 
 private fun editOf(

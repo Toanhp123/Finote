@@ -1,15 +1,14 @@
 package io.github.toanhp123.finote.ui.budget.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
@@ -18,6 +17,7 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.finance.BudgetCardBody
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.MonthSlideContent
+import io.github.toanhp123.finote.ui.common.format.BudgetHeadline
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.headlineOf
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -25,8 +25,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * The total budget on top of the list, in its own card: what is left (or how far over), what that is per day in the
- * current month, and the bar with today's tick. [onEdit] is null in a past month.
+ * The total budget on top of the list, in its own card: what is left (or the minus amount once over), what that is per
+ * day in the current month, and the bar with today's tick. [onEdit] is null in a past month.
  */
 @Composable
 fun BudgetTotalCard(
@@ -37,63 +37,60 @@ fun BudgetTotalCard(
     modifier: Modifier = Modifier,
     onEdit: (() -> Unit)? = null,
 ) {
-    // S7: "Remaining" with what is left, "Almost out" (warning color) with the same, "Over" with by how much,
-    // "Used up" with nothing. The word keeps its color.
-    val headline = headlineOf(status, R.string.budget_left_label)
-    FinoteCard(
-        modifier = modifier.fillMaxWidth(),
-        onClick = onClick,
-        contentPadding = FinoteTheme.spacing.lg,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs)) {
-            Header(label = stringResource(headline.label), color = headline.labelColor, onEdit = onEdit)
-            SlidingFigure(Figure(status.budget.month, headline.amount, headline.isAlert))
-            BudgetCardBody(status, today, isCurrentMonth)
+    val headline = headlineOf(status)
+    val spacing = FinoteTheme.spacing
+    // The pencil sits on the card's corner, over the padding: its touch target adds no height to the header.
+    FinoteCard(modifier = modifier.fillMaxWidth(), onClick = onClick, contentPadding = spacing.none) {
+        Box {
+            Column(
+                modifier = Modifier.padding(spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                val beside = if (onEdit != null) FinoteTheme.sizes.touchTarget - spacing.md else spacing.none
+                Column(
+                    modifier = Modifier.padding(end = beside),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.budget_left_label),
+                        color = FinoteTheme.scheme.onSurface,
+                        style = FinoteTheme.typography.caption,
+                    )
+                    SlidingFigure(Figure(status.budget.month, headline))
+                }
+                BudgetCardBody(status, today, isCurrentMonth)
+            }
+            if (onEdit != null) EditButton(onEdit, Modifier.align(Alignment.TopEnd))
         }
     }
 }
 
 @Composable
-private fun Header(
-    label: String,
-    color: Color,
-    onEdit: (() -> Unit)?,
+private fun EditButton(
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier.heightIn(min = FinoteTheme.sizes.touchTarget),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            color = color,
-            style = FinoteTheme.typography.caption,
-        )
-        if (onEdit != null) {
-            FinoteIconButton(
-                iconRes = R.drawable.ic_edit,
-                contentDescription =
-                    stringResource(R.string.budget_edit_cd, stringResource(R.string.budget_total_title)),
-                onClick = onEdit,
-            )
-        }
-    }
+    FinoteIconButton(
+        iconRes = R.drawable.ic_edit,
+        contentDescription = stringResource(R.string.budget_edit_cd, stringResource(R.string.budget_total_title)),
+        onClick = onEdit,
+        modifier = modifier,
+        tint = FinoteTheme.scheme.onSurfaceVariant,
+    )
 }
 
 private data class Figure(
     val month: YearMonth,
-    val amount: Long,
-    val isAlert: Boolean,
+    val headline: BudgetHeadline,
 )
 
 @Composable
 private fun SlidingFigure(figure: Figure) {
     MonthSlideContent(target = figure, monthOf = { it.month }, label = "budgetFigure") { shown ->
-        val color = if (shown.isAlert) FinoteTheme.scheme.error else FinoteTheme.scheme.onSurface
         MoneyText(
-            amount = shown.amount,
+            amount = shown.headline.amount,
             kind = MoneyKind.Neutral,
-            style = FinoteTheme.typography.amountLarge.copy(color = color),
+            style = FinoteTheme.typography.amountLarge.copy(color = shown.headline.amountColor),
             shrinkToFit = true,
         )
     }

@@ -22,38 +22,20 @@ fun wordOf(status: BudgetStatus): Int? =
     }
 
 /**
- * The headline of a total-budget card: its [label], the big [amount] and the colors that follow the state word. One
- * place for the Budget tab's total card and the Overview hero, which must read the same. [isAlert] is over or used up
- * (error colors); [isWarning] is the near-limit word (warning label, plain figure).
+ * The big figure of a total-budget card: what is left, or the minus amount once over. One place for the Budget tab's
+ * total card and the Overview hero, which must read the same. [isAlert] is over or used up (error color).
  */
 data class BudgetHeadline(
-    @StringRes val label: Int,
     val amount: Long,
     val isAlert: Boolean,
-    val isWarning: Boolean,
 ) {
-    val labelColor: Color
-        @Composable get() =
-            when {
-                isAlert -> FinoteTheme.scheme.error
-                isWarning -> FinoteTheme.colors.warning.color
-                else -> FinoteTheme.scheme.onSurface
-            }
-
     val amountColor: Color
         @Composable get() = if (isAlert) FinoteTheme.scheme.error else FinoteTheme.scheme.onSurface
 }
 
-/** The headline of [status]. [noWordLabel] is the label when the state has no word (a healthy budget). */
-fun headlineOf(
-    status: BudgetStatus,
-    @StringRes noWordLabel: Int,
-): BudgetHeadline {
-    val word = wordOf(status)
-    val isOver = word == R.string.budget_word_over
-    val isAlert = isOver || word == R.string.budget_word_used_up
-    val amount = (if (isOver) overByOf(status) else leftOf(status)) ?: 0L
-    return BudgetHeadline(word ?: noWordLabel, amount, isAlert, isWarning = word != null && !isAlert)
+fun headlineOf(status: BudgetStatus): BudgetHeadline {
+    val left = leftOf(status)
+    return BudgetHeadline(left ?: Math.negateExact(overByOf(status) ?: 0L), isAlert = left == null)
 }
 
 /** How far past the available amount; null when nothing is available, because then there is no figure to be over. */

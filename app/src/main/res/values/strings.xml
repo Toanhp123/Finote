@@ -632,14 +632,13 @@
     </plurals>
     <string name="budget_spent">Đã chi</string>
     <string name="budget_left">Còn</string>
-    <string name="budget_word_over">Vượt</string>
-    <string name="budget_word_used_up">Hết</string>
+    <string name="budget_word_over">Vượt hạn mức</string>
+    <string name="budget_word_used_up">Hết hạn mức</string>
     <string name="budget_word_near">Sắp hết</string>
     <string name="budget_left_label">Còn lại</string>
     <string name="budget_section_categories">Theo danh mục</string>
     <string name="budget_marker_hint">Vạch = hôm nay</string>
     <string name="budget_per_day_line">Khoảng %1$s mỗi ngày</string>
-    <string name="budget_separator">·</string>
     <string name="budget_carry">Gồm kết chuyển</string>
     <string name="budget_empty">Chưa có ngân sách tháng này</string>
     <string name="budget_add">Thêm ngân sách</string>
@@ -652,7 +651,8 @@
     <string name="budget_edit_threshold">Cảnh báo khi đạt</string>
     <string name="budget_edit_save">Lưu</string>
     <string name="budget_delete_title">Xóa ngân sách này?</string>
-    <string name="budget_delete_text">Các tháng trước vẫn giữ ngân sách của chúng.</string>
+    <string name="budget_delete_named_title">Xóa ngân sách %1$s?</string>
+    <string name="budget_delete_text">Các tháng trước vẫn giữ ngân sách của chúng. Không thể hoàn tác.</string>
     <string name="budget_error_limit">Nhập hạn mức lớn hơn 0</string>
     <string name="budget_error_duplicate">Danh mục này đã có ngân sách</string>
     <string name="budget_error_invalid_category">Danh mục này không dùng được cho ngân sách</string>

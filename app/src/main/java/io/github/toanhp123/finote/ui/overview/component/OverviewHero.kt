@@ -17,7 +17,7 @@ import io.github.toanhp123.finote.ui.overview.OverviewState
 import java.time.LocalDate
 
 /**
- * The hero of [OverviewState.hero]: what is left of the month's total budget (the same word, color and figures as the
+ * The hero of [OverviewState.hero]: what is left of the month's total budget (the same figures and state word as the
  * Budget tab), or what is spent when there is none. A null hero draws the second card at zero with its action; the
  * screen only draws that one invisibly, to size its skeleton.
  */
@@ -46,7 +46,7 @@ fun OverviewHero(
     }
 }
 
-// The same logic as the Budget tab's total card: the word keeps its color, and the figure follows it.
+// The same figure and body as the Budget tab's total card.
 @Composable
 private fun BudgetHero(
     total: BudgetStatus,
@@ -56,16 +56,17 @@ private fun BudgetHero(
     footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val headline = headlineOf(total, if (isCurrentMonth) R.string.overview_can_spend else R.string.budget_left_label)
+    val headline = headlineOf(total)
+    // A minus amount is nothing you can spend.
+    val canSpend = isCurrentMonth && headline.amount >= 0
     BalanceHeroCard(
-        label = stringResource(headline.label),
+        label = stringResource(if (canSpend) R.string.overview_can_spend else R.string.budget_left_label),
         amount = headline.amount,
         income = report.income,
         net = report.net,
         modifier = modifier,
         month = report.month,
         footer = footer,
-        labelColor = headline.labelColor,
         amountColor = headline.amountColor,
         body = { BudgetCardBody(total, today, isCurrentMonth) },
     )

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -73,16 +74,21 @@ interface SwipeRowScope {
  * A row on a card that a swipe from end to start deletes. Only the position decides, never the speed: a lift past
  * `motion.swipeDeleteFraction` of the width calls [onSwipe] once and the row slides out, where it stays unless the
  * [RowSwipe.outcome] says it returned. A null [onSwipe]: the row does not swipe.
+ * With [onEdit] the other direction edits, past the same threshold; the row then comes straight back. It counts only
+ * beside an [onSwipe].
  */
 @Composable
 fun FinoteSwipeRow(
     onSwipe: ((RowSwipe) -> Unit)?,
     modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null,
     content: @Composable SwipeRowScope.() -> Unit,
 ) {
     val row = remember { SwipeRowState() }
     // Read through these, so a list update does not restart the detector and drop a drag.
     val currentOnSwipe by rememberUpdatedState(onSwipe)
+    val currentOnEdit by rememberUpdatedState(onEdit)
+    SideEffect { row.isEditable = onEdit != null }
     val haptics by rememberUpdatedState(LocalHapticFeedback.current)
     val fraction = FinoteTheme.motion.swipeDeleteFraction
     val spec = FinoteTheme.motion.standard
@@ -118,24 +124,15 @@ fun FinoteSwipeRow(
                                 }
                             }
                         },
-                        onLift = { if (!row.isDeaf && row.isPast(fraction)) currentOnSwipe?.let(row::lift) },
+                        onLift = {
+                            if (!row.isDeaf && row.isPast(fraction)) {
+                                if (row.offset > 0f) currentOnEdit?.invoke() else currentOnSwipe?.let(row::lift)
+                            }
+                        },
                     )
                 }
         }
-    val deleteLabel = stringResource(R.string.action_delete)
-    val action =
-        if (onSwipe == null || row.isOut) {
-            Modifier
-        } else {
-            Modifier.semantics(mergeDescendants = true) {
-                customActions =
-                    listOf(
-                        CustomAccessibilityAction(deleteLabel) {
-                            !row.isOut && currentOnSwipe?.let(row::lift) != null
-                        },
-                    )
-            }
-        }
+    val action = if (onSwipe == null) Modifier else Modifier.swipeActions(row, onSwipe, onEdit)
 
     SwipeRowLayout(
         offset = { row.offset },
@@ -147,7 +144,41 @@ fun FinoteSwipeRow(
     }
 }
 
-/** The picture of a [FinoteSwipeRow] with its row at [offset], 0 or less. Screenshots call it: they cannot drag. */
+/** The swipes as screen reader actions. None while the row is out. */
+@Composable
+private fun Modifier.swipeActions(
+    row: SwipeRowState,
+    onSwipe: (RowSwipe) -> Unit,
+    onEdit: (() -> Unit)?,
+): Modifier {
+    val deleteLabel = stringResource(R.string.action_delete)
+    val editLabel = stringResource(R.string.action_edit)
+    if (row.isOut) return this
+    return semantics(mergeDescendants = true) {
+        val delete =
+            CustomAccessibilityAction(deleteLabel) {
+                if (!row.isOut) {
+                    row.lift(onSwipe)
+                    true
+                } else {
+                    false
+                }
+            }
+        val edit =
+            onEdit?.let {
+                CustomAccessibilityAction(editLabel) {
+                    it()
+                    true
+                }
+            }
+        customActions = listOfNotNull(edit, delete)
+    }
+}
+
+/**
+ * The picture of a [FinoteSwipeRow] with its row at [offset]: below 0 it deletes, above 0 it edits. Screenshots call
+ * it: they cannot drag.
+ */
 @Composable
 internal fun SwipeRowLayout(
     offset: () -> Float,
@@ -160,24 +191,29 @@ internal fun SwipeRowLayout(
     Box(modifier) {
         // A deleted row leaves the plain card: red would say it can still be kept.
         if (isMoved && !isDeleted) {
+            val isEdit by remember(offset) { derivedStateOf { offset() > 0f } }
+            val colors = FinoteTheme.colors
+            val scheme = FinoteTheme.scheme
             Box(
                 modifier =
                     Modifier
                         .matchParentSize()
-                        // Red only where the row has left: under it, it shows through and fringes the card's corner.
+                        // Color only where the row has left: under it, it shows through and fringes the card's corner.
                         .drawWithContent {
-                            clipRect(left = size.width + offset().roundToInt()) { this@drawWithContent.drawContent() }
-                        }.background(FinoteTheme.colors.expense.color)
+                            val moved = offset().roundToInt()
+                            clipRect(
+                                left = if (moved < 0) size.width + moved else 0f,
+                                right = if (moved > 0) moved.toFloat() else size.width,
+                            ) { this@drawWithContent.drawContent() }
+                        }.background(if (isEdit) scheme.primary else colors.expense.color)
                         .padding(horizontal = FinoteTheme.spacing.lg),
-                contentAlignment = Alignment.CenterEnd,
+                contentAlignment = if (isEdit) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
                 val strength = if (isPastThreshold) 1f else FinoteTheme.colors.mutedAlpha
                 Icon(
-                    painter = painterResource(R.drawable.ic_delete),
+                    painter = painterResource(if (isEdit) R.drawable.ic_edit else R.drawable.ic_delete),
                     contentDescription = null,
-                    tint =
-                        FinoteTheme.colors.expense.onColor
-                            .copy(alpha = strength),
+                    tint = (if (isEdit) scheme.onPrimary else colors.expense.onColor).copy(alpha = strength),
                     modifier = Modifier.size(FinoteTheme.sizes.iconMd),
                 )
             }
@@ -189,23 +225,24 @@ internal fun SwipeRowLayout(
 
 /** What one row remembers about its swipe. Never saved: a row composed anew is at rest. */
 private class SwipeRowState {
-    /** The sum of the finger's moves. The row is drawn at most at 0, so it stays under the finger. */
+    /** The sum of the finger's moves. Past 0 only an editable row follows, so it stays under the finger. */
     var moved by mutableFloatStateOf(0f)
     var width by mutableIntStateOf(0)
     var swipe by mutableStateOf<RowSwipe?>(null)
 
     /** Counts the starts and ends of drags, so the row settles even when both fall in one frame. */
     var turn by mutableIntStateOf(0)
+    var isEditable by mutableStateOf(false)
     var isDragging = false
     var isLongPressed = false
 
-    val offset get() = min(moved, 0f)
+    val offset get() = if (isEditable) moved else min(moved, 0f)
     val isOut get() = swipe.let { it != null && it.outcome != RowSwipe.Outcome.RETURNED }
 
     /** True while moves and lifts count for nothing. */
     val isDeaf get() = isLongPressed || isOut
 
-    fun isPast(fraction: Float) = -moved > width * fraction
+    fun isPast(fraction: Float) = abs(offset) > width * fraction
 
     fun lift(onSwipe: (RowSwipe) -> Unit) {
         val next = RowSwipe()

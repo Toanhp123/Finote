@@ -127,21 +127,22 @@ class BalanceHeroCardTest {
     }
 
     @Test
-    fun `labelColor and amountColor color the label and the figure`() {
+    fun `amountColor colors the figure and not the label`() {
+        var onSurface = Color.Unspecified
         rule.setContent {
             FinoteTheme {
+                onSurface = FinoteTheme.scheme.onSurface
                 BalanceHeroCard(
                     label = "Spent",
                     amount = 777_000,
                     income = 0,
                     net = 0,
-                    labelColor = Color.Red,
                     amountColor = Color.Blue,
                 )
             }
         }
 
-        assertEquals(Color.Red, rule.onNodeWithText("Spent").textColor())
+        assertEquals(onSurface, rule.onNodeWithText("Spent").textColor())
         assertEquals(Color.Blue, rule.onNodeWithText("777", substring = true).textColor())
     }
 

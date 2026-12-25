@@ -405,11 +405,10 @@ private fun BalanceHeroCardHugePreview() {
 private fun BalanceHeroCardBodyPreview() {
     FinotePreviewSurface {
         BalanceHeroCard(
-            label = stringResource(R.string.budget_word_over),
-            amount = 3_500_000,
+            label = stringResource(R.string.budget_left_label),
+            amount = -3_500_000,
             income = 1_000_000,
             net = -2_500_000,
-            labelColor = FinoteTheme.scheme.error,
             amountColor = FinoteTheme.scheme.error,
             body = { BudgetPerDayLine(perDay = BUDGET_PER_DAY) },
         )
@@ -421,7 +420,7 @@ private fun BalanceHeroCardBodyPreview() {
 @Composable
 private fun BudgetRowPreview() {
     FinotePreviewSurface {
-        BudgetRow(status = budgetStatus(), title = "Food", onClick = {}, marker = BUDGET_MARKER, onEdit = {})
+        BudgetRow(status = budgetStatus(), title = "Food", onClick = {}, marker = BUDGET_MARKER)
     }
 }
 

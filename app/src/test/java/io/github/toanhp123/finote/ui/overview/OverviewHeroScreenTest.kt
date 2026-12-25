@@ -108,18 +108,18 @@ class OverviewHeroScreenTest {
         show(stateOf(total(spent = 400_000)))
 
         assertShown(text(R.string.overview_can_spend), money(600_000), perDayLine(37_500))
-        assertShown(text(R.string.budget_spent), money(400_000), money(1_000_000))
+        assertShown("${text(R.string.budget_spent)} ${money(400_000)} / ${money(1_000_000)}")
         assertGone(text(R.string.budget_word_over), text(R.string.overview_set_budget))
     }
 
     @Test
-    fun `over budget says over in the error color, with how far`() {
+    fun `over budget says over in the error color, with the minus amount`() {
         show(stateOf(total(spent = 1_200_000, state = BudgetState.OVER)))
 
-        assertShown(text(R.string.budget_word_over), money(200_000))
+        assertShown(text(R.string.budget_left_label), text(R.string.budget_word_over), money(-200_000))
         assertGone(text(R.string.overview_can_spend))
         assertEquals(error, colorOf(text(R.string.budget_word_over)))
-        assertEquals(error, colorOf(money(200_000)))
+        assertEquals(error, colorOf(money(-200_000)))
     }
 
     @Test

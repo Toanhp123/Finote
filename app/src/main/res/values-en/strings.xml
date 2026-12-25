@@ -633,14 +633,13 @@
     </plurals>
     <string name="budget_spent">Spent</string>
     <string name="budget_left">Left</string>
-    <string name="budget_word_over">Over</string>
-    <string name="budget_word_used_up">Used up</string>
+    <string name="budget_word_over">Over limit</string>
+    <string name="budget_word_used_up">Limit reached</string>
     <string name="budget_word_near">Almost out</string>
     <string name="budget_left_label">Remaining</string>
     <string name="budget_section_categories">By category</string>
     <string name="budget_marker_hint">Line = today</string>
     <string name="budget_per_day_line">About %1$s per day</string>
-    <string name="budget_separator">·</string>
     <string name="budget_carry">Includes rollover</string>
     <string name="budget_empty">No budgets this month</string>
     <string name="budget_add">Add budget</string>
@@ -653,7 +652,8 @@
     <string name="budget_edit_threshold">Alert at</string>
     <string name="budget_edit_save">Save</string>
     <string name="budget_delete_title">Delete this budget?</string>
-    <string name="budget_delete_text">Earlier months keep their budgets.</string>
+    <string name="budget_delete_named_title">Delete the %1$s budget?</string>
+    <string name="budget_delete_text">Earlier months keep their budgets. This cannot be undone.</string>
     <string name="budget_error_limit">Enter a limit above 0</string>
     <string name="budget_error_duplicate">This category already has a budget</string>
     <string name="budget_error_invalid_category">This category can\'t have a budget</string>

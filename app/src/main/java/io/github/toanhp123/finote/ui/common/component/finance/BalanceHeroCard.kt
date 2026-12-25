@@ -33,8 +33,8 @@ private const val INCOME_ARROW = "↑"
  * refund and say so in [label]. A negative [net] gets its minus sign from the formatter.
  * [month] is the month the figures belong to: when it changes, [amount] slides up for a later month and down for an
  * earlier one; null never slides. A [footer] sits under a hairline, edge to edge, so a clickable one can reach the
- * card's corners. [body] sits between the amount and the secondary figures. [labelColor] and [amountColor] default to
- * `onSurface`; a state (over budget, say) passes its own, and the amount stays neutral.
+ * card's corners. [body] sits between the amount and the secondary figures. [amountColor] defaults to
+ * `onSurface`; a state (over budget, say) passes its own, and [body] carries the state word.
  */
 @Composable
 fun BalanceHeroCard(
@@ -45,7 +45,6 @@ fun BalanceHeroCard(
     modifier: Modifier = Modifier,
     month: YearMonth? = null,
     footer: (@Composable () -> Unit)? = null,
-    labelColor: Color = FinoteTheme.scheme.onSurface,
     amountColor: Color = FinoteTheme.scheme.onSurface,
     body: (@Composable () -> Unit)? = null,
 ) {
@@ -61,7 +60,11 @@ fun BalanceHeroCard(
             modifier = Modifier.fillMaxWidth().padding(FinoteTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
         ) {
-            Text(text = label, color = labelColor, style = FinoteTheme.typography.material.labelMedium)
+            Text(
+                text = label,
+                color = FinoteTheme.scheme.onSurface,
+                style = FinoteTheme.typography.material.labelMedium,
+            )
             SlidingAmount(amount = amount, month = month, color = amountColor)
             body?.invoke()
             // The column gap (xs) plus this makes `sm` between the amount and the secondary figures.
