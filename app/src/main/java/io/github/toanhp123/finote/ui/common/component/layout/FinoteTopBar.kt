@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.dropUnlessResumed
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -48,7 +49,8 @@ fun FinoteTopBar(
                 FinoteIconButton(
                     iconRes = R.drawable.ic_arrow_back,
                     contentDescription = stringResource(R.string.cd_back),
-                    onClick = onBack,
+                    // A page still fading in or out is below RESUMED; a tap on it then would leave a second time.
+                    onClick = dropUnlessResumed { onBack() },
                 )
             }
             Text(

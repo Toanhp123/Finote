@@ -32,6 +32,18 @@ class RequestedAccountTest {
     }
 
     @Test
+    fun `two taps on an account card ask once`() {
+        val stack = mutableListOf<NavKey>(Overview)
+
+        openAccountTransactions(stack, requested, "a")
+        openAccountTransactions(stack, requested, "a")
+
+        assertEquals(listOf<NavKey>(Overview, Transactions), stack)
+        assertEquals("a", requested.take())
+        assertNull(requested.take())
+    }
+
+    @Test
     fun `the account is taken once`() {
         requested.ask("a")
 

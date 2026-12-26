@@ -14,10 +14,10 @@ import io.github.toanhp123.finote.ui.common.component.display.ExpandChevron
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.format.AccountListItem
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accounts.AccountsSettingsIntent
-import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
 
 /**
  * The row of one bank with several accounts: its name, how many accounts it holds and their total (none when all of

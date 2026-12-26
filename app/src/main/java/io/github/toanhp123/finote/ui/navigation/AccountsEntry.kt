@@ -37,7 +37,7 @@ internal fun EntryProviderScope<NavKey>.accountsEntry(
                 menu = AccountMenuRequest(id, source)
                 actions.onIntent(AccountActionsIntent.MenuRequested(id))
             },
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(AccountsSettings) },
             contentPadding = padding,
         )
         AccountActionsRoute(

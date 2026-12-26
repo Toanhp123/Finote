@@ -170,12 +170,10 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
     private fun plainEvents(merchant: String): List<Any> =
         listOf(
             OverviewIntent.SetBudgetClicked,
-            OverviewIntent.BudgetLinkClicked,
             OverviewIntent.RecentClicked("row"),
             OverviewIntent.RecentViewAllClicked,
             OverviewEffect.OpenReport(november, ReportFilter.ByMerchant(merchant)),
             OverviewEffect.OpenBudgetEditor,
-            OverviewEffect.OpenBudgetTab,
             OverviewEffect.OpenTransaction("row"),
             OverviewEffect.OpenTransactionsTab,
         )

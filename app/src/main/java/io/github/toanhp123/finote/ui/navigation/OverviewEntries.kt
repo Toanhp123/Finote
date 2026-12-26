@@ -17,14 +17,16 @@ import io.github.toanhp123.finote.ui.report.logic.toNavKey
 import java.time.YearMonth
 
 /**
- * The Overview tab. A tap on an attention row opens the rows behind it; "set a budget" opens the budget
- * editor over it, and a recent row opens its detail.
+ * The Overview tab. A tap on an attention row opens what it is about; "set a budget" opens the budget
+ * editor over it, a recent row opens its detail, an account card its transactions, and a bank's card the
+ * accounts page over Overview.
  */
 internal fun EntryProviderScope<NavKey>.overviewEntry(
     backStack: MutableList<NavKey>,
     snackbarState: FinoteSnackbarState,
     padding: PaddingValues,
     rowActions: TransactionRowActions,
+    requestedAccount: RequestedAccount,
 ) {
     entry<Overview> {
         OverviewRoute(
@@ -37,11 +39,12 @@ internal fun EntryProviderScope<NavKey>.overviewEntry(
             onOpenSetup = { openSetup(backStack) },
             // The budget editor and the detail sheet guard against a second tap themselves.
             onOpenBudgetEditor = { openBudgetEditor(backStack) },
-            onOpenBudgetTab = { selectTab(backStack, Budget) },
             onOpenTransaction = { id -> openDetail(backStack, id) },
             rowActions = rowActions,
             onOpenTransactionsTab = { selectTab(backStack, Transactions) },
             onOpenRecurring = { openPage(backStack, RecurringSettings) },
+            onOpenAccount = { id -> openAccountTransactions(backStack, requestedAccount, id) },
+            onOpenAccounts = { openPage(backStack, AccountsSettings) },
             contentPadding = padding,
         )
     }

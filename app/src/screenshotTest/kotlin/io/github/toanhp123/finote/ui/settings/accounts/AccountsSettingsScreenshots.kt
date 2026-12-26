@@ -15,9 +15,9 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
 import io.github.toanhp123.finote.ui.TallScreenPreviews
+import io.github.toanhp123.finote.ui.common.format.groupAccounts
+import io.github.toanhp123.finote.ui.common.format.nextDueDates
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
-import io.github.toanhp123.finote.ui.settings.accounts.logic.groupAccounts
-import io.github.toanhp123.finote.ui.settings.accounts.logic.nextDueDates
 import java.time.LocalDate
 
 private fun account(

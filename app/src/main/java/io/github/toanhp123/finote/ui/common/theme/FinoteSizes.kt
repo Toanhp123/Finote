@@ -63,4 +63,10 @@ data class FinoteSizes(
     val sparklineHeight: Dp = 24.dp,
     /** Least height of the floating action button. It grows with the font scale. */
     val fabHeight: Dp = 56.dp,
+    /**
+     * Width of an account card in a horizontal row, before the font scale. Not 160: on a 360 dp phone the third
+     * card would start exactly at the screen edge, and nothing would show that the row scrolls. At 148 a part of it
+     * shows.
+     */
+    val accountTile: Dp = 148.dp,
 )

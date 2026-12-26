@@ -553,6 +553,12 @@
         <item quantity="one">%d uncategorized transaction</item>
         <item quantity="other">%d uncategorized transactions</item>
     </plurals>
+    <string name="overview_capture_off">Notification capture is off</string>
+    <string name="overview_capture_off_hint">Bank transactions are not recorded</string>
+    <plurals name="overview_questions">
+        <item quantity="one">%1$d recurring bill to confirm</item>
+        <item quantity="other">%1$d recurring bills to confirm</item>
+    </plurals>
     <string name="overview_pace_on">On budget pace</string>
     <string name="overview_pace_faster">%1$s ahead of budget pace</string>
     <string name="overview_pace_slower">%1$s behind budget pace</string>

@@ -18,7 +18,9 @@ import java.time.YearMonth
  * no live row at all, and null until the first read answers: the screen must not guess a layout it may have to swap.
  * [hero] pairs a report with the budget and the bills of the same month; it is null until all three answered.
  * [recent] and [accounts] feed the recent rows (the screen names the accounts, it needs resources for that). [accounts]
- * is null until the list answers and after a failed read: the recent block is then not drawn, as for any failed source.
+ * is null until the list answers and after a failed read: the recent block and the account cards are then not drawn, as
+ * for any failed source. [bankNames] maps a package to its bank name. It is null until the parser rules are read, and
+ * the account cards wait for it; it is empty when the first read failed.
  * [questions] are the recurring periods to answer today, empty after a failed read. [isDuesOpen] is the sheet of the
  * bills still due; it is only true while there is a bill to list.
  */
@@ -34,6 +36,7 @@ data class OverviewState(
     val hero: HeroUi? = null,
     val recent: List<Transaction> = emptyList(),
     val accounts: List<Account>? = null,
+    val bankNames: Map<String, String>? = null,
     val questions: List<PeriodItem> = emptyList(),
     val isDuesOpen: Boolean = false,
 )
@@ -73,8 +76,6 @@ sealed interface OverviewIntent {
 
     data object SetBudgetClicked : OverviewIntent
 
-    data object BudgetLinkClicked : OverviewIntent
-
     /** The bills line of the hero: opens the sheet that lists them. */
     data object DuesClicked : OverviewIntent
 
@@ -89,6 +90,14 @@ sealed interface OverviewIntent {
 
     data object RecentViewAllClicked : OverviewIntent
 
+    /** A card of one account: its transactions. */
+    data class AccountClicked(
+        val id: String,
+    ) : OverviewIntent
+
+    /** A bank's card or the heading's link: the accounts page. */
+    data object AccountsClicked : OverviewIntent
+
     data class BucketClicked(
         val filter: ReportFilter,
     ) : OverviewIntent
@@ -99,8 +108,6 @@ sealed interface OverviewEffect {
 
     data object OpenBudgetEditor : OverviewEffect
 
-    data object OpenBudgetTab : OverviewEffect
-
     data object OpenRecurring : OverviewEffect
 
     data class OpenTransaction(
@@ -108,6 +115,13 @@ sealed interface OverviewEffect {
     ) : OverviewEffect
 
     data object OpenTransactionsTab : OverviewEffect
+
+    /** The Transactions tab, filtered to the account. */
+    data class OpenAccount(
+        val id: String,
+    ) : OverviewEffect
+
+    data object OpenAccounts : OverviewEffect
 
     data class OpenReport(
         val month: YearMonth,

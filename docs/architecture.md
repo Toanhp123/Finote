@@ -86,6 +86,7 @@ Konsist rules (`ProjectRulesKonsistTest`, `LayoutKonsistTest`):
 - `ui flows catch only through catchStorage`: no `.catch {` and no import of `kotlinx.coroutines.flow.catch` in `ui`, except `ui/common/BaseViewModel.kt`.
 - `ui takes today from CurrentDay`: no `LocalDate.now` or `YearMonth.now` in `ui`, except `ui/cashentry` (it also runs from the Quick Settings tile, where nothing moves `CurrentDay`) and `@Preview` functions. A screen that shows today or the current month observes `CurrentDay.date`.
 - `error folders hold sealed errors`: every top-level declaration in `domain/<f>/error` is a sealed interface, a sealed class, or an enum class. Any other type there must extend a sealed type declared in the same file.
+- `only the system back drops the top of the back stack`: a page in `ui/navigation` closes by its own key (`backStack.remove(key)`), so a second call does nothing; only the system Back in `FinoteNavHost` drops the top page, and never the last one.
 
 Callers outside `ui`:
 

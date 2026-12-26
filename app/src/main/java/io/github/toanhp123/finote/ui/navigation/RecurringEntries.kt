@@ -29,7 +29,7 @@ internal fun EntryProviderScope<NavKey>.recurringEntries(
                 val key = EditRecurring(id)
                 if (backStack.lastOrNull() != key) backStack.add(key)
             },
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(RecurringSettings) },
             contentPadding = padding.list,
         )
     }

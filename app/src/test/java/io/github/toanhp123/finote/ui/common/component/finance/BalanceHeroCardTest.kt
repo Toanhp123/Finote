@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -28,18 +27,7 @@ class BalanceHeroCardTest {
     val rule = createComposeRule()
 
     @Test
-    fun `footer draws when given`() {
-        rule.setContent {
-            FinoteTheme {
-                BalanceHeroCard(label = "Spent", amount = 100, footer = { Text("Footer row") })
-            }
-        }
-
-        rule.onNodeWithText("Footer row").assertIsDisplayed()
-    }
-
-    @Test
-    fun `card without footer has no clickable node`() {
+    fun `the card has no clickable node`() {
         rule.setContent {
             FinoteTheme { BalanceHeroCard(label = "Spent", amount = 100) }
         }
@@ -48,18 +36,14 @@ class BalanceHeroCardTest {
     }
 
     @Test
-    fun `body sits under the figure and above the footer`() {
+    fun `body sits under the figure`() {
         rule.setContent {
-            FinoteTheme {
-                BalanceHeroCard(label = "Spent", amount = 777_000, body = { Text("B") }, footer = { Text("F") })
-            }
+            FinoteTheme { BalanceHeroCard(label = "Spent", amount = 777_000, body = { Text("B") }) }
         }
 
         val figure = rule.onNodeWithText("777", substring = true).fetchSemanticsNode().boundsInRoot
         val body = rule.onNodeWithText("B").fetchSemanticsNode().boundsInRoot
-        val footer = rule.onNodeWithText("F").fetchSemanticsNode().boundsInRoot
         assertTrue(body.top >= figure.bottom)
-        assertTrue(body.bottom <= footer.top)
     }
 
     @Test

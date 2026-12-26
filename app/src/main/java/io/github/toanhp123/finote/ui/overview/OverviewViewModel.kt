@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
+import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.budget.model.BudgetAndBills
 import io.github.toanhp123.finote.domain.budget.model.BudgetMonth
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
@@ -50,6 +51,7 @@ class OverviewViewModel
         private val observeBudgetAndBills: ObserveBudgetAndBillsUseCase,
         private val observeRecent: ObserveRecentTransactionsUseCase,
         private val observeAccounts: ObserveAccountsUseCase,
+        private val observeBankApps: ObserveBankAppsUseCase,
         currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<OverviewState, OverviewIntent, OverviewEffect>(
@@ -121,6 +123,7 @@ class OverviewViewModel
                         // Silent blocks: a storage error empties the list, no effect; the next resume loads it again.
                         launch { showRecent() }
                         launch { showAccounts() }
+                        launch { showBankNames() }
                     }
                 }
             }
@@ -219,6 +222,16 @@ class OverviewViewModel
                 }.collect { setState { copy(accounts = it) } }
         }
 
+        // The names only label the bank cards, so a slow read holds back nothing else. A failed read says nothing and
+        // keeps the names read before; a failed first read gives none, and a card then shows the package.
+        private suspend fun showBankNames() {
+            observeBankApps()
+                .catchStorage {
+                    retry.failedSilently()
+                    setState { copy(bankNames = bankNames.orEmpty()) }
+                }.collect { apps -> setState { copy(bankNames = apps.associate { it.packageName to it.bankName }) } }
+        }
+
         override fun onIntent(intent: OverviewIntent) {
             effectOf(intent)?.let { return sendEffect(it) }
             when (intent) {
@@ -246,10 +259,11 @@ class OverviewViewModel
                 // Handled by effectOf above; listed so a new intent still fails to compile here.
                 OverviewIntent.NetWorthClicked,
                 OverviewIntent.SetBudgetClicked,
-                OverviewIntent.BudgetLinkClicked,
                 OverviewIntent.RecentViewAllClicked,
                 is OverviewIntent.RecentClicked,
                 is OverviewIntent.BucketClicked,
+                is OverviewIntent.AccountClicked,
+                OverviewIntent.AccountsClicked,
                 -> {}
             }
         }
@@ -265,10 +279,6 @@ class OverviewViewModel
                     OverviewEffect.OpenBudgetEditor
                 }
 
-                OverviewIntent.BudgetLinkClicked -> {
-                    OverviewEffect.OpenBudgetTab
-                }
-
                 OverviewIntent.RecentViewAllClicked -> {
                     OverviewEffect.OpenTransactionsTab
                 }
@@ -279,6 +289,14 @@ class OverviewViewModel
 
                 is OverviewIntent.BucketClicked -> {
                     OverviewEffect.OpenReport(state.value.month, intent.filter)
+                }
+
+                is OverviewIntent.AccountClicked -> {
+                    OverviewEffect.OpenAccount(intent.id)
+                }
+
+                OverviewIntent.AccountsClicked -> {
+                    OverviewEffect.OpenAccounts
                 }
 
                 else -> {

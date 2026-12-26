@@ -6,9 +6,13 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.repository.AccountRepository
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.common.StorageException
+import io.github.toanhp123.finote.domain.notification.model.ParserRule
+import io.github.toanhp123.finote.domain.notification.repository.ParserRuleRepository
+import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -22,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/** The recent rows and the accounts Overview loads next to the report. */
+/** The recent rows, the accounts and their bank names Overview loads next to the report. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OverviewViewModelRecentTest : OverviewViewModelTestBase() {
     private val disk = StorageException(SQLiteException("disk"))
@@ -245,5 +249,79 @@ class OverviewViewModelRecentTest : OverviewViewModelTestBase() {
                     ?.map { it.id },
             )
             seen.assertReportStays()
+        }
+
+    private fun rulesReading(flow: Flow<List<ParserRule>>) =
+        object : ParserRuleRepository by rules {
+            override fun observeRules(): Flow<List<ParserRule>> = flow
+        }
+
+    @Test
+    fun `bank names come from the parser rules`() =
+        runTest(mainRule.dispatcher) {
+            rules.stored.value = listOf(testRule(id = "1", packageName = "pkg.a", bankName = "Alpha"))
+
+            assertEquals(mapOf("pkg.a" to "Alpha"), open().state.value.bankNames)
+        }
+
+    @Test
+    fun `a failed first read of the bank names gives an empty map, the accounts and no message`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["a"] = testAccount(id = "a")
+            rulesSource = rulesReading(flow { throw disk })
+            val vm = open()
+
+            vm.effects.test {
+                assertEquals(emptyMap<String, String>(), vm.state.value.bankNames)
+                assertEquals(
+                    listOf("a"),
+                    vm.state.value.accounts
+                        ?.map { it.id },
+                )
+                assertFalse(vm.state.value.hasError)
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a later failure keeps the bank names already read`() =
+        runTest(mainRule.dispatcher) {
+            val alpha = testRule(id = "1", packageName = "pkg.a", bankName = "Alpha")
+            rulesSource =
+                rulesReading(
+                    flow {
+                        emit(listOf(alpha))
+                        throw disk
+                    },
+                )
+
+            assertEquals(mapOf("pkg.a" to "Alpha"), open().state.value.bankNames)
+        }
+
+    @Test
+    fun `bank names that never answer stay unread and do not hold back the accounts`() =
+        runTest(mainRule.dispatcher) {
+            accounts.stored["a"] = testAccount(id = "a")
+            rulesSource = rulesReading(flow { awaitCancellation() })
+
+            val state = open().state.value
+
+            assertNull(state.bankNames)
+            assertEquals(listOf("a"), state.accounts?.map { it.id })
+        }
+
+    @Test
+    fun `an account card and the heading ask to open their page`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+
+            vm.effects.test {
+                vm.onIntent(OverviewIntent.AccountClicked("a"))
+                assertEquals(OverviewEffect.OpenAccount("a"), awaitItem())
+                vm.onIntent(OverviewIntent.AccountsClicked)
+                assertEquals(OverviewEffect.OpenAccounts, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 }

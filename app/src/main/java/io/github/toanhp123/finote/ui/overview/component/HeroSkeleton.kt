@@ -24,8 +24,8 @@ import java.time.YearMonth
 
 /**
  * A sample budget hero with a per-day line and a bills line, the card most users with a budget see, drawn invisibly
- * under a skeleton so the content below does not jump, whatever the net worth row and font scale. Without a budget the
- * skeleton is taller than the card that replaces it; the screen then animates the height.
+ * under a skeleton so the content below does not jump, whatever the font scale. Without a budget the skeleton is taller
+ * than the card that replaces it; the screen then animates the height.
  */
 @Composable
 fun HeroSkeleton(

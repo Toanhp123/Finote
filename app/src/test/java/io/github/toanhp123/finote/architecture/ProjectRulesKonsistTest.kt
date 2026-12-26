@@ -18,6 +18,7 @@ class ProjectRulesKonsistTest {
     private val clockRead = Regex("""\b(LocalDate|YearMonth)\s*(\.|::)\s*now\b""")
     private val refresherLoop =
         Regex("""repeatOnLifecycle\(Lifecycle\.State\.STARTED\)\s*\{\s*balanceRefresher\.run\(\)""")
+    private val topDrop = Regex("""\bremoveLast(OrNull)?\b|\bremoveAt\(""")
     private val floatingType = Regex("""\b(Double|Float)\b""")
     private val initializer = Regex("""\b(?:val|var)\b[^=]*=(.*)""", RegexOption.DOT_MATCHES_ALL)
     private val floatingLiteral = """\d[\d_]*\.\d[\d_]*([eE][-+]?\d+)?[fF]?|\d[\d_]*[eE][-+]?\d+[fF]?|\d[\d_]*[fF]"""
@@ -189,6 +190,22 @@ class ProjectRulesKonsistTest {
                 .filterNot { it.trimStart().startsWith("//") }
                 .joinToString("\n")
         Assert.assertTrue(refresherLoop.containsMatchIn(code))
+    }
+
+    // A close that drops "the top" also drops the page below on a second call. Only the system Back may do that, and
+    // never to the last page: NavDisplay throws on an empty stack.
+    @Test
+    fun `only the system back drops the top of the back stack`() {
+        val drops =
+            filesIn(UI_NAVIGATION).flatMap { file ->
+                file
+                    .codeLines()
+                    .filter { topDrop.containsMatchIn(it) }
+                    .map { "${file.name}: ${it.trim()}" }
+                    .toList()
+            }
+        val systemBack = "onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },"
+        Assert.assertEquals(listOf("FinoteNavHost: $systemBack"), drops)
     }
 
     private fun uiFiles(vararg exemptPaths: String) =

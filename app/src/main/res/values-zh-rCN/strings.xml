@@ -529,6 +529,11 @@
     <plurals name="overview_uncategorized">
         <item quantity="other">%d 笔未分类交易</item>
     </plurals>
+    <string name="overview_capture_off">通知捕获未开启</string>
+    <string name="overview_capture_off_hint">银行交易不会自动记录</string>
+    <plurals name="overview_questions">
+        <item quantity="other">%1$d 笔定期交易待确认</item>
+    </plurals>
     <string name="overview_pace_on">符合预算节奏</string>
     <string name="overview_pace_faster">比预算节奏快 %1$s</string>
     <string name="overview_pace_slower">比预算节奏慢 %1$s</string>

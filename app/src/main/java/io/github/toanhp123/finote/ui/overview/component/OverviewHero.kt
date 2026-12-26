@@ -34,14 +34,12 @@ import io.github.toanhp123.finote.ui.common.component.display.progressColor
 import io.github.toanhp123.finote.ui.common.component.finance.BalanceHeroCard
 import io.github.toanhp123.finote.ui.common.component.finance.BudgetCarryLine
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
-import io.github.toanhp123.finote.ui.common.component.finance.NetWorthFooter
 import io.github.toanhp123.finote.ui.common.component.finance.SpentChangeChip
 import io.github.toanhp123.finote.ui.common.component.finance.StressedAmountLine
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.finance.smallAmountStyle
 import io.github.toanhp123.finote.ui.common.component.finance.stateColor
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
-import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.format.SpendCase
 import io.github.toanhp123.finote.ui.common.format.daysLeftOf
 import io.github.toanhp123.finote.ui.common.format.formatMonthName
@@ -78,17 +76,10 @@ fun OverviewHero(
 ) {
     val hero = state.hero ?: return
     val total = (hero.budget as? BudgetUi.Loaded)?.total
-    val netWorth = state.netWorth
-    val footer: (@Composable () -> Unit)? =
-        if (netWorth == NetWorthCardUi.Hidden) {
-            null
-        } else {
-            { NetWorthFooter(netWorth, onClick = { onIntent(OverviewIntent.NetWorthClicked) }) }
-        }
     if (total != null) {
-        BudgetHero(total, hero.dues, state.today, { onIntent(OverviewIntent.DuesClicked) }, footer, modifier)
+        BudgetHero(total, hero.dues, state.today, { onIntent(OverviewIntent.DuesClicked) }, modifier)
     } else {
-        SpentHero(state.month, hero, onIntent, footer, modifier)
+        SpentHero(state.month, hero, onIntent, modifier)
     }
 }
 
@@ -98,7 +89,6 @@ private fun BudgetHero(
     dues: MonthDues?,
     today: LocalDate,
     onBillsClick: () -> Unit,
-    footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val headline = spendHeadlineOf(total, dues)
@@ -109,7 +99,6 @@ private fun BudgetHero(
         amount = headline.amount,
         modifier = modifier,
         amountColor = if (headline.isAlert) FinoteTheme.scheme.error else FinoteTheme.scheme.onSurface,
-        footer = footer,
         body = { BudgetLines(total, known, today, onBillsClick) },
     )
 }
@@ -242,7 +231,6 @@ private fun SpentHero(
     month: YearMonth,
     hero: HeroUi,
     onIntent: (OverviewIntent) -> Unit,
-    footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val expense = hero.report.expense
@@ -261,7 +249,6 @@ private fun SpentHero(
             },
         amount = amount,
         modifier = modifier,
-        footer = footer,
         body =
             if (change == null && dues == null && !canSetBudget) {
                 null

@@ -54,7 +54,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onOpenCategory = { key -> openPage(backStack, key) },
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(CategoriesSettings) },
             contentPadding = padding,
         )
     }
@@ -62,7 +62,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
         TagsSettingsRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(TagsSettings) },
             onOpenSearch = { tagId -> openPage(backStack, Search(tagId)) },
             contentPadding = padding,
         )
@@ -72,7 +72,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(
         NotificationCaptureSettingsRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(NotificationCaptureSettings) },
             contentPadding = padding,
         )
     }
@@ -87,7 +87,7 @@ private fun EntryProviderScope<NavKey>.trashEntry(
         TrashRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(TrashSettings) },
             contentPadding = padding,
         )
     }
@@ -150,7 +150,7 @@ internal fun EntryProviderScope<NavKey>.keywordRuleEntries(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onOpenRule = { key -> openPage(backStack, key) },
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(KeywordRulesSettings) },
             contentPadding = padding.list,
         )
     }
@@ -179,7 +179,7 @@ internal fun EntryProviderScope<NavKey>.inboxEntry(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
             onOpenBooking = { itemId -> openBooking(backStack, itemId) },
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(FailedInbox) },
             contentPadding = padding.list,
         )
     }
@@ -195,7 +195,7 @@ internal fun EntryProviderScope<NavKey>.logsEntry(
         NotificationLogsRoute(
             viewModel = hiltViewModel(),
             snackbarState = snackbarState,
-            onClose = { backStack.removeLastOrNull() },
+            onClose = { backStack.remove(NotificationLogs) },
             contentPadding = padding.list,
         )
     }

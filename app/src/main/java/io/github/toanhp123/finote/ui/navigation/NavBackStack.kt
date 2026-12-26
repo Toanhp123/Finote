@@ -35,7 +35,7 @@ fun finishSetup(
         backStack.clear()
         backStack.add(Overview)
     } else {
-        backStack.removeLastOrNull()
+        backStack.remove(key)
     }
 }
 

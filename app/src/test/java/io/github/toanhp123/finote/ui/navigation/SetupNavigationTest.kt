@@ -34,4 +34,15 @@ class SetupNavigationTest {
 
         assertEquals(listOf<NavKey>(Overview, Transactions), stack)
     }
+
+    @Test
+    fun `finishing the banner flow twice leaves the screen under it`() {
+        val key = Setup(isFromOnboarding = false)
+        val stack = mutableListOf<NavKey>(Overview, key)
+
+        finishSetup(stack, key)
+        finishSetup(stack, key)
+
+        assertEquals(listOf<NavKey>(Overview), stack)
+    }
 }

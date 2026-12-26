@@ -39,7 +39,7 @@ data class EditRecurring(
     val id: String? = null,
 ) : NavKey
 
-/** The accounts page (bank groups, archive, reorder), pushed on top of [Settings]. */
+/** The accounts page (bank groups, archive, reorder), pushed on top of [Settings] or [Overview]. */
 @Serializable
 data object AccountsSettings : NavKey
 

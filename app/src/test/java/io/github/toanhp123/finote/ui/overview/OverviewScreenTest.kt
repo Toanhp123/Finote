@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -43,11 +44,11 @@ import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.component.display.SKELETON_TAG
-import io.github.toanhp123.finote.ui.common.component.finance.NET_WORTH_PLACEHOLDER_TAG
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.overview.component.HERO_ITEM_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,7 +68,7 @@ class OverviewScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val month = YearMonth.of(2026, 11)
-    private val start = OverviewState(month = month, today = LocalDate.of(2026, 11, 15))
+    private val start = OverviewState(month = month, today = LocalDate.of(2026, 11, 15), bankNames = emptyMap())
     private val emptyOverview =
         start.copy(
             isLoading = false,
@@ -158,7 +159,22 @@ class OverviewScreenTest {
     @Test
     @Config(sdk = [37], qualifiers = "vi-w360dp-h640dp")
     fun `the floating button leaves turn-on capture in view on a short phone`() {
-        val withNetWorth = emptyOverview.copy(netWorth = NetWorthCardUi.Shown(total = 5_000_000, change = 100_000))
+        showShortPhoneWithoutCapture(emptyOverview)
+
+        assertCaptureAboveFab()
+    }
+
+    @Test
+    @Config(sdk = [37], qualifiers = "vi-w360dp-h640dp")
+    fun `with a late bill, turn-on capture is still in view on a short phone`() {
+        showShortPhoneWithoutCapture(emptyOverview.copy(questions = listOf(attentionQuestion())))
+
+        rule.onNodeWithText("Internet").assertIsDisplayed()
+        assertCaptureAboveFab()
+    }
+
+    private fun showShortPhoneWithoutCapture(state: OverviewState) {
+        val withNetWorth = state.copy(netWorth = NetWorthCardUi.Shown(total = 5_000_000, change = 100_000))
         rule.setContent {
             FinoteTheme {
                 // The room under the list that the Overview screenshots give it (a tab root gives the nav bar's).
@@ -166,7 +182,9 @@ class OverviewScreenTest {
                 OverviewScreen(state = withNetWorth, onIntent = {}, contentPadding = room, isListenerOff = true)
             }
         }
+    }
 
+    private fun assertCaptureAboveFab() {
         val capture = button(R.string.overview_turn_on_capture).getUnclippedBoundsInRoot()
         val fab = button(R.string.overview_add_expense).getUnclippedBoundsInRoot()
 
@@ -219,14 +237,8 @@ class OverviewScreenTest {
 
     @Test
     fun `first load shows a skeleton as tall as a budget hero with bills`() {
-        var inset = Dp.Unspecified
         var state by mutableStateOf(budgeted.copy(report = null, hero = null, isLoading = true))
-        rule.setContent {
-            FinoteTheme {
-                inset = FinoteTheme.spacing.md
-                OverviewScreen(state = state, onIntent = {})
-            }
-        }
+        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = {}) } }
         val canSpend = context.getString(R.string.overview_can_spend_until, "November")
         val billsLine = context.resources.getQuantityString(R.plurals.overview_dues, 1, 1)
         val skeleton = rule.onAllNodesWithTag(SKELETON_TAG)[0].getUnclippedBoundsInRoot().height
@@ -237,37 +249,70 @@ class OverviewScreenTest {
         state = budgeted
         rule.waitForIdle()
         rule.onNodeWithText(billsLine).assertIsDisplayed()
-        val label = rule.onNodeWithText(canSpend).getUnclippedBoundsInRoot()
-        val footer = button(R.string.overview_net_worth_today).getUnclippedBoundsInRoot()
 
-        // The card starts one inset above its label and ends under the net worth row.
-        assertEquals((footer.bottom - label.top + inset).value, skeleton.value, 1f)
+        assertEquals(
+            rule
+                .onNodeWithTag(HERO_ITEM_TAG)
+                .getUnclippedBoundsInRoot()
+                .height.value,
+            skeleton.value,
+            1f,
+        )
     }
 
     @Test
-    @Config(sdk = [37], qualifiers = "vi-w360dp-h640dp")
-    fun `net worth loading keeps a footer placeholder`() {
-        var netWorth by mutableStateOf<NetWorthCardUi>(NetWorthCardUi.Loading)
-        rule.setContent {
-            FinoteTheme { OverviewScreen(state = populated.copy(netWorth = netWorth), onIntent = {}) }
-        }
-        val placeholder = rule.onNodeWithTag(NET_WORTH_PLACEHOLDER_TAG).getUnclippedBoundsInRoot().height
-
-        // The longest row: a chip and a sparkline next to the total, in the longer Vietnamese title.
-        netWorth = NetWorthCardUi.Shown(total = 5_000_000, change = 100_000, points = listOf(4_000_000, 5_000_000))
-        rule.waitForIdle()
-        val footer = button(R.string.overview_net_worth_today).getUnclippedBoundsInRoot().height
-
-        // Same height: nothing under the card jumps when the total arrives.
-        assertEquals(footer.value, placeholder.value, 1f)
-    }
-
-    @Test
-    fun `only the net worth row is a button inside the hero card`() {
+    fun `the hero has no button without bills, the net worth row under the accounts is one`() {
         show(populated)
 
         rule.onNodeWithText(spent()).assertHasNoClickAction()
-        button(R.string.overview_net_worth_today).assertHasClickAction()
+        button(R.string.net_worth_title).assertHasClickAction()
+        rule.onNodeWithText(text(R.string.overview_net_worth_today)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [37], qualifiers = "w360dp-h2000dp")
+    fun `the blocks are hero, attention, recent, accounts, net worth`() {
+        val account = testAccount("a").copy(bankPackageName = "com.example.bank")
+        val row = tx(TransactionType.EXPENSE, 50_000)
+        show(populated.copy(recent = listOf(row), accounts = listOf(account)), isListenerOff = true)
+
+        val tops =
+            listOf(
+                spent(),
+                text(R.string.overview_attention),
+                text(R.string.overview_recent),
+                text(R.string.settings_accounts_title),
+                text(R.string.net_worth_title),
+            ).map {
+                rule
+                    .onNodeWithText(it)
+                    .getUnclippedBoundsInRoot()
+                    .top.value
+            }
+
+        assertEquals(tops.sorted(), tops)
+    }
+
+    @Test
+    @Config(sdk = [37], qualifiers = "w360dp-h2000dp")
+    fun `the accounts follow the empty state`() {
+        show(emptyOverview.copy(accounts = listOf(testAccount("a"))))
+
+        val empty = rule.onNodeWithText(text(R.string.overview_empty)).getUnclippedBoundsInRoot()
+        val heading = rule.onNodeWithText(text(R.string.settings_accounts_title)).getUnclippedBoundsInRoot()
+
+        assertTrue(heading.top >= empty.bottom)
+        rule.onNode(hasClickAction() and hasText("Test account")).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [37], qualifiers = "w360dp-h2000dp")
+    fun `a failed account read hides the cards and the recent rows, not the net worth row`() {
+        show(populated.copy(recent = listOf(tx(TransactionType.EXPENSE, 50_000)), accounts = null))
+
+        rule.onNodeWithText(text(R.string.overview_recent)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.settings_accounts_title)).assertDoesNotExist()
+        button(R.string.net_worth_title).assertIsDisplayed()
     }
 
     private fun assertFabAddsExpense(state: OverviewState) {
@@ -312,12 +357,24 @@ class OverviewScreenTest {
     }
 
     @Test
+    @Config(sdk = [37], qualifiers = "w360dp-h2000dp")
+    fun `the account cards wait for the bank names, the recent rows and net worth do not`() {
+        val row = tx(TransactionType.EXPENSE, 50_000)
+        show(populated.copy(recent = listOf(row), accounts = listOf(testAccount("a")), bankNames = null))
+
+        rule.onNodeWithText(text(R.string.overview_recent)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.settings_accounts_title)).assertDoesNotExist()
+        button(R.string.net_worth_title).assertIsDisplayed()
+    }
+
+    @Test
     fun `last row clears the floating button at font 2`() {
         val row = tx(TransactionType.EXPENSE, 50_000)
         show(populated.copy(recent = listOf(row), accounts = listOf(testAccount("a"))), fontScale = 2f)
 
-        repeat(SWIPES) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
-        val lastRow = rule.onNodeWithText(text(R.string.transactions_uncategorized)).getUnclippedBoundsInRoot()
+        // The first scrollable node is the list; the second is the row of account cards.
+        repeat(SWIPES) { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() } }
+        val lastRow = button(R.string.net_worth_title).getUnclippedBoundsInRoot()
         val fab = button(R.string.overview_add_expense).getUnclippedBoundsInRoot()
 
         val onePixel = with(rule.density) { 1.toDp() }

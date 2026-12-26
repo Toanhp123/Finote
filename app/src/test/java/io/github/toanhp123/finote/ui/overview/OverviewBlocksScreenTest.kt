@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
@@ -42,7 +41,8 @@ private const val MILLION = 1_000_000L
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "vi-w360dp-h640dp")
+// Tall, so the recent rows are on screen and clear of the floating button without a scroll.
+@Config(sdk = [37], qualifiers = "vi-w360dp-h2000dp")
 class OverviewBlocksScreenTest {
     @get:Rule
     val rule = createComposeRule()
@@ -74,6 +74,7 @@ class OverviewBlocksScreenTest {
             hero = HeroUi(NOVEMBER, report(), BudgetUi.Loaded(total = null, attention = emptyList()), dues = null),
             netWorth = NetWorthCardUi.Hidden,
             accounts = listOf(bank),
+            bankNames = emptyMap(),
         )
 
     private fun report() =
@@ -103,17 +104,10 @@ class OverviewBlocksScreenTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(label))
     }
 
-    // On to the end of the list, so the row is clear of the floating button, which would take the touch.
-    private fun scrollToRecentRow() {
-        scrollTo(text(R.string.transactions_uncategorized))
-        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
-    }
-
     @Test
     fun `recent rows show and open by id`() {
         show(base.copy(recent = listOf(row)))
 
-        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.overview_recent)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performClick()
 
@@ -125,7 +119,6 @@ class OverviewBlocksScreenTest {
         val pressed = mutableListOf<String>()
         show(base.copy(recent = listOf(row)), TransactionRowActions(onOpenMenu = { id, _ -> pressed += id }))
 
-        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { longClick() }
 
         assertEquals(listOf("t1"), pressed)
@@ -135,7 +128,6 @@ class OverviewBlocksScreenTest {
     fun `a recent row of an archived account opens on tap and has no long click`() {
         show(base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true))))
 
-        scrollToRecentRow()
         rule
             .onNodeWithText(text(R.string.transactions_uncategorized))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
@@ -149,7 +141,6 @@ class OverviewBlocksScreenTest {
         val swiped = mutableListOf<String>()
         show(base.copy(recent = listOf(row)), TransactionRowActions(onDelete = { id, _ -> swiped += id }))
 
-        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { swipeLeft() }
         rule.waitForIdle()
 
@@ -162,7 +153,6 @@ class OverviewBlocksScreenTest {
         val state = base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true)))
         show(state, TransactionRowActions(onDelete = { id, _ -> swiped += id }))
 
-        scrollToRecentRow()
         rule.onNodeWithText(text(R.string.transactions_uncategorized)).performTouchInput { swipeLeft() }
         rule.waitForIdle()
 
@@ -171,7 +161,8 @@ class OverviewBlocksScreenTest {
 
     @Test
     fun `recent view all opens the transactions tab`() {
-        show(base.copy(recent = listOf(row)))
+        // An archived account has no card, so the account heading does not add a second "view all".
+        show(base.copy(recent = listOf(row), accounts = listOf(bank.copy(isArchived = true))))
 
         scrollTo(text(R.string.overview_view_all))
         rule.onNodeWithText(text(R.string.overview_view_all)).performClick()

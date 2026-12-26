@@ -1,7 +1,7 @@
 package io.github.toanhp123.finote.ui.settings.accounts
 
 import io.github.toanhp123.finote.domain.account.model.Account
-import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
+import io.github.toanhp123.finote.ui.common.format.AccountListItem
 import java.time.LocalDate
 
 /**

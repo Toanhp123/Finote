@@ -1,51 +1,107 @@
 package io.github.toanhp123.finote.ui.overview.logic
 
+import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.domain.account.testAccount
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
+import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
 import io.github.toanhp123.finote.ui.overview.attentionCategory
+import io.github.toanhp123.finote.ui.overview.attentionQuestion
 import io.github.toanhp123.finote.ui.overview.attentionStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AttentionRowTest {
     private val categories = List(4) { attentionCategory("c$it", "Name $it") }.associateBy { it.id }
 
+    private fun rows(
+        isCaptureOff: Boolean = false,
+        questions: List<PeriodItem> = emptyList(),
+        attention: List<BudgetStatus> = emptyList(),
+        uncategorizedCount: Int = 0,
+    ) = attentionRows(isCaptureOff, questions, attention, uncategorizedCount, categories)
+
+    private fun statuses(count: Int) = List(count) { attentionStatus("c$it") }
+
     private fun ids(rows: List<AttentionRow>) =
         rows.map {
             when (it) {
+                AttentionRow.CaptureOff -> "capture"
+                is AttentionRow.Recurring -> "recurring"
                 is AttentionRow.Budget -> it.category.id
                 is AttentionRow.Uncategorized -> "uncategorized"
             }
         }
 
     @Test
-    fun `at most 3 rows, categories first`() {
-        val rows =
-            attentionRows(List(4) { attentionStatus("c$it") }, uncategorizedCount = 9, categoriesById = categories)
+    fun `each row alone`() {
+        val questions = listOf(attentionQuestion())
 
-        assertEquals(listOf("c0", "c1", "c2"), ids(rows))
+        assertEquals(listOf("capture"), ids(rows(isCaptureOff = true)))
+        assertEquals(listOf<AttentionRow>(AttentionRow.Recurring(questions)), rows(questions = questions))
+        assertEquals(listOf("c0"), ids(rows(attention = statuses(1))))
+        assertEquals(listOf<AttentionRow>(AttentionRow.Uncategorized(2)), rows(uncategorizedCount = 2))
     }
 
     @Test
-    fun `the uncategorized row follows the categories while there is room`() {
+    fun `nothing to flag is no row`() = assertTrue(rows().isEmpty())
+
+    @Test
+    fun `the budgets take what the other three leave, in order`() {
         val rows =
-            attentionRows(List(2) { attentionStatus("c$it") }, uncategorizedCount = 5, categoriesById = categories)
+            rows(
+                isCaptureOff = true,
+                questions = listOf(attentionQuestion()),
+                attention = statuses(3),
+                uncategorizedCount = 9,
+            )
+
+        assertEquals(listOf("capture", "recurring", "c0", "uncategorized"), ids(rows))
+    }
+
+    @Test
+    fun `at most 4 rows`() {
+        assertEquals(listOf("c0", "c1", "c2", "c3"), ids(rows(attention = statuses(4))))
+        val withUncategorized = rows(attention = statuses(4), uncategorizedCount = 1)
+
+        assertEquals(listOf("c0", "c1", "c2", "uncategorized"), ids(withUncategorized))
+    }
+
+    @Test
+    fun `the uncategorized row follows the categories`() {
+        val rows = rows(attention = statuses(2), uncategorizedCount = 5)
 
         assertEquals(listOf("c0", "c1", "uncategorized"), ids(rows))
-        assertEquals(AttentionRow.Uncategorized(5), rows.last())
-    }
-
-    @Test
-    fun `uncategorized alone is one row, none without a count`() {
-        assertEquals(listOf("uncategorized"), ids(attentionRows(emptyList(), 2, categories)))
-        assertTrue(attentionRows(emptyList(), 0, categories).isEmpty())
     }
 
     @Test
     fun `a budget whose category is missing or null is skipped`() {
         val noCategory = attentionStatus("c0").let { it.copy(budget = it.budget.copy(categoryId = null)) }
-        val rows = attentionRows(listOf(attentionStatus("gone"), noCategory, attentionStatus("c1")), 0, categories)
+        val rows = rows(attention = listOf(attentionStatus("gone"), noCategory, attentionStatus("c1")))
 
         assertEquals(listOf("c1"), ids(rows))
-        assertTrue(attentionRows(listOf(attentionStatus("gone")), 0, categories).isEmpty())
+        assertTrue(rows(attention = listOf(attentionStatus("gone"))).isEmpty())
+    }
+
+    @Test
+    fun `the recurring row prints a count only`() {
+        val row = AttentionRow.Recurring(listOf(attentionQuestion("Secret plan", amount = 246_813)))
+
+        assertEquals("Recurring(count=1)", row.toString())
+    }
+
+    @Test
+    fun `capture is off only for a usable account fed by a bank app`() {
+        val cash = testAccount(id = "cash", type = AccountType.CASH)
+        val bank = testAccount(id = "bank").copy(bankPackageName = "com.example.bank")
+
+        assertTrue(isCaptureOff(isListenerOff = true, accounts = listOf(cash, bank)))
+        assertFalse(isCaptureOff(isListenerOff = false, accounts = listOf(bank)))
+        assertFalse(isCaptureOff(true, accounts = emptyList()))
+        assertFalse(isCaptureOff(true, accounts = listOf(cash)))
+        assertFalse(isCaptureOff(true, accounts = listOf(bank.copy(isIgnored = true))))
+        assertFalse(isCaptureOff(true, accounts = listOf(bank.copy(isArchived = true))))
+        assertFalse(isCaptureOff(true, accounts = null))
     }
 }

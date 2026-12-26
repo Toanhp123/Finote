@@ -43,9 +43,11 @@ import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.plusBottom
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
+import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.rememberLoadFailedSnackbar
 import io.github.toanhp123.finote.ui.common.rememberNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.overview.component.AccountsBlock
 import io.github.toanhp123.finote.ui.overview.component.AttentionBlock
 import io.github.toanhp123.finote.ui.overview.component.DuesSheet
 import io.github.toanhp123.finote.ui.overview.component.HERO_ITEM_TAG
@@ -53,8 +55,8 @@ import io.github.toanhp123.finote.ui.overview.component.HeroSkeleton
 import io.github.toanhp123.finote.ui.overview.component.OverviewHero
 import io.github.toanhp123.finote.ui.overview.component.RecentBlock
 import io.github.toanhp123.finote.ui.overview.logic.OverviewContent
-import io.github.toanhp123.finote.ui.overview.logic.attentionRows
-import io.github.toanhp123.finote.ui.overview.logic.budgetForBlocks
+import io.github.toanhp123.finote.ui.overview.logic.accountTiles
+import io.github.toanhp123.finote.ui.overview.logic.attentionRowsOf
 import io.github.toanhp123.finote.ui.overview.logic.contentOf
 import java.time.YearMonth
 
@@ -69,11 +71,12 @@ fun OverviewRoute(
     onAddTransaction: (TransactionType) -> Unit,
     onOpenSetup: () -> Unit,
     onOpenBudgetEditor: () -> Unit,
-    onOpenBudgetTab: () -> Unit,
     onOpenTransaction: (String) -> Unit,
     rowActions: TransactionRowActions,
     onOpenTransactionsTab: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenAccount: (String) -> Unit,
+    onOpenAccounts: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -96,10 +99,6 @@ fun OverviewRoute(
                 onOpenBudgetEditor()
             }
 
-            OverviewEffect.OpenBudgetTab -> {
-                onOpenBudgetTab()
-            }
-
             is OverviewEffect.OpenTransaction -> {
                 onOpenTransaction(effect.id)
             }
@@ -110,6 +109,14 @@ fun OverviewRoute(
 
             OverviewEffect.OpenRecurring -> {
                 onOpenRecurring()
+            }
+
+            is OverviewEffect.OpenAccount -> {
+                onOpenAccount(effect.id)
+            }
+
+            OverviewEffect.OpenAccounts -> {
+                onOpenAccounts()
             }
 
             OverviewEffect.LoadFailed -> {
@@ -136,8 +143,9 @@ fun OverviewRoute(
 
 /**
  * [contentPadding] keeps the last block clear of the nav bar. [isListenerOff] turns the empty state's action into
- * "turn on capture", because with the listener off a fresh install has nothing to wait for. The floating "add expense"
- * button is always there; the list ends above it, whatever its height at the font scale.
+ * "turn on capture", because with the listener off a fresh install has nothing to wait for; with rows it is one of the
+ * attention rows. The account cards and the net worth row close the list. The floating "add expense" button is always
+ * there; the list ends above it, whatever its height at the font scale.
  */
 @Composable
 fun OverviewScreen(
@@ -227,7 +235,7 @@ private fun OverviewList(
             }
 
             OverviewContent.Report -> {
-                reportItems(state, onIntent, side, rowActions)
+                reportItems(state, onIntent, side, rowActions, isListenerOff, onOpenSetup)
             }
         }
     }
@@ -275,6 +283,7 @@ private fun LazyListScope.emptyItems(
     onOpenSetup: () -> Unit,
 ) {
     heroItem(state, onIntent, side)
+    attentionItem(state, onIntent, side, isListenerOff, onOpenSetup)
     item(key = "empty") {
         FinoteEmptyState(
             iconRes = null,
@@ -287,6 +296,28 @@ private fun LazyListScope.emptyItems(
                 },
         )
     }
+    accountsItem(state, onIntent, side)
+}
+
+private fun LazyListScope.attentionItem(
+    state: OverviewState,
+    onIntent: (OverviewIntent) -> Unit,
+    side: Modifier,
+    isListenerOff: Boolean,
+    onOpenSetup: () -> Unit,
+) {
+    val rows = attentionRowsOf(state, isListenerOff)
+    if (rows.isEmpty()) return
+    item(key = "attention") {
+        AttentionBlock(
+            rows = rows,
+            onCategoryClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.ByCategory(it))) },
+            onUncategorizedClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.Uncategorized)) },
+            onCaptureClick = onOpenSetup,
+            onRecurringClick = { onIntent(OverviewIntent.RecurringClicked) },
+            modifier = side,
+        )
+    }
 }
 
 private fun LazyListScope.reportItems(
@@ -294,24 +325,11 @@ private fun LazyListScope.reportItems(
     onIntent: (OverviewIntent) -> Unit,
     side: Modifier,
     rowActions: TransactionRowActions,
+    isListenerOff: Boolean,
+    onOpenSetup: () -> Unit,
 ) {
-    val report = checkNotNull(state.report)
     heroItem(state, onIntent, side)
-    val budget = budgetForBlocks(state)
-    // Waits for the budget (answered or failed), so the block appears whole and its rows do not move.
-    val uncategorized = if (state.hero == null) 0 else report.uncategorizedCount
-    val rows = attentionRows(budget?.attention.orEmpty(), uncategorized, state.categoriesById)
-    if (rows.isNotEmpty()) {
-        item(key = "attention") {
-            AttentionBlock(
-                rows = rows,
-                onCategoryClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.ByCategory(it))) },
-                onUncategorizedClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.Uncategorized)) },
-                onBudgetLink = { onIntent(OverviewIntent.BudgetLinkClicked) },
-                modifier = side,
-            )
-        }
-    }
+    attentionItem(state, onIntent, side, isListenerOff, onOpenSetup)
     // Rows are named by their accounts: without the account list (not read, or failed) the block is hidden.
     val accounts = state.accounts
     if (state.recent.isNotEmpty() && accounts != null) {
@@ -327,4 +345,18 @@ private fun LazyListScope.reportItems(
             )
         }
     }
+    accountsItem(state, onIntent, side)
+}
+
+// The cards need the account list, read and not failed, and the bank names, so no card flashes a package name. The
+// net worth row follows net worth alone.
+private fun LazyListScope.accountsItem(
+    state: OverviewState,
+    onIntent: (OverviewIntent) -> Unit,
+    side: Modifier,
+) {
+    val names = state.bankNames
+    val tiles = if (names == null) emptyList() else accountTiles(state.accounts.orEmpty(), names, state.today)
+    if (tiles.isEmpty() && state.netWorth == NetWorthCardUi.Hidden) return
+    item(key = "accounts") { AccountsBlock(tiles, state.netWorth, onIntent, side) }
 }

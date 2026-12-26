@@ -92,7 +92,7 @@ fun FinoteNavHost(
     ) { padding ->
         NavDisplay(
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
             entryDecorators =
                 listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
@@ -106,7 +106,7 @@ fun FinoteNavHost(
             entryProvider =
                 entryProvider<NavKey> {
                     // A tab keeps room for the bar and a pushed page does not, each for its whole life.
-                    overviewEntry(backStack, snackbarState, padding.bar, rowActions)
+                    overviewEntry(backStack, snackbarState, padding.bar, rowActions, requestedAccount)
                     overviewPushedEntries(backStack, snackbarState, padding, rowActions)
                     transactionsEntries(backStack, snackbarState, padding, rowActions, requestedAccount)
                     analysisEntry(backStack, snackbarState, padding.bar) { hiltViewModel(activityOwner) }

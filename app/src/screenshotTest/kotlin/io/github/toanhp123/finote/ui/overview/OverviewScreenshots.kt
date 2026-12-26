@@ -17,6 +17,9 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
+import io.github.toanhp123.finote.domain.recurring.model.PeriodStatus
+import io.github.toanhp123.finote.domain.recurring.model.RecurringPeriod
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
@@ -53,33 +56,51 @@ private fun OverviewNoDataPreview() =
 private fun OverviewNoDataListenerOffPreview() =
     Frame(populated().copy(hasTransactions = false, report = null), isListenerOff = true)
 
-// No row yet but accounts hold money: the hero card shows the net worth row above the empty state.
+// No row yet but accounts hold money: the account cards and the net worth row follow the empty state.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
-private fun OverviewNoDataWithCardPreview() = Frame(populated().copy(hasTransactions = false, report = null))
+private fun OverviewNoDataWithAccountsPreview() =
+    Frame(populated().copy(hasTransactions = false, report = null, accounts = manyAccounts))
 
-// The card in each shape: a fall, a total with no change line (first month), a negative total, the skeleton.
+// The row of cards: a single account, a bank's two as one card, and a credit card with a due date.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
-private fun OverviewNetWorthFallPreview() =
-    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = -3_200_000)))
+private fun OverviewAccountsPreview() =
+    Frame(populated().copy(accounts = manyAccounts, bankNames = mapOf("com.example.bank" to "Example Bank")))
 
+// Nothing to show as a card: no heading, only the net worth row.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
-private fun OverviewNetWorthNoChangePreview() =
-    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = null)))
+private fun OverviewNoAccountsPreview() = Frame(populated().copy(accounts = emptyList()))
 
+// Amounts of billions and a long name: the figures shrink, the name ends in an ellipsis.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
+@Composable
+private fun OverviewLongAmountsPreview() =
+    Frame(
+        populated().copy(
+            accounts =
+                listOf(
+                    bank.copy(name = "Household savings and travel fund", currentBalance = 999_999_999_999),
+                    creditCard.copy(currentBalance = -250_000_000_000),
+                ),
+            netWorth = NetWorthCardUi.Shown(total = 749_999_999_999, change = null),
+        ),
+    )
+
+// The net worth row below zero and while its total loads.
+@PreviewTest
+@TallScreenPreviews
 @Composable
 private fun OverviewNetWorthNegativePreview() =
-    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = -2_400_000, change = -1_100_000)))
+    Frame(populated().copy(netWorth = NetWorthCardUi.Shown(total = -2_400_000, change = null)))
 
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
 private fun OverviewNetWorthLoadingPreview() = Frame(populated().copy(netWorth = NetWorthCardUi.Loading))
 
@@ -138,20 +159,18 @@ private fun OverviewBudgetOverPreview() =
         ),
     )
 
-// A net worth of 2,5 tỷ with a rise of 12,5 triệu: the footer must stay on two lines at 360dp.
+// The attention block with every kind of row: capture off, one late bill, a category near its limit, uncategorized.
 @PreviewTest
-@Preview(name = "Light", device = PHONE)
+@TallScreenPreviews
 @Composable
-private fun OverviewNetWorthLargePreview() =
-    Frame(
-        populated(
-            budget =
-                BudgetUi.Loaded(
-                    total = budgetStatus(null, limit = 12_000_000, spent = 8_450_000, state = BudgetState.NORMAL),
-                    attention = emptyList(),
-                ),
-        ).copy(netWorth = NetWorthCardUi.Shown(total = 2_450_000_000, change = 12_500_000, points = netWorthPoints)),
-    )
+private fun OverviewAttentionPreview() = Frame(attention(question("Internet", 220_000, daysLate = 3)), true)
+
+// Several bills waiting are one row with their count.
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun OverviewAttentionSeveralPreview() =
+    Frame(attention(question("Internet", 220_000, daysLate = 3), question("Music", 130_000, daysLate = 0)))
 
 // What the bills line opens: a date, a count of payments, and a late one.
 @PreviewTest
@@ -196,7 +215,39 @@ private fun populated(
         netWorth = NetWorthCardUi.Shown(total = 12_450_000, change = 850_000, points = netWorthPoints),
         recent = recent,
         accounts = listOf(bank),
+        bankNames = emptyMap(),
     )
+
+private fun attention(vararg questions: PeriodItem): OverviewState {
+    val food = budgetStatus("sys_food", limit = 3_500_000, spent = 3_200_000)
+    return populated(
+        report = report().copy(uncategorizedCount = 4),
+        budget = BudgetUi.Loaded(total = null, attention = listOf(food)),
+    ).copy(questions = questions.toList(), accounts = listOf(bank.copy(bankPackageName = "com.example.bank")))
+}
+
+private fun question(
+    name: String,
+    amount: Long,
+    daysLate: Int,
+): PeriodItem {
+    val bill = previewBill(name, amount, TODAY.minusDays(daysLate.toLong()))
+    val period =
+        RecurringPeriod(
+            id = name,
+            planId = name,
+            dueDate = bill.dates.first(),
+            status = PeriodStatus.OPEN,
+            transactionId = null,
+            isWriteBlocked = false,
+            rejectedTransactionIds = emptySet(),
+            remindedAt = null,
+            askedAt = null,
+            createdAt = 0,
+            updatedAt = 0,
+        )
+    return PeriodItem(bill.plan, period, daysLate)
+}
 
 private val dues =
     MonthDues(
@@ -241,6 +292,24 @@ private val bank =
         createdAt = 0,
         updatedAt = 0,
         deletedAt = null,
+    )
+
+private val creditCard =
+    bank.copy(
+        id = "acc_card",
+        name = "Credit card",
+        type = AccountType.CREDIT_CARD,
+        currentBalance = -1_250_000,
+        sortOrder = 3,
+        dueDay = 5,
+    )
+
+private val manyAccounts =
+    listOf(
+        bank.copy(id = "acc_cash", name = "Cash", type = AccountType.CASH, currentBalance = 850_000),
+        bank.copy(id = "acc_pay", bankPackageName = "com.example.bank", currentBalance = 7_400_000, sortOrder = 1),
+        bank.copy(id = "acc_save", bankPackageName = "com.example.bank", currentBalance = 5_450_000, sortOrder = 2),
+        creditCard,
     )
 
 private val recent =

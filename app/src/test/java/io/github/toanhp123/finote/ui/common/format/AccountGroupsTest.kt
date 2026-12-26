@@ -1,10 +1,11 @@
-package io.github.toanhp123.finote.ui.settings.accounts.logic
+package io.github.toanhp123.finote.ui.common.format
 
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -142,5 +143,12 @@ class AccountGroupsTest {
             )
 
         assertNull((items.single() as AccountListItem.Group).total)
+    }
+
+    @Test
+    fun `a group total past the Long range fails instead of wrapping`() {
+        assertThrows(ArithmeticException::class.java) {
+            groupAccounts(listOf(account("a", balance = Long.MAX_VALUE), account("b", balance = 1L)), names)
+        }
     }
 }

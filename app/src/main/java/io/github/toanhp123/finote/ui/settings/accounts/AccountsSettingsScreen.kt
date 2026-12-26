@@ -30,12 +30,12 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
+import io.github.toanhp123.finote.ui.common.format.AccountListItem
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.settings.accounts.component.AccountGroupRow
 import io.github.toanhp123.finote.ui.settings.accounts.component.AccountRow
 import io.github.toanhp123.finote.ui.settings.accounts.component.ArchivedSection
 import io.github.toanhp123.finote.ui.settings.accounts.component.ReorderList
-import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
 import kotlinx.coroutines.launch
 
 @Composable

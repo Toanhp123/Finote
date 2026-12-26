@@ -62,11 +62,12 @@ class OverviewRouteTest : OverviewViewModelTestBase() {
                                 onAddTransaction = {},
                                 onOpenSetup = {},
                                 onOpenBudgetEditor = {},
-                                onOpenBudgetTab = {},
                                 onOpenTransaction = {},
                                 rowActions = TransactionRowActions(),
                                 onOpenTransactionsTab = {},
                                 onOpenRecurring = {},
+                                onOpenAccount = {},
+                                onOpenAccounts = {},
                             )
                         }
                     }

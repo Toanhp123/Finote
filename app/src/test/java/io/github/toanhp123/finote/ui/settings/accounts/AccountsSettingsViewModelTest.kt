@@ -20,7 +20,7 @@ import io.github.toanhp123.finote.domain.common.StorageException
 import io.github.toanhp123.finote.domain.notification.testRule
 import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
 import io.github.toanhp123.finote.ui.common.MainDispatcherRule
-import io.github.toanhp123.finote.ui.settings.accounts.logic.AccountListItem
+import io.github.toanhp123.finote.ui.common.format.AccountListItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent

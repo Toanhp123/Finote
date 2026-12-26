@@ -1,6 +1,8 @@
 package io.github.toanhp123.finote.ui.common.component.layout
 
+import android.content.Context
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,8 +10,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.SteppedLifecycleOwner
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -74,5 +83,26 @@ class FinoteTopBarTest {
                 .fetchSemanticsNode()
                 .size.height,
         )
+    }
+
+    // A page is below RESUMED while it fades in or out; a tap then would be a second, unwanted leave.
+    @Test
+    fun `back acts only while its page is resumed`() {
+        val owner = SteppedLifecycleOwner()
+        owner.state = Lifecycle.State.STARTED
+        var backs = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                FinoteTheme { FinoteTopBar(title = "Transactions", onBack = { backs++ }) }
+            }
+        }
+        val label = ApplicationProvider.getApplicationContext<Context>().getString(R.string.cd_back)
+
+        rule.onNodeWithContentDescription(label).performClick()
+        rule.runOnIdle { assertEquals(0, backs) }
+
+        rule.runOnIdle { owner.state = Lifecycle.State.RESUMED }
+        rule.onNodeWithContentDescription(label).performClick()
+        rule.runOnIdle { assertEquals(1, backs) }
     }
 }

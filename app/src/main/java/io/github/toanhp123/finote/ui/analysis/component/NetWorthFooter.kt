@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.common.component.finance
+package io.github.toanhp123.finote.ui.analysis.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +24,7 @@ import io.github.toanhp123.finote.ui.common.component.display.DeltaTone
 import io.github.toanhp123.finote.ui.common.component.display.FinoteDeltaChip
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSparkline
+import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -33,12 +34,11 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 internal const val NET_WORTH_PLACEHOLDER_TAG = "netWorthPlaceholder"
 
 /**
- * Net worth today, how it moved against last month (a chip) and its last months (a sparkline), as the footer of the
- * hero card or the body of a card of its own. A [NetWorthCardUi.Shown] row is one button that opens the details; the
- * ripple reaches the card's bottom corners because the row has no margin of its own. The title and the sparkline are
- * line one; the total and the chip share a [FlowRow] as line two, so at a large font they wrap instead of clipping.
- * While [NetWorthCardUi.Loading] two skeleton lines as tall as the row hold its place. A hidden card draws nothing:
- * the caller passes no footer at all, so the card keeps no hairline either.
+ * Net worth today, how it moved against last month (a chip) and its last months (a sparkline), as the body of a card
+ * of its own. A [NetWorthCardUi.Shown] row is one button that opens the details; the ripple reaches the card's
+ * corners because the row has no margin of its own. The title and the sparkline are line one; the total and the chip
+ * share a [FlowRow] as line two, so at a large font they wrap instead of clipping. While [NetWorthCardUi.Loading] two
+ * skeleton lines as tall as the row hold its place. A hidden card draws nothing, and the caller draws no card for it.
  */
 @Composable
 fun NetWorthFooter(

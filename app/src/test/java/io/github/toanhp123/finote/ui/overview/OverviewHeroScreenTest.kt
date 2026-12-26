@@ -5,12 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -352,55 +349,6 @@ class OverviewHeroScreenTest {
         state = stateOf(noBudget)
         assertShown(spentIn())
         assertGone(*gone, money(6_550_000))
-    }
-
-    @Test
-    fun `net worth footer says today, with a chip for the change and a sparkline`() {
-        val netWorth = NetWorthCardUi.Shown(total = 5_000_000, change = 100_000, points = listOf(4_000_000, 5_000_000))
-        show(stateOf(BudgetUi.Failed, netWorth = netWorth))
-
-        rule.onNode(hasClickAction() and hasText(text(R.string.overview_net_worth_today))).assertIsDisplayed()
-        rule.onNodeWithContentDescription(context.getString(R.string.delta_up_cd, money(100_000))).assertIsDisplayed()
-        rule.onNodeWithContentDescription(text(R.string.overview_net_worth_trend_cd)).assertIsDisplayed()
-    }
-
-    // A total of billions and a chip of millions fill the second line: the sparkline stays on the first, never a third.
-    @Test
-    fun `a large net worth keeps the footer on two lines at 360dp`() {
-        val netWorth =
-            NetWorthCardUi.Shown(2_450_000_000, 12_500_000, listOf(2_000_000_000, 2_100_000_000, 2_450_000_000))
-        show(stateOf(BudgetUi.Failed, netWorth = netWorth))
-
-        fun boundsOf(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-        val title = boundsOf(rule.onNodeWithText(text(R.string.overview_net_worth_today), useUnmergedTree = true))
-        val total = boundsOf(rule.onNodeWithText(money(2_450_000_000), useUnmergedTree = true))
-        val chip =
-            boundsOf(
-                rule.onNodeWithContentDescription(
-                    context.getString(R.string.delta_up_cd, money(12_500_000)),
-                    useUnmergedTree = true,
-                ),
-            )
-        val sparkline =
-            boundsOf(
-                rule.onNodeWithContentDescription(text(R.string.overview_net_worth_trend_cd), useUnmergedTree = true),
-            )
-
-        assertTrue("the sparkline shares the title line", sparkline.top < title.bottom && sparkline.bottom > title.top)
-        assertTrue("the chip shares the total line", chip.top < total.bottom && chip.bottom > total.top)
-        assertTrue("the total is under the title line", total.top >= title.bottom)
-    }
-
-    @Test
-    fun `net worth footer has no chip without a change and no sparkline with one point`() {
-        val netWorth = NetWorthCardUi.Shown(total = 5_000_000, change = null, points = listOf(5_000_000))
-        show(stateOf(BudgetUi.Failed, netWorth = netWorth))
-
-        rule.onNode(hasClickAction() and hasText(text(R.string.overview_net_worth_today))).assertIsDisplayed()
-        rule
-            .onNodeWithContentDescription(context.getString(R.string.delta_up_cd, ""), substring = true)
-            .assertDoesNotExist()
-        rule.onNodeWithContentDescription(text(R.string.overview_net_worth_trend_cd)).assertDoesNotExist()
     }
 }
 

@@ -1,4 +1,4 @@
-package io.github.toanhp123.finote.ui.settings.accounts.logic
+package io.github.toanhp123.finote.ui.common.format
 
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountType
@@ -67,7 +67,11 @@ private fun bankRow(
     val sorted = members.sortedBy { it.sortOrder }
     // A bank app shows a card's debt on its own, never netted against the money in its accounts.
     val nonCards = sorted.filterNot { it.type == AccountType.CREDIT_CARD }
-    val total = nonCards.takeIf { it.isNotEmpty() }?.filterNot { it.isIgnored }?.sumOf { it.currentBalance }
+    val total =
+        nonCards
+            .takeIf { it.isNotEmpty() }
+            ?.filterNot { it.isIgnored }
+            ?.fold(0L) { sum, account -> Math.addExact(sum, account.currentBalance) }
     return if (sorted.size == 1) {
         AccountListItem.Single(sorted.single())
     } else {

@@ -529,6 +529,11 @@
     <plurals name="overview_uncategorized">
         <item quantity="other">未分類の取引 %d 件</item>
     </plurals>
+    <string name="overview_capture_off">通知の取り込みがオフです</string>
+    <string name="overview_capture_off_hint">銀行の取引は自動で記録されません</string>
+    <plurals name="overview_questions">
+        <item quantity="other">確認が必要な定期取引 %1$d 件</item>
+    </plurals>
     <string name="overview_pace_on">予算ペース通り</string>
     <string name="overview_pace_faster">予算ペースより %1$s 速い</string>
     <string name="overview_pace_slower">予算ペースより %1$s 遅い</string>

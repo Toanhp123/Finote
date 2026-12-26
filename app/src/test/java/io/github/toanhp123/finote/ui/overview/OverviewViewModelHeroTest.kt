@@ -404,9 +404,6 @@ class OverviewViewModelHeroTest : OverviewViewModelTestBase() {
         effectOf(OverviewIntent.SetBudgetClicked, OverviewEffect.OpenBudgetEditor)
 
     @Test
-    fun `budget link opens the budget tab`() = effectOf(OverviewIntent.BudgetLinkClicked, OverviewEffect.OpenBudgetTab)
-
-    @Test
     fun `recent click opens that transaction`() =
         effectOf(OverviewIntent.RecentClicked("tx-1"), OverviewEffect.OpenTransaction("tx-1"))
 

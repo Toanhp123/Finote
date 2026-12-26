@@ -6,6 +6,7 @@ import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
+import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
 import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
@@ -17,6 +18,8 @@ import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
+import io.github.toanhp123.finote.domain.notification.repository.ParserRuleRepository
+import io.github.toanhp123.finote.domain.notification.usecase.FakeParserRuleRepository
 import io.github.toanhp123.finote.domain.recurring.FakeRecurringRepository
 import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
@@ -56,12 +59,14 @@ open class OverviewViewModelTestBase {
     protected val categories = FakeCategoryRepository()
     protected val budgets = FakeBudgetRepository()
     protected val recurring = FakeRecurringRepository(transactions, accounts)
+    protected val rules = FakeParserRuleRepository()
 
-    // What the recent rows, the account list and the bills read. A test swaps one to fail that block apart from the
-    // report; a field, not a parameter, so [viewModel] stays at the parameter limit.
+    // What the recent rows, the account list, the bank names and the bills read. A test swaps one to fail that block
+    // apart from the report; a field, not a parameter, so [viewModel] stays at the parameter limit.
     protected var recentSource: TransactionRepository = transactions
     protected var accountsSource: AccountRepository = accounts
     protected var recurringSource: RecurringRepository = recurring
+    protected var rulesSource: ParserRuleRepository = rules
 
     // [reportCategories] is the list the month report reads; [listedCategories] the screen's own, apart from it.
     // [budgetSource] is what the budget reads: a test wraps [budgets] to hold or fail one month. The budget reads the
@@ -91,6 +96,7 @@ open class OverviewViewModelTestBase {
             ),
         observeRecent = ObserveRecentTransactionsUseCase(recentSource, clock),
         observeAccounts = ObserveAccountsUseCase(accountsSource),
+        observeBankApps = ObserveBankAppsUseCase(rulesSource),
         currentDay = currentDay,
         isDebuggable = true,
     )

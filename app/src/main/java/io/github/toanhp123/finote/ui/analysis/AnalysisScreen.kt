@@ -25,6 +25,7 @@ import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.analysis.component.BucketList
 import io.github.toanhp123.finote.ui.analysis.component.CashFlowSummaryCard
 import io.github.toanhp123.finote.ui.analysis.component.MerchantList
+import io.github.toanhp123.finote.ui.analysis.component.NetWorthFooter
 import io.github.toanhp123.finote.ui.analysis.component.PaceCard
 import io.github.toanhp123.finote.ui.analysis.component.SpendingSummaryCard
 import io.github.toanhp123.finote.ui.analysis.component.TrendBlock
@@ -37,7 +38,6 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
-import io.github.toanhp123.finote.ui.common.component.finance.NetWorthFooter
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
