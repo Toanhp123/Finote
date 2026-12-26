@@ -280,6 +280,29 @@ class FinoteContextMenuTest {
     }
 
     @Test
+    fun `a closed menu soon gives the page back`() {
+        show()
+        val row =
+            rule
+                .onNodeWithText("A")
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        openOn("B")
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { click(Offset(width - 2f, height - 2f)) }
+        assertEquals(1, dismissCount)
+        val start = rule.mainClock.currentTime
+
+        while (clicked.isEmpty() && rule.mainClock.currentTime - start < 1_000) {
+            advanceFrames(1)
+            rule.onRoot().performTouchInput { click(row) }
+        }
+
+        val blockedMillis = rule.mainClock.currentTime - start
+        assertTrue("taps were lost for $blockedMillis ms", blockedMillis <= 300)
+    }
+
+    @Test
     fun `content behind is hidden from accessibility while open`() {
         show()
         openOn("A")

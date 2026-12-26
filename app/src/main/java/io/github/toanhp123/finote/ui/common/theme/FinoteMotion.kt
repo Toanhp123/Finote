@@ -23,9 +23,16 @@ import androidx.compose.ui.unit.dp
 data class FinoteMotion(
     val standard: SpringSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-    /** A sheet sliding in or out: softer than [standard], so a tall panel reads as a slide, not a pop. */
+    /**
+     * A sheet sliding in or out: softer than [standard], so a tall panel reads as a slide, not a pop. It moves in
+     * pixels and ends within one: the default 0.01 runs on for 0.2 s after the sheet has gone, and blocks touches.
+     */
     val sheet: SpringSpec<Float> =
-        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+            visibilityThreshold = 1f,
+        ),
     val emphasized: SpringSpec<Float> =
         spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
     /** How much larger the lifted row of a context menu is drawn. */

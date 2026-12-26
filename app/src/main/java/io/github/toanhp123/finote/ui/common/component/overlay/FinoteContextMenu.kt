@@ -129,15 +129,15 @@ private fun MenuDialog(
     UnstyledDialog(
         visible = shown,
         onDismissRequest = { if (isVisible) onDismiss() },
-        overlay = { Scrim(enter = fadeIn(), exit = fadeOut()) },
+        overlay = { Scrim(enter = fadeIn(), exit = fadeOut(FinoteTheme.motion.standard)) },
     ) {
         CountAsOpenOverlay()
         // As in FinoteDialog: predictive back is not a key event, and the exit must not let it through.
         BackHandler { if (isVisible) onDismiss() }
         val progress = rememberMenuProgress(isVisible, source)
-        val spec = FinoteTheme.motion.emphasized
+        val motion = FinoteTheme.motion
         MenuLayout(source, progress = { progress.value }, modifier = modifier) {
-            DialogPanel(paneTitle = source.label, enter = fadeIn(spec), exit = fadeOut(spec)) {
+            DialogPanel(paneTitle = source.label, enter = fadeIn(motion.emphasized), exit = fadeOut(motion.standard)) {
                 // A second tap during the exit runs nothing.
                 MenuCard(items, onClick = { if (isVisible) it.onClick() })
             }
@@ -152,7 +152,8 @@ private fun rememberMenuProgress(
     source: MenuSource,
 ): Animatable<Float, *> {
     val tracker = LocalOverlayTracker.current
-    val spec = FinoteTheme.motion.emphasized
+    // It leaves faster than it comes: the page takes no touch until the exit ends.
+    val spec = if (isVisible) FinoteTheme.motion.emphasized else FinoteTheme.motion.standard
     val progress = remember { Animatable(0f) }
     // The app must never stay blurred, however the menu goes away.
     DisposableEffect(tracker) {

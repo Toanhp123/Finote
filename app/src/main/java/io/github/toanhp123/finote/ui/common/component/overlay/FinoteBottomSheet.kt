@@ -1,8 +1,9 @@
 package io.github.toanhp123.finote.ui.common.component.overlay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,15 +27,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import com.composeunstyled.ModalBottomSheetProperties
+import com.composeunstyled.ModalBottomSheetState
 import com.composeunstyled.Scrim
 import com.composeunstyled.Sheet
 import com.composeunstyled.SheetDetent
@@ -49,6 +54,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * An opaque sheet that slides up over a scrim. It closes on a swipe down, a tap outside or Back, and each of them
@@ -137,37 +143,24 @@ internal fun ModalSheet(
             initialDetent = SheetDetent.Hidden,
             animationSpec = FinoteTheme.motion.sheet,
         )
-    val currentOnDismissComplete by rememberUpdatedState(onDismissComplete)
-    LaunchedEffect(isVisible) {
-        if (isVisible) {
-            state.animateTo(SheetDetent.FullyExpanded)
-            return@LaunchedEffect
-        }
-        try {
-            state.animateTo(SheetDetent.Hidden)
-        } catch (_: CancellationException) {
-            // The library's own dismiss or a drag interrupted our animation and finishes the hide itself. Only a
-            // cancelled effect (shown again, or left the composition) is a real cancel.
-            currentCoroutineContext().ensureActive()
-        }
-        snapshotFlow { state.currentDetent == SheetDetent.Hidden && state.isIdle }.first { it }
-        currentOnDismissComplete()
-    }
-    // The library also calls onDismiss when the caller hides the sheet; only a user dismiss may reach the caller.
-    val visible by rememberUpdatedState(isVisible)
+    SheetMotion(state, isVisible, onDismiss, onDismissComplete)
+    // A tap or Back during the exit is swallowed.
+    val requestDismiss by rememberUpdatedState { if (isVisible) onDismiss() }
     UnstyledModalBottomSheet(
         state = state,
-        onDismiss = { if (visible) onDismiss() },
+        // The library's own tap and Back hide the sheet beside SheetMotion, and each one restarts the exit.
+        properties = ModalBottomSheetProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         overlay = {
+            BackHandler { requestDismiss() }
             // The library starts the scrim's fade only after a swiped sheet has settled, so the dark would
-            // outlast the sheet. Tying its alpha to the sheet's position makes it leave with the sheet.
+            // outlast the sheet. Tying its alpha to the sheet's position makes it leave with the sheet, so it needs
+            // no exit of its own, which would keep the page behind from taking touches.
             Scrim(
                 modifier =
-                    Modifier.graphicsLayer {
-                        alpha = state.progress(SheetDetent.Hidden, SheetDetent.FullyExpanded)
-                    },
+                    Modifier
+                        .graphicsLayer { alpha = state.progress(SheetDetent.Hidden, SheetDetent.FullyExpanded) }
+                        .pointerInput(Unit) { detectTapGestures { requestDismiss() } },
                 enter = fadeIn(),
-                exit = fadeOut(),
             )
         },
     ) {
@@ -177,6 +170,44 @@ internal fun ModalSheet(
             CountAsOpenOverlay()
             SheetSurface(contentPadding = contentPadding, footer = footer, content = content)
         }
+    }
+}
+
+/** Moves the sheet to where [isVisible] says, and reports a swipe down and the end of each hide. */
+@Composable
+private fun SheetMotion(
+    state: ModalBottomSheetState,
+    isVisible: Boolean,
+    onDismiss: () -> Unit,
+    onDismissComplete: () -> Unit,
+) {
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnDismissComplete by rememberUpdatedState(onDismissComplete)
+    LaunchedEffect(isVisible) {
+        val modal = state.modalState.transitionState
+        if (isVisible) {
+            // animateTo opens the modal too, but only once launched: the watch below would see it still closed.
+            modal.targetState = true
+            launch { state.animateTo(SheetDetent.FullyExpanded) }
+            // A swipe down closes the modal. The library's own onDismiss would miss it: after one dismiss it stays
+            // silent until a sheet has fully settled open, and the caller would then believe the sheet still shows.
+            snapshotFlow { modal.targetState }.first { !it }
+            currentOnDismiss()
+            return@LaunchedEffect
+        }
+        // A finger can catch the leaving sheet and flick it open again: hide until it stays hidden.
+        do {
+            try {
+                state.animateTo(SheetDetent.Hidden)
+            } catch (_: CancellationException) {
+                // A drag took over. Only a cancelled effect (shown again, or left the composition) is a real cancel.
+                currentCoroutineContext().ensureActive()
+                // The state counts as dragged only from the next frame; until then it can still look idle.
+                withFrameNanos { }
+            }
+            snapshotFlow { state.isIdle }.first { it }
+        } while (state.currentDetent != SheetDetent.Hidden)
+        currentOnDismissComplete()
     }
 }
 

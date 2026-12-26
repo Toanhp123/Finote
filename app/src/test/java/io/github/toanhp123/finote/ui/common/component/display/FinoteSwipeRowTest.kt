@@ -4,12 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -586,6 +590,29 @@ class FinoteSwipeRowTest {
         lift()
 
         assertEquals(0, swipes.size)
+    }
+
+    @Test
+    fun `a row less than half a pixel from rest shows no action color`() {
+        var offset by mutableFloatStateOf(0f)
+        rule.setContent {
+            FinoteTheme {
+                cardColor = FinoteTheme.colors.card.toArgb()
+                FinoteCard(contentPadding = FinoteTheme.spacing.none) {
+                    SwipeRowLayout(offset = { offset }, isPastThreshold = false) {
+                        Spacer(Modifier.fillMaxWidth().height(FinoteTheme.sizes.touchTarget).testTag(FOOD))
+                    }
+                }
+            }
+        }
+        val at = center()
+
+        // The end of the way back: the row is drawn at 0 while its offset is not 0 yet.
+        listOf(-0.4f, 0.4f).forEach {
+            offset = it
+            rule.waitForIdle()
+            assertEquals("offset $it", cardColor, pixel(at.x, at.y))
+        }
     }
 
     private companion object {

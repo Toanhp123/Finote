@@ -3,6 +3,7 @@ package io.github.toanhp123.finote.ui.common.component.overlay
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +21,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -39,6 +41,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,6 +71,7 @@ class FinoteBottomSheetTest {
     private var dismissedCount by mutableIntStateOf(0)
     private var innerBackCount by mutableIntStateOf(0)
     private var screenBackCount by mutableIntStateOf(0)
+    private var screenTapCount by mutableIntStateOf(0)
 
     private fun showSheet(
         initial: Boolean = true,
@@ -77,6 +82,7 @@ class FinoteBottomSheetTest {
             FinoteTheme {
                 FinoteModalHost {
                     BackHandler(enabled = true) { screenBackCount++ }
+                    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { screenTapCount++ } })
                     FinoteBottomSheet(
                         isVisible = isVisible,
                         onDismiss = {
@@ -240,7 +246,7 @@ class FinoteBottomSheetTest {
         assertEquals(1, dismissedCount)
     }
 
-    // The gap over the panel is part of the sheet's layout: the scrim never gets a tap there.
+    // The gap over the panel is part of the sheet's layout, but a tap there falls through to the scrim.
     @Test
     fun `a tap just above the panel dismisses`() {
         showSheet()
@@ -263,6 +269,112 @@ class FinoteBottomSheetTest {
         rule.waitForIdle()
 
         assertEquals(0, dismissedCount)
+    }
+
+    /** Runs [during] on a paused clock [millis] into an opening, then lets everything settle. */
+    private fun openThen(
+        millis: Long,
+        during: () -> Unit,
+    ) {
+        rule.mainClock.autoAdvance = false
+        isVisible = true
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeBy(millis)
+        during()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+    }
+
+    private fun tapOutside() = rule.onRoot().performTouchInput { click(Offset(centerX, 5f)) }
+
+    @Test
+    fun `every tap outside a sheet still opening dismisses it`() {
+        showSheet(initial = false)
+
+        for (opening in 1..3) {
+            openThen(STILL_OPENING_MILLIS) { tapOutside() }
+
+            assertEquals(opening, dismissCount)
+            // One more from the first composition, which is hidden.
+            assertEquals(opening + 1, dismissedCount)
+            rule.onNodeWithText("Sheet").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `every swipe down on a sheet still opening dismisses it`() {
+        showSheet(initial = false) { Box(Modifier.fillMaxWidth().height(300.dp).testTag("body")) }
+
+        for (opening in 1..3) {
+            openThen(STILL_OPENING_MILLIS) { rule.onNodeWithTag("body").performTouchInput { swipeDown() } }
+
+            assertEquals(opening, dismissCount)
+            assertEquals(opening + 1, dismissedCount)
+        }
+    }
+
+    @Test
+    fun `a sheet shown again while a tap outside closes it stays open`() {
+        showSheet()
+        rule.mainClock.autoAdvance = false
+        tapOutside()
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals(1, dismissCount)
+
+        openThen(0) {}
+
+        rule.onNodeWithText("Sheet").assertIsDisplayed()
+        assertEquals(0, dismissedCount)
+        tapOutside()
+        rule.waitForIdle()
+        assertEquals(2, dismissCount)
+        assertEquals(1, dismissedCount)
+    }
+
+    @Test
+    fun `a leaving sheet flicked back up still leaves`() {
+        showSheet { Box(Modifier.fillMaxWidth().height(300.dp).testTag("body")) }
+        for (millis in listOf(0L, 16L, 50L, 100L)) {
+            val completed = dismissedCount
+            isVisible = true
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            rule.mainClock.autoAdvance = false
+            isVisible = false
+            Snapshot.sendApplyNotifications()
+            rule.mainClock.advanceTimeBy(millis)
+
+            rule.onNodeWithTag("body").performTouchInput { swipeUp() }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+
+            rule.onNodeWithTag("body").assertDoesNotExist()
+            assertEquals("flicked $millis ms into the exit", completed + 1, dismissedCount)
+        }
+    }
+
+    @Test
+    fun `impatient taps do not hold up the exit and the next one reaches the screen`() {
+        showSheet { Box(Modifier.fillMaxWidth().height(300.dp)) }
+        rule.mainClock.autoAdvance = false
+        tapOutside()
+        val start = rule.mainClock.currentTime
+
+        while (dismissedCount == 0 && rule.mainClock.currentTime - start < 3_000) {
+            rule.mainClock.advanceTimeByFrame()
+            if (dismissedCount == 0) tapOutside()
+        }
+        val exitMillis = rule.mainClock.currentTime - start
+        val leaked = screenTapCount
+        while (screenTapCount == leaked && rule.mainClock.currentTime - start < 3_000) {
+            rule.mainClock.advanceTimeByFrame()
+            tapOutside()
+        }
+        val blockedMillis = rule.mainClock.currentTime - start
+
+        assertEquals("taps that fell through the leaving sheet", 0, leaked)
+        assertTrue("exit $exitMillis ms, taps lost for $blockedMillis ms", blockedMillis <= MAX_BLOCKED_MILLIS)
+        assertEquals(1, dismissCount)
     }
 
     @Test
@@ -448,3 +560,5 @@ class FinoteBottomSheetTest {
 }
 
 private const val FIRST_FRAMES = 10
+private const val STILL_OPENING_MILLIS = 200L
+private const val MAX_BLOCKED_MILLIS = 600L

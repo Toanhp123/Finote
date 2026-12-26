@@ -199,11 +199,12 @@ internal fun SwipeRowLayout(
                     Modifier
                         .matchParentSize()
                         // Color only where the row has left: under it, it shows through and fringes the card's corner.
+                        // Within half a pixel of rest that is nowhere: the clip is empty.
                         .drawWithContent {
                             val moved = offset().roundToInt()
                             clipRect(
                                 left = if (moved < 0) size.width + moved else 0f,
-                                right = if (moved > 0) moved.toFloat() else size.width,
+                                right = if (moved < 0) size.width else moved.toFloat(),
                             ) { this@drawWithContent.drawContent() }
                         }.background(if (isEdit) scheme.primary else colors.expense.color)
                         .padding(horizontal = FinoteTheme.spacing.lg),
