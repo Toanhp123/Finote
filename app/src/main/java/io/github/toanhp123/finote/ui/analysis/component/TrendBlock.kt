@@ -22,9 +22,11 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
+import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
 import io.github.toanhp123.finote.ui.common.format.formatShortMonth
+import io.github.toanhp123.finote.ui.common.spokenWhenHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.YearMonth
 import java.util.Locale
@@ -66,21 +68,40 @@ fun TrendBlock(
                     selection =
                         ColumnSelection(onSelect = { onSelect(trend[it].month) }, description = { descriptions[it] }),
                 )
-                Text(
-                    text =
-                        stringResource(
-                            R.string.overview_trend_reading,
-                            formatMonthYear(shown.month, locale),
-                            moneyString(shown.net, MoneyKind.Neutral),
-                            moneyString(shown.income, MoneyKind.Neutral),
-                            moneyString(shown.expense, MoneyKind.Neutral),
-                        ),
-                    color = FinoteTheme.scheme.onSurfaceVariant,
-                    style = FinoteTheme.typography.caption,
-                )
+                Reading(shown, locale)
             }
         }
     }
+}
+
+// The shown month's three figures in one sentence.
+@Composable
+private fun Reading(
+    shown: TrendColumn,
+    locale: Locale,
+) {
+    val month = formatMonthYear(shown.month, locale)
+    val spoken =
+        stringResource(
+            R.string.overview_trend_reading,
+            month,
+            spokenMoneyString(shown.net, MoneyKind.Neutral),
+            spokenMoneyString(shown.income, MoneyKind.Neutral),
+            spokenMoneyString(shown.expense, MoneyKind.Neutral),
+        )
+    Text(
+        text =
+            stringResource(
+                R.string.overview_trend_reading,
+                month,
+                moneyString(shown.net, MoneyKind.Neutral),
+                moneyString(shown.income, MoneyKind.Neutral),
+                moneyString(shown.expense, MoneyKind.Neutral),
+            ),
+        modifier = Modifier.spokenWhenHidden(spoken),
+        color = FinoteTheme.scheme.onSurfaceVariant,
+        style = FinoteTheme.typography.caption,
+    )
 }
 
 // The block's own title and card, with blocks as tall as its sentence, its chart and two lines of reading.
@@ -128,7 +149,7 @@ private fun columnDescription(
 ): String {
     val month = formatMonthYear(column.month, locale)
     val isNegative = column.net < 0
-    val net = moneyString(if (isNegative) Math.negateExact(column.net) else column.net, MoneyKind.Neutral)
+    val net = spokenMoneyString(if (isNegative) Math.negateExact(column.net) else column.net, MoneyKind.Neutral)
     return if (isNegative) {
         stringResource(R.string.overview_trend_column_negative_cd, month, net)
     } else {

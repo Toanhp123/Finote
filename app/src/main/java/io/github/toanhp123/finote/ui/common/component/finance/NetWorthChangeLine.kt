@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -22,6 +23,7 @@ private const val FALL_ARROW = "▼"
  * How net worth moved against the month before: an arrow, the signed [change] and "vs last month". A rise is green and
  * a fall is red: a bad change, unlike ordinary spending. The sign is in the text and the color follows it. Zero reads
  * as "no change". [isCompact] drops the words, for a list row. The line wraps, so it holds at a large font scale.
+ * While amounts are hidden it draws nothing: the arrow and the color would give the direction.
  */
 @Composable
 fun NetWorthChangeLine(
@@ -29,6 +31,7 @@ fun NetWorthChangeLine(
     modifier: Modifier = Modifier,
     isCompact: Boolean = false,
 ) {
+    if (LocalAmountsHidden.current) return
     val muted = FinoteTheme.scheme.onSurfaceVariant
     val style = FinoteTheme.typography.material.labelMedium
     if (change == 0L) {

@@ -32,6 +32,7 @@ import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteFab
+import io.github.toanhp123.finote.ui.common.component.control.FinoteIconButton
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
@@ -173,6 +174,7 @@ fun OverviewScreen(
                 title = stringResource(R.string.tab_overview),
                 collapse = collapse,
                 isDividerShown = isBodyKnown && listState.canScrollBackward,
+                actions = { AmountsEye(state.isAmountsHidden, onIntent) },
             )
             if (isBodyKnown) {
                 OverviewList(state, onIntent, listPadding, collapse, listState, isListenerOff, onOpenSetup, rowActions)
@@ -201,6 +203,19 @@ fun OverviewScreen(
             onDismiss = { onIntent(OverviewIntent.DuesDismissed) },
         )
     }
+}
+
+// The icon shows the state, the description says what a tap does.
+@Composable
+private fun AmountsEye(
+    isHidden: Boolean,
+    onIntent: (OverviewIntent) -> Unit,
+) {
+    FinoteIconButton(
+        iconRes = if (isHidden) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+        contentDescription = stringResource(if (isHidden) R.string.amounts_show_cd else R.string.amounts_hide_cd),
+        onClick = { onIntent(OverviewIntent.AmountsToggled) },
+    )
 }
 
 @Composable

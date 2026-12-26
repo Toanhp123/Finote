@@ -6,6 +6,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.model.Account
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
@@ -25,21 +26,24 @@ fun MergeDialog(
     onDismiss: () -> Unit,
 ) {
     val (source, target, count) = question
-    FinoteDialog(
-        isVisible = isVisible,
-        title =
-            stringResource(
-                R.string.accounts_merge_dialog_title,
-                displayName(source.name, source.nameKey),
-                displayName(target.name, target.nameKey),
-            ),
-        text = mergeText(source, count, question.droppedStart),
-        onDismiss = onDismiss,
-        confirmText = stringResource(R.string.accounts_merge_confirm),
-        onConfirm = onConfirm,
-        isDestructive = true,
-        content = { MergeBalances(source, target) },
-    )
+    // The user confirms a merge by these amounts: they stay readable.
+    AmountsAlwaysShown {
+        FinoteDialog(
+            isVisible = isVisible,
+            title =
+                stringResource(
+                    R.string.accounts_merge_dialog_title,
+                    displayName(source.name, source.nameKey),
+                    displayName(target.name, target.nameKey),
+                ),
+            text = mergeText(source, count, question.droppedStart),
+            onDismiss = onDismiss,
+            confirmText = stringResource(R.string.accounts_merge_confirm),
+            onConfirm = onConfirm,
+            isDestructive = true,
+            content = { MergeBalances(source, target) },
+        )
+    }
 }
 
 /** The move count, plus the warning when the merge drops the source's start balance. */

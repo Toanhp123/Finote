@@ -114,6 +114,23 @@ class OverviewScreenTest {
     private fun button(id: Int): SemanticsNodeInteraction = rule.onNode(hasClickAction() and hasText(text(id)))
 
     @Test
+    fun `the eye says what a tap does`() {
+        var state by mutableStateOf(start)
+        val intents = mutableListOf<OverviewIntent>()
+        rule.setContent { FinoteTheme { OverviewScreen(state = state, onIntent = { intents += it }) } }
+
+        // Before the first answer too: the eye is part of the top bar.
+        rule.onNodeWithContentDescription(text(R.string.amounts_show_cd)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(text(R.string.amounts_hide_cd)).assertHasClickAction().performClick()
+
+        assertEquals(listOf<OverviewIntent>(OverviewIntent.AmountsToggled), intents)
+
+        state = populated.copy(isAmountsHidden = true)
+        rule.onNodeWithContentDescription(text(R.string.amounts_hide_cd)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(text(R.string.amounts_show_cd)).assertIsDisplayed()
+    }
+
+    @Test
     fun `before the first answer only the top bar shows`() {
         show(start)
 

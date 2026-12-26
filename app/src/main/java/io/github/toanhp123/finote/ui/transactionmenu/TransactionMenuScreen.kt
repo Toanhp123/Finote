@@ -13,7 +13,7 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.transaction.model.TransactionAction
 import io.github.toanhp123.finote.domain.trash.model.UndoableDelete
 import io.github.toanhp123.finote.ui.common.ObserveEffects
-import io.github.toanhp123.finote.ui.common.component.finance.moneyString
+import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteContextMenu
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteMenuItem
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -72,7 +72,8 @@ fun TransactionMenuRoute(
     val offer = state.offer
     val message = offer?.let { deletedMessage(it) }.orEmpty()
     val undo = stringResource(R.string.action_undo)
-    LaunchedEffect(offer) {
+    // Keyed on the text too: hiding amounts while it shows must replace the amount in it.
+    LaunchedEffect(offer, message) {
         val id = offer?.receipt?.row?.id ?: return@LaunchedEffect
         val isAccepted = snackbarState.showFirst(message, undo)
         viewModel.onIntent(
@@ -84,7 +85,7 @@ fun TransactionMenuRoute(
 
 private const val MAX_NAME_LENGTH = 30
 
-/** Names the row as the lists do, with the amount of the whole transaction. */
+/** Names the row as the lists do, with the amount of the whole transaction, or that it is hidden. */
 @Composable
 private fun deletedMessage(offer: UndoableDelete): String {
     val row = offer.receipt.row
@@ -98,7 +99,7 @@ private fun deletedMessage(offer: UndoableDelete): String {
         } else {
             name
         }
-    return stringResource(R.string.transaction_menu_deleted, title, moneyString(row.amount, MoneyKind.Neutral))
+    return stringResource(R.string.transaction_menu_deleted, title, spokenMoneyString(row.amount, MoneyKind.Neutral))
 }
 
 @Composable

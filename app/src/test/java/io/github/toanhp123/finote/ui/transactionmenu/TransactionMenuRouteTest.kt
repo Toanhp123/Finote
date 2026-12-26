@@ -1,6 +1,10 @@
 package io.github.toanhp123.finote.ui.transactionmenu
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,6 +20,7 @@ import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.usecase.FakeTransactionRepository
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbar
 import io.github.toanhp123.finote.ui.common.component.overlay.rememberFinoteSnackbarState
@@ -45,6 +50,7 @@ class TransactionMenuRouteTest {
     private val settled = mutableListOf<Pair<String, Boolean>>()
     private val restoration = StateRestorationTester(rule)
     private lateinit var viewModel: TransactionMenuViewModel
+    private var isHidden by mutableStateOf(false)
 
     private fun showAndDelete(deleted: Transaction = row) {
         repo.stored["a"] = deleted
@@ -52,17 +58,19 @@ class TransactionMenuRouteTest {
         viewModel = menuViewModel(repo, categories = categories)
         restoration.setContent {
             FinoteTheme {
-                FinoteModalHost {
-                    val snackbarState = rememberFinoteSnackbarState()
-                    TransactionMenuRoute(
-                        viewModel = viewModel,
-                        request = null,
-                        snackbarState = snackbarState,
-                        onOpenEditor = {},
-                        onCloseDetail = {},
-                        onSettleDelete = { id, isDeleted -> settled += id to isDeleted },
-                    )
-                    FinoteSnackbar(host = snackbarState.host)
+                CompositionLocalProvider(LocalAmountsHidden provides isHidden) {
+                    FinoteModalHost {
+                        val snackbarState = rememberFinoteSnackbarState()
+                        TransactionMenuRoute(
+                            viewModel = viewModel,
+                            request = null,
+                            snackbarState = snackbarState,
+                            onOpenEditor = {},
+                            onCloseDetail = {},
+                            onSettleDelete = { id, isDeleted -> settled += id to isDeleted },
+                        )
+                        FinoteSnackbar(host = snackbarState.host)
+                    }
                 }
             }
         }
@@ -123,6 +131,22 @@ class TransactionMenuRouteTest {
         rule.waitForIdle()
 
         message("Food").assertIsDisplayed()
+        undo()
+        assertNull(repo.stored.getValue("a").deletedAt)
+    }
+
+    @Test
+    fun `hiding amounts while the message shows takes its amount away and keeps undo`() {
+        showAndDelete()
+
+        rule.runOnIdle { isHidden = true }
+        rule.waitForIdle()
+
+        message("Food").assertDoesNotExist()
+        val hidden = context.getString(R.string.amount_hidden_cd)
+        rule
+            .onNodeWithText(context.getString(R.string.transaction_menu_deleted, "Food", hidden))
+            .assertIsDisplayed()
         undo()
         assertNull(repo.stored.getValue("a").deletedAt)
     }

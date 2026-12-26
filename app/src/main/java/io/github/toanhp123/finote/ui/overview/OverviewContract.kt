@@ -22,7 +22,8 @@ import java.time.YearMonth
  * for any failed source. [bankNames] maps a package to its bank name. It is null until the parser rules are read, and
  * the account cards wait for it; it is empty when the first read failed.
  * [questions] are the recurring periods to answer today, empty after a failed read. [isDuesOpen] is the sheet of the
- * bills still due; it is only true while there is a bill to list.
+ * bills still due; it is only true while there is a bill to list. [isAmountsHidden] is the app-wide choice, as the eye
+ * in the top bar shows it.
  */
 data class OverviewState(
     val isLoading: Boolean = true,
@@ -39,6 +40,7 @@ data class OverviewState(
     val bankNames: Map<String, String>? = null,
     val questions: List<PeriodItem> = emptyList(),
     val isDuesOpen: Boolean = false,
+    val isAmountsHidden: Boolean = false,
 )
 
 /** The hero of [month]: its [report], [budget] and [dues], never another month's. [dues] is null: the read failed. */
@@ -80,6 +82,9 @@ sealed interface OverviewIntent {
     data object DuesClicked : OverviewIntent
 
     data object DuesDismissed : OverviewIntent
+
+    /** The eye in the top bar: hides or shows every amount of the app. */
+    data object AmountsToggled : OverviewIntent
 
     /** The sheet's link to the recurring page. */
     data object RecurringClicked : OverviewIntent

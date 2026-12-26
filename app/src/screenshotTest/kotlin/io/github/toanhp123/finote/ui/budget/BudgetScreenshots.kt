@@ -14,8 +14,10 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.recurring.model.MonthDues
+import io.github.toanhp123.finote.ui.AmountsHidden
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.TallLightAndDark
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.previewBill
@@ -135,6 +137,17 @@ private fun BudgetVietnamesePreview() =
                 ),
         ),
     )
+
+// Amounts hidden: the bars and the state words stay.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun BudgetAmountsHiddenPreview() =
+    AmountsHidden {
+        Frame(
+            state(rows = listOf(food(spent = 2_900_000), shopping(spent = 1_500_000), transport(spent = 800_000))),
+        )
+    }
 
 @Composable
 private fun Frame(

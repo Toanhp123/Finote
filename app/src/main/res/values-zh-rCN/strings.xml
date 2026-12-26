@@ -471,6 +471,10 @@
     <string name="overview_spent">支出</string>
     <string name="overview_spent_in">%1$s支出</string>
     <string name="overview_spent_refund">退款多于支出</string>
+    <string name="amount_hidden_cd">金额已隐藏</string>
+    <string name="amounts_hide_cd">隐藏金额</string>
+    <string name="amounts_show_cd">显示金额</string>
+    <string name="notification_text_hidden">内容已隐藏</string>
     <string name="overview_add_expense">记一笔支出</string>
     <string name="overview_can_spend_until">%1$s底前还可花费</string>
     <string name="overview_bills_over">预计超出预算</string>

@@ -12,8 +12,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.ui.AmountsHidden
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.TallLightAndDark
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.format.groupAccounts
 import io.github.toanhp123.finote.ui.common.format.nextDueDates
@@ -120,6 +122,15 @@ private fun AccountsCardGroupPreview() =
             expanded = setOf("tcb"),
         ),
     )
+
+// Amounts hidden: every balance and group total is the mask.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun AccountsAmountsHiddenPreview() =
+    AmountsHidden {
+        Screen(listed.copy(expanded = setOf("vcb", "mb")))
+    }
 
 @Composable
 private fun Screen(state: AccountsSettingsState) {

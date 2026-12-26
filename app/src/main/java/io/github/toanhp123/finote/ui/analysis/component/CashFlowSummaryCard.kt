@@ -17,8 +17,10 @@ import io.github.toanhp123.finote.ui.common.component.finance.FinoteStatPair
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.StatItem
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
+import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.spentFigureOf
+import io.github.toanhp123.finote.ui.common.spokenWhenHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.YearMonth
 
@@ -63,15 +65,23 @@ fun CashFlowSummaryCard(
 
 @Composable
 private fun NoteText(note: CashFlowNote) {
-    val text =
-        when (note) {
-            is CashFlowNote.Kept -> {
-                stringResource(R.string.analysis_kept, note.percent)
-            }
-
-            is CashFlowNote.Overspent -> {
-                stringResource(R.string.analysis_overspent, moneyString(note.by, MoneyKind.Neutral))
-            }
+    val text: String
+    val spoken: String
+    when (note) {
+        is CashFlowNote.Kept -> {
+            text = stringResource(R.string.analysis_kept, note.percent)
+            spoken = text
         }
-    Text(text = text, color = FinoteTheme.scheme.onSurfaceVariant, style = FinoteTheme.typography.body)
+
+        is CashFlowNote.Overspent -> {
+            text = stringResource(R.string.analysis_overspent, moneyString(note.by, MoneyKind.Neutral))
+            spoken = stringResource(R.string.analysis_overspent, spokenMoneyString(note.by, MoneyKind.Neutral))
+        }
+    }
+    Text(
+        text = text,
+        modifier = Modifier.spokenWhenHidden(spoken),
+        color = FinoteTheme.scheme.onSurfaceVariant,
+        style = FinoteTheme.typography.body,
+    )
 }

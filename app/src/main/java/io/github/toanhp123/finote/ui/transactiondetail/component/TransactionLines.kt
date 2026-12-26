@@ -28,10 +28,12 @@ import io.github.toanhp123.finote.ui.common.component.display.DetailLine
 import io.github.toanhp123.finote.ui.common.component.display.FinoteStatusTag
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
+import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMediumDate
 import io.github.toanhp123.finote.ui.common.format.formatShortDateTime
+import io.github.toanhp123.finote.ui.common.spokenWhenHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.transactiondetail.logic.accountName
 import io.github.toanhp123.finote.ui.transactions.logic.fallbackTitle
@@ -90,6 +92,11 @@ private fun States(
     extras: TransactionExtras?,
 ) {
     val reimbursement = stringResource(R.string.reimbursement_title)
+    val refunded = extras?.refundedTotal?.takeIf { it > 0 }
+    val shownRefund =
+        refunded?.let { stringResource(R.string.refund_refunded, moneyString(it, MoneyKind.Neutral)) }
+    val spokenRefund =
+        refunded?.let { stringResource(R.string.refund_refunded, spokenMoneyString(it, MoneyKind.Neutral)) }
     val quiet =
         buildList {
             if (transaction.type == TransactionType.REFUND) add(stringResource(R.string.refund_label))
@@ -97,10 +104,7 @@ private fun States(
                 add(reimbursement + STATE_SEPARATOR + stringResource(R.string.reimbursement_settled))
             }
             if (transaction.isExcludedFromAnalytics) add(stringResource(R.string.transactions_not_in_reports))
-            if (extras != null && extras.refundedTotal > 0) {
-                val refunded = moneyString(extras.refundedTotal, MoneyKind.Neutral)
-                add(stringResource(R.string.refund_refunded, refunded))
-            }
+            shownRefund?.let(::add)
             if (extras?.isPaired == true) add(stringResource(R.string.transactions_auto_paired))
         }
     FlowRow(
@@ -112,8 +116,11 @@ private fun States(
             FinoteStatusTag(reimbursement + STATE_SEPARATOR + stringResource(R.string.reimbursement_pending))
         }
         if (quiet.isNotEmpty()) {
+            val spoken =
+                quiet.joinToString(STATE_SEPARATOR) { if (it == shownRefund) spokenRefund.orEmpty() else it }
             Text(
                 text = quiet.joinToString(STATE_SEPARATOR),
+                modifier = Modifier.spokenWhenHidden(spoken),
                 color = FinoteTheme.scheme.onSurfaceVariant,
                 style = FinoteTheme.typography.body,
             )

@@ -471,6 +471,10 @@
     <string name="overview_spent">支出</string>
     <string name="overview_spent_in">%1$sの支出</string>
     <string name="overview_spent_refund">払い戻しが支出を上回る</string>
+    <string name="amount_hidden_cd">金額は非表示</string>
+    <string name="amounts_hide_cd">金額を隠す</string>
+    <string name="amounts_show_cd">金額を表示</string>
+    <string name="notification_text_hidden">内容は非表示</string>
     <string name="overview_add_expense">支出を記録</string>
     <string name="overview_can_spend_until">%1$s末まで使える残り</string>
     <string name="overview_bills_over">予算超過の見込み</string>

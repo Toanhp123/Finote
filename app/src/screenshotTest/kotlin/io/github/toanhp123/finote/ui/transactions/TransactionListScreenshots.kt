@@ -20,8 +20,10 @@ import io.github.toanhp123.finote.domain.transaction.model.ReimbursementStatus
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.model.groupByDay
+import io.github.toanhp123.finote.ui.AmountsHidden
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.TallLightAndDark
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -98,6 +100,15 @@ private fun TransactionListPendingPreview() = Frame(pendingMode(populated(withRe
 @Composable
 private fun TransactionListPendingEmptyPreview() =
     Frame(pendingMode(populated(withReimbursement = true)).copy(days = emptyList()))
+
+// Amounts hidden: rows and day totals read as the mask.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun TransactionListAmountsHiddenPreview() =
+    AmountsHidden {
+        Frame(populated(withReimbursement = true))
+    }
 
 // The reconcile sheet over the list: title, account, amounts and keypad scroll; Cancel and Save stay pinned.
 @PreviewTest

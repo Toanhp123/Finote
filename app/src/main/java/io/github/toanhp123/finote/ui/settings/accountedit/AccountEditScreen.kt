@@ -20,6 +20,7 @@ import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.error.AccountError
 import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.model.defaultKind
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
@@ -86,47 +87,51 @@ fun AccountEditScreen(
     val isContent = !state.hasError && draft != null
     // A new state per content body, so the form does not return at an old scroll.
     val formScroll = key(isContent) { rememberScrollState() }
-    // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            FinoteTopBar(
-                title =
-                    stringResource(if (isCreate) R.string.account_edit_title_new else R.string.account_edit_title_edit),
-                onBack = onBack,
-                isDividerShown = isContent && formScroll.canScrollBackward,
-            )
-            if (state.hasError) {
-                FinoteErrorState(onRetry = { onIntent(AccountEditIntent.RetryClicked) })
-            } else if (draft == null) {
-                // Loading: one block per field, no footer.
-                FinoteForm(contentPadding = contentPadding) { FieldSkeletons(SKELETON_FIELDS) }
-            } else {
-                FinoteForm(
-                    contentPadding = contentPadding,
-                    scrollState = formScroll,
-                    footer = {
-                        FinoteButton(
-                            text = stringResource(R.string.cash_entry_save),
-                            onClick = { onIntent(AccountEditIntent.SaveClicked) },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = draft.name.isNotBlank(),
-                            isLoading = state.isSaving,
+    // The user types or confirms an amount here: it stays readable.
+    AmountsAlwaysShown {
+        // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the
+        // top bar.
+        Box(modifier = modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                val title = if (isCreate) R.string.account_edit_title_new else R.string.account_edit_title_edit
+                FinoteTopBar(
+                    title = stringResource(title),
+                    onBack = onBack,
+                    isDividerShown = isContent && formScroll.canScrollBackward,
+                )
+                if (state.hasError) {
+                    FinoteErrorState(onRetry = { onIntent(AccountEditIntent.RetryClicked) })
+                } else if (draft == null) {
+                    // Loading: one block per field, no footer.
+                    FinoteForm(contentPadding = contentPadding) { FieldSkeletons(SKELETON_FIELDS) }
+                } else {
+                    FinoteForm(
+                        contentPadding = contentPadding,
+                        scrollState = formScroll,
+                        footer = {
+                            FinoteButton(
+                                text = stringResource(R.string.cash_entry_save),
+                                onClick = { onIntent(AccountEditIntent.SaveClicked) },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = draft.name.isNotBlank(),
+                                isLoading = state.isSaving,
+                            )
+                        },
+                    ) {
+                        AccountFormSection(
+                            draft = draft,
+                            stored = state.stored,
+                            bankApps = state.bankApps,
+                            onDraftChange = { onIntent(AccountEditIntent.DraftChanged(it)) },
                         )
-                    },
-                ) {
-                    AccountFormSection(
-                        draft = draft,
-                        stored = state.stored,
-                        bankApps = state.bankApps,
-                        onDraftChange = { onIntent(AccountEditIntent.DraftChanged(it)) },
-                    )
-                    state.stored?.takeIf { it.type != AccountType.CASH }?.let {
-                        IdentifierSection(stored = it, identifiers = state.identifiers, onIntent = onIntent)
+                        state.stored?.takeIf { it.type != AccountType.CASH }?.let {
+                            IdentifierSection(stored = it, identifiers = state.identifiers, onIntent = onIntent)
+                        }
                     }
                 }
             }
+            EditDialogs(state, onIntent)
         }
-        EditDialogs(state, onIntent)
     }
 }
 

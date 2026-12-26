@@ -6,8 +6,6 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
 import io.github.toanhp123.finote.domain.account.usecase.ObserveBankAppsUseCase
 import io.github.toanhp123.finote.domain.budget.model.BudgetAndBills
-import io.github.toanhp123.finote.domain.budget.model.BudgetMonth
-import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetAndBillsUseCase
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
@@ -15,15 +13,20 @@ import io.github.toanhp123.finote.domain.common.CurrentDay
 import io.github.toanhp123.finote.domain.common.IsDebuggable
 import io.github.toanhp123.finote.domain.networth.model.NetWorthMonth
 import io.github.toanhp123.finote.domain.networth.usecase.ObserveNetWorthUseCase
-import io.github.toanhp123.finote.domain.recurring.model.MonthDues
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
+import io.github.toanhp123.finote.domain.setup.usecase.ObserveAmountsHiddenUseCase
+import io.github.toanhp123.finote.domain.setup.usecase.SetAmountsHiddenUseCase
 import io.github.toanhp123.finote.domain.transaction.usecase.ObserveRecentTransactionsUseCase
 import io.github.toanhp123.finote.ui.common.BaseViewModel
 import io.github.toanhp123.finote.ui.common.LoadRetry
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.format.netWorthCardOf
+import io.github.toanhp123.finote.ui.overview.logic.PlanShown
+import io.github.toanhp123.finote.ui.overview.logic.Shown
+import io.github.toanhp123.finote.ui.overview.logic.pairedHero
+import io.github.toanhp123.finote.ui.overview.logic.planShownOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -52,12 +55,15 @@ class OverviewViewModel
         private val observeRecent: ObserveRecentTransactionsUseCase,
         private val observeAccounts: ObserveAccountsUseCase,
         private val observeBankApps: ObserveBankAppsUseCase,
+        observeAmountsHidden: ObserveAmountsHiddenUseCase,
+        private val setAmountsHidden: SetAmountsHiddenUseCase,
         currentDay: CurrentDay,
         @IsDebuggable isDebuggable: Boolean,
     ) : BaseViewModel<OverviewState, OverviewIntent, OverviewEffect>(
             OverviewState(
                 month = YearMonth.from(currentDay.date.value),
                 today = currentDay.date.value,
+                isAmountsHidden = observeAmountsHidden().value,
             ),
             isDebuggable,
         ) {
@@ -80,6 +86,7 @@ class OverviewViewModel
             // The report reads the clock when it computes, so a new day emits again and resubscribes.
             val months = day.map(YearMonth::from)
             viewModelScope.launch { currentDay.date.collect(::followDay) }
+            viewModelScope.launch { observeAmountsHidden().collect { setState { copy(isAmountsHidden = it) } } }
 
             // A failed month becomes a null report for that month, so the next month retries. A reload of the month
             // already on screen keeps it instead (same-key rule).
@@ -179,7 +186,7 @@ class OverviewViewModel
                 }.collect { (month, answer) ->
                     if (answer.budget == null || answer.recurring == null) retry.failedSilently()
                     val dues = answer.recurring?.dues
-                    planAnswer.value = planShown(month, answer.budget, dues)
+                    planAnswer.value = planShownOf(month, answer.budget, dues, previous = planAnswer.value)
                     val hasBills = dues?.count?.let { it > 0 } == true
                     setState {
                         copy(
@@ -188,18 +195,6 @@ class OverviewViewModel
                         )
                     }
                 }
-        }
-
-        // A failed budget keeps the last one of the month, marked stale. Failed bills are never kept: old bills would
-        // be subtracted from a remaining amount that goes on moving.
-        private fun planShown(
-            month: YearMonth,
-            budget: BudgetMonth?,
-            dues: MonthDues?,
-        ): PlanShown {
-            if (budget != null) return PlanShown(month, budgetUiOf(budget), dues)
-            val kept = planAnswer.value?.takeIf { it.month == month && it.ui is BudgetUi.Loaded }
-            return PlanShown(month, kept?.ui ?: BudgetUi.Failed, dues, isStale = kept != null)
         }
 
         // The day is the key, so a new day re-subscribes with the new end of day and a row dated for it appears.
@@ -249,6 +244,10 @@ class OverviewViewModel
 
                 OverviewIntent.DuesDismissed -> {
                     setState { copy(isDuesOpen = false) }
+                }
+
+                OverviewIntent.AmountsToggled -> {
+                    setAmountsHidden(!state.value.isAmountsHidden)
                 }
 
                 OverviewIntent.RecurringClicked -> {
@@ -339,52 +338,12 @@ class OverviewViewModel
         // Ends this run only; the user's Retry starts the next. No message or cause is logged: financial data.
         private fun showReportError() = setState { copy(isLoading = false, hasError = true, report = null) }
 
-        /** The report of [month]; a null [report] is a failed month. */
-        private data class Shown(
-            val month: YearMonth,
-            val report: MonthReport?,
-        )
-
-        /**
-         * The budget and bills of [month] as the hero shows them. [isStale]: a later read failed, so [ui] may be
-         * outdated. A null [dues] is a failed bills read.
-         */
-        private data class PlanShown(
-            val month: YearMonth,
-            val ui: BudgetUi,
-            val dues: MonthDues?,
-            val isStale: Boolean = false,
-        )
-
         private data class ReportInputs(
             val shown: Shown,
             val hasRows: Boolean?,
             val categories: List<Category>,
             val plan: PlanShown?,
         )
-
-        // The hero of the report's own month, or null while the budget and bills of that month have not answered or its
-        // report failed: the last good hero of the month stays. A stale total budget must not be set against live
-        // bills: the total hero [onScreen] stays as it is, and without one the budget counts as failed.
-        private fun pairedHero(
-            shown: Shown,
-            plan: PlanShown?,
-            onScreen: HeroUi?,
-        ): HeroUi? {
-            val report = shown.report
-            val answered = plan?.takeIf { it.month == shown.month }
-            if (report == null || answered == null) return null
-            // Without a total budget the hero shows spending from the live report, so nothing is held back.
-            val isOutdated = answered.isStale && answered.ui.hasTotal()
-            val frozen = onScreen?.takeIf { isOutdated && it.month == shown.month && it.budget.hasTotal() }
-            val ui = if (isOutdated) BudgetUi.Failed else answered.ui
-            return frozen ?: HeroUi(shown.month, report, ui, answered.dues)
-        }
-
-        private fun BudgetUi.hasTotal() = this is BudgetUi.Loaded && total != null
     }
 
 private const val RECENT_LIMIT = 3
-
-private fun budgetUiOf(month: BudgetMonth) =
-    BudgetUi.Loaded(month.total, month.categories.filter { it.state != BudgetState.NORMAL })

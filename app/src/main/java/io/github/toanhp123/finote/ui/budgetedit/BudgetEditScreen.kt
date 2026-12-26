@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.budgetedit.component.BudgetForm
 import io.github.toanhp123.finote.ui.budgetedit.component.DeleteBudgetDialog
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.display.FieldSkeletons
@@ -73,19 +74,22 @@ fun BudgetEditScreen(
     modifier: Modifier = Modifier,
     onDismissComplete: () -> Unit = {},
 ) {
-    FinoteBottomSheet(
-        isVisible = state.isVisible,
-        onDismiss = { onIntent(BudgetEditIntent.Dismissed) },
-        modifier = modifier,
-        title = stringResource(if (state.isEditing) R.string.budget_edit_title else R.string.budget_add),
-        onDismissComplete = onDismissComplete,
-        footer = if (state.isLoading) null else ({ BudgetFooter(state, onIntent) }),
-    ) {
-        if (state.isLoading) {
-            // The stored values are not here yet: no create defaults flash before an edit. One block per field.
-            FieldSkeletons(SKELETON_FIELDS)
-        } else {
-            BudgetForm(state = state, onIntent = onIntent)
+    // The user types or confirms an amount here: it stays readable.
+    AmountsAlwaysShown {
+        FinoteBottomSheet(
+            isVisible = state.isVisible,
+            onDismiss = { onIntent(BudgetEditIntent.Dismissed) },
+            modifier = modifier,
+            title = stringResource(if (state.isEditing) R.string.budget_edit_title else R.string.budget_add),
+            onDismissComplete = onDismissComplete,
+            footer = if (state.isLoading) null else ({ BudgetFooter(state, onIntent) }),
+        ) {
+            if (state.isLoading) {
+                // The stored values are not here yet: no create defaults flash before an edit. One block per field.
+                FieldSkeletons(SKELETON_FIELDS)
+            } else {
+                BudgetForm(state = state, onIntent = onIntent)
+            }
         }
     }
 }

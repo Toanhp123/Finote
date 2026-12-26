@@ -24,6 +24,7 @@ import io.github.toanhp123.finote.ui.cashentry.logic.AmountExpression
 import io.github.toanhp123.finote.ui.cashentry.logic.AmountResult
 import io.github.toanhp123.finote.ui.cashentry.logic.CalcKey
 import io.github.toanhp123.finote.ui.cashentry.logic.valueOrNull
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
@@ -53,28 +54,31 @@ fun ReconcileSheet(
     val result = remember(expression) { AmountExpression.evaluate(expression) }
     // A real balance of zero is valid, so an unfinished result is not an error; only an empty field blocks Save.
     val actual = shownAccount?.let { reconcileBalance(result.valueOrNull(), it.type) }
-    FinoteBottomSheet(
-        isVisible = account != null,
-        onDismiss = onDismiss,
-        // A card is typed as its debt: a "real balance" title would invite the opposite sign.
-        title =
-            stringResource(
-                if (shownAccount?.type == AccountType.CREDIT_CARD) {
-                    R.string.account_card_debt
-                } else {
-                    R.string.reconcile_title
-                },
-            ),
-        onDismissComplete = { expression = "" },
-        footer = { Buttons(actual, onSubmit, onDismiss) },
-    ) {
-        shownAccount?.let {
-            ReconcileContent(
-                account = it,
-                expression = expression,
-                result = result,
-                onKey = { key -> expression = AmountExpression.press(expression, key) },
-            )
+    // The user types or confirms an amount here: it stays readable.
+    AmountsAlwaysShown {
+        FinoteBottomSheet(
+            isVisible = account != null,
+            onDismiss = onDismiss,
+            // A card is typed as its debt: a "real balance" title would invite the opposite sign.
+            title =
+                stringResource(
+                    if (shownAccount?.type == AccountType.CREDIT_CARD) {
+                        R.string.account_card_debt
+                    } else {
+                        R.string.reconcile_title
+                    },
+                ),
+            onDismissComplete = { expression = "" },
+            footer = { Buttons(actual, onSubmit, onDismiss) },
+        ) {
+            shownAccount?.let {
+                ReconcileContent(
+                    account = it,
+                    expression = expression,
+                    result = result,
+                    onKey = { key -> expression = AmountExpression.press(expression, key) },
+                )
+            }
         }
     }
 }

@@ -5,10 +5,12 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -16,6 +18,8 @@ import io.github.toanhp123.finote.automation.FinoteNotificationListener
 import io.github.toanhp123.finote.domain.common.ToolsEnabled
 import io.github.toanhp123.finote.domain.notification.port.SettleScheduler
 import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
+import io.github.toanhp123.finote.domain.setup.usecase.ObserveAmountsHiddenUseCase
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteModalHost
 import io.github.toanhp123.finote.ui.common.isNotificationListenerEnabled
 import io.github.toanhp123.finote.ui.common.notification.EXTRA_OPEN_TAB
@@ -32,6 +36,9 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var setupRepository: SetupRepository
+
+    @Inject
+    lateinit var observeAmountsHidden: ObserveAmountsHiddenUseCase
 
     @Inject
     lateinit var settleScheduler: SettleScheduler
@@ -60,14 +67,20 @@ class MainActivity : AppCompatActivity() {
         // STARTED, not once: an app kept in Recents must catch up, and the day can change while it is on screen.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { balanceRefresher.run() } }
         if (isNotificationListenerEnabled(this)) FinoteNotificationListener.rebindIfDisconnected(this)
+        val amountsHidden = observeAmountsHidden()
         setContent {
+            // A StateFlow: the first frame already has the stored choice, so an amount never flashes.
+            val isAmountsHidden by amountsHidden.collectAsStateWithLifecycle()
             FinoteTheme {
-                FinoteModalHost {
-                    FinoteNavHost(
-                        shouldStartAtSetup = !setupRepository.isSetupDone(),
-                        isToolsEnabled = isToolsEnabled,
-                        openTabRequest = openTabRequest,
-                    )
+                // Outside the host: sheets, dialogs and the lifted menu row compose at the host.
+                CompositionLocalProvider(LocalAmountsHidden provides isAmountsHidden) {
+                    FinoteModalHost {
+                        FinoteNavHost(
+                            shouldStartAtSetup = !setupRepository.isSetupDone(),
+                            isToolsEnabled = isToolsEnabled,
+                            openTabRequest = openTabRequest,
+                        )
+                    }
                 }
             }
         }

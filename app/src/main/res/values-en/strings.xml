@@ -488,6 +488,10 @@
     <string name="overview_spent">Spent</string>
     <string name="overview_spent_in">Spent in %1$s</string>
     <string name="overview_spent_refund">Refunds exceed spending</string>
+    <string name="amount_hidden_cd">amount hidden</string>
+    <string name="amounts_hide_cd">Hide amounts</string>
+    <string name="amounts_show_cd">Show amounts</string>
+    <string name="notification_text_hidden">Content hidden</string>
     <string name="overview_add_expense">Add expense</string>
     <string name="overview_can_spend_until">Left to spend through %1$s</string>
     <string name="overview_bills_over">Heading over budget</string>

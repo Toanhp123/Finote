@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
@@ -40,6 +41,7 @@ enum class DeltaTone { Good, Bad, Neutral }
  * follows the sign of [amount], or of [percent] when [amount] is null; [tone] only sets the color. Zero shows a dash
  * and "no change". Both values are magnitudes in the text, so a negative one never gets a second minus.
  * The chip wraps by whole pieces and grows with the font scale. It is not clickable and reads as one phrase.
+ * While amounts are hidden it draws nothing: its arrow, sign and phrase would all give the direction.
  * It has its own content description, so never put it inside a `mergeDescendants` group:
  * the description would replace that group's text for TalkBack.
  */
@@ -51,6 +53,7 @@ fun FinoteDeltaChip(
     modifier: Modifier = Modifier,
 ) {
     require(amount != null || percent != null) { "A delta chip needs an amount or a percent" }
+    if (LocalAmountsHidden.current) return
     val direction = (amount ?: percent?.toLong() ?: 0L).sign
     val colors = FinoteTheme.colors
     val (background, content) =
@@ -62,20 +65,7 @@ fun FinoteDeltaChip(
     val style =
         FinoteTheme.typography.material.labelMedium
             .copy(color = content)
-    val amountPart = amount?.let { moneyString(abs(it), MoneyKind.Neutral) }
-    val percentPart = percent?.let { pluralStringResource(R.plurals.delta_percent_cd, abs(it), abs(it)) }
-    val parts =
-        if (amountPart != null && percentPart != null) {
-            stringResource(R.string.delta_both_cd, amountPart, percentPart)
-        } else {
-            amountPart ?: percentPart.orEmpty()
-        }
-    val description =
-        when {
-            direction == 0 -> stringResource(R.string.delta_unchanged)
-            direction > 0 -> stringResource(R.string.delta_up_cd, parts)
-            else -> stringResource(R.string.delta_down_cd, parts)
-        }
+    val description = deltaDescription(amount, percent, direction)
     Box(
         modifier =
             modifier
@@ -105,6 +95,28 @@ fun FinoteDeltaChip(
                 }
             }
         }
+    }
+}
+
+// What TalkBack reads for the whole chip.
+@Composable
+private fun deltaDescription(
+    amount: Long?,
+    percent: Int?,
+    direction: Int,
+): String {
+    val amountPart = amount?.let { moneyString(abs(it), MoneyKind.Neutral) }
+    val percentPart = percent?.let { pluralStringResource(R.plurals.delta_percent_cd, abs(it), abs(it)) }
+    val parts =
+        if (amountPart != null && percentPart != null) {
+            stringResource(R.string.delta_both_cd, amountPart, percentPart)
+        } else {
+            amountPart ?: percentPart.orEmpty()
+        }
+    return when {
+        direction == 0 -> stringResource(R.string.delta_unchanged)
+        direction > 0 -> stringResource(R.string.delta_up_cd, parts)
+        else -> stringResource(R.string.delta_down_cd, parts)
     }
 }
 

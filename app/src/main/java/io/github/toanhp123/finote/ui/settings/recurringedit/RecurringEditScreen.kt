@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
@@ -117,26 +118,30 @@ fun RecurringEditScreen(
     val formScroll = key(isContent) { rememberScrollState() }
     // Leaving would lose the outcome of a running write.
     BackHandler(enabled = state.isBusy) {}
-    // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the top bar.
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            val title =
-                if (state.id == null) R.string.recurring_edit_title_new else R.string.recurring_edit_title
-            FinoteTopBar(
-                title = stringResource(title),
-                onBack = { if (!state.isBusy) onBack() },
-                isDividerShown = isContent && formScroll.canScrollBackward,
-            )
-            if (state.hasError) {
-                FinoteErrorState(onRetry = { onIntent(RecurringEditIntent.RetryClicked) })
-            } else if (draft == null) {
-                // Loading: one block per field, no footer.
-                FinoteForm(contentPadding = contentPadding) { FieldSkeletons(SKELETON_FIELDS) }
-            } else {
-                PlanForm(state, draft, onIntent, contentPadding, formScroll)
+    // The user types or confirms an amount here: it stays readable.
+    AmountsAlwaysShown {
+        // The overlays are drawn after the body in the same Box, so an inline overlay (preview mode) covers the
+        // top bar.
+        Box(modifier = modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                val title =
+                    if (state.id == null) R.string.recurring_edit_title_new else R.string.recurring_edit_title
+                FinoteTopBar(
+                    title = stringResource(title),
+                    onBack = { if (!state.isBusy) onBack() },
+                    isDividerShown = isContent && formScroll.canScrollBackward,
+                )
+                if (state.hasError) {
+                    FinoteErrorState(onRetry = { onIntent(RecurringEditIntent.RetryClicked) })
+                } else if (draft == null) {
+                    // Loading: one block per field, no footer.
+                    FinoteForm(contentPadding = contentPadding) { FieldSkeletons(SKELETON_FIELDS) }
+                } else {
+                    PlanForm(state, draft, onIntent, contentPadding, formScroll)
+                }
             }
+            RecurringEditOverlays(state, onIntent)
         }
-        RecurringEditOverlays(state, onIntent)
     }
 }
 

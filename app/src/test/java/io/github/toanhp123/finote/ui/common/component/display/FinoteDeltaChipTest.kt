@@ -1,5 +1,6 @@
 package io.github.toanhp123.finote.ui.common.component.display
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -80,6 +82,25 @@ class FinoteDeltaChipTest {
         show(120_000, 12, DeltaTone.Good)
 
         rule.onAllNodes(hasContentDescription("Tăng 120.000\u00A0₫, 12 phần trăm")).assertCountEquals(1)
+    }
+
+    @Test
+    fun `no chip while hidden`() {
+        rule.setContent {
+            FinoteTheme {
+                CompositionLocalProvider(LocalAmountsHidden provides true) {
+                    FinoteDeltaChip(120_000, 12, DeltaTone.Good)
+                }
+            }
+        }
+
+        assertEquals(
+            0,
+            rule
+                .onRoot(useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .children.size,
+        )
     }
 
     @Test

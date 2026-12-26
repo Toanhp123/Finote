@@ -78,6 +78,33 @@ class OverviewViewModelTest : OverviewViewModelTestBase() {
         }
 
     @Test
+    fun `the eye toggles and is stored`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+            assertFalse(vm.state.value.isAmountsHidden)
+
+            vm.onIntent(OverviewIntent.AmountsToggled)
+            advanceUntilIdle()
+
+            assertTrue(privacy.isHidden.value)
+            assertTrue(vm.state.value.isAmountsHidden)
+
+            vm.onIntent(OverviewIntent.AmountsToggled)
+            advanceUntilIdle()
+
+            assertFalse(privacy.isHidden.value)
+            assertFalse(vm.state.value.isAmountsHidden)
+        }
+
+    @Test
+    fun `a stored choice is in the first state`() {
+        privacy.setHidden(true)
+
+        // Nothing advanced: the icon must not start as "shown" and flip.
+        assertTrue(viewModel().state.value.isAmountsHidden)
+    }
+
+    @Test
     fun `bucket click sends OpenReport with month and filter`() =
         runTest(mainRule.dispatcher) {
             val vm = open()

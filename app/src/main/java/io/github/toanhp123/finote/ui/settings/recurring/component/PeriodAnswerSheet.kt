@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.recurring.model.CandidateAction
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.control.FinoteFoldButton
@@ -63,36 +64,39 @@ fun PeriodAnswerSheet(
     // The sheet keeps its content while it slides out.
     val shown = rememberLastNonNull(state)
     var isPickingDate by remember(shown?.period?.id) { mutableStateOf(false) }
-    FinoteBottomSheet(
-        isVisible = state != null,
-        onDismiss = { onIntent(AnswerIntent.Dismissed) },
-        modifier = modifier,
-        title = shown?.plan?.name,
-        // No answer before the ledger rows are on screen.
-        footer =
-            shown?.takeIf { it.candidates != null }?.let { sheet ->
-                @Composable { AnswerFooter(sheet, onIntent) }
-            },
-    ) {
-        if (shown != null) AnswerContent(shown, onIntent, onPickDate = { isPickingDate = true })
-    }
-    if (shown != null) {
-        FinoteDatePicker(
-            isVisible = isPickingDate && state != null,
-            selected = shown.date,
-            onConfirm = {
-                isPickingDate = false
-                onIntent(AnswerIntent.DatePicked(it))
-            },
-            onDismiss = { isPickingDate = false },
-            latest = shown.today,
+    // The user types or confirms an amount here: it stays readable.
+    AmountsAlwaysShown {
+        FinoteBottomSheet(
+            isVisible = state != null,
+            onDismiss = { onIntent(AnswerIntent.Dismissed) },
+            modifier = modifier,
+            title = shown?.plan?.name,
+            // No answer before the ledger rows are on screen.
+            footer =
+                shown?.takeIf { it.candidates != null }?.let { sheet ->
+                    @Composable { AnswerFooter(sheet, onIntent) }
+                },
+        ) {
+            if (shown != null) AnswerContent(shown, onIntent, onPickDate = { isPickingDate = true })
+        }
+        if (shown != null) {
+            FinoteDatePicker(
+                isVisible = isPickingDate && state != null,
+                selected = shown.date,
+                onConfirm = {
+                    isPickingDate = false
+                    onIntent(AnswerIntent.DatePicked(it))
+                },
+                onDismiss = { isPickingDate = false },
+                latest = shown.today,
+            )
+        }
+        ConfirmRecordDialog(
+            reasons = state?.confirm?.takeUnless { state.isSaving },
+            onConfirm = { onIntent(AnswerIntent.ConfirmAccepted) },
+            onDismiss = { onIntent(AnswerIntent.ConfirmDismissed) },
         )
     }
-    ConfirmRecordDialog(
-        reasons = state?.confirm?.takeUnless { state.isSaving },
-        onConfirm = { onIntent(AnswerIntent.ConfirmAccepted) },
-        onDismiss = { onIntent(AnswerIntent.ConfirmDismissed) },
-    )
 }
 
 @Composable

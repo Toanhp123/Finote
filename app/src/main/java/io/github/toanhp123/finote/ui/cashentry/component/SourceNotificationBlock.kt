@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.ui.cashentry.SourceText
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 private const val COLLAPSED_LINES = 1
@@ -30,7 +31,7 @@ private const val EXPANDED_LINES = 8
 /**
  * The original notification above the from-log form, so the user can check amount, card digits and direction. One
  * line of the title and of the text until the card is tapped; a tap shows up to [expandedLines] of each, another tap
- * folds it again.
+ * folds it again. The raw text holds amounts, so while they are hidden only a note shows and nothing unfolds.
  */
 @Composable
 fun SourceNotificationBlock(
@@ -38,6 +39,7 @@ fun SourceNotificationBlock(
     modifier: Modifier = Modifier,
     expandedLines: Int = EXPANDED_LINES,
 ) {
+    val isHidden = LocalAmountsHidden.current
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     val lines = if (isExpanded) expandedLines else COLLAPSED_LINES
     val toggle = if (isExpanded) R.string.cash_entry_source_collapse else R.string.cash_entry_source_expand
@@ -51,9 +53,15 @@ fun SourceNotificationBlock(
                 .clip(FinoteTheme.shapes.lg)
                 .background(FinoteTheme.colors.fill)
                 // Before the padding, so the whole surface is the touch target.
-                .clickable(role = Role.Button) { isExpanded = !isExpanded }
-                .semantics { stateDescription = state }
-                .padding(FinoteTheme.spacing.md)
+                .then(
+                    if (isHidden) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .clickable(role = Role.Button) { isExpanded = !isExpanded }
+                            .semantics { stateDescription = state }
+                    },
+                ).padding(FinoteTheme.spacing.md)
                 .animateContentSize(FinoteTheme.motion.standardSize),
         verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
     ) {
@@ -62,6 +70,14 @@ fun SourceNotificationBlock(
             color = muted,
             style = FinoteTheme.typography.sectionLabel,
         )
+        if (isHidden) {
+            Text(
+                text = stringResource(R.string.notification_text_hidden),
+                color = muted,
+                style = FinoteTheme.typography.caption,
+            )
+            return@Column
+        }
         if (source.title.isNotBlank()) {
             Text(
                 text = source.title,

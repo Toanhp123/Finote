@@ -42,6 +42,7 @@ import io.github.toanhp123.finote.ui.cashentry.component.TagDraftDialog
 import io.github.toanhp123.finote.ui.cashentry.component.TagsPage
 import io.github.toanhp123.finote.ui.cashentry.component.TextPage
 import io.github.toanhp123.finote.ui.cashentry.component.isSavePinned
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryList
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
@@ -79,45 +80,49 @@ fun CashEntryRoute(
     }
     // Saved as px: the sub-pages keep the height of the keypad page plus its pinned Save, which they do not show.
     var saveHeightPx by rememberSaveable { mutableIntStateOf(0) }
-    FinoteBottomSheet(
-        modifier = modifier,
-        // Edit mode stays hidden until the row filled the form, so the create defaults never flash.
-        isVisible = state.isVisible && !state.isLoading,
-        // On the rule step the row is saved already: a swipe skips the rule.
-        onDismiss = {
-            viewModel.onIntent(if (state.ruleOffer != null) CashEntryIntent.RuleSkipped else CashEntryIntent.Dismissed)
-        },
-        // A sheet hidden from the first composition also reports "settled hidden"; that is not a close.
-        onDismissComplete = { if (!state.isLoading) onClose() },
-        footer =
-            if (state.isSavePinned) {
-                {
-                    CashEntrySaveButton(
-                        state = state,
-                        onIntent = viewModel::onIntent,
-                        modifier = Modifier.onSizeChanged { saveHeightPx = it.height },
-                    )
-                }
-            } else {
-                null
+    // The user types or confirms an amount here: it stays readable.
+    AmountsAlwaysShown {
+        FinoteBottomSheet(
+            modifier = modifier,
+            // Edit mode stays hidden until the row filled the form, so the create defaults never flash.
+            isVisible = state.isVisible && !state.isLoading,
+            // On the rule step the row is saved already: a swipe skips the rule.
+            onDismiss = {
+                val isOnRuleStep = state.ruleOffer != null
+                viewModel.onIntent(if (isOnRuleStep) CashEntryIntent.RuleSkipped else CashEntryIntent.Dismissed)
             },
-    ) {
-        BackHandler(enabled = state.page != CashEntryPage.KEYPAD, onBack = closePage)
-        BackHandler(enabled = state.ruleOffer != null) { viewModel.onIntent(CashEntryIntent.RuleSkipped) }
-        CashEntryScreen(
-            state = state,
-            onIntent = viewModel::onIntent,
-            onPageClose = closePage,
-            pinnedSaveHeightPx = saveHeightPx,
+            // A sheet hidden from the first composition also reports "settled hidden"; that is not a close.
+            onDismissComplete = { if (!state.isLoading) onClose() },
+            footer =
+                if (state.isSavePinned) {
+                    {
+                        CashEntrySaveButton(
+                            state = state,
+                            onIntent = viewModel::onIntent,
+                            modifier = Modifier.onSizeChanged { saveHeightPx = it.height },
+                        )
+                    }
+                } else {
+                    null
+                },
+        ) {
+            BackHandler(enabled = state.page != CashEntryPage.KEYPAD, onBack = closePage)
+            BackHandler(enabled = state.ruleOffer != null) { viewModel.onIntent(CashEntryIntent.RuleSkipped) }
+            CashEntryScreen(
+                state = state,
+                onIntent = viewModel::onIntent,
+                onPageClose = closePage,
+                pinnedSaveHeightPx = saveHeightPx,
+            )
+        }
+        AdjustmentConfirmDialog(isVisible = state.pendingConfirmation != null, onIntent = viewModel::onIntent)
+        BulkApplyDialog(
+            count = state.bulkApplyCount,
+            onConfirm = { viewModel.onIntent(CashEntryIntent.BulkApplyConfirmed) },
+            onDismiss = { viewModel.onIntent(CashEntryIntent.BulkApplyDismissed) },
         )
+        TagDraftDialog(draft = state.tagDraft, onIntent = viewModel::onIntent)
     }
-    AdjustmentConfirmDialog(isVisible = state.pendingConfirmation != null, onIntent = viewModel::onIntent)
-    BulkApplyDialog(
-        count = state.bulkApplyCount,
-        onConfirm = { viewModel.onIntent(CashEntryIntent.BulkApplyConfirmed) },
-        onDismiss = { viewModel.onIntent(CashEntryIntent.BulkApplyDismissed) },
-    )
-    TagDraftDialog(draft = state.tagDraft, onIntent = viewModel::onIntent)
 }
 
 /**

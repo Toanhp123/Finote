@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.notification.model.FailedInboxItem
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButtonStyle
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
@@ -86,7 +87,13 @@ fun InboxItemRow(
                     }
                 }
                 Text(
-                    text = item.title.ifBlank { item.content },
+                    // The raw bank text holds amounts.
+                    text =
+                        if (LocalAmountsHidden.current) {
+                            stringResource(R.string.notification_text_hidden)
+                        } else {
+                            item.title.ifBlank { item.content }
+                        },
                     color = FinoteTheme.scheme.onSurface,
                     style = FinoteTheme.typography.rowTitle,
                     maxLines = 2,

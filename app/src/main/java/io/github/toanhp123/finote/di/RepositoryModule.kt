@@ -16,6 +16,7 @@ import io.github.toanhp123.finote.data.category.repository.KeywordRuleRepository
 import io.github.toanhp123.finote.data.database.RoomTransactionRunner
 import io.github.toanhp123.finote.data.recurring.repository.RecurringRepositoryImpl
 import io.github.toanhp123.finote.data.search.repository.SearchRepositoryImpl
+import io.github.toanhp123.finote.data.setup.repository.AmountPrivacyRepositoryImpl
 import io.github.toanhp123.finote.data.setup.repository.SetupRepositoryImpl
 import io.github.toanhp123.finote.data.tag.repository.TagRepositoryImpl
 import io.github.toanhp123.finote.data.transaction.repository.TransactionRepositoryImpl
@@ -34,6 +35,7 @@ import io.github.toanhp123.finote.domain.category.repository.KeywordRuleReposito
 import io.github.toanhp123.finote.domain.common.TransactionRunner
 import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepository
 import io.github.toanhp123.finote.domain.search.repository.SearchRepository
+import io.github.toanhp123.finote.domain.setup.repository.AmountPrivacyRepository
 import io.github.toanhp123.finote.domain.setup.repository.SetupRepository
 import io.github.toanhp123.finote.domain.tag.repository.TagRepository
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
@@ -82,6 +84,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindSearchRepository(impl: SearchRepositoryImpl): SearchRepository
+
+    @Binds
+    fun bindAmountPrivacyRepository(impl: AmountPrivacyRepositoryImpl): AmountPrivacyRepository
 
     @Binds
     fun bindSetupRepository(impl: SetupRepositoryImpl): SetupRepository

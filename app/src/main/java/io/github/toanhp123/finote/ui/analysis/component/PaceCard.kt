@@ -30,8 +30,10 @@ import io.github.toanhp123.finote.ui.common.component.finance.FinoteStatPair
 import io.github.toanhp123.finote.ui.common.component.finance.SpentChangeChip
 import io.github.toanhp123.finote.ui.common.component.finance.StatItem
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
+import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.SpentChange
+import io.github.toanhp123.finote.ui.common.spokenWhenHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
 import kotlin.math.abs
@@ -174,23 +176,28 @@ private fun LegendEntry(
 @Composable
 private fun VerdictText(verdict: PaceVerdict) {
     val colors = FinoteTheme.colors
-    val (text, color) =
+    val (sentence, by, color) =
         when (verdict) {
             PaceVerdict.OnPace -> {
-                stringResource(R.string.overview_pace_on) to FinoteTheme.scheme.onSurfaceVariant
+                Triple(R.string.overview_pace_on, null, FinoteTheme.scheme.onSurfaceVariant)
             }
 
             is PaceVerdict.Faster -> {
-                stringResource(R.string.overview_pace_faster, moneyString(verdict.by, MoneyKind.Neutral)) to
-                    colors.expense.color
+                Triple(R.string.overview_pace_faster, verdict.by, colors.expense.color)
             }
 
             is PaceVerdict.Slower -> {
-                stringResource(R.string.overview_pace_slower, moneyString(verdict.by, MoneyKind.Neutral)) to
-                    colors.income.color
+                Triple(R.string.overview_pace_slower, verdict.by, colors.income.color)
             }
         }
-    Text(text = text, color = color, style = FinoteTheme.typography.body)
+    val text = by?.let { stringResource(sentence, moneyString(it, MoneyKind.Neutral)) } ?: stringResource(sentence)
+    val spoken = by?.let { stringResource(sentence, spokenMoneyString(it, MoneyKind.Neutral)) } ?: text
+    Text(
+        text = text,
+        modifier = Modifier.spokenWhenHidden(spoken),
+        color = color,
+        style = FinoteTheme.typography.body,
+    )
 }
 
 // More spending is the expense color, less is the income color; the sign in the words says the same.

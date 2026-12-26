@@ -494,6 +494,11 @@
     <string name="overview_spent">Đã chi</string>
     <string name="overview_spent_in">Đã chi trong %1$s</string>
     <string name="overview_spent_refund">Hoàn nhiều hơn chi</string>
+    <string name="amount_mask" translatable="false">•••••\u00A0₫</string>
+    <string name="amount_hidden_cd">số tiền đã ẩn</string>
+    <string name="amounts_hide_cd">Ẩn số tiền</string>
+    <string name="amounts_show_cd">Hiện số tiền</string>
+    <string name="notification_text_hidden">Nội dung đã ẩn</string>
     <string name="overview_add_expense">Ghi chi tiêu</string>
     <string name="overview_can_spend_until">Còn tiêu được đến hết %1$s</string>
     <string name="overview_bills_over">Dự kiến vượt ngân sách</string>

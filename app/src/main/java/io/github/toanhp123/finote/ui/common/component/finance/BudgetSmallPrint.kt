@@ -47,12 +47,14 @@ fun BudgetSmallPrint(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FiguresAndWord(status: BudgetStatus) {
-    val figures = "${moneyString(
-        status.spent,
-        MoneyKind.Neutral,
-    )} / ${moneyString(status.available, MoneyKind.Neutral)}"
+    val spent = moneyString(status.spent, MoneyKind.Neutral)
+    val available = moneyString(status.available, MoneyKind.Neutral)
+    val figures = "$spent / $available"
     // The bar above shows that this is spending; a screen reader has no bar, so it hears "Spent".
-    val spoken = "${stringResource(R.string.budget_spent)} $figures"
+    val spoken =
+        stringResource(R.string.budget_spent) + " " +
+            spokenMoneyString(status.spent, MoneyKind.Neutral) + " / " +
+            spokenMoneyString(status.available, MoneyKind.Neutral)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,

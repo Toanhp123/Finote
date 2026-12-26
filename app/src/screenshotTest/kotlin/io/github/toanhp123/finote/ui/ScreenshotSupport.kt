@@ -1,7 +1,10 @@
 package io.github.toanhp123.finote.ui
 
 import android.content.res.Configuration
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.tooling.preview.Preview
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 
 internal const val PHONE = "spec:width=360dp,height=640dp"
 
@@ -21,3 +24,13 @@ internal annotation class LightAndLarge
 @Preview(name = "Dark", device = "spec:width=360dp,height=1500dp", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Large font", device = "spec:width=360dp,height=1500dp", fontScale = 2f)
 internal annotation class TallScreenPreviews
+
+/** Light and dark on a tall phone: the two looks of a screen with amounts hidden. */
+@Preview(name = "Light", device = "spec:width=360dp,height=1500dp")
+@Preview(name = "Dark", device = "spec:width=360dp,height=1500dp", uiMode = Configuration.UI_MODE_NIGHT_YES)
+internal annotation class TallLightAndDark
+
+/** Draws [content] as the app does while the Overview eye hides amounts. */
+@Composable
+internal fun AmountsHidden(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalAmountsHidden provides true, content = content)

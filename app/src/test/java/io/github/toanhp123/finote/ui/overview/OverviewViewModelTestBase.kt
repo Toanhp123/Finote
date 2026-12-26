@@ -25,6 +25,9 @@ import io.github.toanhp123.finote.domain.recurring.repository.RecurringRepositor
 import io.github.toanhp123.finote.domain.report.usecase.ObserveHasTransactionsUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveMonthReportUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
+import io.github.toanhp123.finote.domain.setup.FakeAmountPrivacyRepository
+import io.github.toanhp123.finote.domain.setup.usecase.ObserveAmountsHiddenUseCase
+import io.github.toanhp123.finote.domain.setup.usecase.SetAmountsHiddenUseCase
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepository
@@ -60,6 +63,7 @@ open class OverviewViewModelTestBase {
     protected val budgets = FakeBudgetRepository()
     protected val recurring = FakeRecurringRepository(transactions, accounts)
     protected val rules = FakeParserRuleRepository()
+    protected val privacy = FakeAmountPrivacyRepository()
 
     // What the recent rows, the account list, the bank names and the bills read. A test swaps one to fail that block
     // apart from the report; a field, not a parameter, so [viewModel] stays at the parameter limit.
@@ -97,6 +101,8 @@ open class OverviewViewModelTestBase {
         observeRecent = ObserveRecentTransactionsUseCase(recentSource, clock),
         observeAccounts = ObserveAccountsUseCase(accountsSource),
         observeBankApps = ObserveBankAppsUseCase(rulesSource),
+        observeAmountsHidden = ObserveAmountsHiddenUseCase(privacy),
+        setAmountsHidden = SetAmountsHiddenUseCase(privacy),
         currentDay = currentDay,
         isDebuggable = true,
     )

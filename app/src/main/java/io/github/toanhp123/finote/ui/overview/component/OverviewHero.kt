@@ -38,6 +38,7 @@ import io.github.toanhp123.finote.ui.common.component.finance.SpentChangeChip
 import io.github.toanhp123.finote.ui.common.component.finance.StressedAmountLine
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.finance.smallAmountStyle
+import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.component.finance.stateColor
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.SpendCase
@@ -51,6 +52,7 @@ import io.github.toanhp123.finote.ui.common.format.spentFigureOf
 import io.github.toanhp123.finote.ui.common.format.todayMarkerOf
 import io.github.toanhp123.finote.ui.common.format.toneOf
 import io.github.toanhp123.finote.ui.common.format.wordOf
+import io.github.toanhp123.finote.ui.common.spokenWhenHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.overview.BudgetUi
 import io.github.toanhp123.finote.ui.overview.HeroUi
@@ -155,7 +157,13 @@ private fun PerDayLine(
     daysLeft: Int,
 ) {
     val amount = moneyString(perDay, MoneyKind.Neutral)
-    StressedAmountLine(pluralStringResource(R.plurals.overview_per_day_days_left, daysLeft, daysLeft, amount), amount)
+    val spokenAmount = spokenMoneyString(perDay, MoneyKind.Neutral)
+    val spoken = pluralStringResource(R.plurals.overview_per_day_days_left, daysLeft, daysLeft, spokenAmount)
+    StressedAmountLine(
+        line = pluralStringResource(R.plurals.overview_per_day_days_left, daysLeft, daysLeft, amount),
+        amount = amount,
+        modifier = Modifier.spokenWhenHidden(spoken),
+    )
 }
 
 @Composable

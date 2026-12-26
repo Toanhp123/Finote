@@ -20,8 +20,10 @@ import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.TrendColumn
+import io.github.toanhp123.finote.ui.AmountsHidden
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.TallLightAndDark
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -164,6 +166,24 @@ private fun AnalysisErrorPreview() =
     Frame(
         AnalysisState(isLoading = false, hasError = true, month = NOVEMBER, currentMonth = NOVEMBER, today = TODAY),
     )
+
+// Amounts hidden: the mask and no change chip; the lines and shares stay.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun SpendingAmountsHiddenPreview() =
+    AmountsHidden {
+        Frame(populated())
+    }
+
+// Amounts hidden: the columns stay, their figures and the net worth change do not.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun CashFlowAmountsHiddenPreview() =
+    AmountsHidden {
+        Frame(populated().copy(section = AnalysisSection.CASH_FLOW))
+    }
 
 @Composable
 private fun Frame(state: AnalysisState) {

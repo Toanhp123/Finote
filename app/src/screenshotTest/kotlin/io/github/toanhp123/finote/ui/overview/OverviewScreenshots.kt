@@ -24,7 +24,9 @@ import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.AmountsHidden
 import io.github.toanhp123.finote.ui.PHONE
+import io.github.toanhp123.finote.ui.TallLightAndDark
 import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
@@ -181,6 +183,23 @@ private fun DuesSheetPreview() {
         DuesSheet(dues = dues, isVisible = true, today = TODAY, onRecurring = {}, onDismiss = {})
     }
 }
+
+// Amounts hidden: the closed eye, the mask everywhere, no change line.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun OverviewAmountsHiddenPreview() =
+    AmountsHidden {
+        Frame(
+            populated(
+                budget =
+                    BudgetUi.Loaded(
+                        total = budgetStatus(null, limit = 12_000_000, spent = 8_450_000, state = BudgetState.NORMAL),
+                        attention = listOf(budgetStatus("sys_food", limit = 3_500_000, spent = 3_200_000)),
+                    ),
+            ).copy(isAmountsHidden = true),
+        )
+    }
 
 @Composable
 private fun Frame(

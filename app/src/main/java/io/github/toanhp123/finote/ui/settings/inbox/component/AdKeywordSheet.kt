@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.notification.model.AdKeywordRefusal
+import io.github.toanhp123.finote.ui.common.AmountsAlwaysShown
 import io.github.toanhp123.finote.ui.common.component.control.FinoteButton
 import io.github.toanhp123.finote.ui.common.component.control.FinoteTextField
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteBottomSheet
@@ -34,24 +35,27 @@ fun AdKeywordSheet(
 ) {
     // The sheet keeps its content while it slides out.
     val shown = rememberLastNonNull(sheet)
-    FinoteBottomSheet(
-        isVisible = sheet != null,
-        onDismiss = { onIntent(FailedInboxIntent.AdSheetDismissed) },
-        modifier = modifier,
-        title = stringResource(R.string.inbox_ad_title),
-        footer =
-            shown?.let { current ->
-                @Composable {
-                    FinoteButton(
-                        text = stringResource(R.string.inbox_ad_save),
-                        onClick = { onIntent(FailedInboxIntent.AdSaveClicked) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = current.preview?.refusal == null && current.keyword.isNotBlank(),
-                    )
-                }
-            },
-    ) {
-        shown?.let { AdKeywordContent(it, onIntent) }
+    // The keyword is picked from the raw bank text: nothing here is masked.
+    AmountsAlwaysShown {
+        FinoteBottomSheet(
+            isVisible = sheet != null,
+            onDismiss = { onIntent(FailedInboxIntent.AdSheetDismissed) },
+            modifier = modifier,
+            title = stringResource(R.string.inbox_ad_title),
+            footer =
+                shown?.let { current ->
+                    @Composable {
+                        FinoteButton(
+                            text = stringResource(R.string.inbox_ad_save),
+                            onClick = { onIntent(FailedInboxIntent.AdSaveClicked) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = current.preview?.refusal == null && current.keyword.isNotBlank(),
+                        )
+                    }
+                },
+        ) {
+            shown?.let { AdKeywordContent(it, onIntent) }
+        }
     }
 }
 

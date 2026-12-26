@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.ui.common.LocalAmountsHidden
 import io.github.toanhp123.finote.ui.common.component.display.DeltaTone
 import io.github.toanhp123.finote.ui.common.component.display.FinoteDeltaChip
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
@@ -64,9 +65,10 @@ private fun ShownRow(
     // if the row merged them. A merging node of their own stays out of the merge: the row reads the title and total.
     val ownNode = Modifier.semantics(mergeDescendants = true) {}
     // A rise in net worth is good news, a fall is bad; no change, or no month to compare with, is neutral.
+    // So are hidden amounts: the color would tell the direction.
     val tone =
         when {
-            change == null || change == 0L -> DeltaTone.Neutral
+            LocalAmountsHidden.current || change == null || change == 0L -> DeltaTone.Neutral
             change > 0 -> DeltaTone.Good
             else -> DeltaTone.Bad
         }
