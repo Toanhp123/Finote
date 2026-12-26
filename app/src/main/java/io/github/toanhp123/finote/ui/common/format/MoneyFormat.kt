@@ -35,7 +35,7 @@ fun formatMoney(
 
 /**
  * An amount that may be a net refund, split for [MoneyText]: a spend (> 0) is an expense, a refund (< 0) is its
- * absolute value as income, so it reads `+...` everywhere. Zero is neutral, so an empty total is not red.
+ * absolute value as income, so it reads `+...` everywhere. Zero is neutral: no sign and no color.
  */
 fun moneyOf(amount: Long): Pair<Long, MoneyKind> =
     when {

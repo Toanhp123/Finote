@@ -13,7 +13,7 @@ import io.github.toanhp123.finote.ui.common.format.displayName
 /** The types that have a name of their own. The others are named by their type. */
 private val NamedTypes = setOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND)
 
-/** An adjustment reads as income or expense by its direction, so it gets a sign and a color. */
+/** An adjustment reads as income or expense by its direction, so it gets a sign. */
 fun moneyKindOf(transaction: Transaction): MoneyKind =
     when (transaction.type) {
         TransactionType.INCOME, TransactionType.REFUND -> {

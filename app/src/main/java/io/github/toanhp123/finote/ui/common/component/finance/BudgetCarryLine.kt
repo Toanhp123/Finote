@@ -29,7 +29,7 @@ fun BudgetCarryLine(
     if (!status.budget.isRollover || status.carry == 0L) return
     val gap = Arrangement.spacedBy(FinoteTheme.spacing.xs)
     val amount = smallAmountStyle()
-    // A carry in is income-colored with "+", a carry out is expense-colored with the minus sign.
+    // A carry in is income-colored with "+", a carry out keeps the text color with the minus sign.
     FlowRow(
         modifier = modifier,
         horizontalArrangement = gap,

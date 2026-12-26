@@ -19,9 +19,9 @@ private const val RISE_ARROW = "▲"
 private const val FALL_ARROW = "▼"
 
 /**
- * How net worth moved against the month before: an arrow, the signed [change] and "vs last month". A rise reads as
- * income and a fall as expense, so the sign is in the text and the color follows it. Zero reads as "no change".
- * [isCompact] drops the words, for a list row. The line wraps, so it holds at a large font scale.
+ * How net worth moved against the month before: an arrow, the signed [change] and "vs last month". A rise is green and
+ * a fall is red: a bad change, unlike ordinary spending. The sign is in the text and the color follows it. Zero reads
+ * as "no change". [isCompact] drops the words, for a list row. The line wraps, so it holds at a large font scale.
  */
 @Composable
 fun NetWorthChangeLine(
@@ -52,7 +52,7 @@ fun NetWorthChangeLine(
             color = tone,
             style = style,
         )
-        MoneyText(amount = change, kind = kind)
+        MoneyText(amount = change, kind = kind, style = FinoteTheme.typography.amountSmall.copy(color = tone))
         if (!isCompact) {
             Text(text = stringResource(R.string.net_worth_vs_last_month), color = muted, style = style)
         }

@@ -20,7 +20,8 @@ import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
  * Every amount on screen goes through here. It never wraps and never breaks a number.
- * Income, expense and transfer have a fixed color. Neutral uses the color of [style], or `onSurface` when it has none.
+ * Income and transfer have a fixed color. Expense and neutral use the color of [style], or `onSurface` when it has
+ * none: ordinary spending is not a problem, so it is not red.
  * In large amounts (from `amountMedium` up) the dong sign is smaller and in the secondary color.
  * With [shrinkToFit] the text gets smaller, down to half of [style], when the width is not enough.
  * Past that floor it clips. A [style] without a font size in sp gets no small sign and no shrinking.
@@ -38,9 +39,8 @@ fun MoneyText(
     val color =
         when (kind) {
             MoneyKind.Income -> colors.income.color
-            MoneyKind.Expense -> colors.expense.color
             MoneyKind.Transfer -> colors.transfer.color
-            MoneyKind.Neutral -> style.color.takeOrElse { FinoteTheme.scheme.onSurface }
+            MoneyKind.Expense, MoneyKind.Neutral -> style.color.takeOrElse { FinoteTheme.scheme.onSurface }
         }
     val typography = FinoteTheme.typography
     val signStyle =
