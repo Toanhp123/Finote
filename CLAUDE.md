@@ -19,6 +19,7 @@ Reply to the user in Vietnamese. Write code, identifiers, comments, and commit m
 
 ## Model routing (subagents in `.claude/agents/`)
 - Find code: call `codegraph_explore` yourself. It is one call. Do not delegate a lookup.
+- `codegraph_explore` can miss uses that never name the type, such as `graph.someProperty`. Before you rename, delete, or change a signature, also grep the symbol and property names.
 - Work you can finish in a handful of tool calls, including a small code change: do it yourself. A subagent re-reads everything and costs more.
 - Broad plain-text sweep across many files: `finder` (haiku, effort medium, read-only).
 - A plan task, or a sizeable change with clear files and criteria: `coder` (sonnet, effort high).

@@ -198,6 +198,11 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("signRuleFeed").orNull?.let { systemProperty("finote.signRuleFeed", it) }
 }
 
+// The image suite has a render timeout: next to R8, lint or the unit test JVMs it runs out of time and reports false diffs.
+tasks.named { it == "testDebugScreenshotTestDefaultTestSuite" }.configureEach {
+    mustRunAfter("lintDebug", "testDebugUnitTest", "assembleDebug", "assembleRelease")
+}
+
 tasks.register("qualityGate") {
     group = "verification"
     // Typed detekt on debug only: plain detekt is its untyped subset, and detektMain/detektTest repeat it for

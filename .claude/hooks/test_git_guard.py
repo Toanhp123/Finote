@@ -349,6 +349,19 @@ class Subagents(Base):
         self.allowed("git diff", agent="reviewer")
         self.allowed("git commit -m 'feat: add x'", agent="")
 
+    def test_no_agent_moves_the_checkout(self):
+        self.seed()
+        self.checkout("dev")
+        for command in [
+            "git cherry-pick abc", "git revert HEAD", "git reset HEAD~1", "git switch main",
+            "git checkout -b feature/y", "git stash", "git stash pop",
+        ]:
+            self.blocked(command, agent="architect")
+        self.blocked("git commit -m 'feat: add x'", agent="general-purpose")
+        self.allowed("git stash list", agent="coder")
+        self.allowed("git log --oneline", agent="architect")
+        self.allowed("git switch main", agent="")
+
 
 if __name__ == "__main__":
     unittest.main()

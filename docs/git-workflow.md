@@ -99,7 +99,7 @@ If a secret reaches a commit, stop and tell the user. Do not rewrite history alo
 
 ## Agent rules
 
-- `coder` and `reviewer` never run `commit`, `merge`, `push`, `tag`, or `rebase`.
+- No subagent ever runs `commit`, `merge`, `push`, `pull`, `tag`, `rebase`, `cherry-pick`, `revert`, `am`, `reset`, `switch`, `checkout`, or `stash` (`stash list` and `stash show` are fine).
 - The main session commits only when the user asks. Exception: while executing a plan, it commits each finished task (a risky one after its review passes) on the work branch without asking. Limits: see `CLAUDE.md`, "Git".
 - `reviewer` runs once per branch, on the whole diff, before the squash into `dev`. Not on each commit.
 - `reviewer` also reviews each spec and plan in two rounds before code starts (see `CLAUDE.md`, "Review loop"), and the risky plan tasks when the plan runs subagent-driven (see `CLAUDE.md`, "Working in this repo").

@@ -9,8 +9,12 @@ import sys
 from types import SimpleNamespace
 
 PROTECTED = ("main", "dev")
-NO_GIT_WRITE_AGENTS = ("coder", "reviewer")
-AGENT_FORBIDDEN = ("commit", "merge", "push", "tag", "rebase", "cherry-pick")
+# Every subagent shares the main session's checkout, so none may commit, switch branches, or hide changes.
+AGENT_FORBIDDEN = (
+    "commit", "merge", "push", "pull", "tag", "rebase", "cherry-pick", "revert", "am", "reset",
+    "switch", "checkout", "stash",
+)
+STASH_READS = ("list", "show")
 
 BRANCH_RE = re.compile(
     r"(feature|fix|chore)/[a-z0-9]+(-[a-z0-9]+)*|(release|hotfix)/\d+\.\d+\.\d+|dev"
@@ -372,7 +376,8 @@ def check_git(args, ctx):
     sub, rest = args[i], args[i + 1:]
     if has(rest, "--no-verify", "--no-gpg-sign"):
         raise Blocked("--no-verify and --no-gpg-sign are not allowed.")
-    if ctx.agent in NO_GIT_WRITE_AGENTS and sub in AGENT_FORBIDDEN:
+    stash_read = sub == "stash" and bool(rest) and rest[0] in STASH_READS
+    if ctx.agent and sub in AGENT_FORBIDDEN and not stash_read:
         raise Blocked(f"{ctx.agent} never runs git {sub}. Report back to the main session.")
     load_state(ctx)
     check = CHECKS.get(sub)

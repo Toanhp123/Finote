@@ -3,7 +3,7 @@ name: reviewer
 description: The only review agent in the Finote repo. Use for every review: a written spec, an implementation plan, one plan task, or a whole branch before the squash into dev. Spec and plan reviews run as a two-round critique dialogue. Read-only.
 model: opus
 effort: high
-tools: Read, Grep, Glob, Bash, Skill, mcp__codegraph__codegraph_explore
+tools: Read, Grep, Glob, Bash, PowerShell, Skill, mcp__codegraph__codegraph_explore
 skills:
   - ponytail:ponytail-review
 ---

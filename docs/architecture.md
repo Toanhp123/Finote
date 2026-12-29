@@ -203,7 +203,7 @@ Project rules, checked over all production code:
 git config core.hooksPath .githooks   # once per clone
 ```
 
-`qualityGate` depends on `spotlessCheck`, `detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest`, `lintDebug`, `testDebugUnitTest`, `testDebugScreenshotTestDefaultTestSuite`, `assembleDebug`, `assembleRelease`.
+`qualityGate` depends on `spotlessCheck`, `detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest`, `lintDebug`, `testDebugUnitTest`, `testDebugScreenshotTestDefaultTestSuite`, `assembleDebug`, `assembleRelease`. The screenshot suite runs after lint, the unit tests and both builds, because its render times out under load.
 
 | Layer | Tool | Enforces |
 |---|---|---|

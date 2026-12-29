@@ -51,7 +51,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\""
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git_guard.py"]
           }
         ]
       }
