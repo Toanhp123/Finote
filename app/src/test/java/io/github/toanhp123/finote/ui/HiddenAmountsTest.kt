@@ -42,12 +42,15 @@ import io.github.toanhp123.finote.domain.recurring.testPeriod
 import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.recurring.testRow
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
+import io.github.toanhp123.finote.domain.report.model.CategoryPart
 import io.github.toanhp123.finote.domain.report.model.IncomeExpense
 import io.github.toanhp123.finote.domain.report.model.IncomeReport
 import io.github.toanhp123.finote.domain.report.model.MerchantTotal
+import io.github.toanhp123.finote.domain.report.model.MonthAmount
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.report.model.TrendColumn
 import io.github.toanhp123.finote.domain.search.model.SearchFilter
 import io.github.toanhp123.finote.domain.search.model.SearchResult
@@ -82,6 +85,10 @@ import io.github.toanhp123.finote.ui.overview.BudgetUi
 import io.github.toanhp123.finote.ui.overview.HeroUi
 import io.github.toanhp123.finote.ui.overview.OverviewScreen
 import io.github.toanhp123.finote.ui.overview.OverviewState
+import io.github.toanhp123.finote.ui.report.CategoryBlocks
+import io.github.toanhp123.finote.ui.report.ReportListScreen
+import io.github.toanhp123.finote.ui.report.ReportListState
+import io.github.toanhp123.finote.ui.report.logic.byDay
 import io.github.toanhp123.finote.ui.search.SearchScreen
 import io.github.toanhp123.finote.ui.search.SearchState
 import io.github.toanhp123.finote.ui.settings.accountactions.AccountActionsScreen
@@ -335,6 +342,34 @@ class HiddenAmountsTest {
     @Test
     fun `no amount shows on reports, cash flow`() =
         assertHidesAmounts { AnalysisScreen(state = analysis(AnalysisSection.CASH_FLOW), onIntent = {}) }
+
+    @Test
+    fun `no amount shows on a category page`() {
+        val row = ReportRow(rows[0], 45_000)
+        val state =
+            ReportListState(
+                isLoading = false,
+                month = MONTH,
+                filter = ReportFilter.ByCategory("food"),
+                today = TODAY,
+                rows = listOf(row),
+                days = listOf(row).byDay(ZONE),
+                total = 45_000,
+                categoriesById = mapOf("food" to food),
+                category =
+                    CategoryBlocks(
+                        months =
+                            listOf(
+                                MonthAmount(MONTH.minusMonths(1), 1_200_000, hasRows = true),
+                                MonthAmount(MONTH, 45_000, hasRows = true),
+                            ),
+                        parts = listOf(CategoryPart("food", 45_000)),
+                        budget = status("food", 3_500_000, 3_200_000),
+                    ),
+            )
+
+        assertHidesAmounts { ReportListScreen(state = state, onIntent = {}, onBack = {}) }
+    }
 
     private fun list() =
         TransactionListState(

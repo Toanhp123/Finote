@@ -11,14 +11,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.account.model.AccountType
+import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.model.BudgetState
+import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
+import io.github.toanhp123.finote.domain.report.model.CategoryPart
+import io.github.toanhp123.finote.domain.report.model.MonthAmount
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
+import io.github.toanhp123.finote.ui.AmountsHidden
 import io.github.toanhp123.finote.ui.PHONE
 import io.github.toanhp123.finote.ui.ScreenPreviews
+import io.github.toanhp123.finote.ui.TallLightAndDark
+import io.github.toanhp123.finote.ui.TallScreenPreviews
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewGreenArgb
 import io.github.toanhp123.finote.ui.common.component.preview.PreviewRedArgb
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -50,6 +58,47 @@ private fun ReportListCategoryPreview() =
             spend("d", 85_000, 3, "Circle K", account = archived),
         ),
     )
+
+// A category page with every block: the budget bar, the months and the parts above the day cards.
+@PreviewTest
+@TallScreenPreviews
+@Composable
+private fun ReportListCategoryBlocksPreview() = Frame(categoryPage())
+
+// No budget that month and no subcategory entry: the months alone, with no gap for what is missing.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun ReportListCategoryMonthsOnlyPreview() =
+    Frame(categoryPage().let { it.copy(category = it.category?.copy(parts = emptyList(), budget = null)) })
+
+// A month without rows keeps its blocks, then the empty text.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun ReportListCategoryNoRowsPreview() =
+    Frame(
+        categoryPage().let { page ->
+            page.copy(
+                rows = emptyList(),
+                days = emptyList(),
+                total = 0,
+                category =
+                    page.category?.let {
+                        it.copy(
+                            months = it.months.dropLast(1) + MonthAmount(NOVEMBER, 0, hasRows = true),
+                            parts = emptyList(),
+                            budget = it.budget?.copy(spent = 0, state = BudgetState.NORMAL, percent = 0),
+                        )
+                    },
+            )
+        },
+    )
+
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun ReportListCategoryHiddenPreview() = AmountsHidden { Frame(categoryPage()) }
 
 // Refunds above spending: the total reads +amount in green, like the bucket on Overview.
 @PreviewTest
@@ -151,6 +200,37 @@ private fun loaded(
     openableAccountIds = setOf(bank.id),
 )
 
+private fun categoryPage(): ReportListState {
+    val page =
+        loaded(
+            ReportFilter.ByCategory("sys_food"),
+            spend("a", 45_000, 0, "Highlands Coffee"),
+            spend("b", 250_000, 1, "Pho 24"),
+            spend("c", 85_000, 3, "Circle K"),
+        )
+    val months =
+        listOf(2_100_000L, 2_600_000L, -120_000L, 3_100_000L, 2_800_000L, page.total).mapIndexed { index, amount ->
+            MonthAmount(NOVEMBER.minusMonths(5L - index), amount, hasRows = true)
+        }
+    return page.copy(
+        category =
+            CategoryBlocks(
+                months = months,
+                parts = listOf(CategoryPart("coffee", 250_000), CategoryPart("sys_food", 130_000)),
+                budget =
+                    BudgetStatus(
+                        budget = Budget("b", "sys_food", 400_000, NOVEMBER, false, 80, null, 0, 0),
+                        spent = page.total,
+                        carry = 0,
+                        available = 400_000,
+                        state = BudgetState.WARNING,
+                        percent = 95,
+                    ),
+            ),
+        categoriesById = listOf(food, coffee).associateBy { it.id },
+    )
+}
+
 private fun spend(
     id: String,
     amount: Long,
@@ -245,3 +325,6 @@ private val food =
         updatedAt = 0,
         deletedAt = null,
     )
+
+private val coffee =
+    food.copy(id = "coffee", name = "Coffee", nameKey = null, icon = "local_cafe", parentId = food.id)

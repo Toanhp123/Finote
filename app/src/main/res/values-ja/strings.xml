@@ -568,6 +568,10 @@
     <string name="analysis_overspent">支出が収入を%1$s上回る</string>
     <string name="chart_today">今日</string>
     <string name="report_list_empty">このグループに取引はありません</string>
+    <string name="category_months">直近6か月</string>
+    <string name="category_months_cd">月別の支出グラフ</string>
+    <string name="category_parts">このグループの内訳</string>
+    <string name="category_part_own">サブカテゴリなし</string>
     <string name="budget_alert_channel">予算</string>
     <string name="budget_alert_text">%1$sは今月の予算の%2$d%%を使いました</string>
     <string name="budget_total_title">予算合計</string>

@@ -6,12 +6,18 @@ import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.tx
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
 import io.github.toanhp123.finote.domain.account.usecase.ObserveAccountsUseCase
+import io.github.toanhp123.finote.domain.budget.FakeBudgetRepository
+import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
+import io.github.toanhp123.finote.domain.budget.usecase.EnsureBudgetMonthUseCase
+import io.github.toanhp123.finote.domain.budget.usecase.ObserveBudgetMonthUseCase
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.category.usecase.FakeCategoryRepository
 import io.github.toanhp123.finote.domain.category.usecase.ObserveCategoriesUseCase
 import io.github.toanhp123.finote.domain.common.CurrentDay
+import io.github.toanhp123.finote.domain.common.FakeTransactionRunner
 import io.github.toanhp123.finote.domain.common.MutableClock
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.usecase.ObserveCategoryReportUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportInputUseCase
 import io.github.toanhp123.finote.domain.report.usecase.ObserveReportRowsUseCase
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
@@ -40,6 +46,7 @@ open class ReportListViewModelTestBase {
     protected val transactions = FakeTransactionRepository()
     protected val accounts = FakeAccountRepository()
     protected val categories = FakeCategoryRepository()
+    protected val budgets = FakeBudgetRepository()
 
     init {
         accounts.stored[A] = testAccount(A)
@@ -48,12 +55,24 @@ open class ReportListViewModelTestBase {
         categories.stored["cat-2"] = testCategory("cat-2", name = "Rent")
     }
 
-    protected fun TestScope.open(filter: ReportFilter): ReportListViewModel {
+    // [budgetSource] is what the budget reads: a test wraps [budgets] to hold or fail one month.
+    protected fun TestScope.open(
+        filter: ReportFilter,
+        budgetSource: BudgetRepository = budgets,
+    ): ReportListViewModel {
         val input = ObserveReportInputUseCase(transactions, accounts, categories, clock)
         val vm =
             ReportListViewModel(
                 key = filter.toNavKey(november),
                 observeRows = ObserveReportRowsUseCase(input),
+                observeCategoryReport = ObserveCategoryReportUseCase(input, clock),
+                observeBudgetMonth =
+                    ObserveBudgetMonthUseCase(
+                        budgetSource,
+                        EnsureBudgetMonthUseCase(budgetSource, FakeTransactionRunner(), clock),
+                        input,
+                        clock,
+                    ),
                 observeAccounts = ObserveAccountsUseCase(accounts),
                 observeCategories = ObserveCategoriesUseCase(categories),
                 currentDay = currentDay,

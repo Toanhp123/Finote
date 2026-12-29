@@ -595,6 +595,10 @@
     <string name="analysis_overspent">Spent %1$s more than earned</string>
     <string name="chart_today">Today</string>
     <string name="report_list_empty">No transactions left in this group</string>
+    <string name="category_months">Last 6 months</string>
+    <string name="category_months_cd">Monthly spending chart</string>
+    <string name="category_parts">In this group</string>
+    <string name="category_part_own">No subcategory</string>
     <string name="budget_alert_channel">Budgets</string>
     <string name="budget_alert_text">%1$s has used %2$d%% of the monthly budget</string>
     <string name="budget_total_title">Total budget</string>

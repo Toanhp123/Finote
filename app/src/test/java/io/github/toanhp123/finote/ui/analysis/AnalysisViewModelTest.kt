@@ -6,10 +6,9 @@ import app.cash.turbine.Event
 import app.cash.turbine.test
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.account.usecase.FakeAccountRepository
-import io.github.toanhp123.finote.domain.budget.model.Budget
+import io.github.toanhp123.finote.domain.budget.GatedBudgets
 import io.github.toanhp123.finote.domain.budget.model.BudgetState
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
-import io.github.toanhp123.finote.domain.budget.repository.BudgetRepository
 import io.github.toanhp123.finote.domain.budget.testBudget
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.common.StorageException
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -39,23 +37,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
-
-/** Holds or fails the budget read of one month, so a test decides which answer comes first. */
-private class GatedBudgets(
-    private val inner: BudgetRepository,
-) : BudgetRepository by inner {
-    val gates = mutableMapOf<YearMonth, CompletableDeferred<Unit>>()
-    val failures = mutableMapOf<YearMonth, Throwable>()
-    var subscriptions = 0
-
-    override fun observeUpTo(month: YearMonth): Flow<List<Budget>> =
-        inner
-            .observeUpTo(month)
-            .onStart {
-                subscriptions++
-                gates[month]?.await()
-            }.onEach { _ -> failures[month]?.let { error -> throw error } }
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AnalysisViewModelTest : AnalysisViewModelTestBase() {

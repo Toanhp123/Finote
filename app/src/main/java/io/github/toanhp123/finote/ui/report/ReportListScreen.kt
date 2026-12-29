@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
 import io.github.toanhp123.finote.ui.common.component.display.RowSwipe
 import io.github.toanhp123.finote.ui.common.component.finance.DayHeader
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
+import io.github.toanhp123.finote.ui.common.component.finance.MonthAmountBlock
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
@@ -43,10 +45,15 @@ import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
+import io.github.toanhp123.finote.ui.common.format.isMonthsShown
 import io.github.toanhp123.finote.ui.common.format.moneyOf
+import io.github.toanhp123.finote.ui.common.format.todayMarkerOf
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
+import io.github.toanhp123.finote.ui.report.component.CategoryBudgetBar
+import io.github.toanhp123.finote.ui.report.component.CategoryPartList
 import io.github.toanhp123.finote.ui.transactions.component.TransactionListRow
 import kotlinx.coroutines.launch
+import java.time.YearMonth
 
 @Composable
 fun ReportListRoute(
@@ -99,7 +106,8 @@ fun ReportListScreen(
     contentPadding: PaddingValues = PaddingValues(),
     rowActions: TransactionRowActions = TransactionRowActions(),
 ) {
-    val isContent = !state.isLoading && !state.hasError && state.rows.isNotEmpty()
+    // A category page keeps its blocks in a month without rows.
+    val isContent = !state.isLoading && !state.hasError && (state.rows.isNotEmpty() || state.category != null)
     // A new state per content body, so a later list does not open at the scroll of an earlier one.
     val listState = key(isContent) { rememberLazyListState() }
     Column(modifier = modifier.fillMaxSize()) {
@@ -109,7 +117,7 @@ fun ReportListScreen(
             isDividerShown = isContent && listState.canScrollBackward,
         )
         // In the list the summary is its first item, so it scrolls away with the rows at a large font.
-        if (state.isLoading || state.hasError || state.rows.isEmpty()) {
+        if (!isContent) {
             Summary(state, Modifier.padding(top = contentPadding.calculateTopPadding()))
         }
         when {
@@ -121,12 +129,12 @@ fun ReportListScreen(
                 FinoteErrorState(onRetry = { onIntent(ReportListIntent.RetryClicked) })
             }
 
-            state.rows.isEmpty() -> {
-                FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.report_list_empty))
+            isContent -> {
+                RowList(state, onIntent, contentPadding, listState = listState, rowActions = rowActions)
             }
 
             else -> {
-                RowList(state, onIntent, contentPadding, listState = listState, rowActions = rowActions)
+                EmptyRows()
             }
         }
     }
@@ -158,6 +166,9 @@ private fun ReportListState.title(): String =
             stringResource(R.string.overview_spent)
         }
     }
+
+@Composable
+private fun EmptyRows() = FinoteEmptyState(R.drawable.ic_receipt_long, stringResource(R.string.report_list_empty))
 
 // Income reads as income. Every other amount is spending, where a refund reads as money back.
 private fun amountOf(
@@ -214,6 +225,9 @@ private fun RowList(
     // The list does not space its items: a day after the first gets `xl` above its header, as in `transactionDays`.
     LazyColumn(state = listState, contentPadding = contentPadding) {
         item(key = "summary") { Summary(state) }
+        categoryItems(state, onIntent)
+        // Only a category page reaches the list without rows: its blocks stay above the empty text.
+        if (state.rows.isEmpty()) item(key = "empty") { EmptyRows() }
         state.days.forEachIndexed { index, day ->
             item(key = "day-${day.date}") {
                 val spacing = FinoteTheme.spacing
@@ -246,6 +260,44 @@ private fun RowList(
         }
     }
 }
+
+// The blocks of a category page, each with the gap to what follows. A block with nothing to say adds no item.
+private fun LazyListScope.categoryItems(
+    state: ReportListState,
+    onIntent: (ReportListIntent) -> Unit,
+) {
+    val blocks = state.category ?: return
+    val categoryId = state.filter.categoryIdOrNull ?: return
+    blocks.budget?.let { status ->
+        item(key = "budget") {
+            val marker = todayMarkerOf(state.today, isCurrentMonth = state.month == YearMonth.from(state.today))
+            CategoryBudgetBar(status, marker, Modifier.blockPadding())
+        }
+    }
+    if (isMonthsShown(blocks.months)) {
+        item(key = "months") {
+            MonthAmountBlock(
+                title = stringResource(R.string.category_months),
+                chartDescription = stringResource(R.string.category_months_cd),
+                months = blocks.months,
+                viewedMonth = state.month,
+                selectedMonth = state.selectedMonth,
+                isIncome = false,
+                onSelect = { onIntent(ReportListIntent.ColumnSelected(it)) },
+                modifier = Modifier.blockPadding(),
+            )
+        }
+    }
+    if (blocks.parts.isNotEmpty()) {
+        item(key = "parts") {
+            CategoryPartList(blocks.parts, categoryId, state.categoriesById, Modifier.blockPadding())
+        }
+    }
+}
+
+@Composable
+private fun Modifier.blockPadding() =
+    padding(start = FinoteTheme.spacing.lg, end = FinoteTheme.spacing.lg, bottom = FinoteTheme.spacing.xl)
 
 // The amount is the row's share (the fee in a fee list), so the fee line stays off: it would show twice.
 @Composable

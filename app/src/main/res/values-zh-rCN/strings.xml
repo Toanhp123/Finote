@@ -568,6 +568,10 @@
     <string name="analysis_overspent">支出比收入多 %1$s</string>
     <string name="chart_today">今天</string>
     <string name="report_list_empty">此分组下已无交易</string>
+    <string name="category_months">近 6 个月</string>
+    <string name="category_months_cd">按月支出图</string>
+    <string name="category_parts">本分组内</string>
+    <string name="category_part_own">无子分类</string>
     <string name="budget_alert_channel">预算</string>
     <string name="budget_alert_text">%1$s已使用本月预算的%2$d%%</string>
     <string name="budget_total_title">总预算</string>

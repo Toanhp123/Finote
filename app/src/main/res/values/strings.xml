@@ -592,6 +592,10 @@
     <string name="analysis_overspent">Chi nhiều hơn thu %1$s</string>
     <string name="chart_today">Hôm nay</string>
     <string name="report_list_empty">Không còn giao dịch nào trong mục này</string>
+    <string name="category_months">6 tháng gần đây</string>
+    <string name="category_months_cd">Biểu đồ chi theo tháng</string>
+    <string name="category_parts">Trong nhóm này</string>
+    <string name="category_part_own">Không thuộc danh mục con</string>
     <string name="budget_alert_channel">Ngân sách</string>
     <string name="budget_alert_text">%1$s đã dùng %2$d%% ngân sách tháng</string>
     <string name="budget_total_title">Tổng ngân sách</string>
