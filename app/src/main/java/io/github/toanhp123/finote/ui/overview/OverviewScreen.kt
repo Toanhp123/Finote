@@ -327,7 +327,7 @@ private fun LazyListScope.attentionItem(
         AttentionBlock(
             rows = rows,
             onCategoryClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.ByCategory(it))) },
-            onUncategorizedClick = { onIntent(OverviewIntent.BucketClicked(ReportFilter.Uncategorized)) },
+            onUncategorizedClick = { onIntent(OverviewIntent.BucketClicked(it)) },
             onCaptureClick = onOpenSetup,
             onRecurringClick = { onIntent(OverviewIntent.RecurringClicked) },
             modifier = side,

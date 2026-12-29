@@ -240,7 +240,7 @@ private fun populated(
 private fun attention(vararg questions: PeriodItem): OverviewState {
     val food = budgetStatus("sys_food", limit = 3_500_000, spent = 3_200_000)
     return populated(
-        report = report().copy(uncategorizedCount = 4),
+        report = report().copy(uncategorizedCount = 4, uncategorizedIncomeCount = 2),
         budget = BudgetUi.Loaded(total = null, attention = listOf(food)),
     ).copy(questions = questions.toList(), accounts = listOf(bank.copy(bankPackageName = "com.example.bank")))
 }

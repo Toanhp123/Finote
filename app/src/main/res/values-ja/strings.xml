@@ -533,7 +533,10 @@
     <string name="overview_pace_legend_last">先月</string>
     <string name="overview_attention">要確認</string>
     <plurals name="overview_uncategorized">
-        <item quantity="other">未分類の取引 %d 件</item>
+        <item quantity="other">未分類の支出 %d 件</item>
+    </plurals>
+    <plurals name="overview_uncategorized_income">
+        <item quantity="other">未分類の収入 %d 件</item>
     </plurals>
     <string name="overview_capture_off">通知の取り込みがオフです</string>
     <string name="overview_capture_off_hint">銀行の取引は自動で記録されません</string>

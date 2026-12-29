@@ -15,6 +15,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
+import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.isIncome
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.component.display.FinoteListRow
 import io.github.toanhp123.finote.ui.common.component.display.FinoteRowList
@@ -36,7 +38,7 @@ import io.github.toanhp123.finote.ui.overview.logic.AttentionRow
 fun AttentionBlock(
     rows: List<AttentionRow>,
     onCategoryClick: (String) -> Unit,
-    onUncategorizedClick: () -> Unit,
+    onUncategorizedClick: (ReportFilter) -> Unit,
     onCaptureClick: () -> Unit,
     onRecurringClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -59,10 +61,16 @@ fun AttentionBlock(
                 }
 
                 is AttentionRow.Uncategorized -> {
+                    val title =
+                        if (row.filter.isIncome) {
+                            R.plurals.overview_uncategorized_income
+                        } else {
+                            R.plurals.overview_uncategorized
+                        }
                     NoticeRow(
                         iconRes = R.drawable.ic_more_horiz,
-                        title = pluralStringResource(R.plurals.overview_uncategorized, row.count, row.count),
-                        onClick = onUncategorizedClick,
+                        title = pluralStringResource(title, row.count, row.count),
+                        onClick = { onUncategorizedClick(row.filter) },
                     )
                 }
 

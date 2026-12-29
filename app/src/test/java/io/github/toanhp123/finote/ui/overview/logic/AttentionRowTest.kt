@@ -4,6 +4,8 @@ import io.github.toanhp123.finote.domain.account.model.AccountType
 import io.github.toanhp123.finote.domain.account.testAccount
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
+import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.isIncome
 import io.github.toanhp123.finote.ui.overview.attentionCategory
 import io.github.toanhp123.finote.ui.overview.attentionQuestion
 import io.github.toanhp123.finote.ui.overview.attentionStatus
@@ -20,7 +22,8 @@ class AttentionRowTest {
         questions: List<PeriodItem> = emptyList(),
         attention: List<BudgetStatus> = emptyList(),
         uncategorizedCount: Int = 0,
-    ) = attentionRows(isCaptureOff, questions, attention, uncategorizedCount, categories)
+        incomeCount: Int = 0,
+    ) = attentionRows(isCaptureOff, questions, attention, uncategorizedCount, incomeCount, categories)
 
     private fun statuses(count: Int) = List(count) { attentionStatus("c$it") }
 
@@ -30,7 +33,7 @@ class AttentionRowTest {
                 AttentionRow.CaptureOff -> "capture"
                 is AttentionRow.Recurring -> "recurring"
                 is AttentionRow.Budget -> it.category.id
-                is AttentionRow.Uncategorized -> "uncategorized"
+                is AttentionRow.Uncategorized -> if (it.filter.isIncome) "income" else "uncategorized"
             }
         }
 
@@ -41,7 +44,14 @@ class AttentionRowTest {
         assertEquals(listOf("capture"), ids(rows(isCaptureOff = true)))
         assertEquals(listOf<AttentionRow>(AttentionRow.Recurring(questions)), rows(questions = questions))
         assertEquals(listOf("c0"), ids(rows(attention = statuses(1))))
-        assertEquals(listOf<AttentionRow>(AttentionRow.Uncategorized(2)), rows(uncategorizedCount = 2))
+        assertEquals(
+            listOf<AttentionRow>(AttentionRow.Uncategorized(ReportFilter.Uncategorized, 2)),
+            rows(uncategorizedCount = 2),
+        )
+        assertEquals(
+            listOf<AttentionRow>(AttentionRow.Uncategorized(ReportFilter.UncategorizedIncome, 3)),
+            rows(incomeCount = 3),
+        )
     }
 
     @Test
@@ -73,6 +83,15 @@ class AttentionRowTest {
         val rows = rows(attention = statuses(2), uncategorizedCount = 5)
 
         assertEquals(listOf("c0", "c1", "uncategorized"), ids(rows))
+    }
+
+    @Test
+    fun `uncategorized income has its own row, and four other rows leave no budget`() {
+        val rows = rows(attention = statuses(3), uncategorizedCount = 1, incomeCount = 2)
+        val full = rows(true, listOf(attentionQuestion()), statuses(3), uncategorizedCount = 1, incomeCount = 2)
+
+        assertEquals(listOf("c0", "c1", "uncategorized", "income"), ids(rows))
+        assertEquals(listOf("capture", "recurring", "uncategorized", "income"), ids(full))
     }
 
     @Test

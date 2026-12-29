@@ -129,6 +129,23 @@ class ReportCalculatorOverviewTest {
     }
 
     @Test
+    fun `uncategorized income is counted apart from spending`() {
+        val data =
+            input(
+                row("2026-11-02", 10, category = null),
+                row("2026-11-03", 20, category = null, type = TransactionType.INCOME),
+                row("2026-11-04", 30, category = "gone", type = TransactionType.INCOME),
+                row("2026-10-04", 40, category = null, type = TransactionType.INCOME),
+            )
+        val r = report(data, month = "2026-11", today = "2026-11-15")
+        val rows = ReportCalculator.rows(data, YearMonth.of(2026, 11), ReportFilter.UncategorizedIncome).rows
+
+        assertEquals(1, r.uncategorizedCount)
+        assertEquals(2, r.uncategorizedIncomeCount)
+        assertEquals(rows.size, r.uncategorizedIncomeCount)
+    }
+
+    @Test
     fun `hasRows is true for a fee-less transfer only`() {
         val r =
             report(

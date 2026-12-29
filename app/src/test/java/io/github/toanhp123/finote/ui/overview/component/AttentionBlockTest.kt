@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
+import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -39,7 +40,7 @@ class AttentionBlockTest {
     private val names = listOf("Alpha", "Bravo", "Charlie", "Delta")
     private val categories = names.mapIndexed { i, name -> attentionCategory("c$i", name) }.associateBy { it.id }
     private val clicked = mutableListOf<String>()
-    private var uncategorizedClicks = 0
+    private val uncategorizedClicks = mutableListOf<ReportFilter>()
     private var captureClicks = 0
     private var recurringClicks = 0
     private var amount = ""
@@ -49,15 +50,16 @@ class AttentionBlockTest {
     private fun show(
         attention: List<BudgetStatus> = emptyList(),
         uncategorizedCount: Int = 0,
+        incomeCount: Int = 0,
         isCaptureOff: Boolean = false,
         questions: List<PeriodItem> = emptyList(),
     ) = rule.setContent {
         FinoteTheme {
             amount = moneyString(220_000, MoneyKind.Expense)
             AttentionBlock(
-                rows = attentionRows(isCaptureOff, questions, attention, uncategorizedCount, categories),
+                rows = attentionRows(isCaptureOff, questions, attention, uncategorizedCount, incomeCount, categories),
                 onCategoryClick = { clicked += it },
-                onUncategorizedClick = { uncategorizedClicks++ },
+                onUncategorizedClick = { uncategorizedClicks += it },
                 onCaptureClick = { captureClicks++ },
                 onRecurringClick = { recurringClicks++ },
             )
@@ -149,12 +151,15 @@ class AttentionBlockTest {
     }
 
     @Test
-    fun `the uncategorized row opens the uncategorized list`() {
-        show(statuses(1), uncategorizedCount = 2)
+    fun `each uncategorized row opens its own list`() {
+        show(statuses(1), uncategorizedCount = 2, incomeCount = 3)
 
         rule.onNodeWithText(uncategorized(2)).performClick()
+        rule
+            .onNodeWithText(context.resources.getQuantityString(R.plurals.overview_uncategorized_income, 3, 3))
+            .performClick()
 
-        assertEquals(1, uncategorizedClicks)
+        assertEquals(listOf(ReportFilter.Uncategorized, ReportFilter.UncategorizedIncome), uncategorizedClicks)
         assertTrue(clicked.isEmpty())
     }
 

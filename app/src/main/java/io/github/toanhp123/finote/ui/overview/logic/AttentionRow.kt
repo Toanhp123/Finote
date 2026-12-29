@@ -4,6 +4,7 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.recurring.model.PeriodItem
+import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.overview.OverviewState
 
 private const val MAX_ROWS = 4
@@ -30,8 +31,9 @@ sealed interface AttentionRow {
         override fun toString() = "Budget(categoryId=${category.id})"
     }
 
-    /** The transactions without a category. */
+    /** The spending or income without a category; [filter] is the list behind the row. */
     data class Uncategorized(
+        val filter: ReportFilter,
         val count: Int,
     ) : AttentionRow
 }
@@ -44,15 +46,16 @@ fun isCaptureOff(
 
 /**
  * The rows the attention block draws, at most [MAX_ROWS], in this order: capture off, the [questions] as one row, the
- * budgets in [attention], then one row for [uncategorizedCount] transactions without a category. The budgets take the
- * slots the other three leave. A budget whose category is not in [categoriesById] (or has no category) is skipped. An
- * empty list means the block is not drawn at all.
+ * budgets in [attention], then the spending ([uncategorizedCount]) and the income ([uncategorizedIncomeCount]) without
+ * a category, one row each. The budgets take the slots the others leave, which may be none. A budget whose category is
+ * not in [categoriesById] (or has no category) is skipped. An empty list means the block is not drawn at all.
  */
 fun attentionRows(
     isCaptureOff: Boolean,
     questions: List<PeriodItem>,
     attention: List<BudgetStatus>,
     uncategorizedCount: Int,
+    uncategorizedIncomeCount: Int,
     categoriesById: Map<String, Category>,
 ): List<AttentionRow> {
     val first =
@@ -60,7 +63,11 @@ fun attentionRows(
             AttentionRow.CaptureOff.takeIf { isCaptureOff },
             questions.takeIf { it.isNotEmpty() }?.let(AttentionRow::Recurring),
         )
-    val last = listOfNotNull(uncategorizedCount.takeIf { it > 0 }?.let(AttentionRow::Uncategorized))
+    val last =
+        listOf(
+            AttentionRow.Uncategorized(ReportFilter.Uncategorized, uncategorizedCount),
+            AttentionRow.Uncategorized(ReportFilter.UncategorizedIncome, uncategorizedIncomeCount),
+        ).filter { it.count > 0 }
     val budgets =
         attention
             .mapNotNull { status ->
@@ -86,6 +93,7 @@ fun attentionRowsOf(
         questions = state.questions,
         attention = if (isEmpty) emptyList() else budgetForBlocks(state)?.attention.orEmpty(),
         uncategorizedCount = if (isEmpty) 0 else state.report?.uncategorizedCount ?: 0,
+        uncategorizedIncomeCount = if (isEmpty) 0 else state.report?.uncategorizedIncomeCount ?: 0,
         categoriesById = state.categoriesById,
     )
 }

@@ -556,8 +556,12 @@
     <string name="overview_pace_legend_last">Last month</string>
     <string name="overview_attention">Needs attention</string>
     <plurals name="overview_uncategorized">
-        <item quantity="one">%d uncategorized transaction</item>
-        <item quantity="other">%d uncategorized transactions</item>
+        <item quantity="one">%d uncategorized expense</item>
+        <item quantity="other">%d uncategorized expenses</item>
+    </plurals>
+    <plurals name="overview_uncategorized_income">
+        <item quantity="one">%d uncategorized income item</item>
+        <item quantity="other">%d uncategorized income items</item>
     </plurals>
     <string name="overview_capture_off">Notification capture is off</string>
     <string name="overview_capture_off_hint">Bank transactions are not recorded</string>

@@ -557,7 +557,10 @@
     <string name="overview_pace_legend_last">Tháng trước</string>
     <string name="overview_attention">Cần chú ý</string>
     <plurals name="overview_uncategorized">
-        <item quantity="other">%d giao dịch chưa phân loại</item>
+        <item quantity="other">%d khoản chi chưa phân loại</item>
+    </plurals>
+    <plurals name="overview_uncategorized_income">
+        <item quantity="other">%d khoản thu chưa phân loại</item>
     </plurals>
     <string name="overview_capture_off">Chưa bật bắt thông báo</string>
     <string name="overview_capture_off_hint">Giao dịch ngân hàng không được ghi tự động</string>

@@ -62,6 +62,7 @@ object ReportCalculator {
             hasRows = kept.isNotEmpty(),
             incomeReport =
                 incomeReportOf(incomeEntries, incomeEntriesOf(lastKept, input.categories), month, today, input.zone),
+            uncategorizedIncomeCount = incomeEntries.count { it.bucket == ReportFilter.UncategorizedIncome },
         )
     }
 

@@ -166,7 +166,7 @@ At most 4 rows, in this order. No row: the block is hidden.
 1. **Notification access is off**: shown only when the listener is off and at least one usable account (`isUsable`) has a `bankPackageName` **[C]**, so a cash-only user is not nagged. Opens the existing setup flow.
 2. **Recurring bills that need an answer** (`RecurringOverview.questions`), always one row. One question: its name, amount and "Quá hạn N ngày", the recurring page's own words ("Đến hạn hôm nay" at 0). Several: "N khoản định kỳ cần xác nhận". Opens the recurring list.
 3. **Category budgets** near or over the limit, worst first, as today. They take the slots the other rows leave.
-4. **Uncategorized transactions** of the month, as today.
+4. **Uncategorized transactions** of the month, as today. **Changed 2026-12-29:** up to two rows, spending ("N khoản chi chưa phân loại") then income ("N khoản thu chưa phân loại"), each opening its own list. Both keep their slot, so the budgets may get none.
 
 Rows 1, 2 and 4 always keep their slot when they apply. The header keeps no action **[C]**: the block is no longer only about budgets. A budget row still opens that category's transactions.
 
