@@ -24,12 +24,28 @@ data class MonthReport(
     val bucketsSamePeriodLastMonth: Map<ReportFilter, Long> = emptyMap(),
     val uncategorizedCount: Int = 0,
     val hasRows: Boolean = false,
+    val incomeReport: IncomeReport = IncomeReport(),
 ) {
     // Money and merchant names must never reach a log or crash report.
     override fun toString() = "MonthReport(month=$month)"
 }
 
-/** [filter] is a `ByCategory`, `Uncategorized` or `TransferFees`. [amount] may be zero or negative. */
+/**
+ * [sources] add up to `MonthReport.income`. [lastMonth] is the income of the same days of last month, or of all of it
+ * from the last day of the month on. [percent] is the change of the income from it; null without a positive baseline.
+ */
+data class IncomeReport(
+    val sources: List<BucketTotal> = emptyList(),
+    val lastMonth: Long = 0,
+    val percent: Int? = null,
+) {
+    override fun toString() = "IncomeReport(sources=${sources.size})"
+}
+
+/**
+ * A spending bucket (`ByCategory`, `Uncategorized` or `TransferFees`) or an income source (`IncomeByCategory` or
+ * `UncategorizedIncome`). [amount] may be zero or negative for a spending bucket.
+ */
 data class BucketTotal(
     val filter: ReportFilter,
     val amount: Long,

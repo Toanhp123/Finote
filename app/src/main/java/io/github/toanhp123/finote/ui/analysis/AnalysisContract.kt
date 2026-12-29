@@ -9,7 +9,7 @@ import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
 import java.time.LocalDate
 import java.time.YearMonth
 
-enum class AnalysisSection { SPENDING, CASH_FLOW }
+enum class AnalysisSection { SPENDING, INCOME, CASH_FLOW }
 
 /**
  * [month] is the month shown; [report] belongs to it once [isLoading] is false (null after an error). [trend] is null
@@ -31,6 +31,7 @@ data class AnalysisState(
     val selectedMonth: YearMonth? = null,
     val isBucketListExpanded: Boolean = false,
     val isMerchantListExpanded: Boolean = false,
+    val isSourceListExpanded: Boolean = false,
     val netWorth: NetWorthCardUi = NetWorthCardUi.Loading,
 ) {
     // Money and merchant names must never reach a log or crash report.
@@ -60,6 +61,8 @@ sealed interface AnalysisIntent {
     data object ToggleBuckets : AnalysisIntent
 
     data object ToggleMerchants : AnalysisIntent
+
+    data object ToggleSources : AnalysisIntent
 
     data class ColumnSelected(
         val month: YearMonth,

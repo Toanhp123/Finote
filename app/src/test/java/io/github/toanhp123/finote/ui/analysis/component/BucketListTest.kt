@@ -22,10 +22,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
-import io.github.toanhp123.finote.domain.report.model.MonthReport
-import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
-import io.github.toanhp123.finote.ui.analysis.AnalysisIntent
+import io.github.toanhp123.finote.ui.common.format.MoneyKind
+import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.overview.attentionCategory
 import org.junit.Assert.assertEquals
@@ -34,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.YearMonth
 
 // The color attentionCategory gives every category: the bar's segments are the only place it fills a run of pixels.
 private const val SWATCH = 0xFFE53935.toInt()
@@ -50,7 +48,8 @@ class BucketListTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val names = listOf("Alpha", "Bravo", "Charlie", "Delta", "Echo")
     private val categories = names.mapIndexed { i, name -> attentionCategory("c$i", name) }.associateBy { it.id }
-    private val intents = mutableListOf<AnalysisIntent>()
+    private val opened = mutableListOf<ReportFilter>()
+    private var toggles = 0
     private lateinit var view: View
 
     private fun filter(i: Int): ReportFilter = ReportFilter.ByCategory("c$i")
@@ -63,32 +62,22 @@ class BucketListTest {
     private fun show(
         buckets: List<BucketTotal>,
         lastMonth: Map<ReportFilter, Long> = emptyMap(),
-        hasFutureRows: Boolean = false,
         isExpanded: Boolean = false,
     ) = rule.setContent {
         view = LocalView.current
         FinoteTheme {
-            val report = report(buckets, lastMonth, hasFutureRows)
-            BucketList(report, categories, isExpanded, onIntent = { intents += it })
+            BucketList(
+                title = text(R.string.overview_section_buckets),
+                shareBarDescription = text(R.string.overview_share_bar_cd),
+                buckets = buckets,
+                categoriesById = categories,
+                isExpanded = isExpanded,
+                onToggle = { toggles++ },
+                onBucketClick = { opened += it },
+                samePeriodLastMonth = lastMonth,
+            )
         }
     }
-
-    private fun report(
-        buckets: List<BucketTotal>,
-        lastMonth: Map<ReportFilter, Long>,
-        hasFutureRows: Boolean,
-    ) = MonthReport(
-        month = YearMonth.of(2026, 11),
-        income = 0,
-        expense = 0,
-        net = 0,
-        buckets = buckets,
-        merchants = emptyList(),
-        expenseByCategory = emptyMap(),
-        pace = Pace(percent = null, thisMonth = emptyList(), lastMonth = emptyList()),
-        hasFutureRows = hasFutureRows,
-        bucketsSamePeriodLastMonth = lastMonth,
-    )
 
     private fun text(id: Int) = context.getString(id)
 
@@ -126,7 +115,7 @@ class BucketListTest {
 
         rule.onNodeWithText("Xem thêm 2").performClick()
 
-        assertEquals(listOf<AnalysisIntent>(AnalysisIntent.ToggleBuckets), intents)
+        assertEquals(1, toggles)
     }
 
     @Test
@@ -150,7 +139,7 @@ class BucketListTest {
 
         rule.onNodeWithText("Bravo").performClick()
 
-        assertEquals(listOf<AnalysisIntent>(AnalysisIntent.BucketClicked(filter(1))), intents)
+        assertEquals(listOf(filter(1)), opened)
     }
 
     @Test
@@ -164,6 +153,17 @@ class BucketListTest {
     fun `caption of three or fewer groups is the count alone`() {
         show(five.take(2))
         rule.onNodeWithText("2 nhóm").assertIsDisplayed()
+    }
+
+    @Test
+    fun `income counts sources, not groups`() {
+        show(
+            five.map {
+                BucketTotal(ReportFilter.IncomeByCategory((it.filter as ReportFilter.ByCategory).categoryId), it.amount)
+            },
+        )
+
+        rule.onNodeWithText("5 nguồn, 3 nguồn đầu chiếm 82%").assertIsDisplayed()
     }
 
     @Test
@@ -215,13 +215,27 @@ class BucketListTest {
     }
 
     @Test
-    fun `no chip in any row when the month has rows after today`() {
-        val last = mapOf(filter(0) to 300 * STEP, filter(1) to 300 * STEP, filter(2) to 170 * STEP)
-        show(five, lastMonth = last, hasFutureRows = true)
+    fun `no baseline means no chip in any row`() {
+        show(five)
 
         chips("Tăng").assertCountEquals(0)
         chips("Giảm").assertCountEquals(0)
         chips(text(R.string.delta_unchanged)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `income rows draw a plus and no change chip`() {
+        val salary = BucketTotal(ReportFilter.IncomeByCategory("c0"), 18_000 * STEP)
+        show(listOf(salary, BucketTotal(ReportFilter.UncategorizedIncome, 2_000 * STEP)))
+
+        val locale = context.resources.configuration.locales[0]
+        rule.onNodeWithText(formatMoney(18_000 * STEP, MoneyKind.Income, locale)).assertIsDisplayed()
+        rule.onNodeWithText("Alpha").assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.transactions_uncategorized)).assertIsDisplayed()
+        rule.onNodeWithText("90%").assertIsDisplayed()
+        rule.onNodeWithText("2 nguồn").assertIsDisplayed()
+        chips("Tăng").assertCountEquals(0)
+        chips("Giảm").assertCountEquals(0)
     }
 
     @Test

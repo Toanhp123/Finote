@@ -146,13 +146,22 @@ data class EditBudget(
 @Serializable
 data object NetWorth : NavKey
 
-/** What a [ReportList] shows; [ReportList.key] is the category id or the merchant name for two of them. */
+/** What a [ReportList] shows; [ReportList.key] is the category id or the merchant name for three of them. */
 @Serializable
-enum class ReportListKind { CATEGORY, UNCATEGORIZED, TRANSFER_FEES, MERCHANT, ALL_SPENDING }
+enum class ReportListKind {
+    CATEGORY,
+    UNCATEGORIZED,
+    TRANSFER_FEES,
+    MERCHANT,
+    ALL_SPENDING,
+    INCOME_CATEGORY,
+    UNCATEGORIZED_INCOME,
+}
 
 /**
  * The rows behind one Overview or Reports amount, pushed over that tab. [month] is `yyyy-MM`. [key] is the category id
- * ([ReportListKind.CATEGORY]) or the merchant name ([ReportListKind.MERCHANT]) and is null for the other kinds.
+ * ([ReportListKind.CATEGORY], [ReportListKind.INCOME_CATEGORY]) or the merchant name ([ReportListKind.MERCHANT]) and
+ * is null for the other kinds.
  */
 @Serializable
 data class ReportList(

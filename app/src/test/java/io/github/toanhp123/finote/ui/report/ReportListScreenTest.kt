@@ -2,6 +2,7 @@ package io.github.toanhp123.finote.ui.report
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -27,15 +28,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.account.B
 import io.github.toanhp123.finote.domain.account.tx
+import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.category.testCategory
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActions
+import io.github.toanhp123.finote.ui.common.component.textLayout
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import io.github.toanhp123.finote.ui.report.logic.byDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -188,6 +192,45 @@ class ReportListScreenTest {
         // The summary total and the row both read 3.300.
         rule.onAllNodesWithText("3.300", substring = true).assertCountEquals(2)
         rule.onAllNodesWithText("500.000", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `an income list draws income with a plus`() {
+        val salary = testCategory("cat-1", name = "Salary", type = CategoryType.INCOME)
+        val income = tx(TransactionType.INCOME, 10_000_000).copy(id = "i")
+        show(
+            state(ReportRow(income, 10_000_000)).copy(
+                filter = ReportFilter.IncomeByCategory("cat-1"),
+                categoriesById = mapOf(salary.id to salary),
+            ),
+        )
+
+        rule.onNodeWithText("Salary").assertIsDisplayed()
+        // The total and the row.
+        rule.onAllNodesWithText("+10.000.000", substring = true).assertCountEquals(2)
+    }
+
+    @Test
+    fun `an empty income list shows a neutral zero`() {
+        var incomeColor = Color.Unspecified
+        rule.setContent {
+            FinoteTheme {
+                incomeColor = FinoteTheme.colors.income.color
+                ReportListScreen(
+                    state = state().copy(filter = ReportFilter.UncategorizedIncome),
+                    onIntent = {},
+                    onBack = {},
+                )
+            }
+        }
+
+        uncategorized().assertIsDisplayed()
+        assertNotEquals(
+            incomeColor,
+            rule
+                .textLayout("0\u00A0₫")
+                .layoutInput.style.color,
+        )
     }
 
     @Test

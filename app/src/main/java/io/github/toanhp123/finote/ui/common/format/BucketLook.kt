@@ -7,9 +7,10 @@ import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
+import io.github.toanhp123.finote.domain.report.model.categoryIdOrNull
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
-/** How a spending bucket is drawn: its name, icon and color. */
+/** How a spending bucket or an income source is drawn: its name, icon and color. */
 class BucketLook(
     val title: String,
     @DrawableRes val iconRes: Int,
@@ -22,7 +23,7 @@ fun bucketLook(
     filter: ReportFilter,
     categoriesById: Map<String, Category>,
 ): BucketLook {
-    val category = (filter as? ReportFilter.ByCategory)?.let { categoriesById[it.categoryId] }
+    val category = filter.categoryIdOrNull?.let(categoriesById::get)
     val muted = FinoteTheme.scheme.onSurfaceVariant.toArgb()
     return when {
         category != null -> {

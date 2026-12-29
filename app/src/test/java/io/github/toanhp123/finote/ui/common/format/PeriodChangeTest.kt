@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.YearMonth
 
-class SpentChangeTest {
+class PeriodChangeTest {
     private fun report(
         pace: Pace,
         hasFutureRows: Boolean = false,
@@ -27,7 +27,7 @@ class SpentChangeTest {
     fun `change is this period minus last`() {
         val pace = Pace(percent = -25, thisMonth = listOf(100, 300), lastMonth = listOf(200, 400))
 
-        assertEquals(SpentChange(-100, -25), spentChangeOf(report(pace)))
+        assertEquals(PeriodChange(-100, -25), spentChangeOf(report(pace)))
     }
 
     @Test

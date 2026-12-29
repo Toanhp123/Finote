@@ -14,7 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.Pace
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
-import io.github.toanhp123.finote.ui.common.format.SpentChange
+import io.github.toanhp123.finote.ui.common.format.PeriodChange
 import io.github.toanhp123.finote.ui.common.format.formatMoney
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import org.junit.Assert.assertTrue
@@ -49,7 +49,7 @@ class PaceCardTest {
     )
 
     private fun changeOf(pace: Pace) =
-        pace.lastMonth.lastOrNull()?.let { SpentChange(pace.thisMonth.last() - it, pace.percent) }
+        pace.lastMonth.lastOrNull()?.let { PeriodChange(pace.thisMonth.last() - it, pace.percent) }
 
     private fun show(
         pace: Pace,

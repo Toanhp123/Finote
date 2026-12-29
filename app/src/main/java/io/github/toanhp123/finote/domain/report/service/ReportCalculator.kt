@@ -4,6 +4,7 @@ import io.github.toanhp123.finote.domain.account.model.Account
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
 import io.github.toanhp123.finote.domain.report.model.IncomeExpense
+import io.github.toanhp123.finote.domain.report.model.IncomeReport
 import io.github.toanhp123.finote.domain.report.model.MerchantTotal
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
@@ -11,6 +12,8 @@ import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportInput
 import io.github.toanhp123.finote.domain.report.model.ReportRow
 import io.github.toanhp123.finote.domain.report.model.ReportRows
+import io.github.toanhp123.finote.domain.report.model.categoryIdOrNull
+import io.github.toanhp123.finote.domain.report.model.isIncome
 import io.github.toanhp123.finote.domain.transaction.model.Transaction
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import java.math.BigDecimal
@@ -29,6 +32,7 @@ internal fun List<Account>.ignoredIds(): Set<String> = filter { it.isIgnored }.m
 /**
  * The one place that decides what counts as income and expense in a report. Pure math. Long overflow throws
  * [ArithmeticException]. A refund lowers its bucket and the expense; a transfer adds only its fee, like `groupByDay`.
+ * A refund is never income.
  */
 object ReportCalculator {
     fun monthReport(
@@ -38,9 +42,11 @@ object ReportCalculator {
     ): MonthReport {
         val kept = keptRows(input, month)
         val entries = entriesOf(kept, input.categories)
-        val income = kept.filter { it.type == TransactionType.INCOME }.sumExact { it.amount }
+        val incomeEntries = incomeEntriesOf(kept, input.categories)
+        val income = incomeEntries.sumExact { it.amount }
         val expense = entries.sumExact { it.amount }
-        val lastEntries = entriesOf(keptRows(input, month.minusMonths(1)), input.categories)
+        val lastKept = keptRows(input, month.minusMonths(1))
+        val lastEntries = entriesOf(lastKept, input.categories)
         return MonthReport(
             month = month,
             income = income,
@@ -54,8 +60,43 @@ object ReportCalculator {
             bucketsSamePeriodLastMonth = samePeriodBuckets(lastEntries, lastDaysOf(month, today), input.zone),
             uncategorizedCount = entries.count { it.bucket == ReportFilter.Uncategorized },
             hasRows = kept.isNotEmpty(),
+            incomeReport =
+                incomeReportOf(incomeEntries, incomeEntriesOf(lastKept, input.categories), month, today, input.zone),
         )
     }
+
+    /**
+     * From its last day on, a month compares with all of the one before it: pay on the 31st is one lump sum, so the
+     * pace's cap at the shorter month would drop a whole salary.
+     */
+    private fun incomeReportOf(
+        entries: List<Entry>,
+        lastEntries: List<Entry>,
+        month: YearMonth,
+        today: LocalDate,
+        zone: ZoneId,
+    ): IncomeReport {
+        val isWhole = cutoffOf(month, today) == month.lengthOfMonth()
+        val lastDays = if (isWhole) month.minusMonths(1).lengthOfMonth() else lastDaysOf(month, today)
+        val lastMonth = lastEntries.filter { it.tx.localDate(zone).dayOfMonth <= lastDays }.sumExact { it.amount }
+        return IncomeReport(bucketsOf(entries), lastMonth, percentOf(entries.sumExact { it.amount }, lastMonth))
+    }
+
+    /** The change from [last] to [current] in percent, half up. Null without a positive baseline. */
+    private fun percentOf(
+        current: Long,
+        last: Long,
+    ): Int? =
+        if (last <= 0) {
+            null
+        } else {
+            BigDecimal
+                .valueOf(Math.subtractExact(current, last))
+                .multiply(BigDecimal.valueOf(PERCENT))
+                .divide(BigDecimal.valueOf(last), 0, RoundingMode.HALF_UP)
+                .takeIf { it.abs() <= BigDecimal(Int.MAX_VALUE) } // a tiny baseline is no real baseline
+                ?.toInt()
+        }
 
     /** Last month's spending per bucket over the same days as the pace curve ([lastDaysOf]). */
     private fun samePeriodBuckets(
@@ -74,7 +115,8 @@ object ReportCalculator {
         today: LocalDate,
     ) = if (month < YearMonth.from(today)) month.lengthOfMonth() else today.dayOfMonth
 
-    // The one same-period rule for the pace and the bucket baseline: the cutoff, capped at the previous month's length.
+    // The same-period rule for the pace, the bucket baseline and a running month's income: the cutoff, capped at the
+    // previous month's length.
     private fun lastDaysOf(
         month: YearMonth,
         today: LocalDate,
@@ -86,7 +128,9 @@ object ReportCalculator {
         month: YearMonth,
         filter: ReportFilter,
     ): ReportRows {
-        val entries = entriesOf(keptRows(input, month), input.categories)
+        val kept = keptRows(input, month)
+        val entries =
+            if (filter.isIncome) incomeEntriesOf(kept, input.categories) else entriesOf(kept, input.categories)
         val picked =
             when (filter) {
                 is ReportFilter.ByMerchant -> entries.filter { it.isPrincipal && it.tx.merchantName == filter.name }
@@ -138,18 +182,7 @@ object ReportCalculator {
         val thisMonth = cumulative(entries, cutoffOf(month, today), input.zone)
         val lastDays = lastDaysOf(month, today)
         val lastMonth = if (lastEntries.isEmpty()) emptyList() else cumulative(lastEntries, lastDays, input.zone)
-        val last = lastMonth.lastOrNull()
-        val percent =
-            if (last == null || last <= 0) {
-                null
-            } else {
-                BigDecimal
-                    .valueOf(Math.subtractExact(thisMonth.last(), last))
-                    .multiply(BigDecimal.valueOf(PERCENT))
-                    .divide(BigDecimal.valueOf(last), 0, RoundingMode.HALF_UP)
-                    .takeIf { it.abs() <= BigDecimal(Int.MAX_VALUE) } // a tiny baseline is no real baseline
-                    ?.toInt()
-            }
+        val percent = lastMonth.lastOrNull()?.let { percentOf(thisMonth.last(), it) }
         return Pace(percent, thisMonth, lastMonth)
     }
 
@@ -167,7 +200,7 @@ object ReportCalculator {
         }
     }
 
-    /** One slice of spending: [amount] is negative for a refund. A fee entry sits in `TransferFees`. */
+    /** One slice of spending or income: [amount] is negative for a refund. A fee entry sits in `TransferFees`. */
     private class Entry(
         val tx: Transaction,
         val bucket: ReportFilter,
@@ -204,14 +237,30 @@ object ReportCalculator {
         }
     }
 
-    /** A child rolls into its parent when the parent is known; an unknown category is uncategorized. */
+    private fun incomeEntriesOf(
+        kept: List<Transaction>,
+        categories: List<Category>,
+    ): List<Entry> {
+        val byId = categories.associateBy { it.id }
+        return kept.filter { it.type == TransactionType.INCOME }.map { tx ->
+            val source =
+                topCategoryId(tx, byId)?.let { ReportFilter.IncomeByCategory(it) } ?: ReportFilter.UncategorizedIncome
+            Entry(tx, source, tx.amount)
+        }
+    }
+
     private fun bucketOf(
         tx: Transaction,
         byId: Map<String, Category>,
-    ): ReportFilter {
-        val category = tx.categoryId?.let { byId[it] } ?: return ReportFilter.Uncategorized
-        val parentId = category.parentId?.takeIf { it in byId }
-        return ReportFilter.ByCategory(parentId ?: category.id)
+    ): ReportFilter = topCategoryId(tx, byId)?.let { ReportFilter.ByCategory(it) } ?: ReportFilter.Uncategorized
+
+    /** A child rolls into its parent when the parent is known; null for an unknown category. */
+    private fun topCategoryId(
+        tx: Transaction,
+        byId: Map<String, Category>,
+    ): String? {
+        val category = tx.categoryId?.let { byId[it] } ?: return null
+        return category.parentId?.takeIf { it in byId } ?: category.id
     }
 
     private fun bucketsOf(entries: List<Entry>): List<BucketTotal> =
@@ -221,13 +270,13 @@ object ReportCalculator {
             .sortedWith(
                 compareByDescending<BucketTotal> { it.amount }
                     .thenBy { rank(it.filter) }
-                    .thenBy { (it.filter as? ReportFilter.ByCategory)?.categoryId.orEmpty() },
+                    .thenBy { it.filter.categoryIdOrNull.orEmpty() },
             )
 
     private fun rank(filter: ReportFilter) =
         when (filter) {
-            is ReportFilter.ByCategory -> 0
-            ReportFilter.Uncategorized -> 1
+            is ReportFilter.ByCategory, is ReportFilter.IncomeByCategory -> 0
+            ReportFilter.Uncategorized, ReportFilter.UncategorizedIncome -> 1
             ReportFilter.TransferFees -> 2
             is ReportFilter.ByMerchant, ReportFilter.AllSpending -> error("this filter is not a bucket")
         }

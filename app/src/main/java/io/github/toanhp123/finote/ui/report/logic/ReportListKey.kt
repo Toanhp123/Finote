@@ -13,6 +13,8 @@ fun ReportFilter.toNavKey(month: YearMonth): ReportList {
         ReportFilter.TransferFees -> ReportList(text, ReportListKind.TRANSFER_FEES)
         is ReportFilter.ByMerchant -> ReportList(text, ReportListKind.MERCHANT, name)
         ReportFilter.AllSpending -> ReportList(text, ReportListKind.ALL_SPENDING)
+        is ReportFilter.IncomeByCategory -> ReportList(text, ReportListKind.INCOME_CATEGORY, categoryId)
+        ReportFilter.UncategorizedIncome -> ReportList(text, ReportListKind.UNCATEGORIZED_INCOME)
     }
 }
 
@@ -40,6 +42,15 @@ fun ReportList.toFilter(): ReportFilter =
         ReportListKind.ALL_SPENDING -> {
             require(key == null) { "this list takes no key" }
             ReportFilter.AllSpending
+        }
+
+        ReportListKind.INCOME_CATEGORY -> {
+            ReportFilter.IncomeByCategory(requireNotNull(key) { "a category list needs its id" })
+        }
+
+        ReportListKind.UNCATEGORIZED_INCOME -> {
+            require(key == null) { "this list takes no key" }
+            ReportFilter.UncategorizedIncome
         }
     }
 

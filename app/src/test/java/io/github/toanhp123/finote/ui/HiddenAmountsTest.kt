@@ -43,6 +43,7 @@ import io.github.toanhp123.finote.domain.recurring.testPlan
 import io.github.toanhp123.finote.domain.recurring.testRow
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
 import io.github.toanhp123.finote.domain.report.model.IncomeExpense
+import io.github.toanhp123.finote.domain.report.model.IncomeReport
 import io.github.toanhp123.finote.domain.report.model.MerchantTotal
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
@@ -314,6 +315,22 @@ class HiddenAmountsTest {
     @Test
     fun `no amount shows on reports, spending`() =
         assertHidesAmounts { AnalysisScreen(state = analysis(AnalysisSection.SPENDING), onIntent = {}) }
+
+    @Test
+    fun `no amount shows on reports, income`() {
+        val source = BucketTotal(ReportFilter.IncomeByCategory("food"), 15_000_000)
+        val income = IncomeReport(listOf(source), lastMonth = 14_000_000, percent = 7)
+        // Two months, or the months block is not drawn.
+        val trend =
+            listOf(
+                TrendColumn(MONTH.minusMonths(1), 14_000_000, 7_530_000, hasRows = true),
+                TrendColumn(MONTH, 15_000_000, 8_450_000, hasRows = true),
+            )
+        val state =
+            analysis(AnalysisSection.INCOME).copy(report = report().copy(incomeReport = income), trend = trend)
+
+        assertHidesAmounts { AnalysisScreen(state = state, onIntent = {}) }
+    }
 
     @Test
     fun `no amount shows on reports, cash flow`() =

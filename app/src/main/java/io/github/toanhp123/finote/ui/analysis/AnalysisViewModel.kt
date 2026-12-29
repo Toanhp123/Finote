@@ -208,6 +208,10 @@ class AnalysisViewModel
                     setState { copy(isMerchantListExpanded = !isMerchantListExpanded) }
                 }
 
+                AnalysisIntent.ToggleSources -> {
+                    setState { copy(isSourceListExpanded = !isSourceListExpanded) }
+                }
+
                 is AnalysisIntent.ColumnSelected -> {
                     setState { copy(selectedMonth = intent.month) }
                 }
@@ -287,7 +291,13 @@ private const val SECTION_KEY = "section"
 
 // Another month starts with its lists folded and no column picked; the section stays.
 private fun AnalysisState.movedTo(month: YearMonth) =
-    copy(month = month, isBucketListExpanded = false, isMerchantListExpanded = false, selectedMonth = null)
+    copy(
+        month = month,
+        isBucketListExpanded = false,
+        isMerchantListExpanded = false,
+        isSourceListExpanded = false,
+        selectedMonth = null,
+    )
 
 // Written as "yyyy-MM" by moveTo; a missing or null value means the user picked no month.
 private fun savedMonth(

@@ -20,10 +20,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
+import io.github.toanhp123.finote.domain.report.model.MonthAmount
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.ui.analysis.component.BucketList
 import io.github.toanhp123.finote.ui.analysis.component.CashFlowSummaryCard
+import io.github.toanhp123.finote.ui.analysis.component.IncomeSummaryCard
 import io.github.toanhp123.finote.ui.analysis.component.MerchantList
 import io.github.toanhp123.finote.ui.analysis.component.NetWorthFooter
 import io.github.toanhp123.finote.ui.analysis.component.PaceCard
@@ -38,12 +40,14 @@ import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
 import io.github.toanhp123.finote.ui.common.component.display.FinoteEmptyState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteErrorState
 import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeletonList
+import io.github.toanhp123.finote.ui.common.component.finance.MonthAmountBlock
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteLargeTopBar
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.layout.TrackBodyScroll
 import io.github.toanhp123.finote.ui.common.component.layout.rememberFinoteTitleCollapse
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
+import io.github.toanhp123.finote.ui.common.format.isMonthsShown
 import io.github.toanhp123.finote.ui.common.format.spentChangeOf
 import io.github.toanhp123.finote.ui.common.rememberLoadFailedSnackbar
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
@@ -171,6 +175,7 @@ private fun SectionControl(
     modifier: Modifier = Modifier,
 ) {
     val spending = stringResource(R.string.analysis_section_spending)
+    val income = stringResource(R.string.analysis_section_income)
     val cashFlow = stringResource(R.string.analysis_section_cash_flow)
     FinoteSegmented(
         options = AnalysisSection.entries,
@@ -179,6 +184,7 @@ private fun SectionControl(
         label = {
             when (it) {
                 AnalysisSection.SPENDING -> spending
+                AnalysisSection.INCOME -> income
                 AnalysisSection.CASH_FLOW -> cashFlow
             }
         },
@@ -193,8 +199,8 @@ private fun LazyListScope.skeletonItem() {
     }
 }
 
-// A month with no row says so; in cash flow the trend and net worth reach past the month, so they stay. While the
-// next month loads, that text would stand under the new title, so skeleton rows take its place.
+// A month with no row says so; the months of income and cash flow, and net worth, reach past the month, so they stay.
+// While the next month loads, that text would stand under the new title, so skeleton rows take its place.
 private fun LazyListScope.reportItems(
     state: AnalysisState,
     report: MonthReport,
@@ -213,6 +219,7 @@ private fun LazyListScope.reportItems(
     }
     when (state.section) {
         AnalysisSection.SPENDING -> if (report.hasRows) spendingItems(state, report, onIntent, stale)
+        AnalysisSection.INCOME -> incomeItems(state, report, onIntent, stale)
         AnalysisSection.CASH_FLOW -> cashFlowItems(state, report, onIntent, side, stale)
     }
 }
@@ -225,7 +232,21 @@ private fun LazyListScope.spendingItems(
 ) {
     item(key = "spendingSummary") { SpendingSummaryCard(report, state.categoriesById, onIntent, stale) }
     if (positiveTotal(report.buckets) > 0) {
-        item(key = "buckets") { BucketList(report, state.categoriesById, state.isBucketListExpanded, onIntent, stale) }
+        item(key = "buckets") {
+            BucketList(
+                title = stringResource(R.string.overview_section_buckets),
+                shareBarDescription = stringResource(R.string.overview_share_bar_cd),
+                buckets = report.buckets,
+                categoriesById = state.categoriesById,
+                isExpanded = state.isBucketListExpanded,
+                onToggle = { onIntent(AnalysisIntent.ToggleBuckets) },
+                onBucketClick = { onIntent(AnalysisIntent.BucketClicked(it)) },
+                modifier = stale,
+                // With future rows the two periods are unequal, so no row compares.
+                samePeriodLastMonth =
+                    if (report.hasFutureRows) emptyMap() else report.bucketsSamePeriodLastMonth,
+            )
+        }
     }
     item(key = "pace") {
         PaceCard(
@@ -247,6 +268,48 @@ private fun LazyListScope.spendingItems(
     if (report.merchants.isNotEmpty()) {
         item(key = "merchants") {
             MerchantList(report.merchants, state.isMerchantListExpanded, onIntent, stale)
+        }
+    }
+}
+
+private fun LazyListScope.incomeItems(
+    state: AnalysisState,
+    report: MonthReport,
+    onIntent: (AnalysisIntent) -> Unit,
+    stale: Modifier,
+) {
+    val sources = report.incomeReport.sources
+    if (report.hasRows) {
+        item(key = "incomeSummary") { IncomeSummaryCard(report, stale) }
+    }
+    if (positiveTotal(sources) > 0) {
+        item(key = "sources") {
+            BucketList(
+                title = stringResource(R.string.analysis_sources),
+                shareBarDescription = stringResource(R.string.analysis_sources_bar_cd),
+                buckets = sources,
+                categoriesById = state.categoriesById,
+                isExpanded = state.isSourceListExpanded,
+                onToggle = { onIntent(AnalysisIntent.ToggleSources) },
+                onBucketClick = { onIntent(AnalysisIntent.BucketClicked(it)) },
+                modifier = stale,
+            )
+        }
+    }
+    val months = state.trend?.map { MonthAmount(it.month, it.income, it.hasRows) }
+    // An unanswered trend keeps its place; a failed one is empty and draws nothing.
+    if (months == null || isMonthsShown(months)) {
+        item(key = "incomeMonths") {
+            MonthAmountBlock(
+                title = stringResource(R.string.analysis_income_months),
+                chartDescription = stringResource(R.string.analysis_income_months_cd),
+                months = months,
+                viewedMonth = state.month,
+                selectedMonth = state.selectedMonth,
+                isIncome = true,
+                onSelect = { onIntent(AnalysisIntent.ColumnSelected(it)) },
+                modifier = stale,
+            )
         }
     }
 }

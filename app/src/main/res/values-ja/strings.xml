@@ -527,6 +527,8 @@
     <string name="overview_trend_reading">%1$s · 純額 %2$s · 収入 %3$s · 支出 %4$s</string>
     <string name="overview_trend_column_cd">%1$s、純額 %2$s</string>
     <string name="overview_trend_column_negative_cd">%1$s、純額マイナス %2$s</string>
+    <string name="months_average">以前の月の平均：%1$s</string>
+    <string name="months_reading">%1$s · %2$s</string>
     <string name="overview_pace_legend_this">今月</string>
     <string name="overview_pace_legend_last">先月</string>
     <string name="overview_attention">要確認</string>
@@ -544,6 +546,19 @@
     <string name="overview_same_period_last_month">先月の同時期</string>
     <string name="overview_pace_legend_budget">予算ペース</string>
     <string name="analysis_section_spending">支出</string>
+    <string name="analysis_section_income">収入</string>
+    <string name="analysis_received">収入</string>
+    <string name="analysis_sources">収入源</string>
+    <string name="analysis_income_future_note">未来の日付の取引があります。月全体の集計のため、先月とはまだ比較していません。</string>
+    <plurals name="analysis_source_count">
+        <item quantity="other">%d 件の収入源</item>
+    </plurals>
+    <plurals name="analysis_source_top_share">
+        <item quantity="other">%1$d 件の収入源、上位3つで %2$d%%</item>
+    </plurals>
+    <string name="analysis_income_months">6か月の収入</string>
+    <string name="analysis_income_months_cd">月別の収入グラフ</string>
+    <string name="analysis_sources_bar_cd">収入源別の収入割合</string>
     <string name="analysis_section_cash_flow">収支</string>
     <string name="analysis_empty">選択した月の取引はありません。</string>
     <string name="analysis_biggest_rise">増加が最も大きい</string>

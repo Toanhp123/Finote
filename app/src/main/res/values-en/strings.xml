@@ -550,6 +550,8 @@
     <string name="overview_trend_reading">%1$s · Net %2$s · Income %3$s · Spent %4$s</string>
     <string name="overview_trend_column_cd">%1$s, net %2$s</string>
     <string name="overview_trend_column_negative_cd">%1$s, net minus %2$s</string>
+    <string name="months_average">Average of earlier months: %1$s</string>
+    <string name="months_reading">%1$s · %2$s</string>
     <string name="overview_pace_legend_this">This month</string>
     <string name="overview_pace_legend_last">Last month</string>
     <string name="overview_attention">Needs attention</string>
@@ -569,6 +571,21 @@
     <string name="overview_same_period_last_month">Same period last month</string>
     <string name="overview_pace_legend_budget">Budget pace</string>
     <string name="analysis_section_spending">Spending</string>
+    <string name="analysis_section_income">Income</string>
+    <string name="analysis_received">Received</string>
+    <string name="analysis_sources">Sources</string>
+    <string name="analysis_income_future_note">Some rows are dated in the future: this counts the whole month, so it is not compared with last month yet.</string>
+    <plurals name="analysis_source_count">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="analysis_source_top_share">
+        <item quantity="one">%1$d source, top 3 take %2$d%%</item>
+        <item quantity="other">%1$d sources, top 3 take %2$d%%</item>
+    </plurals>
+    <string name="analysis_income_months">Income, 6 months</string>
+    <string name="analysis_income_months_cd">Monthly income chart</string>
+    <string name="analysis_sources_bar_cd">Income share by source</string>
     <string name="analysis_section_cash_flow">Cash flow</string>
     <string name="analysis_empty">No transactions in the selected month.</string>
     <string name="analysis_biggest_rise">Biggest rise</string>

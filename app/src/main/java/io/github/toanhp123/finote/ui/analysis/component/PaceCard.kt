@@ -32,7 +32,7 @@ import io.github.toanhp123.finote.ui.common.component.finance.StatItem
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
-import io.github.toanhp123.finote.ui.common.format.SpentChange
+import io.github.toanhp123.finote.ui.common.format.PeriodChange
 import io.github.toanhp123.finote.ui.common.spokenWhenHidden
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 import java.time.LocalDate
@@ -55,7 +55,7 @@ private enum class LegendStyle { Solid, Dashed, Dotted }
 @Composable
 fun PaceCard(
     pace: Pace,
-    change: SpentChange?,
+    change: PeriodChange?,
     dayCount: Int,
     hasFutureRows: Boolean,
     isCurrentMonth: Boolean,
@@ -116,7 +116,7 @@ fun PaceCard(
 private fun PaceStats(
     pace: Pace,
     spent: Long,
-    change: SpentChange?,
+    change: PeriodChange?,
 ) {
     val lastSoFar = pace.lastMonth.lastOrNull()
     val badge: (@Composable () -> Unit)? = change?.let { { SpentChangeChip(it) } }

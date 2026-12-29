@@ -20,7 +20,7 @@ import io.github.toanhp123.finote.domain.transaction.repository.TransactionRepos
 import io.github.toanhp123.finote.ui.analysis.logic.BucketRise
 import io.github.toanhp123.finote.ui.analysis.logic.CashFlowNote
 import io.github.toanhp123.finote.ui.common.format.NetWorthCardUi
-import io.github.toanhp123.finote.ui.common.format.SpentChange
+import io.github.toanhp123.finote.ui.common.format.PeriodChange
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -145,6 +145,29 @@ class AnalysisViewModelTest : AnalysisViewModelTestBase() {
                 revived.state.value.report
                     ?.month,
             )
+        }
+
+    @Test
+    fun `the income section survives process death`() =
+        runTest(mainRule.dispatcher) {
+            val handle = SavedStateHandle()
+            open(handle).onIntent(AnalysisIntent.SectionSelected(AnalysisSection.INCOME))
+            advanceUntilIdle()
+
+            assertEquals(AnalysisSection.INCOME, viewModel(handle).state.value.section)
+        }
+
+    @Test
+    fun `a month move folds the sources`() =
+        runTest(mainRule.dispatcher) {
+            val vm = open()
+            vm.onIntent(AnalysisIntent.ToggleSources)
+            assertTrue(vm.state.value.isSourceListExpanded)
+
+            vm.onIntent(AnalysisIntent.PreviousMonth)
+            advanceUntilIdle()
+
+            assertFalse(vm.state.value.isSourceListExpanded)
         }
 
     @Test
@@ -615,7 +638,7 @@ class AnalysisViewModelTest : AnalysisViewModelTestBase() {
                     AnalysisIntent.BucketClicked(filter),
                     AnalysisEffect.OpenReport(november, filter),
                     BucketRise(filter, 135_792_468L),
-                    SpentChange(975_318_642L, 12),
+                    PeriodChange(975_318_642L, 12),
                     CashFlowNote.Overspent(864_209_753L),
                 ).joinToString { it.toString() }
 

@@ -14,9 +14,8 @@ import androidx.compose.ui.semantics.semantics
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
-import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
-import io.github.toanhp123.finote.ui.analysis.AnalysisIntent
+import io.github.toanhp123.finote.domain.report.model.isIncome
 import io.github.toanhp123.finote.ui.analysis.logic.TOP_ROWS
 import io.github.toanhp123.finote.ui.analysis.logic.positiveTotal
 import io.github.toanhp123.finote.ui.analysis.logic.share
@@ -31,43 +30,47 @@ import io.github.toanhp123.finote.ui.common.component.display.ShareSegment
 import io.github.toanhp123.finote.ui.common.component.finance.CategoryIcon
 import io.github.toanhp123.finote.ui.common.component.finance.MoneyText
 import io.github.toanhp123.finote.ui.common.format.BucketLook
+import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.bucketLook
 import io.github.toanhp123.finote.ui.common.format.moneyOf
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /**
- * Spending by bucket of [report]: a share bar and its caption over the top [TOP_ROWS] rows; a button under them opens
- * the rest in place ([isExpanded]). Each row carries its share of the positive buckets and how far it moved against the
- * same period of last month. With future rows the two periods are unequal, so no row compares.
+ * Spending by bucket, or income by source: a share bar and its caption over the top [TOP_ROWS] rows; a button under
+ * them opens the rest in place ([isExpanded]). Each row carries its share of the positive [buckets], and how far it
+ * moved against [samePeriodLastMonth] when its bucket has a baseline there; an empty map means no row compares.
  * It draws nothing without a bucket above zero.
  */
 @Composable
 fun BucketList(
-    report: MonthReport,
+    title: String,
+    shareBarDescription: String,
+    buckets: List<BucketTotal>,
     categoriesById: Map<String, Category>,
     isExpanded: Boolean,
-    onIntent: (AnalysisIntent) -> Unit,
+    onToggle: () -> Unit,
+    onBucketClick: (ReportFilter) -> Unit,
     modifier: Modifier = Modifier,
+    samePeriodLastMonth: Map<ReportFilter, Long> = emptyMap(),
 ) {
-    val buckets = report.buckets
     val total = positiveTotal(buckets)
     if (total <= 0) return
     val top = buckets.take(TOP_ROWS)
     FoldingSection(
-        title = stringResource(R.string.overview_section_buckets),
+        title = title,
         isExpanded = isExpanded,
         hiddenCount = buckets.size - TOP_ROWS,
-        onToggle = { onIntent(AnalysisIntent.ToggleBuckets) },
+        onToggle = onToggle,
         modifier = modifier,
     ) {
-        ShareHeader(buckets, categoriesById)
+        ShareHeader(buckets, categoriesById, shareBarDescription)
         FinoteRowList(buckets, isShown = { isExpanded || it in top }) { bucket ->
             BucketRow(
                 bucket = bucket,
                 look = bucketLook(bucket.filter, categoriesById),
                 share = share(bucket.amount, total),
-                lastMonth = report.bucketsSamePeriodLastMonth[bucket.filter].takeUnless { report.hasFutureRows },
-                onClick = { onIntent(AnalysisIntent.BucketClicked(bucket.filter)) },
+                lastMonth = samePeriodLastMonth[bucket.filter],
+                onClick = { onBucketClick(bucket.filter) },
             )
         }
     }
@@ -78,19 +81,24 @@ fun BucketList(
 private fun ShareHeader(
     buckets: List<BucketTotal>,
     categoriesById: Map<String, Category>,
+    description: String,
 ) {
     val segments = buckets.map { ShareSegment(it.amount, bucketLook(it.filter, categoriesById).colorArgb) }
     val count = buckets.count { it.amount > 0 }
     val topShare = topShareOf(buckets)
+    val isIncome = buckets.any { it.filter.isIncome }
     FinoteCardInset {
         Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
-            FinoteShareBar(segments = segments, contentDescription = stringResource(R.string.overview_share_bar_cd))
+            FinoteShareBar(segments = segments, contentDescription = description)
             Text(
                 text =
                     if (count <= TOP_ROWS || topShare == null) {
-                        pluralStringResource(R.plurals.overview_bucket_count, count, count)
+                        val id = if (isIncome) R.plurals.analysis_source_count else R.plurals.overview_bucket_count
+                        pluralStringResource(id, count, count)
                     } else {
-                        pluralStringResource(R.plurals.overview_bucket_top_share, count, count, topShare)
+                        val id =
+                            if (isIncome) R.plurals.analysis_source_top_share else R.plurals.overview_bucket_top_share
+                        pluralStringResource(id, count, count, topShare)
                     },
                 color = FinoteTheme.scheme.onSurfaceVariant,
                 style = FinoteTheme.typography.caption,
@@ -117,7 +125,9 @@ private fun BucketRow(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.xs),
             ) {
-                val (amount, kind) = moneyOf(bucket.amount)
+                // A source is money in, so it reads with a plus; a spending bucket reads by its own sign.
+                val (amount, kind) =
+                    if (bucket.filter.isIncome) bucket.amount to MoneyKind.Income else moneyOf(bucket.amount)
                 MoneyText(amount = amount, kind = kind)
                 if (share != null || lastMonth != null) {
                     FlowRow(

@@ -22,6 +22,8 @@ class ReportListKeyTest {
                 ReportFilter.TransferFees,
                 ReportFilter.ByMerchant("Highlands"),
                 ReportFilter.AllSpending,
+                ReportFilter.IncomeByCategory("cat-1"),
+                ReportFilter.UncategorizedIncome,
             )
 
         filters.forEach { filter ->
@@ -36,6 +38,9 @@ class ReportListKeyTest {
     fun `category key without id throws`() {
         assertThrows(IllegalArgumentException::class.java) { ReportList("2026-11", ReportListKind.CATEGORY).toFilter() }
         assertThrows(IllegalArgumentException::class.java) { ReportList("2026-11", ReportListKind.MERCHANT).toFilter() }
+        assertThrows(IllegalArgumentException::class.java) {
+            ReportList("2026-11", ReportListKind.INCOME_CATEGORY).toFilter()
+        }
     }
 
     @Test
@@ -45,6 +50,9 @@ class ReportListKeyTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             ReportList("2026-11", ReportListKind.TRANSFER_FEES, "x").toFilter()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ReportList("2026-11", ReportListKind.UNCATEGORIZED_INCOME, "x").toFilter()
         }
     }
 

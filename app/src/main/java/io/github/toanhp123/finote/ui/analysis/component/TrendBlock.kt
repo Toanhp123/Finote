@@ -1,15 +1,10 @@
 package io.github.toanhp123.finote.ui.analysis.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.toanhp123.finote.R
@@ -17,10 +12,7 @@ import io.github.toanhp123.finote.domain.report.model.TrendColumn
 import io.github.toanhp123.finote.ui.analysis.logic.isTrendShown
 import io.github.toanhp123.finote.ui.common.component.display.ChartColumn
 import io.github.toanhp123.finote.ui.common.component.display.ColumnSelection
-import io.github.toanhp123.finote.ui.common.component.display.FinoteCardInset
-import io.github.toanhp123.finote.ui.common.component.display.FinoteColumnChart
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSection
-import io.github.toanhp123.finote.ui.common.component.display.FinoteSkeleton
+import io.github.toanhp123.finote.ui.common.component.finance.MonthChartSection
 import io.github.toanhp123.finote.ui.common.component.finance.moneyString
 import io.github.toanhp123.finote.ui.common.component.finance.spokenMoneyString
 import io.github.toanhp123.finote.ui.common.format.MoneyKind
@@ -45,8 +37,11 @@ fun TrendBlock(
     onSelect: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val title = stringResource(R.string.overview_trend_title)
+    val chartDescription = stringResource(R.string.overview_trend_chart_cd)
     if (trend == null) {
-        Placeholder(modifier)
+        // The reading of the loaded block wraps to two lines.
+        MonthChartSection(title, chartDescription, null, selection = null, modifier = modifier, readingLines = 2)
         return
     }
     if (!isTrendShown(trend)) return
@@ -58,20 +53,15 @@ fun TrendBlock(
             trend.map { ChartColumn(it.net, formatShortMonth(it.month, locale), isCurrent = it.month == shown.month) }
         }
     val descriptions = trend.map { columnDescription(it, locale) }
-    FinoteSection(title = stringResource(R.string.overview_trend_title), modifier = modifier) {
-        FinoteCardInset {
-            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
-                OverSentence(trend)
-                FinoteColumnChart(
-                    columns = columns,
-                    contentDescription = stringResource(R.string.overview_trend_chart_cd),
-                    selection =
-                        ColumnSelection(onSelect = { onSelect(trend[it].month) }, description = { descriptions[it] }),
-                )
-                Reading(shown, locale)
-            }
-        }
-    }
+    MonthChartSection(
+        title = title,
+        chartDescription = chartDescription,
+        columns = columns,
+        selection = ColumnSelection(onSelect = { onSelect(trend[it].month) }, description = { descriptions[it] }),
+        modifier = modifier,
+        sentence = { OverSentence(trend) },
+        reading = { Reading(shown, locale) },
+    )
 }
 
 // The shown month's three figures in one sentence.
@@ -102,27 +92,6 @@ private fun Reading(
         color = FinoteTheme.scheme.onSurfaceVariant,
         style = FinoteTheme.typography.caption,
     )
-}
-
-// The block's own title and card, with blocks as tall as its sentence, its chart and two lines of reading.
-@Composable
-private fun Placeholder(modifier: Modifier = Modifier) {
-    val (sentence, reading) =
-        with(LocalDensity.current) {
-            FinoteTheme.typography.body.lineHeight
-                .toDp() to
-                FinoteTheme.typography.caption.lineHeight
-                    .toDp() * 2
-        }
-    FinoteSection(title = stringResource(R.string.overview_trend_title), modifier = modifier) {
-        FinoteCardInset {
-            Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.sm)) {
-                FinoteSkeleton(Modifier.fillMaxWidth().height(sentence))
-                FinoteSkeleton(Modifier.fillMaxWidth().height(FinoteTheme.sizes.chartHeight))
-                FinoteSkeleton(Modifier.fillMaxWidth().height(reading))
-            }
-        }
-    }
 }
 
 // K of the N shown months spent more than they earned; a month that netted zero is not one of them.

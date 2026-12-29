@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.toanhp123.finote.R
 import io.github.toanhp123.finote.domain.report.model.ReportFilter
 import io.github.toanhp123.finote.domain.report.model.ReportRow
+import io.github.toanhp123.finote.domain.report.model.categoryIdOrNull
+import io.github.toanhp123.finote.domain.report.model.isIncome
 import io.github.toanhp123.finote.domain.transaction.model.TransactionType
 import io.github.toanhp123.finote.ui.common.ObserveEffects
 import io.github.toanhp123.finote.ui.common.component.display.FinoteCard
@@ -38,6 +40,7 @@ import io.github.toanhp123.finote.ui.common.component.finance.TransactionRowActi
 import io.github.toanhp123.finote.ui.common.component.layout.FinoteTopBar
 import io.github.toanhp123.finote.ui.common.component.overlay.FinoteSnackbarState
 import io.github.toanhp123.finote.ui.common.component.overlay.MenuSource
+import io.github.toanhp123.finote.ui.common.format.MoneyKind
 import io.github.toanhp123.finote.ui.common.format.displayName
 import io.github.toanhp123.finote.ui.common.format.formatMonthYear
 import io.github.toanhp123.finote.ui.common.format.moneyOf
@@ -132,14 +135,14 @@ fun ReportListScreen(
 @Composable
 private fun ReportListState.title(): String =
     when (val shown = filter) {
-        is ReportFilter.ByCategory -> {
+        is ReportFilter.ByCategory, is ReportFilter.IncomeByCategory -> {
             // A name the state holds stays through a reload failure. With none yet (loading, or a first load that
             // failed) the title is blank: the uncategorized fallback would read as a wrong title.
-            categoriesById[shown.categoryId]?.let { displayName(it.name, it.nameKey) }
+            categoriesById[shown.categoryIdOrNull]?.let { displayName(it.name, it.nameKey) }
                 ?: if (isLoading || hasError) "" else stringResource(R.string.transactions_uncategorized)
         }
 
-        ReportFilter.Uncategorized -> {
+        ReportFilter.Uncategorized, ReportFilter.UncategorizedIncome -> {
             stringResource(R.string.transactions_uncategorized)
         }
 
@@ -155,6 +158,12 @@ private fun ReportListState.title(): String =
             stringResource(R.string.overview_spent)
         }
     }
+
+// Income reads as income. Every other amount is spending, where a refund reads as money back.
+private fun amountOf(
+    amount: Long,
+    filter: ReportFilter,
+): Pair<Long, MoneyKind> = if (filter.isIncome && amount > 0) amount to MoneyKind.Income else moneyOf(amount)
 
 /**
  * The month under the title, and the total that equals the number tapped on Overview or Reports. They stack, so at a
@@ -178,7 +187,7 @@ private fun Summary(
             style = FinoteTheme.typography.body,
         )
         if (!state.isLoading && !state.hasError) {
-            val (amount, kind) = moneyOf(state.total)
+            val (amount, kind) = amountOf(state.total, state.filter)
             MoneyText(
                 amount = amount,
                 kind = kind,
@@ -250,7 +259,7 @@ private fun ReportRowItem(
 ) {
     val transaction = row.transaction
     val category = transaction.categoryId?.let(state.categoriesById::get)
-    val (amount, kind) = moneyOf(row.amount)
+    val (amount, kind) = amountOf(row.amount, state.filter)
     TransactionListRow(
         transaction = transaction,
         category = category,

@@ -8,13 +8,13 @@ import io.github.toanhp123.finote.ui.common.component.display.DeltaTone
 import io.github.toanhp123.finote.ui.common.component.display.FinoteDeltaChip
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviewSurface
 import io.github.toanhp123.finote.ui.common.component.preview.FinotePreviews
-import io.github.toanhp123.finote.ui.common.format.SpentChange
+import io.github.toanhp123.finote.ui.common.format.PeriodChange
 import io.github.toanhp123.finote.ui.common.theme.FinoteTheme
 
 /** A change in spending: more is bad news, less is good. It has [FinoteDeltaChip]'s rules on semantics. */
 @Composable
 fun SpentChangeChip(
-    change: SpentChange,
+    change: PeriodChange,
     modifier: Modifier = Modifier,
 ) {
     val tone =
@@ -31,8 +31,8 @@ fun SpentChangeChip(
 private fun SpentChangeChipPreview() {
     FinotePreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(FinoteTheme.spacing.md)) {
-            SpentChangeChip(SpentChange(amount = 500_000, percent = 33))
-            SpentChangeChip(SpentChange(amount = -500_000, percent = null))
+            SpentChangeChip(PeriodChange(amount = 500_000, percent = 33))
+            SpentChangeChip(PeriodChange(amount = -500_000, percent = null))
         }
     }
 }

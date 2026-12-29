@@ -15,6 +15,7 @@ import io.github.toanhp123.finote.domain.budget.model.BudgetStatus
 import io.github.toanhp123.finote.domain.category.model.Category
 import io.github.toanhp123.finote.domain.category.model.CategoryType
 import io.github.toanhp123.finote.domain.report.model.BucketTotal
+import io.github.toanhp123.finote.domain.report.model.IncomeReport
 import io.github.toanhp123.finote.domain.report.model.MerchantTotal
 import io.github.toanhp123.finote.domain.report.model.MonthReport
 import io.github.toanhp123.finote.domain.report.model.Pace
@@ -125,6 +126,27 @@ private fun SpendingEmptyPreview() = Frame(populated(emptyReport()))
 @PreviewTest
 @TallScreenPreviews
 @Composable
+private fun IncomePreview() = Frame(populated().copy(section = AnalysisSection.INCOME))
+
+// A row dated ahead: a note takes the chip's place.
+@PreviewTest
+@Preview(name = "Light", device = TALL)
+@Composable
+private fun IncomeFutureRowsPreview() =
+    Frame(populated(report(hasFutureRows = true)).copy(section = AnalysisSection.INCOME))
+
+// No income this month: 0 ₫, no source list; the six months stay.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun IncomeWithoutIncomePreview() =
+    Frame(
+        populated(report(income = 0).copy(incomeReport = IncomeReport())).copy(section = AnalysisSection.INCOME),
+    )
+
+@PreviewTest
+@TallScreenPreviews
+@Composable
 private fun CashFlowPreview() = Frame(populated().copy(section = AnalysisSection.CASH_FLOW))
 
 @PreviewTest
@@ -174,6 +196,15 @@ private fun AnalysisErrorPreview() =
 private fun SpendingAmountsHiddenPreview() =
     AmountsHidden {
         Frame(populated())
+    }
+
+// Amounts hidden: the sources keep their shares and the columns stay; no figure and no change chip.
+@PreviewTest
+@TallLightAndDark
+@Composable
+private fun IncomeAmountsHiddenPreview() =
+    AmountsHidden {
+        Frame(populated().copy(section = AnalysisSection.INCOME))
     }
 
 // Amounts hidden: the columns stay, their figures and the net worth change do not.
@@ -263,6 +294,7 @@ private fun report(
     hasFutureRows = hasFutureRows,
     bucketsSamePeriodLastMonth = bucketsLastMonth,
     hasRows = true,
+    incomeReport = defaultIncomeReport,
 )
 
 private fun incomeOnly(pace: Pace) =
@@ -290,6 +322,18 @@ private val defaultBucketsLastMonth: Map<ReportFilter, Long> =
         ReportFilter.ByCategory("sys_shopping") to 700_000L,
     )
 
+private val defaultIncomeReport =
+    IncomeReport(
+        sources =
+            listOf(
+                BucketTotal(ReportFilter.IncomeByCategory("sys_income_salary"), 12_000_000),
+                BucketTotal(ReportFilter.IncomeByCategory("sys_income_business"), 2_000_000),
+                BucketTotal(ReportFilter.UncategorizedIncome, 1_000_000),
+            ),
+        lastMonth = 14_000_000,
+        percent = 7,
+    )
+
 private val defaultMerchants =
     listOf(
         MerchantTotal("Highlands Coffee", 450_000),
@@ -304,6 +348,8 @@ private val categories =
         category("sys_housing", "home", 0xFF43A047.toInt()),
         category("sys_shopping", "shopping_bag", 0xFF8E24AA.toInt()),
         category("sys_health", "medical_services", 0xFFFB8C00.toInt()),
+        category("sys_income_salary", "payments", 0xFF00897B.toInt()),
+        category("sys_income_business", "storefront", 0xFF3949AB.toInt()),
     )
 
 private fun category(
